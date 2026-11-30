@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Even is broken or behaves unexpectedly.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Please check existing issues first, and never paste API keys or tokens here.
+  - type: input
+    id: version
+    attributes:
+      label: Even version
+      description: Settings > About, e.g. 0.0.35
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS (Apple Silicon), macOS (Intel), Windows, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Terminal, Browser, Agents, Even Connect, Stacks (Docker), Computers (VMs), Local AI models, Memory, Settings / install / update, Other]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Redact anything sensitive.
