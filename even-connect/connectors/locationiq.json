@@ -1,0 +1,119 @@
+{
+  "id": "locationiq",
+  "name": "LocationIQ",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://us1.locationiq.com",
+  "docs": "https://locationiq.com/docs",
+  "use_case": "LocationIQ geocodes addresses to coordinates, reverses coordinates to addresses, searches nearby places, and autocompletes queries.",
+  "domain": "locationiq.com",
+  "aliases": ["geocoding", "maps", "location", "coordinates", "address"],
+  "key_guide": {
+    "url": "https://locationiq.com/user/api-keys",
+    "steps": [
+      "Sign in at LocationIQ and go to your API Keys.",
+      "Copy your access token.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "geocode", "arguments": { "q": "Nairobi" } },
+  "connect_prompt": "Connect LocationIQ to Even: call connect_begin(\"locationiq\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LOCATIONIQ_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "geocode",
+      "description": "Forward geocode a location query into coordinates and a structured address.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location query, e.g. Nairobi, Kenya." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." },
+        "format": { "type": "string", "in": "query", "description": "Response format: json (default) or xml." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode coordinates into a human-readable address with street, city, and country.",
+      "method": "GET",
+      "path": "/v1/reverse",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "format": { "type": "string", "in": "query", "description": "Response format: json (default) or xml." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "search_places",
+      "description": "Search for places and points of interest near a location by keyword.",
+      "method": "GET",
+      "path": "/v1/nearby",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Center latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Center longitude." },
+        "tag": { "type": "string", "in": "query", "description": "Place category, e.g. restaurant, cafe." },
+        "radius": { "type": "integer", "in": "query", "description": "Search radius in meters." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "autocomplete",
+      "description": "Autocomplete a partial location query. Returns suggested place names with coordinates.",
+      "method": "GET",
+      "path": "/v1/autocomplete",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Partial location query." },
+        "limit": { "type": "integer", "in": "query", "description": "Max suggestions." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "get_directions",
+      "description": "Get driving, walking, or cycling directions between coordinates.",
+      "method": "GET",
+      "path": "/v1/directions/driving/{coordinates}",
+      "params": {
+        "coordinates": { "type": "string", "in": "path", "description": "lon1,lat1;lon2,lat2 semicolon-separated." },
+        "alternatives": { "type": "boolean", "in": "query", "description": "Include alternative routes." },
+        "steps": { "type": "string", "in": "query", "description": "true to return turn-by-turn steps." },
+        "overview": { "type": "string", "in": "query", "description": "simplified, full, or false." }
+      },
+      "required": ["coordinates"]
+    },
+    {
+      "name": "get_matrix",
+      "description": "Get distance and time matrix for a set of coordinates.",
+      "method": "GET",
+      "path": "/v1/distance/matrix/driving/{coordinates}",
+      "params": {
+        "coordinates": { "type": "string", "in": "path", "description": "lon1,lat1;lon2,lat2;... (semicolon-separated)." }
+      },
+      "required": ["coordinates"]
+    },
+    {
+      "name": "get_place",
+      "description": "Get details of a place by its OSM type and id.",
+      "method": "GET",
+      "path": "/v1/place/details",
+      "params": {
+        "osm_type": { "type": "string", "in": "query", "description": "relation, way, or node." },
+        "osm_id": { "type": "integer", "in": "query", "description": "OSM element id." }
+      },
+      "required": ["osm_type", "osm_id"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the remaining API credits/requests for the current billing period.",
+      "method": "GET",
+      "path": "/v1/usage/balance",
+      "params": {}
+    }
+  ]
+}

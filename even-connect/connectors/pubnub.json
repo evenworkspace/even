@@ -1,0 +1,154 @@
+{
+  "id": "pubnub",
+  "name": "PubNub",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://ps.pndsn.com",
+  "docs": "https://www.pubnub.com/docs/rest-api",
+  "use_case": "Publish messages to channels in real time, retrieve message history, and check channel occupancy and metadata.",
+  "domain": "pndsn.com",
+  "aliases": ["realtime", "websocket", "push", "pubsub", "messaging"],
+  "key_guide": {
+    "url": "https://dashboard.pubnub.com/",
+    "steps": [
+      "Log into PubNub and select your app (or create one).",
+      "Copy the Publish Key and Subscribe Key from the app keys section.",
+      "The first field is the Publish Key; the second is the Subscribe Key; the third is the Secret Key."
+    ],
+    "key_hint": "Publish Key + Subscribe Key + Secret Key"
+  },
+  "connect_prompt": "Connect PubNub to Even: call connect_begin(\"pubnub\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "PUBNUB_SECRET_KEY",
+    "credentials": [
+      { "secret": "PUBNUB_PUBLISH_KEY", "label": "Publish Key", "in": "path", "path_token": "publish_key" },
+      { "secret": "PUBNUB_SUBSCRIBE_KEY", "label": "Subscribe Key", "in": "path", "path_token": "subscribe_key" },
+      { "secret": "PUBNUB_SECRET_KEY", "label": "Secret Key", "in": "query", "query": "secret" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "publish_message",
+      "description": "Publish a message to a channel. The message is delivered to all subscribers in real time.",
+      "method": "GET",
+      "path": "/publish/{publish_key}/{subscribe_key}/0/{channel}/0/{message}",
+      "params": {
+        "publish_key": { "type": "string", "in": "path", "description": "PubNub publish key." },
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "channel": { "type": "string", "in": "path", "description": "Channel name." },
+        "message": { "type": "string", "in": "path", "description": "URL-encoded JSON message." }
+      },
+      "required": ["publish_key", "subscribe_key", "channel", "message"]
+    },
+    {
+      "name": "get_channel_history",
+      "description": "Get stored message history for a channel with pagination.",
+      "method": "GET",
+      "path": "/v2/history/sub-key/{subscribe_key}/channel/{channel}",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "channel": { "type": "string", "in": "path", "description": "Channel name." },
+        "count": { "type": "integer", "in": "query", "description": "Max messages (default 100)." }
+      },
+      "required": ["subscribe_key", "channel"]
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Get information about a channel including occupancy and metadata.",
+      "method": "GET",
+      "path": "/v2/presence/sub-key/{subscribe_key}/channel/{channel}",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "channel": { "type": "string", "in": "path", "description": "Channel name." }
+      },
+      "required": ["subscribe_key", "channel"]
+    },
+    {
+      "name": "list_channels",
+      "description": "List all channels on the app namespace.",
+      "method": "GET",
+      "path": "/v2/channels/sub-key/{subscribe_key}/channel",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." }
+      },
+      "required": ["subscribe_key"]
+    },
+    {
+      "name": "delete_messages",
+      "description": "Delete all stored history messages for a channel (time-based deletion requiring secret key).",
+      "method": "DELETE",
+      "path": "/v3/history/sub-key/{subscribe_key}/channel/{channel}",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "channel": { "type": "string", "in": "path", "description": "Channel name." },
+        "start": { "type": "string", "in": "query", "description": "Start timetoken (optional)." },
+        "end": { "type": "string", "in": "query", "description": "End timetoken (optional)." }
+      },
+      "required": ["subscribe_key", "channel"]
+    },
+    {
+      "name": "get_channel_presence",
+      "description": "Get presence information for a specific channel including currently connected users.",
+      "method": "GET",
+      "path": "/v2/presence/sub-key/{subscribe_key}/channel/{channel}/occupancy",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "channel": { "type": "string", "in": "path", "description": "Channel name." }
+      },
+      "required": ["subscribe_key", "channel"]
+    },
+    {
+      "name": "grant_access",
+      "description": "Grant read and/or write access to a channel for a specific user (auth_key), using the secret key for signing.",
+      "method": "GET",
+      "path": "/v2/auth/grant/sub-key/{subscribe_key}",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "channel": { "type": "string", "in": "query", "description": "Channel name." },
+        "auth_key": { "type": "string", "in": "query", "description": "Auth key for the user." },
+        "r": { "type": "boolean", "in": "query", "description": "Read permission (true/false)." },
+        "w": { "type": "boolean", "in": "query", "description": "Write permission (true/false)." }
+      },
+      "required": ["subscribe_key", "channel", "auth_key"]
+    },
+    {
+      "name": "revoke_access",
+      "description": "Revoke a user's access to a channel by setting read and write to 0.",
+      "method": "GET",
+      "path": "/v2/auth/revoke/sub-key/{subscribe_key}",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "channel": { "type": "string", "in": "query", "description": "Channel name." },
+        "auth_key": { "type": "string", "in": "query", "description": "Auth key to revoke." }
+      },
+      "required": ["subscribe_key", "channel", "auth_key"]
+    },
+    {
+      "name": "get_uuid_metadata",
+      "description": "Get metadata for a specific UUID (user) in the app context.",
+      "method": "GET",
+      "path": "/v2/objects/{subscribe_key}/uuids/{uuid}",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "uuid": { "type": "string", "in": "path", "description": "UUID to look up." }
+      },
+      "required": ["subscribe_key", "uuid"]
+    },
+    {
+      "name": "update_uuid_metadata",
+      "description": "Update metadata for a UUID. Useful for setting custom profile data on users.",
+      "method": "PATCH",
+      "path": "/v2/objects/{subscribe_key}/uuids/{uuid}",
+      "body": "json",
+      "params": {
+        "subscribe_key": { "type": "string", "in": "path", "description": "PubNub subscribe key." },
+        "uuid": { "type": "string", "in": "path", "description": "UUID to update." },
+        "name": { "type": "string", "in": "body", "description": "Display name." },
+        "email": { "type": "string", "in": "body", "description": "Email address." },
+        "profileUrl": { "type": "string", "in": "body", "description": "Profile URL." }
+      },
+      "required": ["subscribe_key", "uuid"]
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "id": "instamojo",
+  "name": "Instamojo",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.instamojo.com",
+  "docs": "https://docs.instamojo.com/reference",
+  "use_case": "List payment requests in Instamojo and create new payment links for customers.",
+  "domain": "instamojo.com",
+  "aliases": ["payments", "india", "gateway", "checkout", "links"],
+  "key_guide": {
+    "url": "https://www.instamojo.com/settings/api",
+    "steps": [
+      "Log into your Instamojo account and go to Settings > API.",
+      "Copy your API Key and Auth Token.",
+      "Provide both in the connection form."
+    ],
+    "key_hint": "API Key + Auth Token"
+  },
+  "verify": { "tool": "list_payment_requests" },
+  "connect_prompt": "Connect Instamojo to Even: call connect_begin(\"instamojo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "INSTAMOJO_AUTH_TOKEN",
+    "credentials": [
+      { "secret": "INSTAMOJO_API_KEY", "label": "API Key", "in": "header", "header": "X-Api-Key" },
+      { "secret": "INSTAMOJO_AUTH_TOKEN", "label": "Auth Token", "in": "header", "header": "X-Auth-Token" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_payment_requests",
+      "description": "List payment requests, newest first.",
+      "method": "GET",
+      "path": "/v2/payment_requests",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_payment_request",
+      "description": "Create a payment request (payment link) with amount, purpose, and buyer details.",
+      "method": "POST",
+      "path": "/v2/payment_requests",
+      "body": "json",
+      "params": {
+        "purpose": { "type": "string", "in": "body", "description": "Purpose of the payment request." },
+        "amount": { "type": "number", "in": "body", "description": "Payment amount." },
+        "buyer_name": { "type": "string", "in": "body", "description": "Buyer full name." },
+        "email": { "type": "string", "in": "body", "description": "Buyer email address." },
+        "phone": { "type": "string", "in": "body", "description": "Buyer phone number." },
+        "redirect_url": { "type": "string", "in": "body", "description": "URL to redirect after payment." }
+      },
+      "required": ["purpose", "amount"]
+    },
+    {
+      "name": "get_payment_request",
+      "description": "Get the status and details of a payment request by ID.",
+      "method": "GET",
+      "path": "/v2/payment_requests/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payment request ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_payments",
+      "description": "List completed payments with optional filtering.",
+      "method": "GET",
+      "path": "/v2/payments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_payment",
+      "description": "Get the details of a specific payment by its ID.",
+      "method": "GET",
+      "path": "/v2/payments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_refund",
+      "description": "Create a refund for a completed payment.",
+      "method": "POST",
+      "path": "/v2/refunds",
+      "body": "json",
+      "params": {
+        "payment_id": { "type": "string", "in": "body", "description": "The payment ID to refund." },
+        "type": { "type": "string", "in": "body", "description": "Refund type, e.g. FULL or PARTIAL." },
+        "body": { "type": "string", "in": "body", "description": "Reason for the refund." },
+        "amount": { "type": "number", "in": "body", "description": "Refund amount for partial refunds." }
+      },
+      "required": ["payment_id", "type"]
+    },
+    {
+      "name": "list_refunds",
+      "description": "List refunds with optional pagination.",
+      "method": "GET",
+      "path": "/v2/refunds",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_refund",
+      "description": "Get the details of a specific refund by its ID.",
+      "method": "GET",
+      "path": "/v2/refunds/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The refund ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with pagination.",
+      "method": "GET",
+      "path": "/v2/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    }
+  ]
+}

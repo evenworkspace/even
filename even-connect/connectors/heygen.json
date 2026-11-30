@@ -1,0 +1,106 @@
+{
+  "id": "heygen",
+  "name": "HeyGen",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.heygen.com",
+  "domain": "heygen.com",
+  "docs": "https://docs.heygen.com/reference",
+  "use_case": "Produce an avatar spokesperson video with HeyGen: pick an avatar and voice, generate the video from a script, then poll its status until the MP4 is ready.",
+  "aliases": ["avatar", "video", "ai video", "spokesperson", "text to video", "voice"],
+  "key_guide": {
+    "url": "https://app.heygen.com/settings?nav=API",
+    "steps": [
+      "Open HeyGen, go to Settings then the API tab.",
+      "Copy your API key.",
+      "Paste it into Even."
+    ],
+    "key_hint": "a long alphanumeric key"
+  },
+  "connect_prompt": "Connect HeyGen to Even: call connect_begin(\"heygen\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HEYGEN_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "verify": { "tool": "remaining_quota" },
+  "tools": [
+    {
+      "name": "list_avatars",
+      "description": "List the avatars available to the account (avatar_id, name, preview).",
+      "method": "GET",
+      "path": "/v2/avatars",
+      "params": {}
+    },
+    {
+      "name": "list_voices",
+      "description": "List the voices available for avatar videos (voice_id, name, language, gender).",
+      "method": "GET",
+      "path": "/v2/voices",
+      "params": {}
+    },
+    {
+      "name": "generate_video",
+      "description": "Create an avatar video. `video_inputs` is an array of scenes, each with a character (avatar) and a voice (text or audio). Returns a video_id; poll video_status.",
+      "method": "POST",
+      "path": "/v2/video/generate",
+      "body": "json",
+      "params": {
+        "video_inputs": { "type": "array", "in": "body", "description": "Scenes: [{\"character\":{\"type\":\"avatar\",\"avatar_id\":\"...\"},\"voice\":{\"type\":\"text\",\"input_text\":\"...\",\"voice_id\":\"...\"}}]." },
+        "dimension": { "type": "object", "in": "body", "description": "Output size, e.g. {\"width\":1280,\"height\":720}." },
+        "title": { "type": "string", "in": "body", "description": "Optional video title." },
+        "caption": { "type": "boolean", "in": "body", "description": "Burn in captions." }
+      },
+      "required": ["video_inputs"]
+    },
+    {
+      "name": "video_status",
+      "description": "Get a video's processing status and, when done, its download URL. Poll until status is \"completed\".",
+      "method": "GET",
+      "path": "/v1/video_status.get",
+      "params": {
+        "video_id": { "type": "string", "in": "query", "description": "The id returned by generate_video." }
+      },
+      "required": ["video_id"]
+    },
+    {
+      "name": "list_videos",
+      "description": "List videos created on the account, most recent first.",
+      "method": "GET",
+      "path": "/v1/video.list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max videos to return." },
+        "token": { "type": "string", "in": "query", "description": "Pagination token from a previous page." }
+      }
+    },
+    {
+      "name": "list_templates",
+      "description": "List reusable video templates on the account (template_id, name).",
+      "method": "GET",
+      "path": "/v2/templates",
+      "params": {}
+    },
+    {
+      "name": "generate_from_template",
+      "description": "Generate a video from a template, filling its variables. Returns a video_id to poll.",
+      "method": "POST",
+      "path": "/v2/template/{template_id}/generate",
+      "body": "json",
+      "params": {
+        "template_id": { "type": "string", "in": "path", "description": "Template id from list_templates." },
+        "variables": { "type": "object", "in": "body", "description": "Map of template variable name to value." },
+        "title": { "type": "string", "in": "body", "description": "Optional title." }
+      },
+      "required": ["template_id", "variables"]
+    },
+    {
+      "name": "remaining_quota",
+      "description": "Get the account's remaining API credits/quota.",
+      "method": "GET",
+      "path": "/v2/user/remaining_quota",
+      "params": {}
+    }
+  ]
+}

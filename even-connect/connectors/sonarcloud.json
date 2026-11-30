@@ -1,0 +1,143 @@
+{
+  "id": "sonarcloud",
+  "name": "SonarCloud",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://sonarcloud.io",
+  "docs": "https://docs.sonarsource.com/sonarcloud/",
+  "use_case": "Analyze SonarCloud project metrics, list code quality issues, and review security hotspots.",
+  "domain": "sonarcloud.io",
+  "aliases": ["code quality", "static analysis", "linting", "code review", "sonarqube"],
+  "key_guide": {
+    "url": "https://sonarcloud.io/account/security/",
+    "steps": [
+      "Log in to SonarCloud, click your avatar and go to My Account > Security.",
+      "Enter a token name and click Generate. Copy the token.",
+      "Paste the token."
+    ],
+    "key_hint": "squ_... (SonarCloud user token)"
+  },
+  "verify": { "tool": "search_projects" },
+  "connect_prompt": "Connect SonarCloud to Even: call connect_begin(\"sonarcloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SONARCLOUD_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_projects",
+      "description": "Search for projects you have access to on SonarCloud.",
+      "method": "GET",
+      "path": "/api/projects/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Project name to search for." },
+        "p": { "type": "integer", "in": "query", "description": "Page number." },
+        "ps": { "type": "integer", "in": "query", "description": "Page size (max 500)." }
+      }
+    },
+    {
+      "name": "get_project_measures",
+      "description": "Get quality measures for a project. `metricKeys` is a comma-separated list like alert_status,bugs,coverage,code_smells,duplicated_lines_density.",
+      "method": "GET",
+      "path": "/api/measures/component",
+      "params": {
+        "component": { "type": "string", "in": "query", "description": "Project key, e.g. my_org:my_project." },
+        "metricKeys": { "type": "string", "in": "query", "description": "Comma-separated metric keys." }
+      },
+      "required": ["component", "metricKeys"]
+    },
+    {
+      "name": "list_issues",
+      "description": "Search for issues (bugs, vulnerabilities, code smells) in a project.",
+      "method": "GET",
+      "path": "/api/issues/search",
+      "params": {
+        "componentKeys": { "type": "string", "in": "query", "description": "Project key." },
+        "statuses": { "type": "string", "in": "query", "description": "OPEN, CONFIRMED, REOPENED, RESOLVED, CLOSED." },
+        "severities": { "type": "string", "in": "query", "description": "INFO, MINOR, MAJOR, CRITICAL, BLOCKER." },
+        "types": { "type": "string", "in": "query", "description": "BUG, VULNERABILITY, CODE_SMELL." },
+        "p": { "type": "integer", "in": "query", "description": "Page number." },
+        "ps": { "type": "integer", "in": "query", "description": "Page size (max 500)." }
+      },
+      "required": ["componentKeys"]
+    },
+    {
+      "name": "list_hotspots",
+      "description": "List security hotspots for a project.",
+      "method": "GET",
+      "path": "/api/hotspots/search",
+      "params": {
+        "projectKey": { "type": "string", "in": "query", "description": "Project key." },
+        "status": { "type": "string", "in": "query", "description": "TO_REVIEW, REVIEWED, ACKNOWLEDGED." },
+        "p": { "type": "integer", "in": "query", "description": "Page number." },
+        "ps": { "type": "integer", "in": "query", "description": "Page size." }
+      },
+      "required": ["projectKey"]
+    },
+    {
+      "name": "list_quality_gates",
+      "description": "List quality gates available to the user.",
+      "method": "GET",
+      "path": "/api/qualitygates/list",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by key, including links and quality gate status.",
+      "method": "GET",
+      "path": "/api/projects/search",
+      "params": {
+        "project": { "type": "string", "in": "query", "description": "Exact project key." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "list_quality_profiles",
+      "description": "List available quality profiles (rule sets) for each language.",
+      "method": "GET",
+      "path": "/api/qualityprofiles/search",
+      "params": {
+        "language": { "type": "string", "in": "query", "description": "Filter by language key, e.g. js, ts, py." }
+      }
+    },
+    {
+      "name": "get_quality_gate",
+      "description": "Get the details of a specific quality gate, including conditions.",
+      "method": "GET",
+      "path": "/api/qualitygates/show",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Quality gate name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_issue_comment",
+      "description": "Add a comment to a specific issue by issue key.",
+      "method": "POST",
+      "path": "/api/issues/add_comment",
+      "body": "json",
+      "params": {
+        "issue": { "type": "string", "in": "body", "description": "Issue key." },
+        "text": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["issue", "text"]
+    },
+    {
+      "name": "get_component_tree",
+      "description": "Get the component tree (files/directories) of a project with their measures.",
+      "method": "GET",
+      "path": "/api/measures/component_tree",
+      "params": {
+        "component": { "type": "string", "in": "query", "description": "Project key." },
+        "metricKeys": { "type": "string", "in": "query", "description": "Comma-separated metric keys." },
+        "qualifiers": { "type": "string", "in": "query", "description": "FIL (file), DIR (directory), TRK (project)." },
+        "p": { "type": "integer", "in": "query", "description": "Page number." },
+        "ps": { "type": "integer", "in": "query", "description": "Page size (max 500)." }
+      },
+      "required": ["component", "metricKeys"]
+    }
+  ]
+}

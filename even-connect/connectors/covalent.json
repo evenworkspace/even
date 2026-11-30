@@ -1,0 +1,139 @@
+{
+  "id": "covalent",
+  "name": "Covalent (GoldRush)",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://api.covalenthq.com",
+  "docs": "https://www.covalenthq.com/docs/api/",
+  "use_case": "Get token balances for a wallet and fetch transaction history across multiple blockchains.",
+  "domain": "covalenthq.com",
+  "aliases": ["goldrush", "covalenthq", "onchain data", "token balances", "defi api"],
+  "key_guide": {
+    "url": "https://www.covalenthq.com/docs/api/",
+    "steps": [
+      "Sign up for a free Covalent account at covalenthq.com.",
+      "Go to the API Keys section in your dashboard.",
+      "Copy your GoldRush API key.",
+      "Send it in the Authorization header as Bearer YOUR_KEY."
+    ],
+    "key_hint": "cqt_... or your-goldrush-key"
+  },
+  "verify": { "tool": "get_token_balances", "arguments": { "chain_name": "eth-mainnet", "wallet_address": "0x0000000000000000000000000000000000000000" } },
+  "connect_prompt": "Connect Covalent to Even: call connect_begin(\"covalent\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COVALENT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_token_balances",
+      "description": "Get native and ERC-20 token balances for a wallet address on a specific chain.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/address/{wallet_address}/balances_v2/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name, e.g. eth-mainnet, polygon-mainnet, bsc-mainnet." },
+        "wallet_address": { "type": "string", "in": "path", "description": "Wallet address, e.g. 0x... ." },
+        "quote_currency": { "type": "string", "in": "query", "description": "Currency for USD value (default USD)." },
+        "no_spam": { "type": "boolean", "in": "query", "description": "Filter spam tokens (default true)." }
+      },
+      "required": ["chain_name", "wallet_address"]
+    },
+    {
+      "name": "get_transactions",
+      "description": "Get all transactions for a wallet address on a specific chain, paginated.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/address/{wallet_address}/transactions_v2/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name." },
+        "wallet_address": { "type": "string", "in": "path", "description": "Wallet address." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (default 10, max 100)." }
+      },
+      "required": ["chain_name", "wallet_address"]
+    },
+    {
+      "name": "get_all_chains_balances",
+      "description": "Get token balances for an address across up to 10 EVM chains simultaneously.",
+      "method": "GET",
+      "path": "/v1/allchains/address/{wallet_address}/balances/",
+      "params": {
+        "wallet_address": { "type": "string", "in": "path", "description": "Wallet address." },
+        "chains": { "type": "string", "in": "query", "description": "Comma-separated chain names, e.g. eth-mainnet,polygon-mainnet." },
+        "quote_currency": { "type": "string", "in": "query", "description": "Currency for values." }
+      },
+      "required": ["wallet_address", "chains"]
+    },
+    {
+      "name": "get_historical_portfolio",
+      "description": "Get daily historical portfolio balance over time for a wallet on a chain.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/address/{wallet_address}/portfolio_v2/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name." },
+        "wallet_address": { "type": "string", "in": "path", "description": "Wallet address." },
+        "days": { "type": "integer", "in": "query", "description": "Number of days of history." },
+        "quote_currency": { "type": "string", "in": "query", "description": "Currency for values." }
+      },
+      "required": ["chain_name", "wallet_address"]
+    },
+    {
+      "name": "get_token_approvals",
+      "description": "Get token approvals for a wallet categorized by spender.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/approvals/{wallet_address}/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name." },
+        "wallet_address": { "type": "string", "in": "path", "description": "Wallet address." }
+      },
+      "required": ["chain_name", "wallet_address"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get a single transaction by its tx hash on a specific chain.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/transaction/{tx_hash}/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name." },
+        "tx_hash": { "type": "string", "in": "path", "description": "Transaction hash (0x...)." }
+      },
+      "required": ["chain_name", "tx_hash"]
+    },
+    {
+      "name": "get_nft_balances",
+      "description": "Get NFT token balances for a wallet on a specific chain.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/address/{wallet_address}/nft_balances/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name." },
+        "wallet_address": { "type": "string", "in": "path", "description": "Wallet address." }
+      },
+      "required": ["chain_name", "wallet_address"]
+    },
+    {
+      "name": "get_log_events",
+      "description": "Get transaction log events for a contract address on a chain.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/events/topics/{topic}/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name." },
+        "topic": { "type": "string", "in": "path", "description": "Event topic hash (0x...)." },
+        "starting_block": { "type": "integer", "in": "query", "description": "Starting block height." },
+        "ending_block": { "type": "integer", "in": "query", "description": "Ending block height." }
+      },
+      "required": ["chain_name", "topic"]
+    },
+    {
+      "name": "get_block",
+      "description": "Get block details by block height on a specific chain.",
+      "method": "GET",
+      "path": "/v1/{chain_name}/block/{block_height}/",
+      "params": {
+        "chain_name": { "type": "string", "in": "path", "description": "Chain name." },
+        "block_height": { "type": "integer", "in": "path", "description": "Block height." }
+      },
+      "required": ["chain_name", "block_height"]
+    }
+  ]
+}

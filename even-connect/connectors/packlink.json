@@ -1,0 +1,129 @@
+{
+  "id": "packlink",
+  "name": "Packlink",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.packlink.com/v1",
+  "docs": "https://developers.packlink.com/reference",
+  "use_case": "List shipments on Packlink and create new shipments with carrier rate selection.",
+  "domain": "packlink.com",
+  "aliases": ["multi-carrier", "shipping", "logistics", "courier", "ecommerce"],
+  "key_guide": {
+    "url": "https://auth.packlink.com/en/access/management",
+    "steps": [
+      "Log into your Packlink dashboard and go to Access Management.",
+      "Under API Keys, click 'Generate New API Key'.",
+      "Copy the API key and paste it here."
+    ],
+    "key_hint": "Packlink API key (starts with pl_)"
+  },
+  "verify": { "tool": "list_carriers" },
+  "connect_prompt": "Connect Packlink to Even: call connect_begin(\"packlink\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PACKLINK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Packlink {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_shipments",
+      "description": "List all shipments on your Packlink account with status and tracking details.",
+      "method": "GET",
+      "path": "/shipments",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 50)." },
+        "status": { "type": "string", "in": "query", "description": "Filter by shipment status." }
+      }
+    },
+    {
+      "name": "create_shipment",
+      "description": "Create a new shipment and purchase a shipping label.",
+      "method": "POST",
+      "path": "/shipments",
+      "body": "json",
+      "params": {
+        "carrier_id": { "type": "string", "in": "body", "description": "Carrier ID for the shipment." },
+        "from_address": { "type": "object", "in": "body", "description": "Sender address object." },
+        "to_address": { "type": "object", "in": "body", "description": "Recipient address object." },
+        "parcels": { "type": "array", "in": "body", "description": "Array of parcel objects with dimensions and weight." },
+        "reference": { "type": "string", "in": "body", "description": "Your internal order reference." }
+      },
+      "required": ["carrier_id", "from_address", "to_address", "parcels"]
+    },
+    {
+      "name": "get_rates",
+      "description": "Get shipping rates for a shipment by its ID. Returns carrier prices and delivery estimates.",
+      "method": "POST",
+      "path": "/shipments/{id}/rates",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_tracking",
+      "description": "Get detailed tracking information for a shipment.",
+      "method": "GET",
+      "path": "/shipments/{id}/tracking",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_carriers",
+      "description": "List all carriers available on your Packlink account.",
+      "method": "GET",
+      "path": "/carriers",
+      "params": {}
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get details of a specific shipment by ID.",
+      "method": "GET",
+      "path": "/shipments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_shipment",
+      "description": "Delete or cancel a shipment by ID.",
+      "method": "DELETE",
+      "path": "/shipments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_warehouses",
+      "description": "List warehouses configured on the account.",
+      "method": "GET",
+      "path": "/warehouses",
+      "params": {}
+    },
+    {
+      "name": "get_label",
+      "description": "Get the shipping label for a shipment by ID.",
+      "method": "GET",
+      "path": "/shipments/{id}/label",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_services",
+      "description": "List shipping services available for a carrier.",
+      "method": "GET",
+      "path": "/services",
+      "params": {}
+    }
+  ]
+}

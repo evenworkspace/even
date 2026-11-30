@@ -1,0 +1,186 @@
+{
+  "id": "loops",
+  "name": "Loops",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://app.loops.so/api/v1",
+  "docs": "https://loops.so/docs/api/api-reference",
+  "use_case": "Send transactional emails via Loops templates, create and update contacts, and send automation trigger events.",
+  "domain": "loops.so",
+  "aliases": ["email", "transactional", "newsletter", "marketing"],
+  "key_guide": {
+    "url": "https://app.loops.so/settings?page=api-key",
+    "steps": [
+      "Go to Loops > Settings > API Key.",
+      "Copy the API key shown there."
+    ],
+    "key_hint": "sk_... (Loops API key)"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect Loops to Even: call connect_begin(\"loops\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LOOPS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "send_email",
+      "description": "Send a transactional email. `transactional_id` is the id of the transactional template. `email` is the recipient. `data_fields` is optional template variable values.",
+      "method": "POST",
+      "path": "/transactional",
+      "body": "json",
+      "params": {
+        "transactional_id": { "type": "string", "in": "body", "description": "Transactional template id." },
+        "email": { "type": "string", "in": "body", "description": "Recipient email address." },
+        "data_fields": { "type": "object", "in": "body", "description": "Template variable values." }
+      },
+      "required": ["transactional_id", "email"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts, newest first.",
+      "method": "GET",
+      "path": "/contacts/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create or update a contact by email.",
+      "method": "POST",
+      "path": "/contacts/create",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "firstName": { "type": "string", "in": "body", "description": "First name." },
+        "lastName": { "type": "string", "in": "body", "description": "Last name." },
+        "userGroup": { "type": "string", "in": "body", "description": "Group name to add the contact to." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update an existing contact (created if missing) by email. Include only the fields you want to change.",
+      "method": "PUT",
+      "path": "/contacts/update",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Contact email address (the identifier)." },
+        "firstName": { "type": "string", "in": "body", "description": "First name." },
+        "lastName": { "type": "string", "in": "body", "description": "Last name." },
+        "userGroup": { "type": "string", "in": "body", "description": "Group name." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "find_contact",
+      "description": "Find a contact by email or userId. Pass exactly one of the two.",
+      "method": "GET",
+      "path": "/contacts/find",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Contact email address." },
+        "userId": { "type": "string", "in": "query", "description": "Your own user id for the contact." }
+      }
+    },
+    {
+      "name": "delete_contact",
+      "description": "Delete a contact by email or userId.",
+      "method": "POST",
+      "path": "/contacts/delete",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "userId": { "type": "string", "in": "body", "description": "Your own user id for the contact." }
+      }
+    },
+    {
+      "name": "send_event",
+      "description": "Send a contact event to trigger a Loops loop/automation. `eventName` is the event; the contact is created if new.",
+      "method": "POST",
+      "path": "/events/send",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "eventName": { "type": "string", "in": "body", "description": "Event name, e.g. signup_completed." },
+        "eventProperties": { "type": "object", "in": "body", "description": "Optional event property values." }
+      },
+      "required": ["eventName"]
+    },
+    {
+      "name": "list_mailing_lists",
+      "description": "List the mailing lists in the account (id, name, description).",
+      "method": "GET",
+      "path": "/lists",
+      "params": {}
+    },
+    {
+      "name": "test_api_key",
+      "description": "Verify the API key is valid; returns success and the team name.",
+      "method": "GET",
+      "path": "/api-key",
+      "params": {}
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by email address.",
+      "method": "GET",
+      "path": "/contacts/{email}",
+      "params": {
+        "email": { "type": "string", "in": "path", "description": "Contact email address." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "get_mailing_list",
+      "description": "Get a single mailing list by its id.",
+      "method": "GET",
+      "path": "/lists/{list_id}",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "Mailing list id." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "add_contact_to_list",
+      "description": "Add an existing contact to a mailing list by email.",
+      "method": "POST",
+      "path": "/lists/{list_id}/add-subscriber",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "Mailing list id." },
+        "email": { "type": "string", "in": "body", "description": "Contact email address." }
+      },
+      "required": ["list_id", "email"]
+    },
+    {
+      "name": "remove_contact_from_list",
+      "description": "Remove a contact from a mailing list by email.",
+      "method": "POST",
+      "path": "/lists/{list_id}/remove-subscriber",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "Mailing list id." },
+        "email": { "type": "string", "in": "body", "description": "Contact email address." }
+      },
+      "required": ["list_id", "email"]
+    },
+    {
+      "name": "update_email_template",
+      "description": "Update a transactional email template by its id.",
+      "method": "PUT",
+      "path": "/transactional/{transactional_id}",
+      "body": "json",
+      "params": {
+        "transactional_id": { "type": "string", "in": "path", "description": "Transactional template id." },
+        "name": { "type": "string", "in": "body", "description": "Template name." },
+        "subject": { "type": "string", "in": "body", "description": "Email subject line." },
+        "body": { "type": "string", "in": "body", "description": "Email body HTML." }
+      },
+      "required": ["transactional_id"]
+    }
+  ]
+}

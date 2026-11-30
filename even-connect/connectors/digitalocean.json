@@ -1,0 +1,195 @@
+{
+  "id": "digitalocean",
+  "name": "DigitalOcean",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.digitalocean.com/v2",
+  "docs": "https://docs.digitalocean.com/reference/api/api-reference/",
+  "use_case": "List your DigitalOcean droplets and databases, check project inventory, and monitor your cloud infrastructure.",
+  "domain": "digitalocean.com",
+  "aliases": ["hosting", "droplets", "kubernetes", "infra", "cloud"],
+  "key_guide": {
+    "url": "https://cloud.digitalocean.com/account/api/tokens",
+    "steps": [
+      "Go to DigitalOcean > API > Tokens/Keys.",
+      "Click 'Generate New Token', name it (e.g. even-connect).",
+      "Select read or write scope.",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "dop_v1_... (starts with dop_v1_)"
+  },
+  "verify": { "tool": "list_account" },
+  "connect_prompt": "Connect DigitalOcean to Even: call connect_begin(\"digitalocean\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DIGITALOCEAN_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_account",
+      "description": "Get the account information (email, droplet limit, etc.).",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "list_droplets",
+      "description": "List all Droplets (virtual machines).",
+      "method": "GET",
+      "path": "/droplets",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "get_droplet",
+      "description": "Get a single Droplet by id.",
+      "method": "GET",
+      "path": "/droplets/{droplet_id}",
+      "params": {
+        "droplet_id": { "type": "integer", "in": "path", "description": "Droplet id." }
+      },
+      "required": ["droplet_id"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List all projects.",
+      "method": "GET",
+      "path": "/projects",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_databases",
+      "description": "List managed database clusters.",
+      "method": "GET",
+      "path": "/databases",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "create_droplet",
+      "description": "Create a new Droplet (virtual machine).",
+      "method": "POST",
+      "path": "/droplets",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Droplet name." },
+        "region": { "type": "string", "in": "body", "description": "Region slug, e.g. nyc3." },
+        "size": { "type": "string", "in": "body", "description": "Size slug, e.g. s-1vcpu-1gb." },
+        "image": { "type": "string", "in": "body", "description": "Image slug or id, e.g. ubuntu-24-04-x64." }
+      },
+      "required": ["name", "region", "size", "image"]
+    },
+    {
+      "name": "delete_droplet",
+      "description": "Delete a Droplet by id.",
+      "method": "DELETE",
+      "path": "/droplets/{droplet_id}",
+      "params": {
+        "droplet_id": { "type": "integer", "in": "path", "description": "Droplet id to delete." }
+      },
+      "required": ["droplet_id"]
+    },
+    {
+      "name": "list_droplet_actions",
+      "description": "List all actions for a Droplet.",
+      "method": "GET",
+      "path": "/droplets/{droplet_id}/actions",
+      "params": {
+        "droplet_id": { "type": "integer", "in": "path", "description": "Droplet id." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["droplet_id"]
+    },
+    {
+      "name": "list_images",
+      "description": "List all available images (operating systems, snapshots, backups).",
+      "method": "GET",
+      "path": "/images",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "distribution, application, private, or snapshot." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_sizes",
+      "description": "List Droplet sizes (plans) and their specs.",
+      "method": "GET",
+      "path": "/sizes",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_regions",
+      "description": "List all available datacenter regions.",
+      "method": "GET",
+      "path": "/regions",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_kubernetes_clusters",
+      "description": "List all Kubernetes clusters (DOKS).",
+      "method": "GET",
+      "path": "/kubernetes/clusters",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_volumes",
+      "description": "List all block storage volumes.",
+      "method": "GET",
+      "path": "/volumes",
+      "params": {
+        "region": { "type": "string", "in": "query", "description": "Filter by region slug." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "list_domains",
+      "description": "List all domains / DNS zones.",
+      "method": "GET",
+      "path": "/domains",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_firewalls",
+      "description": "List all cloud firewalls.",
+      "method": "GET",
+      "path": "/firewalls",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_load_balancers",
+      "description": "List all load balancers.",
+      "method": "GET",
+      "path": "/load_balancers",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by id.",
+      "method": "GET",
+      "path": "/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id (uuid)." }
+      },
+      "required": ["project_id"]
+    }
+  ]
+}

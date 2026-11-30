@@ -1,0 +1,92 @@
+{
+  "id": "lusha",
+  "name": "Lusha",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.lusha.com",
+  "docs": "https://www.lusha.com/docs/",
+  "use_case": "Enrich lead data in Lusha, lookup company information by domain, and find contacts by job title and company.",
+  "domain": "lusha.com",
+  "aliases": ["data enrichment", "people", "leads", "prospecting", "sales intelligence"],
+  "key_guide": {
+    "url": "https://www.lusha.com/my-account/api/",
+    "steps": [
+      "Log into your Lusha account and go to My Account > API.",
+      "Copy your API key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect Lusha to Even: call connect_begin(\"lusha\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LUSHA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "get_credit_balance" },
+  "tools": [
+    {
+      "name": "enrich_company",
+      "description": "Enrich company data by domain. Returns company name, revenue, employee count, industry, and location.",
+      "method": "GET",
+      "path": "/company",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain, e.g. stripe.com." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "enrich_person",
+      "description": "Enrich a person by their email or LinkedIn URL. Returns name, phone, and company details.",
+      "method": "POST",
+      "path": "/person",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Person's email address." },
+        "linkedinUrl": { "type": "string", "in": "body", "description": "LinkedIn profile URL." }
+      }
+    },
+    {
+      "name": "search_people",
+      "description": "Search for people by company domain and job title. Returns matching contacts with contact details.",
+      "method": "POST",
+      "path": "/search/people",
+      "body": "json",
+      "params": {
+        "domain": { "type": "string", "in": "body", "description": "Company domain to search within." },
+        "title": { "type": "string", "in": "body", "description": "Job title keywords." }
+      }
+    },
+    {
+      "name": "get_credit_balance",
+      "description": "Get remaining credit balance.",
+      "method": "GET",
+      "path": "/credits",
+      "params": {}
+    },
+    {
+      "name": "enrich_phone",
+      "description": "Enrich a phone number. Returns owner name and company details.",
+      "method": "POST",
+      "path": "/phone",
+      "body": "json",
+      "params": {
+        "phone": { "type": "string", "in": "body", "description": "Phone number to enrich." }
+      },
+      "required": ["phone"]
+    },
+    {
+      "name": "search_company",
+      "description": "Search for companies by domain or name.",
+      "method": "POST",
+      "path": "/search/company",
+      "body": "json",
+      "params": {
+        "domain": { "type": "string", "in": "body", "description": "Company domain to search." },
+        "name": { "type": "string", "in": "body", "description": "Company name to search." }
+      }
+    }
+  ]
+}

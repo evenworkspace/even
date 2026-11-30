@@ -1,0 +1,131 @@
+{
+  "id": "thesportsdb",
+  "name": "TheSportsDB",
+  "version": "0.1.0",
+  "category": "sports",
+  "base_url": "https://www.thesportsdb.com/api/v1/json",
+  "docs": "https://www.thesportsdb.com/documentation",
+  "use_case": "Search for sports teams by name, retrieve team details and schedule by date, check league standings.",
+  "domain": "thesportsdb.com",
+  "aliases": ["the-sports-db", "sports database", "sports teams", "sportsdb"],
+  "key_guide": {
+    "url": "https://www.thesportsdb.com/pricing",
+    "steps": [
+      "Free tier key is literally the string 123 (limited to 30 req/min, 1 result per query).",
+      "For a premium key ($9/mo), sign up and get your key from your profile page.",
+      "The key goes into the URL path: /api/v1/json/YOUR_KEY/endpoint."
+    ],
+    "key_hint": "123 (free) or your-premium-key"
+  },
+  "verify": { "tool": "all_sports" },
+  "connect_prompt": "Connect TheSportsDB to Even: call connect_begin(\"thesportsdb\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THESPORTSDB_API_KEY",
+    "in": "path",
+    "path_token": "apiKey"
+  },
+  "tools": [
+    {
+      "name": "all_sports",
+      "description": "List all sport categories supported by TheSportsDB.",
+      "method": "GET",
+      "path": "/{apiKey}/all_sports.php",
+      "params": {}
+    },
+    {
+      "name": "search_teams",
+      "description": "Search for sports teams by name. Free tier only returns results for the search term Arsenal.",
+      "method": "GET",
+      "path": "/{apiKey}/searchteams.php",
+      "params": {
+        "t": { "type": "string", "in": "query", "description": "Team name to search, e.g. Arsenal." }
+      },
+      "required": ["t"]
+    },
+    {
+      "name": "lookup_team",
+      "description": "Get team details by team ID.",
+      "method": "GET",
+      "path": "/{apiKey}/lookupteam.php",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "Team ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "schedule_by_day",
+      "description": "Get events scheduled on a specific date, optionally filtered by sport or league.",
+      "method": "GET",
+      "path": "/{apiKey}/eventsday.php",
+      "params": {
+        "d": { "type": "string", "in": "query", "description": "Date in YYYY-MM-DD format." },
+        "s": { "type": "string", "in": "query", "description": "Sport name filter, e.g. Soccer." },
+        "l": { "type": "string", "in": "query", "description": "League name or ID filter." }
+      },
+      "required": ["d"]
+    },
+    {
+      "name": "league_table",
+      "description": "Get current league standings for a league (some soccer leagues available on free tier).",
+      "method": "GET",
+      "path": "/{apiKey}/lookuptable.php",
+      "params": {
+        "l": { "type": "integer", "in": "query", "description": "League ID." },
+        "s": { "type": "string", "in": "query", "description": "Season, e.g. 2024-2025." }
+      },
+      "required": ["l"]
+    },
+    {
+      "name": "search_events",
+      "description": "Search for events by event name.",
+      "method": "GET",
+      "path": "/{apiKey}/searchevents.php",
+      "params": {
+        "e": { "type": "string", "in": "query", "description": "Event name to search." }
+      },
+      "required": ["e"]
+    },
+    {
+      "name": "lookup_league",
+      "description": "Get league details by league ID.",
+      "method": "GET",
+      "path": "/{apiKey}/lookupleague.php",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "League ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search_players",
+      "description": "Search for players by name.",
+      "method": "GET",
+      "path": "/{apiKey}/searchplayers.php",
+      "params": {
+        "p": { "type": "string", "in": "query", "description": "Player name to search." }
+      },
+      "required": ["p"]
+    },
+    {
+      "name": "lookup_player",
+      "description": "Get player details by player ID.",
+      "method": "GET",
+      "path": "/{apiKey}/lookupplayer.php",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "Player ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "schedule_by_team",
+      "description": "Get all events for a team, optionally filtered by season.",
+      "method": "GET",
+      "path": "/{apiKey}/eventsseason.php",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "Team ID." },
+        "s": { "type": "string", "in": "query", "description": "Season, e.g. 2024-2025." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

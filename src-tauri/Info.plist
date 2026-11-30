@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged into the generated macOS Info.plist by the Tauri bundler. These usage
+     strings are required for macOS to grant the in-app browser camera/mic access
+     (e.g. Google Meet); without them the system kills the app on capture. -->
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Even uses your camera for video calls on sites you open in its in-app browser (e.g. Google Meet).</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Even uses your microphone for calls and voice features on sites you open in its in-app browser.</string>
+</dict>
+</plist>

@@ -1,0 +1,131 @@
+{
+  "id": "umami",
+  "name": "Umami",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.umami.is/v1",
+  "docs": "https://umami.is/docs/api",
+  "use_case": "List tracked websites on Umami and get aggregate statistics over time.",
+  "domain": "umami.is",
+  "aliases": ["umami", "analytics", "privacy", "visitors", "pageviews", "stats"],
+  "key_guide": {
+    "url": "https://cloud.umami.is/settings/api-keys",
+    "steps": [
+      "Open Settings, then API Keys.",
+      "Click Add API Key, name it, and copy the key.",
+      "Paste the key. For self-hosted Umami, use your own instance URL as base_url instead."
+    ],
+    "key_hint": "umami_... (API key)"
+  },
+  "verify": { "tool": "list_websites" },
+  "connect_prompt": "Connect Umami to Even: call connect_begin(\"umami\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UMAMI_API_KEY",
+    "in": "header",
+    "header": "x-umami-api-key"
+  },
+  "tools": [
+    {
+      "name": "list_websites",
+      "description": "List all websites registered in the Umami account.",
+      "method": "GET",
+      "path": "/websites",
+      "params": {}
+    },
+    {
+      "name": "get_website_stats",
+      "description": "Get aggregate statistics for a website over a date range.",
+      "method": "GET",
+      "path": "/websites/{website_id}/stats",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id." },
+        "start_at": { "type": "integer", "in": "query", "description": "Start timestamp (Unix seconds)." },
+        "end_at": { "type": "integer", "in": "query", "description": "End timestamp (Unix seconds)." }
+      },
+      "required": ["website_id", "start_at", "end_at"]
+    },
+    {
+      "name": "get_website_pageviews",
+      "description": "Get pageview time series for a website. Returns views, visitors, and sessions per interval.",
+      "method": "GET",
+      "path": "/websites/{website_id}/pageviews",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id." },
+        "start_at": { "type": "integer", "in": "query", "description": "Start timestamp (Unix seconds)." },
+        "end_at": { "type": "integer", "in": "query", "description": "End timestamp (Unix seconds)." },
+        "unit": { "type": "string", "in": "query", "description": "Interval: hour, day, month." }
+      },
+      "required": ["website_id", "start_at", "end_at"]
+    },
+    {
+      "name": "get_active_visitors",
+      "description": "Get the current number of active visitors on a website.",
+      "method": "GET",
+      "path": "/websites/{website_id}/active",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "get_website",
+      "description": "Get details of a specific website by id.",
+      "method": "GET",
+      "path": "/websites/{website_id}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "create_website",
+      "description": "Register a new website (domain) for tracking.",
+      "method": "POST",
+      "path": "/websites",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Website name." },
+        "domain": { "type": "string", "in": "body", "description": "Website domain (e.g. example.com)." },
+        "enable_share_url": { "type": "boolean", "in": "body", "description": "Enable public share URL." }
+      },
+      "required": ["name", "domain"]
+    },
+    {
+      "name": "delete_website",
+      "description": "Delete a website and all its data.",
+      "method": "DELETE",
+      "path": "/websites/{website_id}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "get_website_metrics",
+      "description": "Get detailed metrics for a website, including bounce rate, visit duration, and pages per visit.",
+      "method": "GET",
+      "path": "/websites/{website_id}/metrics",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id." },
+        "start_at": { "type": "integer", "in": "query", "description": "Start timestamp (Unix seconds)." },
+        "end_at": { "type": "integer", "in": "query", "description": "End timestamp (Unix seconds)." },
+        "type": { "type": "string", "in": "query", "description": "Metric type: url, referrer, browser, os, device, country." }
+      },
+      "required": ["website_id", "start_at", "end_at", "type"]
+    },
+    {
+      "name": "get_website_events",
+      "description": "Get custom events recorded for a website.",
+      "method": "GET",
+      "path": "/websites/{website_id}/events",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id." },
+        "start_at": { "type": "integer", "in": "query", "description": "Start timestamp (Unix seconds)." },
+        "end_at": { "type": "integer", "in": "query", "description": "End timestamp (Unix seconds)." },
+        "unit": { "type": "string", "in": "query", "description": "Interval: hour, day, month." }
+      },
+      "required": ["website_id", "start_at", "end_at"]
+    }
+  ]
+}

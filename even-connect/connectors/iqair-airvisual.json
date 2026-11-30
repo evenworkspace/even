@@ -1,0 +1,81 @@
+{
+  "id": "iqair-airvisual",
+  "name": "IQAir / AirVisual",
+  "version": "0.1.0",
+  "category": "environment",
+  "base_url": "https://api.airvisual.com/v2",
+  "docs": "https://www.iqair.com/air-pollution-data-api",
+  "use_case": "Get air quality data for your location from IQAir, list supported cities and states, and retrieve current pollution metrics.",
+  "domain": "airvisual.com",
+  "aliases": ["airvisual", "iqair api", "air quality api", "pollution data"],
+  "key_guide": {
+    "url": "https://dashboard.iqair.com/air-quality-api",
+    "steps": [
+      "Create an IQAir account.",
+      "Go to Dashboard > Air Quality API tab.",
+      "Click + Create an API key.",
+      "Copy the key and pass it as ?key=YOUR_KEY on every request."
+    ],
+    "key_hint": "your-iqair-api-key"
+  },
+  "verify": { "tool": "get_nearest_city" },
+  "connect_prompt": "Connect IQAir to Even: call connect_begin(\"iqair-airvisual\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IQAIR_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "get_nearest_city",
+      "description": "Get air quality data for the city nearest to your IP or given coordinates.",
+      "method": "GET",
+      "path": "/nearest_city",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude (optional, uses IP if omitted)." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude (optional)." }
+      }
+    },
+    {
+      "name": "get_city_data",
+      "description": "Get air quality data for a specific city, state, and country.",
+      "method": "GET",
+      "path": "/city",
+      "params": {
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "state": { "type": "string", "in": "query", "description": "State or province." },
+        "country": { "type": "string", "in": "query", "description": "Country name." }
+      },
+      "required": ["city", "state", "country"]
+    },
+    {
+      "name": "list_countries",
+      "description": "List all supported countries with air quality monitoring.",
+      "method": "GET",
+      "path": "/countries",
+      "params": {}
+    },
+    {
+      "name": "list_states",
+      "description": "List supported states or provinces within a country.",
+      "method": "GET",
+      "path": "/states",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "Country name." }
+      },
+      "required": ["country"]
+    },
+    {
+      "name": "list_cities",
+      "description": "List supported cities within a state and country.",
+      "method": "GET",
+      "path": "/cities",
+      "params": {
+        "state": { "type": "string", "in": "query", "description": "State or province." },
+        "country": { "type": "string", "in": "query", "description": "Country name." }
+      },
+      "required": ["state", "country"]
+    }
+  ]
+}

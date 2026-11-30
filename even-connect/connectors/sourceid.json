@@ -1,0 +1,138 @@
+{
+  "id": "sourceid",
+  "name": "SourceID",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.sourceid.com",
+  "docs": "https://docs.sourceid.com/",
+  "use_case": "Verify Nigerian identities via BVN or NIN, run AML screenings against sanctions lists, and validate email deliverability.",
+  "domain": "sourceid.com",
+  "aliases": ["kyc", "identity", "africa", "idv", "verification"],
+  "key_guide": {
+    "url": "https://dashboard.sourceid.com/",
+    "steps": [
+      "Create a SourceID account and log into the dashboard.",
+      "Navigate to API Keys in your settings.",
+      "Copy your API key."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "verify_email", "arguments": { "email": "test@example.com" } },
+  "connect_prompt": "Connect SourceID to Even: call connect_begin(\"sourceid\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SOURCEID_API_KEY",
+    "in": "header",
+    "header": "x-api-key"
+  },
+  "tools": [
+    {
+      "name": "verify_bvn",
+      "description": "Verify a Bank Verification Number (BVN) for Nigeria. Returns personal details linked to the BVN.",
+      "method": "POST",
+      "path": "/v1/kyc/bvn",
+      "body": "json",
+      "params": {
+        "bvn": { "type": "string", "in": "body", "description": "The 11-digit Bank Verification Number." }
+      },
+      "required": ["bvn"]
+    },
+    {
+      "name": "verify_nin",
+      "description": "Verify a National Identity Number (NIN) for Nigeria.",
+      "method": "POST",
+      "path": "/v1/kyc/nin",
+      "body": "json",
+      "params": {
+        "nin": { "type": "string", "in": "body", "description": "The 11-digit National Identity Number." }
+      },
+      "required": ["nin"]
+    },
+    {
+      "name": "verify_phone",
+      "description": "Verify a phone number and retrieve carrier and location details.",
+      "method": "POST",
+      "path": "/v1/kyc/phone",
+      "body": "json",
+      "params": {
+        "phone": { "type": "string", "in": "body", "description": "Phone number to verify." }
+      },
+      "required": ["phone"]
+    },
+    {
+      "name": "run_aml_screening",
+      "description": "Screen an individual against global sanctions and PEP watchlists.",
+      "method": "POST",
+      "path": "/v1/aml/screening",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "First name to screen." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name to screen." }
+      },
+      "required": ["first_name", "last_name"]
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify an email address and check deliverability and risk score.",
+      "method": "GET",
+      "path": "/v1/kyc/email",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "verify_drivers_license",
+      "description": "Verify a Nigerian driver's license number and retrieve holder details.",
+      "method": "POST",
+      "path": "/v1/kyc/drivers_license",
+      "body": "json",
+      "params": {
+        "license_number": { "type": "string", "in": "body", "description": "Driver's license number." }
+      },
+      "required": ["license_number"]
+    },
+    {
+      "name": "verify_passport",
+      "description": "Verify a Nigerian passport number and retrieve holder details.",
+      "method": "POST",
+      "path": "/v1/kyc/passport",
+      "body": "json",
+      "params": {
+        "passport_number": { "type": "string", "in": "body", "description": "Passport number." }
+      },
+      "required": ["passport_number"]
+    },
+    {
+      "name": "lookup_bank_account",
+      "description": "Look up a Nigerian bank account number to verify the account name.",
+      "method": "POST",
+      "path": "/v1/kyc/bank_account",
+      "body": "json",
+      "params": {
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code (e.g. 058 for GTBank)." },
+        "account_number": { "type": "string", "in": "body", "description": "10-digit account number." }
+      },
+      "required": ["bank_code", "account_number"]
+    },
+    {
+      "name": "list_banks",
+      "description": "List all supported Nigerian banks with codes and names.",
+      "method": "GET",
+      "path": "/v1/banks",
+      "params": {}
+    },
+    {
+      "name": "check_watchlist",
+      "description": "Check an individual against global sanctions, PEP, and adverse media watchlists.",
+      "method": "POST",
+      "path": "/v1/aml/watchlist",
+      "body": "json",
+      "params": {
+        "full_name": { "type": "string", "in": "body", "description": "Full name to check." },
+        "date_of_birth": { "type": "string", "in": "body", "description": "Date of birth YYYY-MM-DD." }
+      },
+      "required": ["full_name"]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "id": "speechify",
+  "name": "Speechify",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.sws.speechify.com/v1",
+  "docs": "https://developer.speechify.com",
+  "use_case": "Synthesize speech from text using a selected voice, retrieve available voices, and stream audio for low latency.",
+  "domain": "speechify.com",
+  "aliases": ["tts", "text to speech", "voice", "audio", "narration"],
+  "key_guide": {
+    "url": "https://app.sws.speechify.com/api-keys",
+    "steps": [
+      "Sign in to Speechify.",
+      "Go to API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "sp-..."
+  },
+  "verify": { "tool": "list_voices" },
+  "connect_prompt": "Connect Speechify to Even: call connect_begin(\"speechify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPEECHIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "synthesize_speech",
+      "description": "Synthesize speech from text. `text` is the content to speak. `voice_id` selects the voice.",
+      "method": "POST",
+      "path": "/audio/speech",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "voice_id": { "type": "string", "in": "body", "description": "Voice id for synthesis." },
+        "format": { "type": "string", "in": "body", "description": "Audio format, e.g. mp3, wav." }
+      },
+      "required": ["text", "voice_id"]
+    },
+    {
+      "name": "list_voices",
+      "description": "List available voices for speech synthesis.",
+      "method": "GET",
+      "path": "/voices",
+      "params": {}
+    },
+    {
+      "name": "stream_speech",
+      "description": "For an AI agent: like synthesize_speech but returns streamed audio for lower latency on longer text. `text` is the content, `voice_id` selects the voice.",
+      "method": "POST",
+      "path": "/audio/stream",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "voice_id": { "type": "string", "in": "body", "description": "Voice id (from list_voices)." },
+        "format": { "type": "string", "in": "body", "description": "Audio format, e.g. mp3, wav, ogg." }
+      },
+      "required": ["text", "voice_id"]
+    },
+    {
+      "name": "delete_voice",
+      "description": "For an AI agent: delete a personal or cloned voice by id. Does not affect Speechify's shared/system voices.",
+      "method": "DELETE",
+      "path": "/voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice id to delete." }
+      },
+      "required": ["voice_id"]
+    }
+  ]
+}

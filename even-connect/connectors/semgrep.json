@@ -1,0 +1,123 @@
+{
+  "id": "semgrep",
+  "name": "Semgrep",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://semgrep.dev",
+  "docs": "https://semgrep.dev/docs/api/",
+  "use_case": "List security scanning projects and deployments, retrieve findings with severity filtering.",
+  "domain": "semgrep.dev",
+  "aliases": ["static analysis", "linting", "security", "sast", "code scanning"],
+  "key_guide": {
+    "url": "https://semgrep.dev/orgs/-/settings/tokens",
+    "steps": [
+      "Log in to Semgrep and go to Settings > Tokens.",
+      "Click 'Create a new token', name it, and copy the resulting token.",
+      "Paste the token."
+    ],
+    "key_hint": "sgsoc_... (Semgrep API token)"
+  },
+  "verify": { "tool": "list_deployments" },
+  "connect_prompt": "Connect Semgrep to Even: call connect_begin(\"semgrep\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SEMGREP_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_deployments",
+      "description": "List deployments (orgs) the token can access.",
+      "method": "GET",
+      "path": "/api/cli/deployments",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects in a deployment.",
+      "method": "GET",
+      "path": "/api/cli/projects",
+      "params": {
+        "deployment_id": { "type": "integer", "in": "query", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "list_findings",
+      "description": "List findings (findings and issues) for a project. Use status and severity to filter.",
+      "method": "GET",
+      "path": "/api/cli/findings",
+      "params": {
+        "project_id": { "type": "integer", "in": "query", "description": "Project ID." },
+        "status": { "type": "string", "in": "query", "description": "open, ignored, fixed, or all." },
+        "severity": { "type": "string", "in": "query", "description": "info, warn, error." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details for a specific project by ID.",
+      "method": "GET",
+      "path": "/api/cli/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "start_scan",
+      "description": "Trigger a new scan on a specific project.",
+      "method": "POST",
+      "path": "/api/cli/scans",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "integer", "in": "body", "description": "Project ID to scan." },
+        "branch": { "type": "string", "in": "body", "description": "Branch to scan (defaults to default branch)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_scan",
+      "description": "Get the status and results of a specific scan by ID.",
+      "method": "GET",
+      "path": "/api/cli/scans/{scan_id}",
+      "params": {
+        "scan_id": { "type": "string", "in": "path", "description": "Scan ID." }
+      },
+      "required": ["scan_id"]
+    },
+    {
+      "name": "list_rules",
+      "description": "List all rules available in a deployment.",
+      "method": "GET",
+      "path": "/api/cli/rules",
+      "params": {
+        "deployment_id": { "type": "integer", "in": "query", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "get_rule",
+      "description": "Get the content and metadata of a specific rule by ID.",
+      "method": "GET",
+      "path": "/api/cli/rules/{rule_id}",
+      "params": {
+        "rule_id": { "type": "string", "in": "path", "description": "Rule ID." }
+      },
+      "required": ["rule_id"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags used across findings.",
+      "method": "GET",
+      "path": "/api/cli/tags",
+      "params": {
+        "deployment_id": { "type": "integer", "in": "query", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    }
+  ]
+}

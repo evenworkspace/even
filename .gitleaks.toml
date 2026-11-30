@@ -1,0 +1,24 @@
+# gitleaks config for the public tree. Extends the default rules and allowlists
+# only the reviewed false positives (audit 2026-11-30).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "reviewed fixtures and public client identifiers"
+paths = [
+  # secret-redaction code and its tests: every match is a fake, shape-only token
+  '''src-tauri/src/memory/redact\.rs''',
+  '''src-tauri/src/memory_capture\.rs''',
+  '''src-tauri/src/telegram\.rs''',
+  '''src/lib/redact\.test\.ts''',
+  '''src/lib/recorderCore\.test\.ts''',
+  # Unsplash client_id for the new-tab backdrop: a public client identifier,
+  # already shipped inside every release build
+  '''public/newtab\.html''',
+  '''(^|/)\.env\.example$''',
+  '''node_modules/''',
+]
+regexes = [
+  # Supabase publishable keys are public by design (RLS enforces access)
+  '''sb_publishable_[A-Za-z0-9_-]+''',
+]

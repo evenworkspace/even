@@ -1,0 +1,99 @@
+{
+  "id": "brave-search",
+  "name": "Brave Search",
+  "version": "0.1.0",
+  "category": "search",
+  "base_url": "https://api.search.brave.com",
+  "docs": "https://api-dashboard.search.brave.com/app/documentation",
+  "use_case": "Search the web using Brave Search, retrieve recent news articles, and find images matching your research queries.",
+  "domain": "brave.com",
+  "aliases": ["web search", "google", "search engine", "news"],
+  "key_guide": {
+    "url": "https://api-dashboard.search.brave.com/app/keys",
+    "steps": [
+      "Sign up for the free plan (no card) or a paid one.",
+      "Create an API key in the dashboard.",
+      "Copy the key."
+    ],
+    "key_hint": "BSA..."
+  },
+  "verify": { "tool": "web_search", "arguments": { "q": "even.dev", "count": 1 } },
+  "connect_prompt": "Connect Brave Search to Even: call connect_begin(\"brave-search\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BRAVE_SEARCH_API_KEY",
+    "in": "header",
+    "header": "X-Subscription-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "web_search",
+      "description": "Web search: returns titles, URLs, and snippets.",
+      "method": "GET",
+      "path": "/res/v1/web/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "count": { "type": "integer", "in": "query", "description": "Max results (1-20)." },
+        "freshness": { "type": "string", "in": "query", "description": "pd (day), pw (week), pm (month), py (year)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "news_search",
+      "description": "News search: recent articles for a query.",
+      "method": "GET",
+      "path": "/res/v1/news/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "count": { "type": "integer", "in": "query", "description": "Max results (1-20)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "image_search",
+      "description": "Image search: returns image results with thumbnails and source page URLs.",
+      "method": "GET",
+      "path": "/res/v1/images/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "count": { "type": "integer", "in": "query", "description": "Max results (1-100)." },
+        "safesearch": { "type": "string", "in": "query", "description": "off or strict (default strict)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "video_search",
+      "description": "Video search: returns video results with titles, URLs, and metadata.",
+      "method": "GET",
+      "path": "/res/v1/videos/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "count": { "type": "integer", "in": "query", "description": "Max results (1-50)." },
+        "freshness": { "type": "string", "in": "query", "description": "pd (day), pw (week), pm (month), py (year)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "suggest",
+      "description": "Autosuggest: returns query completions for a partial query. Requires an Autosuggest subscription.",
+      "method": "GET",
+      "path": "/res/v1/suggest/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Partial query to complete." },
+        "count": { "type": "integer", "in": "query", "description": "Max suggestions." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "spellcheck",
+      "description": "Spellcheck: returns spelling corrections for a query. Requires a Spellcheck subscription.",
+      "method": "GET",
+      "path": "/res/v1/spellcheck/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Query to spellcheck." }
+      },
+      "required": ["q"]
+    }
+  ]
+}

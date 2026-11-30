@@ -1,0 +1,117 @@
+{
+  "id": "zerobounce",
+  "name": "ZeroBounce",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.zerobounce.net",
+  "docs": "https://www.zerobounce.net/docs/",
+  "use_case": "Verify email addresses with ZeroBounce and batch process large email lists.",
+  "domain": "zerobounce.net",
+  "aliases": ["email verification", "email validation", "email hygiene", "deliverability", "bounce"],
+  "key_guide": {
+    "url": "https://www.zerobounce.net/dashboard/",
+    "steps": [
+      "Log into your ZeroBounce account and go to the Dashboard.",
+      "Copy your API key from the top of the page.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "credits" },
+  "connect_prompt": "Connect ZeroBounce to Even: call connect_begin(\"zerobounce\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ZEROBOUNCE_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "credits",
+      "description": "Check your remaining ZeroBounce credits.",
+      "method": "GET",
+      "path": "/v2/credits",
+      "params": {}
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify a single email address. Returns status (valid, invalid, catch-all, etc.), sub-status, and detailed flags.",
+      "method": "GET",
+      "path": "/v2/validate",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "batch_verify",
+      "description": "Verify a batch of up to 10000 email addresses using a file URL.",
+      "method": "POST",
+      "path": "/v2/validatebatch",
+      "body": "json",
+      "params": {
+        "email_batch": { "type": "array", "in": "body", "description": "Array of { email_address } objects." }
+      },
+      "required": ["email_batch"]
+    },
+    {
+      "name": "get_file_status",
+      "description": "Get the status and results of a batch verification file by the file ID returned from batch_verify.",
+      "method": "GET",
+      "path": "/v2/validatebatch/status",
+      "params": {
+        "file_id": { "type": "string", "in": "query", "description": "The batch file ID." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "activity_data",
+      "description": "Get email activity data for an email address including first seen, last seen, and domain creation date.",
+      "method": "GET",
+      "path": "/v2/activity",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to check." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "get_ai_score",
+      "description": "Get AI-based scoring for an email to predict deliverability beyond standard validation.",
+      "method": "GET",
+      "path": "/v2/aiscore",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to score." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "get_usage_stats",
+      "description": "Get account usage statistics: total sent, valid count, and daily breakdown.",
+      "method": "GET",
+      "path": "/v2/usage",
+      "params": {
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      }
+    },
+    {
+      "name": "send_email",
+      "description": "Send a test email from a verified sender to verify deliverability status.",
+      "method": "POST",
+      "path": "/v2/sendfile",
+      "body": "json",
+      "params": {
+        "email_address": { "type": "string", "in": "body", "description": "Email address to send the test to." },
+        "email_from": { "type": "string", "in": "body", "description": "Valid from address for the test email." }
+      },
+      "required": ["email_address", "email_from"]
+    },
+    {
+      "name": "list_batch_files",
+      "description": "List previously uploaded batch files and their processing status.",
+      "method": "GET",
+      "path": "/v2/scoring",
+      "params": {}
+    }
+  ]
+}

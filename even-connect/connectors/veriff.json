@@ -1,0 +1,93 @@
+{
+  "id": "veriff",
+  "name": "Veriff",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://veriff.me.api",
+  "base_url_secret": "VERIFF_BASE_URL",
+  "base_url_hint": "https://veriff.me.api (from Customer Portal)",
+  "docs": "https://devdocs.veriff.com/apidocs",
+  "use_case": "Retrieve verification decisions from Veriff and get verified person data.",
+  "domain": "me.api",
+  "aliases": ["kyc", "identity", "verification", "idv", "sessions"],
+  "key_guide": {
+    "url": "https://hub.veriff.com/",
+    "steps": [
+      "Log into the Veriff Customer Portal (station.veriff.com or hub.veriff.com).",
+      "Open API Keys to find your BaseURL and API key (X-AUTH-CLIENT).",
+      "The shared secret key is shown once when created; store it securely."
+    ],
+    "key_hint": "API key + HMAC shared secret"
+  },
+  "connect_prompt": "Connect Veriff to Even: call connect_begin(\"veriff\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VERIFF_API_KEY",
+    "in": "header",
+    "header": "X-AUTH-CLIENT"
+  },
+  "tools": [
+    {
+      "name": "get_session_decision",
+      "description": "Get the verification decision for a session by id. Returns status, decision, and timestamps.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}/decision",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Verification session UUID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "get_session_person",
+      "description": "Get data related to the person verified in a session.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}/person",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Verification session UUID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "list_session_media",
+      "description": "List metadata of media uploaded during a session. Use this to get download URLs for images and videos.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}/media",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Verification session UUID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "list_session_attempts",
+      "description": "List attempt IDs for a session. Each attempt represents one verification attempt by the end user.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}/attempts",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Verification session UUID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "get_session_watchlist",
+      "description": "Get PEP and sanctions screening data for a session.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}/watchlist-screening",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Verification session UUID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "create_session",
+      "description": "Create a new verification session. Set verification `features` and callback URL. Returns the session id and verification URL to send to the end user.",
+      "method": "POST",
+      "path": "/v1/sessions",
+      "body": "json",
+      "params": {
+        "verification": { "type": "object", "in": "body", "description": "Verification features (e.g. {\"person\":{\"firstName\":\"Jane\",\"lastName\":\"Doe\"}})." },
+        "callback": { "type": "string", "in": "body", "description": "URL Veriff will POST the decision to." }
+      },
+      "required": ["verification"]
+    }
+  ]
+}

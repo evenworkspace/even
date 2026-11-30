@@ -1,0 +1,125 @@
+{
+  "id": "murf",
+  "name": "Murf AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.murf.ai/v1",
+  "docs": "https://docs.murf.ai",
+  "use_case": "Generate speech from text using Murf AI and retrieve available voice options for synthesis.",
+  "domain": "murf.ai",
+  "aliases": ["tts", "text to speech", "voice", "audio", "voiceover"],
+  "key_guide": {
+    "url": "https://murf.ai/account/api-keys",
+    "steps": [
+      "Sign in to Murf AI.",
+      "Go to Account > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "murf_..."
+  },
+  "verify": { "tool": "list_voices" },
+  "connect_prompt": "Connect Murf AI to Even: call connect_begin(\"murf\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MURF_API_KEY",
+    "in": "header",
+    "header": "api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_speech",
+      "description": "Generate speech from text. `text` is the content to speak. `voice_id` selects the voice.",
+      "method": "POST",
+      "path": "/speech/generate",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "voice_id": { "type": "string", "in": "body", "description": "Voice id for synthesis." },
+        "format": { "type": "string", "in": "body", "description": "Audio format, e.g. mp3, wav." }
+      },
+      "required": ["text", "voice_id"]
+    },
+    {
+      "name": "list_voices",
+      "description": "List available voices for speech generation.",
+      "method": "GET",
+      "path": "/speech/voices",
+      "params": {}
+    },
+    {
+      "name": "get_voice",
+      "description": "Get a single voice by its id.",
+      "method": "GET",
+      "path": "/speech/voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice id." }
+      },
+      "required": ["voice_id"]
+    },
+    {
+      "name": "delete_audio",
+      "description": "Delete a generated audio file by its id.",
+      "method": "DELETE",
+      "path": "/speech/audio/{audio_id}",
+      "params": {
+        "audio_id": { "type": "string", "in": "path", "description": "Audio id to delete." }
+      },
+      "required": ["audio_id"]
+    },
+    {
+      "name": "get_audio",
+      "description": "Get details and download URL for a generated audio file.",
+      "method": "GET",
+      "path": "/speech/audio/{audio_id}",
+      "params": {
+        "audio_id": { "type": "string", "in": "path", "description": "Audio id." }
+      },
+      "required": ["audio_id"]
+    },
+    {
+      "name": "list_audios",
+      "description": "List all generated audio files in the account.",
+      "method": "GET",
+      "path": "/speech/audio",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "list_projects",
+      "description": "List all projects in the account.",
+      "method": "GET",
+      "path": "/speech/projects",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project.",
+      "method": "POST",
+      "path": "/speech/projects",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "description": { "type": "string", "in": "body", "description": "Project description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "edit_audio",
+      "description": "Edit a generated audio by replacing sections of the text and re-synthesizing.",
+      "method": "POST",
+      "path": "/speech/audio/{audio_id}/edit",
+      "body": "json",
+      "params": {
+        "audio_id": { "type": "string", "in": "path", "description": "Audio id to edit." },
+        "text": { "type": "string", "in": "body", "description": "New text content for the audio." }
+      },
+      "required": ["audio_id", "text"]
+    }
+  ]
+}

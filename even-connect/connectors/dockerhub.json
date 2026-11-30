@@ -1,0 +1,120 @@
+{
+  "id": "dockerhub",
+  "name": "Docker Hub",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://hub.docker.com",
+  "docs": "https://docs.docker.com/docker-hub/api/latest/",
+  "use_case": "List all repositories in a Docker Hub namespace and retrieve metadata for a specific image tag.",
+  "domain": "docker.com",
+  "aliases": ["docker", "container", "image", "registry", "repository"],
+  "key_guide": {
+    "url": "https://hub.docker.com/settings/security",
+    "steps": [
+      "Go to Docker Hub Account Settings, then Personal Access Tokens.",
+      "Click 'Generate new token', set Read/Write/Delete scopes as needed, and copy the token.",
+      "Enter your Docker Hub username (not email) and the PAT. PATs start with dckr_pat_."
+    ],
+    "key_hint": "dckr_pat_... (personal access token)"
+  },
+  "verify": { "tool": "list_namespace_repos" },
+  "connect_prompt": "Connect Docker Hub to Even: call connect_begin(\"dockerhub\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "DOCKERHUB_PAT",
+    "username_label": "Docker Hub username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_namespace_repos",
+      "description": "List repositories in a namespace (your username or an organization). Shows public and private repos you have access to.",
+      "method": "GET",
+      "path": "/v2/namespaces/{namespace}/repositories",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Namespace, e.g. your Docker Hub username or organization name." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      },
+      "required": ["namespace"]
+    },
+    {
+      "name": "list_repo_tags",
+      "description": "List tags (versions) of a repository.",
+      "method": "GET",
+      "path": "/v2/namespaces/{namespace}/repositories/{repository}/tags",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Namespace." },
+        "repository": { "type": "string", "in": "path", "description": "Repository name." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      },
+      "required": ["namespace", "repository"]
+    },
+    {
+      "name": "get_repo_tag",
+      "description": "Get details of a single repository tag.",
+      "method": "GET",
+      "path": "/v2/namespaces/{namespace}/repositories/{repository}/tags/{tag}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Namespace." },
+        "repository": { "type": "string", "in": "path", "description": "Repository name." },
+        "tag": { "type": "string", "in": "path", "description": "Tag name, e.g. latest." }
+      },
+      "required": ["namespace", "repository", "tag"]
+    },
+    {
+      "name": "list_orgs",
+      "description": "List organizations the authenticated user belongs to.",
+      "method": "GET",
+      "path": "/v2/orgs",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_repository",
+      "description": "Get details of a specific repository including description, star count, pull count.",
+      "method": "GET",
+      "path": "/v2/namespaces/{namespace}/repositories/{repository}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Namespace." },
+        "repository": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["namespace", "repository"]
+    },
+    {
+      "name": "update_repository",
+      "description": "Update a repository's description or other metadata.",
+      "method": "PATCH",
+      "path": "/v2/namespaces/{namespace}/repositories/{repository}",
+      "body": "json",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Namespace." },
+        "repository": { "type": "string", "in": "path", "description": "Repository name." },
+        "description": { "type": "string", "in": "body", "description": "New repository description." }
+      },
+      "required": ["namespace", "repository"]
+    },
+    {
+      "name": "delete_tag",
+      "description": "Delete a tag from a repository. Irreversible.",
+      "method": "DELETE",
+      "path": "/v2/namespaces/{namespace}/repositories/{repository}/tags/{tag}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Namespace." },
+        "repository": { "type": "string", "in": "path", "description": "Repository name." },
+        "tag": { "type": "string", "in": "path", "description": "Tag name to delete." }
+      },
+      "required": ["namespace", "repository", "tag"]
+    },
+    {
+      "name": "get_authenticated_user",
+      "description": "Get the authenticated Docker Hub user profile.",
+      "method": "GET",
+      "path": "/v2/user",
+      "params": {}
+    }
+  ]
+}

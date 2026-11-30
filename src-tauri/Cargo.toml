@@ -1,0 +1,199 @@
+[package]
+name = "app"
+version = "0.0.35-beta"
+description = "Even — terminal-first desktop workspace"
+authors = ["Even"]
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Even Agents (GAP-6): gate the HSM/PKCS#11 signing provider. Off by default — the
+# software ed25519 keychain signer is the default. Enabling this feature is the seam where
+# a real `cryptoki`-backed PKCS#11/HSM signer would be wired (deferred; needs hardware).
+pkcs11 = []
+# Even Agents (GAP-4): the Windows named-pipe launch socket (brokered secrets to MCPs).
+# OFF by default so the default Windows build stays fail-closed-safe; this code compiles only
+# on Windows and must be built + verified on a Windows host before enabling.
+win_launch_pipe = ["dep:windows-sys"]
+
+# Windows-only optional dependency for the named-pipe launch socket (GAP-4). Not pulled or
+# compiled unless `win_launch_pipe` is enabled on a Windows target.
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+windows-sys = { version = "0.52", optional = true, features = [
+  "Win32_Foundation",
+  "Win32_System_Pipes",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Threading",
+  "Win32_System_IO",
+  # CreateFileW / CreateNamedPipeW take SECURITY_ATTRIBUTES, so windows-sys
+  # additionally gates them behind Win32_Security.
+  "Win32_Security",
+] }
+# Browser screenshots on Windows: drive WebView2's CapturePreview over COM.
+# webview2-com is pinned to the same minor wry uses (0.39 for wry 0.57) so the ICoreWebView2*
+# types are identical to the controller tauri hands us in with_webview.
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  # WP6 idle gate: GetLastInputInfo + GetTickCount + GetSystemPowerStatus.
+  "Win32_System_SystemInformation",
+  "Win32_System_Power",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
+# Managed policy on Windows: read the GPO-deployed HKLM\Software\Policies\Even
+# registry key (the standard machine policy store IT pushes via Group Policy).
+windows-registry = "0.5"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+# Compiles the native WKWebView snapshot helper (snapshot.m) for browser_screenshot.
+cc = "1"
+
+[dependencies]
+# `unstable` enables embedded child webviews (Window::add_child) for the native
+# in-app browser pane.
+tauri = { version = "2", features = ["unstable"] }
+tauri-plugin-opener = "2"
+# In-app auto-update: detect, download, verify (minisign) and install new
+# versions; process plugin lets the app relaunch after applying one.
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+# Enforce a single running instance: a second launch focuses the existing window
+# instead of spawning a conflicting process. Two instances fight over the bridge
+# port + WebView2 user-data lock, which froze modals / broke the finder+terminal
+# on Windows (notably after an installer's uninstall-old-version step failed
+# because the old copy was still running).
+tauri-plugin-single-instance = "2"
+# Deep links (even://). Registered AFTER single-instance so a second launch from a
+# link routes into the running app instead of starting a rival process.
+tauri-plugin-deep-link = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+portable-pty = "0.9.0"
+# Headless VT parser: render a pane's raw PTY byte stream into a real screen
+# grid (handles \r overwrites, cursor moves, alt-screen, line clears) so the
+# Agent Pager streams clean, readable terminal text to the phone instead of
+# linearized control-code soup.
+# Pinned to 0.15: vt100 0.16 requires unicode-width ^0.2.1, but termem's ratatui
+# pins unicode-width to exactly 0.2.0. 0.15 uses unicode-width 0.1 (a separate
+# major that coexists), sidestepping the conflict.
+vt100 = "0.15"
+# Tiny localhost HTTP server for the browser-control bridge (agents via the
+# aura-browser MCP/skill, and in-app apps via the injected shim).
+tiny_http = "0.12"
+# The termem engine, in-process (index/query/board). The published crate (not a
+# path dep) so the app builds standalone — required for CI / cross-OS packaging.
+# Git tag until 0.6.4 is on crates.io (its SQLite security update).
+termem = { git = "https://github.com/leox255/termem", tag = "v0.6.4" }
+# Read Codex's ~/.codex/config.toml (mixed config) to list its MCP servers.
+# Listing only; mutation goes through the `codex mcp` CLI, never a rewrite.
+toml = "0.8"
+# Tiny blocking HTTP client (rustls) for the favicon resolver: fetch a site's own
+# page + icon from the backend, where there's no CORS, so favicons always resolve.
+# Corporate-network support for every backend HTTP call (marketplace, favicons,
+# GitHub, telemetry, updater metadata, LLM downloads):
+#  - native-certs: trust the OS certificate store, so a corporate root CA (used
+#    by TLS-inspection proxies like Zscaler / Netskope) is trusted. Without this,
+#    ureq's bundled webpki roots reject the re-signed certs and every request
+#    fails behind such a proxy.
+#  - proxy-from-env + socks-proxy: honor HTTPS_PROXY / HTTP_PROXY / ALL_PROXY /
+#    NO_PROXY (HTTP CONNECT and SOCKS) for every request, including the bare
+#    ureq::get/post convenience calls — no call-site changes needed.
+ureq = { version = "2", features = ["json", "native-certs", "proxy-from-env", "socks-proxy"] }
+# Docker integration: async Docker Engine API client (talks the daemon socket
+# directly) for container control + live streams. Interactive exec/compose still
+# shell out to the `docker` CLI in a terminal pane.
+bollard = "0.17"
+# Two jobs, one driver:
+#  - Even Memory (`~/.even/memory/graph.db`) is encrypted WHOLE-FILE with
+#    SQLCipher (AES-256-CBC pages + HMAC), keyed from the OS keychain. Whole-file
+#    encryption is what lets FTS5 keep working at full strength: the index lives
+#    INSIDE the encrypted file, so nothing has to be weakened to stay searchable.
+#  - Reading Chromium browsers' UNENCRYPTED History/Cookies SQLite on profile
+#    import still works untouched: SQLCipher is a superset of SQLite and a
+#    connection with no `PRAGMA key` behaves exactly like stock SQLite.
+# `-vendored-openssl` builds OpenSSL from source rather than linking the system
+# one, so the Windows and Linux builds gain no new system dependency.
+rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }
+# Even Memory: secret-pattern redaction twin (src/lib/redact.ts + recorderCore).
+regex = "1"
+# Decrypt Chromium cookies on import: AES-128-CBC with a PBKDF2-HMAC-SHA1 key.
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+pbkdf2 = "0.12"
+hmac = "0.12"
+sha1 = "0.10"
+sha2 = "0.10"
+# Even Agents: RFC 8785 (JCS) JSON canonicalization for package-signing digests, + hex.
+serde_json_canonicalizer = "0.3"
+hex = "0.4"
+# Even Agents S2b verifier: Ed25519 signatures, base64url, RFC3339 validity windows.
+ed25519-dalek = "2"
+base64 = "0.22"
+# WP6 idle gate: local wall-clock hour for consolidation windows.
+time = { version = "0.3", features = ["parsing", "local-offset"] }
+# Even Agents S2c installer: cross-platform advisory file locks for package installs.
+fs2 = "0.4"
+# Native cross-OS open dialog for "Browse… a .even package" (AppKit / IFileDialog / GTK).
+rfd = "0.15"
+# Persist imported saved-passwords encrypted at rest (AES-256-GCM) under a key
+# kept in the OS keychain, so they survive a restart without re-importing.
+aes-gcm = "0.10"
+getrandom = "0.2"
+# Even Agents S3 secret broker: per-secret OS keychain entries (macOS Keychain /
+# Windows Credential Manager / Linux Secret Service) + zeroizing secret buffers.
+#
+# keyring MUST be declared per-target with its platform backend feature. With no
+# feature enabled the crate silently resolves to a MOCK store: set_password
+# returns Ok, the same Entry reads the value back, and a fresh Entry gets None —
+# so every secret is accepted and then lost, with no error anywhere. The
+# per-target declarations are below; do not add a plain `keyring = "3"` here.
+zeroize = "1"
+# Even LLMs integration: detect host RAM/CPU (cross-OS) to recommend which local
+# models will run. GPU/VRAM is probed via nvidia-smi / sysfs / CIM (no heavy FFI).
+sysinfo = "0.33"
+
+# Read the cookie-encryption key from the OS keychain (macOS "<Browser> Safe
+# Storage"). Windows DPAPI / Linux libsecret paths come later.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+security-framework = "2"
+# Managed policy on macOS: read the MDM-pushed managed-preferences plist
+# (/Library/Managed Preferences/<bundle-id>.plist) an admin deploys via a
+# Configuration Profile.
+plist = "1"
+
+# Even Agents S2c-3b-3: peer-credential + exe attestation for the MCP launch socket
+# (getpeereid/SO_PEERCRED, proc_pidpath, getsockopt). Unix only; Windows uses a
+# named pipe (windows-sys) in a follow-up.
+[target.'cfg(target_os = "linux")'.dependencies]
+# Secret Service (GNOME Keyring / KWallet) over D-Bus, with the pure-Rust crypto
+# backend so we do not pull in an OpenSSL build dependency.
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+# Tor routing: set a Tor tab's own (ephemeral) WebContext proxy, with per-tab
+# SOCKS credentials that tauri's proxy_url drops. Same pin + feature as wry.
+webkit2gtk = { version = "=2.0.2", features = ["v2_38"] }
+# Child webview placement (linux_overlay.rs). Same version tauri/wry use.
+gtk = "0.18"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# wayland-scanner 0.31.10 on crates.io still pins quick-xml 0.39, which is
+# affected by RUSTSEC-2026-0194 and RUSTSEC-2026-0195. This vendored copy is the
+# published crate with only upstream's quick-xml 0.41 compatibility change
+# backported. Keep the override until the next crate release carries the fix.
+[patch.crates-io]
+wayland-scanner = { path = "vendor/wayland-scanner" }
+

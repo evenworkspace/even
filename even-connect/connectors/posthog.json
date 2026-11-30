@@ -1,0 +1,167 @@
+{
+  "id": "posthog",
+  "name": "PostHog",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://us.posthog.com",
+  "docs": "https://posthog.com/docs/api",
+  "use_case": "List projects in PostHog and retrieve saved insights to analyze user behavior.",
+  "domain": "posthog.com",
+  "aliases": ["analytics", "events", "funnels", "feature flags", "metrics"],
+  "key_guide": {
+    "url": "https://us.posthog.com/settings/user-api-keys",
+    "steps": [
+      "Click 'Create personal API key'.",
+      "Grant read scopes for projects, insights, and events (write for flag changes).",
+      "Copy the key. EU-hosted? Change the connector's base_url to https://eu.posthog.com."
+    ],
+    "key_hint": "phx_..."
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect PostHog to Even: call connect_begin(\"posthog\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POSTHOG_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the key: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/users/@me/",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects the key can access.",
+      "method": "GET",
+      "path": "/api/projects/",
+      "params": {}
+    },
+    {
+      "name": "list_insights",
+      "description": "List saved insights in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/insights/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "search": { "type": "string", "in": "query", "description": "Filter by name." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_feature_flags",
+      "description": "List feature flags in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/feature_flags/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_events",
+      "description": "List events in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/events/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "search": { "type": "string", "in": "query", "description": "Filter by event name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_event",
+      "description": "Get a single event by ID in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/events/{event_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "event_id": { "type": "string", "in": "path", "description": "Event ID." }
+      },
+      "required": ["project_id", "event_id"]
+    },
+    {
+      "name": "list_persons",
+      "description": "List persons in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/persons/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "search": { "type": "string", "in": "query", "description": "Filter by email or name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_person",
+      "description": "Get a single person by ID in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/persons/{person_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "person_id": { "type": "string", "in": "path", "description": "Person ID." }
+      },
+      "required": ["project_id", "person_id"]
+    },
+    {
+      "name": "list_cohorts",
+      "description": "List cohorts in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/cohorts/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_dashboards",
+      "description": "List dashboards in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/dashboards/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "search": { "type": "string", "in": "query", "description": "Filter by name." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_dashboard",
+      "description": "Get a single dashboard by ID in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/dashboards/{dashboard_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "dashboard_id": { "type": "string", "in": "path", "description": "Dashboard ID." }
+      },
+      "required": ["project_id", "dashboard_id"]
+    },
+    {
+      "name": "list_actions",
+      "description": "List actions in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/actions/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_experiments",
+      "description": "List experiments in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/experiments/",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "search": { "type": "string", "in": "query", "description": "Filter by name." }
+      },
+      "required": ["project_id"]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "id": "waqi",
+  "name": "WAQI (World Air Quality Index)",
+  "version": "0.1.0",
+  "category": "environment",
+  "base_url": "https://api.waqi.info",
+  "docs": "https://aqicn.org/api/",
+  "use_case": "Get real-time air quality data for cities, retrieve AQI by coordinates, and search air quality monitoring stations.",
+  "domain": "waqi.info",
+  "aliases": ["waqi-api", "world air quality index", "aqicn", "air quality"],
+  "key_guide": {
+    "url": "https://aqicn.org/data-platform/token/",
+    "steps": [
+      "Register at aqicn.org/data-platform/token.",
+      "Get your API token.",
+      "Pass it as ?token=YOUR_TOKEN on every request.",
+      "Use token=demo for testing (returns fixed Shanghai station)."
+    ],
+    "key_hint": "token=demo for testing, or your-real-token"
+  },
+  "verify": { "tool": "get_city_feed", "arguments": { "city": "shanghai" } },
+  "connect_prompt": "Connect WAQI to Even: call connect_begin(\"waqi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WAQI_TOKEN",
+    "in": "query",
+    "query": "token"
+  },
+  "tools": [
+    {
+      "name": "get_city_feed",
+      "description": "Get real-time AQI (Air Quality Index) data for a city by name.",
+      "method": "GET",
+      "path": "/feed/{city}/",
+      "params": {
+        "city": { "type": "string", "in": "path", "description": "City name, e.g. shanghai, beijing, london." }
+      },
+      "required": ["city"]
+    },
+    {
+      "name": "get_geo_feed",
+      "description": "Get real-time AQI data for a specific latitude and longitude.",
+      "method": "GET",
+      "path": "/feed/geo:{lat};{lng}/",
+      "params": {
+        "lat": { "type": "number", "in": "path", "description": "Latitude." },
+        "lng": { "type": "number", "in": "path", "description": "Longitude." }
+      },
+      "required": ["lat", "lng"]
+    },
+    {
+      "name": "search_stations",
+      "description": "Search monitoring stations by keyword.",
+      "method": "GET",
+      "path": "/search/",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Search term." }
+      },
+      "required": ["keyword"]
+    },
+    {
+      "name": "get_map_stations",
+      "description": "Get stations within a bounding box (lat1,lng1,lat2,lng2).",
+      "method": "GET",
+      "path": "/v2/map/bounds/",
+      "params": {
+        "latlng": { "type": "string", "in": "query", "description": "lat1,lng1,lat2,lng2 bounding box." }
+      },
+      "required": ["latlng"]
+    },
+    {
+      "name": "get_station_feed",
+      "description": "Get AQI data for a specific monitoring station by its station uid (number).",
+      "method": "GET",
+      "path": "/feed/@{station_uid}/",
+      "params": {
+        "station_uid": { "type": "integer", "in": "path", "description": "Station uid (numeric id from search)." }
+      },
+      "required": ["station_uid"]
+    },
+    {
+      "name": "get_search_result",
+      "description": "Get the AQI data from a station search by its result id.",
+      "method": "GET",
+      "path": "/feed/{station_uid}/",
+      "params": {
+        "station_uid": { "type": "integer", "in": "path", "description": "Station uid from search results." }
+      },
+      "required": ["station_uid"]
+    },
+    {
+      "name": "get_aqi_ranking",
+      "description": "Get AQI ranking of cities or stations, showing the best and worst air quality.",
+      "method": "GET",
+      "path": "/v2/rankings",
+      "params": {}
+    }
+  ]
+}

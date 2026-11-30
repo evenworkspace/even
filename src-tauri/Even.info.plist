@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Even needs camera access for video calls (e.g. Google Meet) running in the built-in browser.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Even needs microphone access for video calls (e.g. Google Meet) running in the built-in browser.</string>
+  <!-- even:// deep links, e.g. the "Open in Even" button on an agent's page.
+       Handled in deeplink.rs, which validates the link before the UI sees it. -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>io.tryeven.app</string>
+      <key>CFBundleURLSchemes</key>
+      <array><string>even</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>

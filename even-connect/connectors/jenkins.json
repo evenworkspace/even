@@ -1,0 +1,158 @@
+{
+  "id": "jenkins",
+  "name": "Jenkins",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://your-jenkins-instance.com",
+  "base_url_secret": "JENKINS_URL",
+  "base_url_hint": "https://jenkins.your-org.com (your Jenkins server URL)",
+  "docs": "https://www.jenkins.io/doc/book/using/remote-access-api/",
+  "use_case": "List Jenkins jobs, retrieve build details for a specific job, and view build logs for troubleshooting.",
+  "domain": "jenkins.io",
+  "aliases": ["ci", "cd", "pipeline", "build", "automation"],
+  "key_guide": {
+    "url": "https://www.jenkins.io/doc/book/using/remote-access-api/#authenticating",
+    "steps": [
+      "Log into Jenkins as a user with API access.",
+      "Go to your user profile page and click 'Configure'. Find 'API Token' and click 'Add new Token'.",
+      "Enter your Jenkins username and the API token (or password).",
+      "Paste your Jenkins server URL."
+    ],
+    "key_hint": "Jenkins username + API token"
+  },
+  "verify": { "tool": "whoami" },
+  "connect_prompt": "Connect Jenkins to Even: call connect_begin(\"jenkins\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "JENKINS_API_TOKEN",
+    "username_label": "Jenkins username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "whoami",
+      "description": "Check the credentials: returns authenticated user info.",
+      "method": "GET",
+      "path": "/whoAmI/api/json",
+      "params": {}
+    },
+    {
+      "name": "list_jobs",
+      "description": "List all jobs (pipelines) on the Jenkins server.",
+      "method": "GET",
+      "path": "/api/json",
+      "params": {
+        "tree": { "type": "string", "in": "query", "description": "Fields filter, e.g. jobs[name,url,color]." }
+      }
+    },
+    {
+      "name": "get_job",
+      "description": "Get details of a specific job by name.",
+      "method": "GET",
+      "path": "/job/{job_name}/api/json",
+      "params": {
+        "job_name": { "type": "string", "in": "path", "description": "Job name (use slashes for folder paths)." }
+      },
+      "required": ["job_name"]
+    },
+    {
+      "name": "get_job_builds",
+      "description": "List builds for a specific job.",
+      "method": "GET",
+      "path": "/job/{job_name}/api/json",
+      "params": {
+        "job_name": { "type": "string", "in": "path", "description": "Job name." },
+        "tree": { "type": "string", "in": "query", "description": "Filter fields, e.g. builds[number,result,url]." }
+      },
+      "required": ["job_name"]
+    },
+    {
+      "name": "get_build",
+      "description": "Get details of a specific build by job name and build number.",
+      "method": "GET",
+      "path": "/job/{job_name}/{build_number}/api/json",
+      "params": {
+        "job_name": { "type": "string", "in": "path", "description": "Job name." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number." }
+      },
+      "required": ["job_name", "build_number"]
+    },
+    {
+      "name": "get_build_log",
+      "description": "Get the console log of a specific build.",
+      "method": "GET",
+      "path": "/job/{job_name}/{build_number}/logText/progressiveText",
+      "params": {
+        "job_name": { "type": "string", "in": "path", "description": "Job name." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number." }
+      },
+      "required": ["job_name", "build_number"]
+    },
+    {
+      "name": "build_job",
+      "description": "Trigger a new build for a job with optional parameters.",
+      "method": "POST",
+      "path": "/job/{job_name}/build",
+      "params": {
+        "job_name": { "type": "string", "in": "path", "description": "Job name." }
+      },
+      "required": ["job_name"]
+    },
+    {
+      "name": "build_job_with_params",
+      "description": "Trigger a parameterized build for a job.",
+      "method": "POST",
+      "path": "/job/{job_name}/buildWithParameters",
+      "params": {
+        "job_name": { "type": "string", "in": "path", "description": "Job name." }
+      },
+      "required": ["job_name"]
+    },
+    {
+      "name": "get_queue",
+      "description": "List items in the Jenkins build queue.",
+      "method": "GET",
+      "path": "/queue/api/json",
+      "params": {
+        "tree": { "type": "string", "in": "query", "description": "Fields filter." }
+      }
+    },
+    {
+      "name": "get_plugins",
+      "description": "List installed plugins on the Jenkins instance.",
+      "method": "GET",
+      "path": "/pluginManager/api/json",
+      "params": {
+        "depth": { "type": "integer", "in": "query", "description": "Depth of response." }
+      }
+    },
+    {
+      "name": "get_nodes",
+      "description": "List build nodes (agents) on the Jenkins instance.",
+      "method": "GET",
+      "path": "/computer/api/json",
+      "params": {
+        "tree": { "type": "string", "in": "query", "description": "Fields filter." }
+      }
+    },
+    {
+      "name": "list_views",
+      "description": "List all views on the Jenkins instance.",
+      "method": "GET",
+      "path": "/views/api/json",
+      "params": {
+        "tree": { "type": "string", "in": "query", "description": "Fields filter." }
+      }
+    },
+    {
+      "name": "get_view",
+      "description": "Get details of a specific view and its jobs.",
+      "method": "GET",
+      "path": "/view/{view_name}/api/json",
+      "params": {
+        "view_name": { "type": "string", "in": "path", "description": "View name (use slashes for nested)." }
+      },
+      "required": ["view_name"]
+    }
+  ]
+}

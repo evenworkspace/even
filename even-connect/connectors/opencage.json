@@ -1,0 +1,53 @@
+{
+  "id": "opencage",
+  "name": "OpenCage",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.opencagedata.com",
+  "docs": "https://opencagedata.com/api",
+  "use_case": "Geocode a location query into coordinates and timezone data, reverse geocode coordinates to addresses.",
+  "domain": "opencagedata.com",
+  "aliases": ["geocoding", "maps", "location", "coordinates", "address"],
+  "key_guide": {
+    "url": "https://opencagedata.com/dashboard",
+    "steps": [
+      "Log into the OpenCage dashboard.",
+      "Copy your API key from the dashboard page.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "geocode", "arguments": { "q": "Nairobi" } },
+  "connect_prompt": "Connect OpenCage to Even: call connect_begin(\"opencage\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENCAGE_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "geocode",
+      "description": "Forward geocode a location query. Returns coordinates, formatted address, and metadata including timezone and currency.",
+      "method": "GET",
+      "path": "/geocode/v1/json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location query, e.g. Nairobi, Kenya." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." },
+        "language": { "type": "string", "in": "query", "description": "ISO language code, e.g. en." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode coordinates into a human-readable address.",
+      "method": "GET",
+      "path": "/geocode/v1/json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Coordinates in lat,lng format, e.g. 52.5306,13.3832." },
+        "language": { "type": "string", "in": "query", "description": "ISO language code." }
+      },
+      "required": ["q"]
+    }
+  ]
+}

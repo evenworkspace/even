@@ -1,0 +1,147 @@
+{
+  "id": "paymongo",
+  "name": "PayMongo",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.paymongo.com",
+  "docs": "https://docs.paymongo.com/",
+  "use_case": "Create a payment intent for checkout, set up a hosted checkout session, and generate a shareable payment link.",
+  "domain": "paymongo.com",
+  "aliases": ["payments", "philippines", "southeast-asia", "gateway", "checkout"],
+  "key_guide": {
+    "url": "https://dashboard.paymongo.com/developers",
+    "steps": [
+      "Log into your PayMongo dashboard and go to Developers > API Keys.",
+      "Copy your Secret Key (starts with sk_).",
+      "Use it as the username in basic auth. The password is left empty."
+    ],
+    "key_hint": "sk_live_... or sk_test_..."
+  },
+  "verify": { "tool": "list_payment_intents" },
+  "connect_prompt": "Connect PayMongo to Even: call connect_begin(\"paymongo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "PAYMONGO_SECRET_KEY",
+    "username_label": "Secret Key (used as username, password is empty)"
+  },
+  "tools": [
+    {
+      "name": "list_payment_intents",
+      "description": "List payment intents, newest first.",
+      "method": "GET",
+      "path": "/v1/payment_intents",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      }
+    },
+    {
+      "name": "create_payment_intent",
+      "description": "Create a new payment intent with amount, currency, and allowed payment methods.",
+      "method": "POST",
+      "path": "/v1/payment_intents",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in cents." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. PHP." },
+        "payment_method_allowed": { "type": "array", "in": "body", "description": "Allowed payment methods, e.g. card, gcash, grab_pay." },
+        "description": { "type": "string", "in": "body", "description": "Payment description." }
+      },
+      "required": ["amount", "currency", "payment_method_allowed"]
+    },
+    {
+      "name": "get_payment_intent",
+      "description": "Get the details and status of a payment intent by ID.",
+      "method": "GET",
+      "path": "/v1/payment_intents/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payment intent ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_checkout_session",
+      "description": "Create a hosted checkout session with line items for the customer to pay.",
+      "method": "POST",
+      "path": "/v1/checkout_sessions",
+      "body": "json",
+      "params": {
+        "billing_name": { "type": "string", "in": "body", "description": "Customer billing name." },
+        "billing_email": { "type": "string", "in": "body", "description": "Customer billing email." },
+        "line_items": { "type": "array", "in": "body", "description": "Array of items with amount, currency, name, quantity." },
+        "payment_method_types": { "type": "array", "in": "body", "description": "Array of payment methods: card, gcash, grab_pay." },
+        "success_url": { "type": "string", "in": "body", "description": "Redirect URL on successful payment." }
+      },
+      "required": ["line_items", "payment_method_types", "success_url"]
+    },
+    {
+      "name": "create_payment_link",
+      "description": "Create a shareable payment link with fixed amount, currency, and description.",
+      "method": "POST",
+      "path": "/v1/links",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in cents." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. PHP." },
+        "description": { "type": "string", "in": "body", "description": "Description of the payment." }
+      },
+      "required": ["amount", "currency", "description"]
+    },
+    {
+      "name": "list_payments",
+      "description": "List completed payments with pagination.",
+      "method": "GET",
+      "path": "/v1/payments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      }
+    },
+    {
+      "name": "get_payment",
+      "description": "Get details of a specific payment by ID.",
+      "method": "GET",
+      "path": "/v1/payments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_links",
+      "description": "List payment links with pagination.",
+      "method": "GET",
+      "path": "/v1/links",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      }
+    },
+    {
+      "name": "get_link",
+      "description": "Get details of a specific payment link by ID.",
+      "method": "GET",
+      "path": "/v1/links/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The link ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List configured webhooks.",
+      "method": "GET",
+      "path": "/v1/webhooks",
+      "params": {}
+    },
+    {
+      "name": "create_webhook",
+      "description": "Register a new webhook with a URL and the events to listen for.",
+      "method": "POST",
+      "path": "/v1/webhooks",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Webhook endpoint URL." },
+        "events": { "type": "array", "in": "body", "description": "Array of event types to subscribe to." }
+      },
+      "required": ["url", "events"]
+    }
+  ]
+}

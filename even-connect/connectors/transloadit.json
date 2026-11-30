@@ -1,0 +1,146 @@
+{
+  "id": "transloadit",
+  "name": "Transloadit",
+  "version": "0.2.0",
+  "category": "storage",
+  "base_url": "https://api2.transloadit.com",
+  "docs": "https://transloadit.com/docs/api/",
+  "use_case": "List media processing assemblies in Transloadit and get the status of a specific job.",
+  "domain": "transloadit.com",
+  "aliases": ["file processing", "video encoding", "image optimization", "media pipeline", "upload"],
+  "key_guide": {
+    "url": "https://transloadit.com/accounts/credentials/",
+    "steps": [
+      "Log in to Transloadit and go to Account > Credentials.",
+      "Find your Auth Key and Auth Secret in the API Credentials section.",
+      "Run connect_begin(\"transloadit\") and enter your Auth Key and Auth Secret."
+    ],
+    "key_hint": "Auth Key + Auth Secret"
+  },
+  "verify": { "tool": "list_assemblies" },
+  "connect_prompt": "Connect Transloadit to Even: call connect_begin(\"transloadit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "signed",
+    "signer": "signTransloadit",
+    "secret": "TRANSLOADIT_SECRET",
+    "credentials": [
+      { "secret": "TRANSLOADIT_KEY", "label": "Auth Key" },
+      { "secret": "TRANSLOADIT_SECRET", "label": "Auth Secret" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_assemblies",
+      "description": "List recent processing assemblies with their status and results.",
+      "method": "GET",
+      "path": "/assemblies",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "pagesize": { "type": "integer", "in": "query", "description": "Results per page (max 500)." },
+        "type": { "type": "string", "in": "query", "description": "Filter by assembly type." }
+      }
+    },
+    {
+      "name": "get_assembly",
+      "description": "Get detailed status and results for a specific assembly by ID.",
+      "method": "GET",
+      "path": "/assemblies/{assembly_id}",
+      "params": {
+        "assembly_id": { "type": "string", "in": "path", "description": "Assembly ID." }
+      },
+      "required": ["assembly_id"]
+    },
+    {
+      "name": "replay_assembly",
+      "description": "Replay a failed or cancelled assembly with the same parameters.",
+      "method": "POST",
+      "path": "/assemblies/{assembly_id}/replay",
+      "params": {
+        "assembly_id": { "type": "string", "in": "path", "description": "Assembly ID." }
+      },
+      "required": ["assembly_id"]
+    },
+    {
+      "name": "cancel_assembly",
+      "description": "Cancel a running assembly.",
+      "method": "POST",
+      "path": "/assemblies/{assembly_id}/cancel",
+      "params": {
+        "assembly_id": { "type": "string", "in": "path", "description": "Assembly ID." }
+      },
+      "required": ["assembly_id"]
+    },
+    {
+      "name": "get_bill",
+      "description": "Get billing details and usage for the current month.",
+      "method": "GET",
+      "path": "/bill",
+      "params": {
+        "year": { "type": "integer", "in": "query", "description": "Year." },
+        "month": { "type": "integer", "in": "query", "description": "Month (1-12)." }
+      }
+    },
+    {
+      "name": "create_assembly",
+      "description": "Create a new assembly (processing job) with steps and optional input files.",
+      "method": "POST",
+      "path": "/assemblies",
+      "body": "json",
+      "params": {
+        "steps": { "type": "object", "in": "body", "description": "JSON object of processing steps." },
+        "files": { "type": "array", "in": "body", "description": "Array of file paths to process." },
+        "notify_url": { "type": "string", "in": "body", "description": "URL to notify on completion." }
+      },
+      "required": ["steps"]
+    },
+    {
+      "name": "list_templates",
+      "description": "List saved processing templates on the account.",
+      "method": "GET",
+      "path": "/templates",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "pagesize": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_template",
+      "description": "Get a saved processing template by its id or name.",
+      "method": "GET",
+      "path": "/templates/{template_id}",
+      "params": {
+        "template_id": { "type": "string", "in": "path", "description": "Template id." }
+      },
+      "required": ["template_id"]
+    },
+    {
+      "name": "create_template",
+      "description": "Create a reusable processing template with named steps.",
+      "method": "POST",
+      "path": "/templates",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Template name." },
+        "steps": { "type": "object", "in": "body", "description": "JSON object of processing steps." }
+      },
+      "required": ["name", "steps"]
+    },
+    {
+      "name": "delete_template",
+      "description": "Delete a saved processing template by its id.",
+      "method": "DELETE",
+      "path": "/templates/{template_id}",
+      "params": {
+        "template_id": { "type": "string", "in": "path", "description": "Template id." }
+      },
+      "required": ["template_id"]
+    },
+    {
+      "name": "get_account_info",
+      "description": "Get account info including plan details, used storage, and bandwidth limits.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    }
+  ]
+}

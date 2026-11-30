@@ -1,0 +1,56 @@
+{
+  "schema_version": "1",
+  "canonicalization_version": "1",
+  "package_id": "even/linear-triage",
+  "publisher_id": "even",
+  "version": "1.0.0",
+  "name": "Linear Triage",
+  "description": "Triages a Linear backlog through the Linear MCP server: reads untriaged issues, sets priority, labels, team/assignee, and state, and leaves a triage note. Triage-only (never deletes or closes work). Works under Claude Code, Codex, and OpenCode.",
+  "compatibility": {
+    "claude_code": true,
+    "codex": true,
+    "opencode": true
+  },
+  "components": [
+    {
+      "component_id": "linear-triage",
+      "kind": "skill",
+      "ref": "even-skill://linear-triage",
+      "version": "1.0.0",
+      "digest": "sha256:08e1e6921f1739ff9205d93e3fc2ab3d854cbd20053f5f4846efa6f0feb1ebbb",
+      "artifact_kind": "file",
+      "media_type": "text/markdown"
+    }
+  ],
+  "capabilities": {
+    "shell": {
+      "level": "none"
+    },
+    "mcp": [
+      { "component_id": "linear-triage", "server_id": "linear", "method": "list_issues", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "get_issue", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "list_comments", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "list_teams", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "list_users", "action_class": "read", "data_classes": ["pii"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "list_issue_labels", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "list_issue_statuses", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "update_issue", "action_class": "write", "data_classes": ["internal"] },
+      { "component_id": "linear-triage", "server_id": "linear", "method": "create_comment", "action_class": "write", "data_classes": ["internal"] }
+    ],
+    "browser": {
+      "actions": ["view", "navigate"],
+      "origins": ["https://linear.app"]
+    },
+    "network_egress": [
+      {
+        "consumer_component_id": "linear-triage",
+        "protocol": "https",
+        "host": "api.linear.app",
+        "port": 443,
+        "purpose": "read and update Linear issues via the Linear API",
+        "data_classes": ["internal"]
+      }
+    ]
+  },
+  "declared_risk": "medium"
+}

@@ -1,0 +1,169 @@
+{
+  "id": "close",
+  "name": "Close",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.close.com",
+  "docs": "https://developer.close.com/",
+  "use_case": "Track leads and opportunities in Close CRM, retrieve contact details, monitor sales activities to manage the pipeline.",
+  "domain": "close.com",
+  "aliases": ["crm", "sales", "calling", "leads", "opportunities"],
+  "key_guide": {
+    "url": "https://app.close.com/settings/api/",
+    "steps": [
+      "Log into Close and go to Settings > API Keys.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Paste the key as the username. Leave the password blank."
+    ],
+    "key_hint": "API key (used as username with basic auth)"
+  },
+  "verify": { "tool": "list_lead_statuses" },
+  "connect_prompt": "Connect Close to Even: call connect_begin(\"close\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CLOSE_API_KEY",
+    "username_label": "API key (used as username, leave password blank)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_leads",
+      "description": "List leads with pagination. Each lead includes contacts, opportunities, and tasks.",
+      "method": "GET",
+      "path": "/api/v1/lead/",
+      "params": {
+        "_limit": { "type": "integer", "in": "query", "description": "Max results per page (default 100)." },
+        "_skip": { "type": "integer", "in": "query", "description": "Records to skip for pagination." },
+        "query": { "type": "string", "in": "query", "description": "Elasticsearch-style query string." }
+      }
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts, optionally filtered by lead id.",
+      "method": "GET",
+      "path": "/api/v1/contact/",
+      "params": {
+        "_limit": { "type": "integer", "in": "query", "description": "Max results per page (default 100)." },
+        "_skip": { "type": "integer", "in": "query", "description": "Records to skip for pagination." },
+        "lead_id": { "type": "string", "in": "query", "description": "Filter contacts belonging to a specific lead." }
+      }
+    },
+    {
+      "name": "list_opportunities",
+      "description": "List opportunities (deals) with pipeline stage filter.",
+      "method": "GET",
+      "path": "/api/v1/opportunity/",
+      "params": {
+        "_limit": { "type": "integer", "in": "query", "description": "Max results per page (default 100)." },
+        "_skip": { "type": "integer", "in": "query", "description": "Records to skip for pagination." },
+        "lead_id": { "type": "string", "in": "query", "description": "Filter by lead id." }
+      }
+    },
+    {
+      "name": "list_lead_statuses",
+      "description": "List all lead status labels (cheap read-only call for verifying auth).",
+      "method": "GET",
+      "path": "/api/v1/status/lead/",
+      "params": {}
+    },
+    {
+      "name": "list_activities",
+      "description": "List recent activities (calls, emails, notes) with optional date range.",
+      "method": "GET",
+      "path": "/api/v1/activity/",
+      "params": {
+        "_limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." },
+        "lead_id": { "type": "string", "in": "query", "description": "Filter by lead id." },
+        "date_created__gte": { "type": "string", "in": "query", "description": "ISO date lower bound, e.g. 2026-01-01." }
+      }
+    },
+    {
+      "name": "get_lead",
+      "description": "Get details for a single lead by id.",
+      "method": "GET",
+      "path": "/api/v1/lead/{lead_id}",
+      "params": {
+        "lead_id": { "type": "string", "in": "path", "description": "Lead ID." }
+      },
+      "required": ["lead_id"]
+    },
+    {
+      "name": "create_lead",
+      "description": "Create a new lead. `name` is required. Optionally set `description`, `status_id`, and `contact_ids` to associate contacts.",
+      "method": "POST",
+      "path": "/api/v1/lead/",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Lead name." },
+        "description": { "type": "string", "in": "body", "description": "Lead description." },
+        "status_id": { "type": "string", "in": "body", "description": "Lead status id from list_lead_statuses." },
+        "contact_ids": { "type": "array", "in": "body", "description": "Array of contact ids to associate." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact. `name` is required; `lead_id` associates the contact with a lead.",
+      "method": "POST",
+      "path": "/api/v1/contact/",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Contact name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "lead_id": { "type": "string", "in": "body", "description": "Lead id to associate the contact with." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_opportunity",
+      "description": "Create an opportunity (deal) on a lead. `value` is an object with currency and amount.",
+      "method": "POST",
+      "path": "/api/v1/opportunity/",
+      "body": "json",
+      "params": {
+        "lead_id": { "type": "string", "in": "body", "description": "Lead id." },
+        "value": { "type": "object", "in": "body", "description": "{\"currency\":\"USD\",\"amount\":5000}." },
+        "status_type": { "type": "string", "in": "body", "description": "active, won, or lost." }
+      },
+      "required": ["lead_id"]
+    },
+    {
+      "name": "create_note",
+      "description": "Add a note to a lead, contact, or opportunity.",
+      "method": "POST",
+      "path": "/api/v1/activity/note/",
+      "body": "json",
+      "params": {
+        "lead_id": { "type": "string", "in": "body", "description": "Lead id to attach the note to." },
+        "note": { "type": "string", "in": "body", "description": "Note content." }
+      },
+      "required": ["lead_id", "note"]
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List sales pipelines with their stages.",
+      "method": "GET",
+      "path": "/api/v1/pipeline/",
+      "params": {}
+    },
+    {
+      "name": "list_users",
+      "description": "List Close users (sales team members) in the organisation.",
+      "method": "GET",
+      "path": "/api/v1/user/",
+      "params": {
+        "_limit": { "type": "integer", "in": "query", "description": "Max results per page (default 100)." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get details for a single contact by id.",
+      "method": "GET",
+      "path": "/api/v1/contact/{contact_id}",
+      "params": {
+        "contact_id": { "type": "string", "in": "path", "description": "Contact ID." }
+      },
+      "required": ["contact_id"]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "id": "juspay",
+  "name": "Juspay",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.juspay.in",
+  "docs": "https://juspay.io/docs/",
+  "use_case": "List all payment orders, create new order with customer details and amount, and check order status.",
+  "domain": "juspay.in",
+  "aliases": ["payments", "india", "gateway", "checkout", "merchant"],
+  "key_guide": {
+    "url": "https://dashboard.juspay.in/developer/api-keys",
+    "steps": [
+      "Log into the Juspay dashboard and go to Developer > API Keys.",
+      "Copy your API Key.",
+      "Use the API key as the username in basic auth. The password is left empty."
+    ],
+    "key_hint": "API Key"
+  },
+  "verify": { "tool": "list_orders" },
+  "connect_prompt": "Connect Juspay to Even: call connect_begin(\"juspay\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "JUSPAY_API_KEY",
+    "username_label": "API Key (used as username, password is empty)"
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List orders with optional pagination.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new order with amount, currency, customer ID, and optional product details.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "body", "description": "Your unique order ID." },
+        "amount": { "type": "number", "in": "body", "description": "Order amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. INR." },
+        "customer_id": { "type": "string", "in": "body", "description": "Your customer ID." },
+        "customer_email": { "type": "string", "in": "body", "description": "Customer email." },
+        "customer_phone": { "type": "string", "in": "body", "description": "Customer phone number." }
+      },
+      "required": ["order_id", "amount", "customer_id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get the status and full details of an order by order ID.",
+      "method": "GET",
+      "path": "/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "refund_order",
+      "description": "Refund an order by order ID with the refund amount and reason.",
+      "method": "POST",
+      "path": "/orders/{order_id}/refunds",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to refund." },
+        "amount": { "type": "number", "in": "body", "description": "Refund amount." },
+        "unique_request_id": { "type": "string", "in": "body", "description": "Unique refund request ID to prevent duplicates." }
+      },
+      "required": ["order_id", "amount", "unique_request_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer with ID, name, email, and phone.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Your unique customer ID." },
+        "first_name": { "type": "string", "in": "body", "description": "Customer first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Customer last name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "mobile_country_code": { "type": "string", "in": "body", "description": "Country code, e.g. +91." },
+        "mobile_number": { "type": "string", "in": "body", "description": "Customer mobile number." }
+      },
+      "required": ["customer_id", "first_name"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional pagination.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a customer by customer ID.",
+      "method": "GET",
+      "path": "/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer ID." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "create_payment_session",
+      "description": "Create a payment session for an order.",
+      "method": "POST",
+      "path": "/session",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "body", "description": "The order ID." },
+        "amount": { "type": "number", "in": "body", "description": "Session amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code." },
+        "customer_id": { "type": "string", "in": "body", "description": "The customer ID." },
+        "customer_email": { "type": "string", "in": "body", "description": "Customer email." },
+        "payment_page_client_id": { "type": "string", "in": "body", "description": "Payment page client ID." }
+      },
+      "required": ["order_id", "amount", "payment_page_client_id"]
+    },
+    {
+      "name": "list_refunds",
+      "description": "List refunds with optional pagination.",
+      "method": "GET",
+      "path": "/refunds",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max refunds to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "list_payments",
+      "description": "List payments with optional pagination.",
+      "method": "GET",
+      "path": "/payments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max payments to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "huggingface",
+  "name": "Hugging Face",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://huggingface.co/api",
+  "docs": "https://huggingface.co/docs/api-inference",
+  "use_case": "Search for text generation models on Hugging Face Hub and run inference on one.",
+  "domain": "huggingface.co",
+  "aliases": ["models", "datasets", "ml", "hub", "inference"],
+  "key_guide": {
+    "url": "https://huggingface.co/settings/tokens",
+    "steps": [
+      "Sign in to Hugging Face and go to the Access Tokens page.",
+      "Click 'New token', choose a role (read or write), and name it.",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "hf_... (starts with hf_)"
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect Hugging Face to Even: call connect_begin(\"huggingface\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HUGGINGFACE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Returns the authenticated user's profile.",
+      "method": "GET",
+      "path": "/whoami-v2",
+      "params": {}
+    },
+    {
+      "name": "list_models",
+      "description": "Search models by query string. Sorted by likes descending.",
+      "method": "GET",
+      "path": "/models",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field: likes, downloads, created (default likes)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model by id (e.g. mistralai/Mistral-7B-v0.1).",
+      "method": "GET",
+      "path": "/models/{model_id}",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id, e.g. mistralai/Mistral-7B-v0.1." }
+      },
+      "required": ["model_id"]
+    },
+    {
+      "name": "list_datasets",
+      "description": "Search datasets on the Hugging Face Hub by query.",
+      "method": "GET",
+      "path": "/datasets",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field: likes, downloads, created." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_dataset",
+      "description": "Get details of a specific dataset by its id (e.g. databricks/databricks-dolly-15k).",
+      "method": "GET",
+      "path": "/datasets/{dataset_id}",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id, e.g. databricks/databricks-dolly-15k." }
+      },
+      "required": ["dataset_id"]
+    },
+    {
+      "name": "list_spaces",
+      "description": "Search Spaces (hosted app demos) on the Hugging Face Hub by query.",
+      "method": "GET",
+      "path": "/spaces",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field: likes, downloads, created." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_space",
+      "description": "Get details of a specific Space by its id.",
+      "method": "GET",
+      "path": "/spaces/{space_id}",
+      "params": {
+        "space_id": { "type": "string", "in": "path", "description": "Space id, e.g. keras-io/keras-io." }
+      },
+      "required": ["space_id"]
+    },
+    {
+      "name": "list_model_tags",
+      "description": "List all model tags/categories available on the Hub.",
+      "method": "GET",
+      "path": "/models-tags-by-type",
+      "params": {}
+    }
+  ]
+}

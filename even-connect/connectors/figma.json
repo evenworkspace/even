@@ -1,0 +1,161 @@
+{
+  "id": "figma",
+  "name": "Figma",
+  "version": "0.1.0",
+  "category": "design",
+  "base_url": "https://api.figma.com/v1",
+  "docs": "https://www.figma.com/developers/api",
+  "use_case": "Fetch Figma file JSON structure, extract all components and styles, and retrieve image URLs for design assets.",
+  "domain": "figma.com",
+  "aliases": ["design", "ui", "prototype", "components", "files"],
+  "key_guide": {
+    "url": "https://www.figma.com/settings/tokens",
+    "steps": [
+      "Go to Figma > Settings > Personal Access Tokens.",
+      "Click 'Generate new token', name it (e.g. even-connect).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "figd_... (starts with figd_)"
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect Figma to Even: call connect_begin(\"figma\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FIGMA_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Get the authenticated user's profile.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "get_file",
+      "description": "Get the file JSON (all pages and nodes) by file key. `file_key` is the key from the file URL.",
+      "method": "GET",
+      "path": "/files/{file_key}",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key from the URL (figma.com/file/KEY/...)." }
+      },
+      "required": ["file_key"]
+    },
+    {
+      "name": "get_file_components",
+      "description": "Get components and component sets in a file.",
+      "method": "GET",
+      "path": "/files/{file_key}/components",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." }
+      },
+      "required": ["file_key"]
+    },
+    {
+      "name": "get_file_styles",
+      "description": "Get styles in a file.",
+      "method": "GET",
+      "path": "/files/{file_key}/styles",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." }
+      },
+      "required": ["file_key"]
+    },
+    {
+      "name": "get_file_images",
+      "description": "Get image URLs for all nodes in a file. Useful for exporting frames as PNG.",
+      "method": "GET",
+      "path": "/images/{file_key}",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." }
+      },
+      "required": ["file_key"]
+    },
+    {
+      "name": "get_file_nodes",
+      "description": "Get the JSON representation of specific nodes within a file by their ids.",
+      "method": "GET",
+      "path": "/files/{file_key}/nodes",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." },
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated node ids." }
+      },
+      "required": ["file_key", "ids"]
+    },
+    {
+      "name": "get_image_fills",
+      "description": "Get download URLs for all image fills in a file (useful for rendering backgrounds).",
+      "method": "GET",
+      "path": "/files/{file_key}/images",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." }
+      },
+      "required": ["file_key"]
+    },
+    {
+      "name": "get_team_projects",
+      "description": "Get all projects for a given team.",
+      "method": "GET",
+      "path": "/teams/{team_id}/projects",
+      "params": {
+        "team_id": { "type": "string", "in": "path", "description": "Team id." }
+      },
+      "required": ["team_id"]
+    },
+    {
+      "name": "get_project_files",
+      "description": "Get all files in a given project.",
+      "method": "GET",
+      "path": "/projects/{project_id}/files",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_versions",
+      "description": "Get the version history of a file.",
+      "method": "GET",
+      "path": "/files/{file_key}/versions",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." }
+      },
+      "required": ["file_key"]
+    },
+    {
+      "name": "get_comments",
+      "description": "Get comments on a file.",
+      "method": "GET",
+      "path": "/files/{file_key}/comments",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." }
+      },
+      "required": ["file_key"]
+    },
+    {
+      "name": "post_comment",
+      "description": "Add a comment to a file. `message` is the comment text.",
+      "method": "POST",
+      "path": "/files/{file_key}/comments",
+      "body": "json",
+      "params": {
+        "file_key": { "type": "string", "in": "path", "description": "File key." },
+        "message": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["file_key", "message"]
+    },
+    {
+      "name": "get_team_styles",
+      "description": "Get all styles in a team library.",
+      "method": "GET",
+      "path": "/teams/{team_id}/styles",
+      "params": {
+        "team_id": { "type": "string", "in": "path", "description": "Team id." }
+      },
+      "required": ["team_id"]
+    }
+  ]
+}

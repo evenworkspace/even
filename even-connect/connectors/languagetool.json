@@ -1,0 +1,50 @@
+{
+  "id": "languagetool",
+  "name": "LanguageTool",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.languagetool.org/v2",
+  "docs": "https://dev.languagetool.org",
+  "use_case": "Check text for grammar and spelling issues across multiple languages, retrieve supported language codes.",
+  "domain": "languagetool.org",
+  "aliases": ["grammar", "spelling", "writing", "proofreading", "check"],
+  "key_guide": {
+    "url": "https://languagetool.org/editor/settings/access-tokens",
+    "steps": [
+      "Sign in to LanguageTool.",
+      "Go to Settings > Access Tokens.",
+      "Create a new access token and copy it."
+    ],
+    "key_hint": "30-char key"
+  },
+  "verify": { "tool": "list_languages" },
+  "connect_prompt": "Connect LanguageTool to Even: call connect_begin(\"languagetool\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LANGUAGETOOL_API_KEY",
+    "in": "query",
+    "query": "apiKey"
+  },
+  "tools": [
+    {
+      "name": "check_text",
+      "description": "Check a text for grammar, spelling, and style issues. `text` is the content to check. `language` is the language code (e.g. en-US).",
+      "method": "POST",
+      "path": "/check",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to check for grammar and spelling issues." },
+        "language": { "type": "string", "in": "body", "description": "Language code, e.g. en-US, fr-FR." },
+        "enabledOnly": { "type": "boolean", "in": "body", "description": "Only use enabled rules." }
+      },
+      "required": ["text", "language"]
+    },
+    {
+      "name": "list_languages",
+      "description": "List supported languages and their codes.",
+      "method": "GET",
+      "path": "/languages",
+      "params": {}
+    }
+  ]
+}

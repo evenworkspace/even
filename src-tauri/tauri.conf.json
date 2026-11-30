@@ -1,0 +1,79 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Even",
+  "version": "0.0.35-beta",
+  "identifier": "io.tryeven.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Even",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "backgroundColor": "#011423"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": [
+      "app",
+      "dmg",
+      "nsis",
+      "deb",
+      "appimage"
+    ],
+    "publisher": "Even",
+    "copyright": "\u00a9 2026 Even",
+    "category": "DeveloperTool",
+    "shortDescription": "Terminal-first workspace with an in-app browser agents can drive.",
+    "longDescription": "Even is a terminal-first desktop workspace: splittable terminals, an in-app browser that terminal agents can drive, pinned folders and sessions, and apps \u2014 all in one window.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "10.15",
+      "entitlements": "Even.entitlements",
+      "infoPlist": "Even.info.plist"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "./installer-hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI0NTQzODQzMUQ3OTUxMjYKUldRbVVYa2RRemhVSkc1NE5OemJUUkNRYzFjMndWSjlGTUhqMExwTFR2N1JWcTVwbjl4N0pQVzMK",
+      "endpoints": [
+        "https://updates.even.dev/latest.json",
+        "https://github.com/leox255/even-releases/releases/latest/download/latest.json"
+      ]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "even"
+        ]
+      }
+    }
+  }
+}

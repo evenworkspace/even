@@ -1,0 +1,136 @@
+{
+  "id": "hubspot",
+  "name": "HubSpot",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.hubapi.com",
+  "docs": "https://developers.hubspot.com/docs/api/overview",
+  "use_case": "List HubSpot contacts and deals, then search by name and email for sales.",
+  "domain": "hubapi.com",
+  "aliases": ["crm", "contacts", "deals", "marketing", "sales"],
+  "key_guide": {
+    "url": "https://app.hubspot.com/l/settings/developer/apps",
+    "steps": [
+      "Create a new app (or open an existing one).",
+      "Go to the 'App access token' section and create a private access token.",
+      "Select the scopes: contacts, deals, companies, tickets (read or write as needed).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "pat-... / private app token"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect HubSpot to Even: call connect_begin(\"hubspot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HUBSPOT_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List contacts from HubSpot CRM, newest first.",
+      "method": "GET",
+      "path": "/crm/v3/objects/contacts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max contacts to return (1-100)." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id (from list_contacts).",
+      "method": "GET",
+      "path": "/crm/v3/objects/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "string", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "list_deals",
+      "description": "List deals from HubSpot CRM, newest first.",
+      "method": "GET",
+      "path": "/crm/v3/objects/deals",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max deals to return (1-100)." }
+      }
+    },
+    {
+      "name": "list_companies",
+      "description": "List companies from HubSpot CRM, newest first.",
+      "method": "GET",
+      "path": "/crm/v3/objects/companies",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max companies to return (1-100)." }
+      }
+    },
+    {
+      "name": "search_contacts",
+      "description": "Search contacts by property values. `q` searches across name and email.",
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Search term matched against name and email." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results (1-100)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact with properties like email, firstname, lastname, and phone.",
+      "method": "POST",
+      "path": "/crm/v3/objects/contacts",
+      "body": "json",
+      "params": {
+        "properties": { "type": "object", "in": "body", "description": "Contact properties object, e.g. {\"email\": \"a@b.com\", \"firstname\": \"Ada\"}." }
+      },
+      "required": ["properties"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update an existing contact's properties by contact id. Only send fields to change.",
+      "method": "PATCH",
+      "path": "/crm/v3/objects/contacts/{contact_id}",
+      "body": "json",
+      "params": {
+        "contact_id": { "type": "string", "in": "path", "description": "Contact id." },
+        "properties": { "type": "object", "in": "body", "description": "Contact properties to update." }
+      },
+      "required": ["contact_id", "properties"]
+    },
+    {
+      "name": "create_deal",
+      "description": "Create a new deal with amount, pipeline stage, and associated contact/company.",
+      "method": "POST",
+      "path": "/crm/v3/objects/deals",
+      "body": "json",
+      "params": {
+        "properties": { "type": "object", "in": "body", "description": "Deal properties, e.g. {\"dealname\": \"Big Deal\", \"amount\": \"5000\", \"dealstage\": \"appointmentscheduled\"}." }
+      },
+      "required": ["properties"]
+    },
+    {
+      "name": "get_deal",
+      "description": "Get a single deal by id with all properties.",
+      "method": "GET",
+      "path": "/crm/v3/objects/deals/{deal_id}",
+      "params": {
+        "deal_id": { "type": "string", "in": "path", "description": "Deal id." }
+      },
+      "required": ["deal_id"]
+    },
+    {
+      "name": "search_deals",
+      "description": "Search deals by property values. Body contains filter groups and optional query.",
+      "method": "POST",
+      "path": "/crm/v3/objects/deals/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Search term matched against deal properties." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results (1-100)." }
+      }
+    }
+  ]
+}

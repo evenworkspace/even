@@ -1,0 +1,161 @@
+{
+  "id": "height",
+  "name": "Height",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://api.height.app",
+  "docs": "https://height-api.xyz/openapi/",
+  "use_case": "Search for tasks with a specific status in Height and create a new task in a list.",
+  "domain": "height.app",
+  "aliases": ["tasks", "projects", "lists", "tracking", "workspace"],
+  "key_guide": {
+    "url": "https://www.notion.so/API-documentation-643aea5bf01742de9232e5971cb4afda",
+    "steps": [
+      "Log in to Height and navigate to Settings > API.",
+      "Generate a new secret API key and copy it.",
+      "The key format is secret_xxxx."
+    ],
+    "key_hint": "secret_xxxx"
+  },
+  "verify": {
+    "tool": "get_workspace"
+  },
+  "connect_prompt": "Connect Height to Even: call connect_begin(\"height\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HEIGHT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "api-key {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_workspace",
+      "description": "Check the credentials: returns the workspace for the API key.",
+      "method": "GET",
+      "path": "/workspace",
+      "params": {}
+    },
+    {
+      "name": "list_lists",
+      "description": "List all lists in the workspace. Only lists shared with the entire workspace are returned.",
+      "method": "GET",
+      "path": "/lists",
+      "params": {}
+    },
+    {
+      "name": "search_tasks",
+      "description": "Search tasks with filters. `filters` is a JSON string of filter criteria, for example {\"status\":{\"values\":[\"backLog\",\"inProgress\"]}}.",
+      "method": "GET",
+      "path": "/tasks",
+      "params": {
+        "filters": { "type": "string", "in": "query", "description": "JSON filter object, e.g. {\"status\":{\"values\":[\"inProgress\"]}}." }
+      }
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by its id or index.",
+      "method": "GET",
+      "path": "/tasks/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Task id (UUID) or task index (number)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a new task. `listIds` specifies which lists the task belongs to.",
+      "method": "POST",
+      "path": "/tasks",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Task title." },
+        "listIds": { "type": "array", "in": "body", "description": "Array of list UUIDs the task belongs in." },
+        "description": { "type": "string", "in": "body", "description": "Task description in markdown." },
+        "assigneeIds": { "type": "array", "in": "body", "description": "Array of user UUIDs to assign." }
+      },
+      "required": ["name", "listIds"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update fields on an existing task.",
+      "method": "PATCH",
+      "path": "/tasks/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Task id (UUID)." },
+        "name": { "type": "string", "in": "body", "description": "Updated task title." },
+        "description": { "type": "string", "in": "body", "description": "Updated description in markdown." },
+        "assigneeIds": { "type": "array", "in": "body", "description": "Updated assignees." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_task",
+      "description": "Delete a task by its id.",
+      "method": "DELETE",
+      "path": "/tasks/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Task id (UUID)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the workspace.",
+      "method": "GET",
+      "path": "/users",
+      "params": {}
+    },
+    {
+      "name": "get_list",
+      "description": "Get a single list by its id.",
+      "method": "GET",
+      "path": "/lists/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "List id (UUID)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new list. `name` is required.",
+      "method": "POST",
+      "path": "/lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_labels",
+      "description": "List all labels in the workspace.",
+      "method": "GET",
+      "path": "/labels",
+      "params": {}
+    },
+    {
+      "name": "create_comment",
+      "description": "Create a comment on a task.",
+      "method": "POST",
+      "path": "/comments",
+      "body": "json",
+      "params": {
+        "taskId": { "type": "string", "in": "body", "description": "Task id (UUID)." },
+        "message": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["taskId", "message"]
+    },
+    {
+      "name": "get_comment",
+      "description": "Get a single comment by its id.",
+      "method": "GET",
+      "path": "/comments/{comment_id}",
+      "params": {
+        "comment_id": { "type": "string", "in": "path", "description": "Comment id (UUID)." }
+      },
+      "required": ["comment_id"]
+    }
+  ]
+}

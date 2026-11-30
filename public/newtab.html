@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>New Tab</title>
+  <!-- Saira — the Even brand font. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    /* --bg / --fg / --accent / --mut / --font / --font-display are injected from
+       the app's active theme via URL params (see the script). They default to the
+       original dark look so the page is fine even without them. Body color stays
+       white so text reads on a loaded photo; the idle (no-photo) rules below use
+       --fg for the themed backdrop. */
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; color: #fff;
+      font-family: var(--font, "Saira", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      -webkit-font-smoothing: antialiased; background: var(--bg, #0d0d0f);
+    }
+    html.light { background: var(--bg, #f3f3f5); }
+    #evbg {
+      position: fixed; inset: 0; background-size: cover; background-position: center;
+      opacity: 0; transition: opacity 1.4s ease;
+    }
+    #evshade {
+      position: fixed; inset: 0; pointer-events: none;
+      background: linear-gradient(135deg, rgba(0,0,0,.5), rgba(0,0,0,.12) 42%, rgba(0,0,0,.55));
+      transition: opacity .6s ease;
+    }
+    /* The shade only exists to dim a PHOTO for white text. With no photo yet it
+       would darken a light backdrop and bury the (dark) idle text — so hide it
+       until the photo fades in. */
+    html[data-evidle] #evshade { opacity: 0; }
+    #evclock { position: fixed; top: 38px; right: 48px; text-align: right; text-shadow: 0 2px 16px rgba(0,0,0,.55); }
+    #evtime { font-family: var(--font-display, inherit); font-size: 68px; font-weight: 600; letter-spacing: -3px; line-height: .95; font-variant-numeric: tabular-nums; }
+    #evdate { font-size: 16px; font-weight: 500; opacity: .88; margin-top: 8px; }
+    #evquote { position: fixed; bottom: 44px; left: 48px; max-width: 46%; text-shadow: 0 2px 16px rgba(0,0,0,.55); }
+    #evqt { font-size: 21px; font-style: italic; font-weight: 500; line-height: 1.5; }
+    #evqa { font-size: 14px; opacity: .82; margin-top: 10px; }
+    /* Before an image loads, text sits on the plain backdrop — drop the shadow and
+       use a contrasting color for the current theme. Once the photo fades in, text
+       reverts to white-on-shadow (the rules above). */
+    html[data-evidle].idle-dark #evclock, html[data-evidle].idle-dark #evquote { color: var(--fg, #e8e8ea); text-shadow: none; }
+    html[data-evidle].idle-light #evclock, html[data-evidle].idle-light #evquote { color: var(--fg, #1d1d1f); text-shadow: none; }
+    /* Photo attribution (required by the Unsplash API guidelines). Hidden until a
+       photo loads, then fades in bottom-right. */
+    #evcredit {
+      position: fixed; bottom: 16px; right: 22px; font-size: 12px; letter-spacing: .2px;
+      color: rgba(255,255,255,.8); text-shadow: 0 1px 8px rgba(0,0,0,.6);
+      opacity: 0; transition: opacity .8s ease .3s;
+    }
+    #evcredit a { color: #fff; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.4); }
+    #evcredit a:hover { border-bottom-color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="evbg"></div>
+  <div id="evshade"></div>
+  <div id="evclock"><div id="evtime"></div><div id="evdate"></div></div>
+  <div id="evquote"><div id="evqt"></div><div id="evqa"></div></div>
+  <div id="evcredit"></div>
+  <script>
+    (function () {
+      var KEY = "s4OhlEhiG7rU_X2o7rit1xg_-WFDXwnd7mU45tnfX2I";
+      // An eclectic mix — art, design, science, philosophy, creativity — picked at
+      // random each open. (Curated here; swap to a live quotes API if you want more.)
+      var QUOTES = [
+        { t: "Creativity is intelligence having fun.", a: "Albert Einstein" },
+        { t: "Simplicity is the ultimate sophistication.", a: "Leonardo da Vinci" },
+        { t: "The best way to predict the future is to invent it.", a: "Alan Kay" },
+        { t: "Less, but better.", a: "Dieter Rams" },
+        { t: "Art is the elimination of the unnecessary.", a: "Pablo Picasso" },
+        { t: "The details are not the details. They make the design.", a: "Charles Eames" },
+        { t: "Have no fear of perfection — you'll never reach it.", a: "Salvador Dalí" },
+        { t: "Everything you can imagine is real.", a: "Pablo Picasso" },
+        { t: "Creativity takes courage.", a: "Henri Matisse" },
+        { t: "We cannot solve our problems with the same thinking we used to create them.", a: "Albert Einstein" },
+        { t: "Wonder is the beginning of wisdom.", a: "Socrates" },
+        { t: "The obstacle is the way.", a: "Marcus Aurelius" },
+        { t: "Style is knowing who you are and not giving a damn.", a: "Gore Vidal" },
+        { t: "To live is the rarest thing in the world. Most people exist, that is all.", a: "Oscar Wilde" },
+        { t: "What we know is a drop, what we don't know is an ocean.", a: "Isaac Newton" },
+        { t: "An idea not dangerous is unworthy of being called an idea at all.", a: "Oscar Wilde" },
+        { t: "Whatever you do, do it well.", a: "Walt Disney" },
+        { t: "Look deep into nature, and you will understand everything better.", a: "Albert Einstein" },
+        { t: "The future depends on what you do today.", a: "Mahatma Gandhi" },
+        { t: "Done is better than perfect.", a: "Sheryl Sandberg" },
+        { t: "Stay hungry, stay foolish.", a: "Stewart Brand" },
+        { t: "Make each day your masterpiece.", a: "John Wooden" },
+        { t: "Vision is the art of seeing what is invisible to others.", a: "Jonathan Swift" },
+        { t: "The world always seems brighter when you've just made something.", a: "Neil Gaiman" },
+        { t: "Inspiration exists, but it has to find you working.", a: "Pablo Picasso" },
+        { t: "Perfection is achieved when there is nothing left to take away.", a: "Antoine de Saint-Exupéry" }
+      ];
+
+      var params = new URLSearchParams(location.search);
+      var dark = params.get("t") !== "light";
+      var root = document.documentElement;
+      if (!dark) root.className = "light";
+      // Apply the app's active theme (colors + fonts) passed in the URL, so the
+      // new tab matches whatever theme is selected. Each is optional; the CSS
+      // defaults keep the original look when absent.
+      var s = root.style;
+      var vars = { "--bg": "bg", "--fg": "fg", "--accent": "ac", "--mut": "mut", "--font": "font", "--font-display": "disp" };
+      for (var v in vars) { var val = params.get(vars[v]); if (val) s.setProperty(v, val); }
+      var fi = params.get("fi");
+      if (fi) { var fl = document.createElement("link"); fl.rel = "stylesheet"; fl.href = fi; document.head.appendChild(fl); }
+      root.setAttribute("data-evidle", "");
+      root.classList.add(dark ? "idle-dark" : "idle-light");
+
+      var q = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      document.getElementById("evqt").textContent = "“" + q.t + "”";
+      document.getElementById("evqa").textContent = "— " + q.a;
+
+      function pad(n) { return n < 10 ? "0" + n : "" + n; }
+      function tick() {
+        var d = new Date();
+        document.getElementById("evtime").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
+        document.getElementById("evdate").textContent =
+          d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      }
+      tick();
+      setInterval(tick, 1000);
+
+      // A wildly eclectic visual pool — architecture, abstract art, space, neon,
+      // texture, surreal, plus some striking nature — so every open feels fresh and
+      // creative rather than "another landscape". Picked at random.
+      var THEMES = [
+        "brutalist architecture", "abstract liquid art", "neon cyberpunk city",
+        "aurora borealis", "minimal desert dunes", "deep space nebula",
+        "geometric abstract pattern", "ocean wave aerial", "modern art gallery",
+        "dramatic mountain peak", "city lights long exposure", "macro nature texture",
+        "minimal scandinavian interior", "surreal dreamscape", "vaporwave aesthetic",
+        "bioluminescent ocean", "alpine snow mountains", "tokyo street neon",
+        "colorful smoke abstract", "golden hour silhouette", "futuristic architecture",
+        "tropical waterfall", "marble gold texture", "rolling hills fog",
+        "milky way starscape", "coral reef underwater", "autumn forest path",
+        "iceland black sand", "sand dunes shadow", "kinetic light trails",
+        "monochrome architecture", "vivid gradient sky", "lavender field sunset",
+        "industrial concrete minimal", "misty pine forest", "retro film cityscape"
+      ];
+      var theme = THEMES[Math.floor(Math.random() * THEMES.length)];
+      fetch("https://api.unsplash.com/photos/random?orientation=landscape&content_filter=high&query=" +
+        encodeURIComponent(theme) + "&client_id=" + KEY)
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.urls) return;
+          // Size the photo to the exact screen in device pixels off urls.raw (the
+          // Unsplash-sanctioned way to size). q=80 + auto=format (WebP where
+          // supported) keeps it sharp at native resolution without bloating the
+          // download — so no upscaling blur, and loading stays fast. dpr capped at
+          // 2 so 3x displays don't pull a needlessly huge image.
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          var w = Math.round(window.innerWidth * dpr);
+          var h = Math.round(window.innerHeight * dpr);
+          var u;
+          if (d.urls.raw) {
+            var sep = d.urls.raw.indexOf("?") >= 0 ? "&" : "?";
+            u = d.urls.raw + sep + "w=" + w + "&h=" + h + "&fit=crop&q=80&auto=format";
+          } else {
+            u = d.urls.regular || d.urls.full;
+          }
+          if (!u) return;
+          var im = new Image();
+          im.onload = function () {
+            root.removeAttribute("data-evidle");
+            root.classList.remove("idle-dark", "idle-light");
+            var bg = document.getElementById("evbg");
+            bg.style.backgroundImage = "url('" + u + "')";
+            bg.style.opacity = "1";
+
+            // Attribution — required by the Unsplash API guidelines:
+            // "Photo by <photographer> on Unsplash", both linked with UTM params.
+            var UTM = "?utm_source=even&utm_medium=referral";
+            var credit = document.getElementById("evcredit");
+            var name = (d.user && d.user.name) ? d.user.name : "Unsplash";
+            var prof = ((d.user && d.user.links && d.user.links.html) || "https://unsplash.com") + UTM;
+            var a1 = document.createElement("a");
+            a1.href = prof; a1.target = "_blank"; a1.rel = "noopener noreferrer"; a1.textContent = name;
+            var a2 = document.createElement("a");
+            a2.href = "https://unsplash.com/" + UTM; a2.target = "_blank"; a2.rel = "noopener noreferrer"; a2.textContent = "Unsplash";
+            credit.textContent = "Photo by ";
+            credit.appendChild(a1);
+            credit.appendChild(document.createTextNode(" on "));
+            credit.appendChild(a2);
+            credit.style.opacity = "1";
+
+            // Trigger a download event — required when a photo is used.
+            if (d.links && d.links.download_location) {
+              var dl = d.links.download_location;
+              fetch(dl + (dl.indexOf("?") >= 0 ? "&" : "?") + "client_id=" + KEY).catch(function () {});
+            }
+          };
+          im.src = u;
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

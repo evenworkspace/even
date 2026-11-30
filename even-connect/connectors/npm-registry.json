@@ -1,0 +1,114 @@
+{
+  "id": "npm-registry",
+  "name": "npm Registry",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://registry.npmjs.org",
+  "docs": "https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md",
+  "use_case": "Search npm packages, get version history, and list packages you maintain.",
+  "domain": "npmjs.org",
+  "aliases": ["npm", "node", "javascript", "package", "registry"],
+  "key_guide": {
+    "url": "https://www.npmjs.com/settings/tokens",
+    "steps": [
+      "Log in to npmjs.com and go to Access Tokens under your account settings.",
+      "Click 'Generate New Token', select 'Automation' or 'Publish' type, and copy the token.",
+      "Paste the token (starts with npm_)."
+    ],
+    "key_hint": "npm_... (automation or publish token)"
+  },
+  "verify": { "tool": "whoami" },
+  "connect_prompt": "Connect npm Registry to Even: call connect_begin(\"npm-registry\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NPM_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "whoami",
+      "description": "Check the token: returns the authenticated npm username.",
+      "method": "GET",
+      "path": "/-/whoami",
+      "params": {}
+    },
+    {
+      "name": "get_package",
+      "description": "Get metadata for a public or scoped package.",
+      "method": "GET",
+      "path": "/{package}",
+      "params": {
+        "package": { "type": "string", "in": "path", "description": "Package name, e.g. lodash or @scope/package." }
+      },
+      "required": ["package"]
+    },
+    {
+      "name": "search_packages",
+      "description": "Search the npm registry. `text` supports qualifiers like author:, keywords:, is:unstable.",
+      "method": "GET",
+      "path": "/-/v1/search",
+      "params": {
+        "text": { "type": "string", "in": "query", "description": "Search query, e.g. express or author:sindresorhus." },
+        "size": { "type": "integer", "in": "query", "description": "Max results (default 20, max 250)." },
+        "from": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "get_package_versions",
+      "description": "Get the full version history of a package.",
+      "method": "GET",
+      "path": "/{package}",
+      "params": {
+        "package": { "type": "string", "in": "path", "description": "Package name." }
+      },
+      "required": ["package"]
+    },
+    {
+      "name": "list_packages",
+      "description": "List packages owned or maintained by the authenticated user (requires token with appropriate scope).",
+      "method": "GET",
+      "path": "/-/v1/user/packages",
+      "params": {
+        "size": { "type": "integer", "in": "query", "description": "Max results." },
+        "from": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "get_package_readme",
+      "description": "Get the README content for a package.",
+      "method": "GET",
+      "path": "/{package}/readme",
+      "params": {
+        "package": { "type": "string", "in": "path", "description": "Package name, e.g. lodash." }
+      },
+      "required": ["package"]
+    },
+    {
+      "name": "get_downloads_point",
+      "description": "Get download counts for a specific package for a period (e.g. last-week).",
+      "method": "GET",
+      "path": "/downloads/point/last-week/{package}",
+      "params": {
+        "package": { "type": "string", "in": "path", "description": "Package name." }
+      },
+      "required": ["package"]
+    },
+    {
+      "name": "get_downloads_range",
+      "description": "Get download counts for a package over a date range. Format: /downloads/range/{start}:{end}/{package}.",
+      "method": "GET",
+      "path": "/downloads/point/{range}/{package}",
+      "params": {
+        "range": { "type": "string", "in": "path", "description": "Period: last-day, last-week, last-month, or YYYY-MM-DD:YYYY-MM-DD." },
+        "package": { "type": "string", "in": "path", "description": "Package name." }
+      },
+      "required": ["range", "package"]
+    }
+  ]
+}

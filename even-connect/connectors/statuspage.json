@@ -1,0 +1,234 @@
+{
+  "id": "statuspage",
+  "name": "Statuspage (by Atlassian)",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.statuspage.io",
+  "docs": "https://developer.statuspage.io/",
+  "use_case": "List status pages, retrieve incidents for page, and create new incident with affected components.",
+  "domain": "statuspage.io",
+  "aliases": ["status page", "incidents", "maintenance", "atlassian", "uptime"],
+  "key_guide": {
+    "url": "https://manage.statuspage.io/personal_access_tokens",
+    "steps": [
+      "Log in to Statuspage, go to Account Settings > Personal Access Tokens.",
+      "Click 'Create Token', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "statuspage_... (OAuth key)"
+  },
+  "verify": { "tool": "list_pages" },
+  "connect_prompt": "Connect Statuspage to Even: call connect_begin(\"statuspage\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STATUSPAGE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "OAuth {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_pages",
+      "description": "Check the token: list all status pages.",
+      "method": "GET",
+      "path": "/v1/pages",
+      "params": {}
+    },
+    {
+      "name": "get_page",
+      "description": "Get details of a specific status page by id.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "list_incidents",
+      "description": "List all incidents for a status page.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}/incidents",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "create_incident",
+      "description": "Create a new incident on a status page.",
+      "method": "POST",
+      "path": "/v1/pages/{page_id}/incidents",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "name": { "type": "string", "in": "body", "description": "Incident name/title." },
+        "status": { "type": "string", "in": "body", "description": "investigating, identified, monitoring, resolved." },
+        "body": { "type": "string", "in": "body", "description": "Incident description." },
+        "component_ids": { "type": "array", "in": "body", "description": "Affected component IDs." }
+      },
+      "required": ["page_id", "name", "status"]
+    },
+    {
+      "name": "list_components",
+      "description": "List components for a status page.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}/components",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "list_maintenances",
+      "description": "List scheduled maintenances for a page.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}/incidents/scheduled_maintenances",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "get_incident",
+      "description": "Get a single incident by id.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}/incidents/{incident_id}",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "incident_id": { "type": "string", "in": "path", "description": "Incident ID." }
+      },
+      "required": ["page_id", "incident_id"]
+    },
+    {
+      "name": "update_incident",
+      "description": "Update an existing incident.",
+      "method": "PATCH",
+      "path": "/v1/pages/{page_id}/incidents/{incident_id}",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "incident_id": { "type": "string", "in": "path", "description": "Incident ID." },
+        "status": { "type": "string", "in": "body", "description": "investigating, identified, monitoring, resolved." },
+        "body": { "type": "string", "in": "body", "description": "Incident body/description." }
+      },
+      "required": ["page_id", "incident_id"]
+    },
+    {
+      "name": "resolve_incident",
+      "description": "Resolve an incident by setting status to resolved.",
+      "method": "PATCH",
+      "path": "/v1/pages/{page_id}/incidents/{incident_id}",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "incident_id": { "type": "string", "in": "path", "description": "Incident ID." },
+        "status": { "type": "string", "in": "body", "description": "Set to resolved." }
+      },
+      "required": ["page_id", "incident_id", "status"]
+    },
+    {
+      "name": "create_component",
+      "description": "Create a new component on a status page.",
+      "method": "POST",
+      "path": "/v1/pages/{page_id}/components",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "name": { "type": "string", "in": "body", "description": "Component name." },
+        "description": { "type": "string", "in": "body", "description": "Component description." }
+      },
+      "required": ["page_id", "name"]
+    },
+    {
+      "name": "update_component",
+      "description": "Update an existing component.",
+      "method": "PATCH",
+      "path": "/v1/pages/{page_id}/components/{component_id}",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "component_id": { "type": "string", "in": "path", "description": "Component ID." },
+        "name": { "type": "string", "in": "body", "description": "Component name." },
+        "status": { "type": "string", "in": "body", "description": "operational, degraded_performance, partial_outage, major_outage, under_maintenance." }
+      },
+      "required": ["page_id", "component_id"]
+    },
+    {
+      "name": "delete_component",
+      "description": "Delete a component by id.",
+      "method": "DELETE",
+      "path": "/v1/pages/{page_id}/components/{component_id}",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "component_id": { "type": "string", "in": "path", "description": "Component ID." }
+      },
+      "required": ["page_id", "component_id"]
+    },
+    {
+      "name": "create_maintenance",
+      "description": "Create a scheduled maintenance incident.",
+      "method": "POST",
+      "path": "/v1/pages/{page_id}/incidents/scheduled_maintenances",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "name": { "type": "string", "in": "body", "description": "Maintenance title." },
+        "body": { "type": "string", "in": "body", "description": "Maintenance description." },
+        "scheduled_for": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "scheduled_until": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["page_id", "name", "scheduled_for", "scheduled_until"]
+    },
+    {
+      "name": "get_maintenance",
+      "description": "Get a single scheduled maintenance by id.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}/incidents/scheduled_maintenances/{maintenance_id}",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "maintenance_id": { "type": "string", "in": "path", "description": "Maintenance ID." }
+      },
+      "required": ["page_id", "maintenance_id"]
+    },
+    {
+      "name": "update_maintenance",
+      "description": "Update a scheduled maintenance.",
+      "method": "PATCH",
+      "path": "/v1/pages/{page_id}/incidents/scheduled_maintenances/{maintenance_id}",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "maintenance_id": { "type": "string", "in": "path", "description": "Maintenance ID." },
+        "name": { "type": "string", "in": "body", "description": "Maintenance title." },
+        "scheduled_for": { "type": "string", "in": "body", "description": "ISO 8601 start time." }
+      },
+      "required": ["page_id", "maintenance_id"]
+    },
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers for a status page.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}/subscribers",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "create_subscriber",
+      "description": "Create a new subscriber for a status page.",
+      "method": "POST",
+      "path": "/v1/pages/{page_id}/subscribers",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page ID." },
+        "email": { "type": "string", "in": "body", "description": "Subscriber email address." },
+        "subscriptions": { "type": "object", "in": "body", "description": "Subscription preferences." }
+      },
+      "required": ["page_id", "email"]
+    }
+  ]
+}

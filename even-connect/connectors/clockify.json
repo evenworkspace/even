@@ -1,0 +1,127 @@
+{
+  "id": "clockify",
+  "name": "Clockify",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.clockify.me",
+  "docs": "https://docs.clockify.me/",
+  "use_case": "List workspaces and retrieve time entries for a date range to audit hours worked.",
+  "domain": "clockify.me",
+  "aliases": ["time tracking", "timesheet", "hours", "timer"],
+  "key_guide": {
+    "url": "https://clockify.me/user/settings",
+    "steps": [
+      "Log in to Clockify and go to your profile preferences.",
+      "Open the Advanced tab and click Generate to create an API key.",
+      "Copy the API key."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "list_workspaces"
+  },
+  "connect_prompt": "Connect Clockify to Even: call connect_begin(\"clockify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLOCKIFY_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key"
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "Check credentials and list all workspaces available to the user.",
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "params": {}
+    },
+    {
+      "name": "list_clients",
+      "description": "List clients in a workspace.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/clients",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects in a workspace.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "list_time_entries",
+      "description": "List time entries for a workspace. Use start/end to set a date range.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/time-entries",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace id." },
+        "start": { "type": "string", "in": "query", "description": "ISO 8601 start date." },
+        "end": { "type": "string", "in": "query", "description": "ISO 8601 end date." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by id.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["workspace_id", "project_id"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project in a workspace.",
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspace_id}/projects",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace id." },
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "client_id": { "type": "string", "in": "body", "description": "Optional client id." },
+        "billable": { "type": "boolean", "in": "body", "description": "Whether the project is billable." }
+      },
+      "required": ["workspace_id", "name"]
+    },
+    {
+      "name": "add_time_entry",
+      "description": "Add a manual time entry to a workspace.",
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspace_id}/time-entries",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace id." },
+        "start": { "type": "string", "in": "body", "description": "ISO 8601 start datetime." },
+        "end": { "type": "string", "in": "body", "description": "ISO 8601 end datetime (omit for running timer)." },
+        "project_id": { "type": "string", "in": "body", "description": "Project id." },
+        "description": { "type": "string", "in": "body", "description": "Time entry description." }
+      },
+      "required": ["workspace_id", "start"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags in a workspace.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/tags",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace id." }
+      },
+      "required": ["workspace_id"]
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "id": "xendit",
+  "name": "Xendit",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.xendit.co",
+  "docs": "https://docs.xendit.co/",
+  "use_case": "List payment requests from Xendit, create new payments for Southeast Asian customers, and process refunds.",
+  "domain": "xendit.co",
+  "aliases": ["payments", "indonesia", "philippines", "southeast-asia", "gateway"],
+  "key_guide": {
+    "url": "https://dashboard.xendit.co/settings/developers#api-keys",
+    "steps": [
+      "Log into the Xendit dashboard and go to Settings > Developers > API Keys.",
+      "Copy your Secret Key.",
+      "Use the key as the username in basic auth. The password is left empty."
+    ],
+    "key_hint": "xnd_... or xnd_test_..."
+  },
+  "verify": { "tool": "list_payment_requests" },
+  "connect_prompt": "Connect Xendit to Even: call connect_begin(\"xendit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "XENDIT_SECRET_KEY",
+    "username_label": "API Key (used as username, password is empty)"
+  },
+  "tools": [
+    {
+      "name": "list_payment_requests",
+      "description": "List payment requests, newest first.",
+      "method": "GET",
+      "path": "/v3/payment_requests",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: PENDING, SUCCEEDED, FAILED." }
+      }
+    },
+    {
+      "name": "create_payment_request",
+      "description": "Create a new payment request with amount, currency, country, and channel code.",
+      "method": "POST",
+      "path": "/v3/payment_requests",
+      "body": "json",
+      "params": {
+        "reference_id": { "type": "string", "in": "body", "description": "Your unique reference ID." },
+        "amount": { "type": "number", "in": "body", "description": "Payment amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency, e.g. IDR or PHP." },
+        "country": { "type": "string", "in": "body", "description": "Country, e.g. ID or PH." },
+        "payment_method_type": { "type": "string", "in": "body", "description": "Payment method type, e.g. VIRTUAL_ACCOUNT, EWALLET, OVER_THE_COUNTER." }
+      },
+      "required": ["reference_id", "amount", "currency", "country"]
+    },
+    {
+      "name": "get_payment_request",
+      "description": "Get the status and details of a payment request by ID.",
+      "method": "GET",
+      "path": "/v3/payment_requests/{payment_request_id}",
+      "params": {
+        "payment_request_id": { "type": "string", "in": "path", "description": "The payment request ID." }
+      },
+      "required": ["payment_request_id"]
+    },
+    {
+      "name": "cancel_payment_request",
+      "description": "Cancel a payment request by its ID.",
+      "method": "DELETE",
+      "path": "/v3/payment_requests/{payment_request_id}",
+      "params": {
+        "payment_request_id": { "type": "string", "in": "path", "description": "The payment request ID to cancel." }
+      },
+      "required": ["payment_request_id"]
+    },
+    {
+      "name": "create_refund",
+      "description": "Refund a payment by payment request ID and refund amount.",
+      "method": "POST",
+      "path": "/v3/payment_requests/{payment_request_id}/refunds",
+      "body": "json",
+      "params": {
+        "payment_request_id": { "type": "string", "in": "path", "description": "The payment request ID." },
+        "amount": { "type": "number", "in": "body", "description": "Refund amount." },
+        "reason": { "type": "string", "in": "body", "description": "Refund reason." }
+      },
+      "required": ["payment_request_id", "amount", "reason"]
+    },
+    {
+      "name": "list_refunds",
+      "description": "List refunds for a payment request.",
+      "method": "GET",
+      "path": "/v3/payment_requests/{payment_request_id}/refunds",
+      "params": {
+        "payment_request_id": { "type": "string", "in": "path", "description": "The payment request ID." }
+      },
+      "required": ["payment_request_id"]
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create a new invoice for payment.",
+      "method": "POST",
+      "path": "/v2/invoices",
+      "body": "json",
+      "params": {
+        "external_id": { "type": "string", "in": "body", "description": "Your unique external ID." },
+        "amount": { "type": "number", "in": "body", "description": "Invoice amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency, e.g. IDR, PHP." },
+        "payer_email": { "type": "string", "in": "body", "description": "Customer email." },
+        "description": { "type": "string", "in": "body", "description": "Invoice description." }
+      },
+      "required": ["external_id", "amount"]
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get the status and details of an invoice by ID.",
+      "method": "GET",
+      "path": "/v2/invoices/{invoice_id}",
+      "params": {
+        "invoice_id": { "type": "string", "in": "path", "description": "Invoice ID." }
+      },
+      "required": ["invoice_id"]
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices with optional date range and status filters.",
+      "method": "GET",
+      "path": "/v2/invoices",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "Filter: PENDING, PAID, SETTLED, EXPIRED." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "expire_invoice",
+      "description": "Expire an unpaid invoice immediately.",
+      "method": "POST",
+      "path": "/v2/invoices/{invoice_id}/expire",
+      "params": {
+        "invoice_id": { "type": "string", "in": "path", "description": "Invoice ID to expire." }
+      },
+      "required": ["invoice_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer record.",
+      "method": "POST",
+      "path": "/v1/customers",
+      "body": "json",
+      "params": {
+        "reference_id": { "type": "string", "in": "body", "description": "Your unique reference ID for the customer." },
+        "type": { "type": "string", "in": "body", "description": "INDIVIDUAL or CORPORATION." },
+        "individual_detail": { "type": "object", "in": "body", "description": "Individual details: given_names, surname, email." }
+      },
+      "required": ["reference_id", "type"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a customer by ID.",
+      "method": "GET",
+      "path": "/v1/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with pagination.",
+      "method": "GET",
+      "path": "/v1/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "create_disbursement",
+      "description": "Send a disbursement (payout) to a bank account or e-wallet.",
+      "method": "POST",
+      "path": "/v1/disbursements",
+      "body": "json",
+      "params": {
+        "external_id": { "type": "string", "in": "body", "description": "Your unique external ID." },
+        "amount": { "type": "number", "in": "body", "description": "Disbursement amount." },
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code, e.g. BCA, MANDIRI." },
+        "account_holder_name": { "type": "string", "in": "body", "description": "Bank account holder name." },
+        "account_number": { "type": "string", "in": "body", "description": "Bank account number." }
+      },
+      "required": ["external_id", "amount", "bank_code", "account_holder_name", "account_number"]
+    },
+    {
+      "name": "get_disbursement",
+      "description": "Get the status and details of a disbursement by ID.",
+      "method": "GET",
+      "path": "/v1/disbursements/{disbursement_id}",
+      "params": {
+        "disbursement_id": { "type": "string", "in": "path", "description": "Disbursement ID." }
+      },
+      "required": ["disbursement_id"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the account's current balance.",
+      "method": "GET",
+      "path": "/v1/balance",
+      "params": {}
+    },
+    {
+      "name": "list_banks",
+      "description": "List available banks for disbursement.",
+      "method": "GET",
+      "path": "/v1/available_banks",
+      "params": {}
+    }
+  ]
+}

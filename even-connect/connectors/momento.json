@@ -1,0 +1,79 @@
+{
+  "id": "momento",
+  "name": "Momento",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://cache.cell-your-region-1.prod.a.momentohq.com",
+  "base_url_secret": "MOMENTO_HTTP_ENDPOINT",
+  "base_url_hint": "https://cache.cell-us-east-1-1.prod.a.momentohq.com",
+  "docs": "https://docs.momentohq.com/cache/develop/api-reference/http-api",
+  "use_case": "Cache and retrieve values from Momento, publish messages to topics for subscribers.",
+  "domain": "gomomento.com",
+  "aliases": ["cache", "redis", "pub/sub", "topics", "serverless"],
+  "key_guide": {
+    "url": "https://console.gomomento.com/tokens",
+    "steps": [
+      "Log in to the Momento Console, go to Tokens.",
+      "Click 'Generate Token', select the cache(s) and permissions, and copy the token.",
+      "The HTTP endpoint is displayed alongside the token in the console."
+    ],
+    "key_hint": "Momento auth token"
+  },
+  "connect_prompt": "Connect Momento to Even: call connect_begin(\"momento\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MOMENTO_AUTH_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_value",
+      "description": "Get a scalar value from the cache by key.",
+      "method": "GET",
+      "path": "/cache/{cacheName}",
+      "params": {
+        "cacheName": { "type": "string", "in": "path", "description": "Name of the cache." },
+        "key": { "type": "string", "in": "query", "description": "URL-safe cache key." },
+        "key_base64": { "type": "string", "in": "query", "description": "Base64 URL-encoded binary key." }
+      },
+      "required": ["cacheName"]
+    },
+    {
+      "name": "set_value",
+      "description": "Set a scalar value in the cache. The request body is the value text.",
+      "method": "POST",
+      "path": "/cache/{cacheName}",
+      "params": {
+        "cacheName": { "type": "string", "in": "path", "description": "Name of the cache." },
+        "key": { "type": "string", "in": "query", "description": "URL-safe cache key." },
+        "key_base64": { "type": "string", "in": "query", "description": "Base64 URL-encoded binary key." },
+        "ttl": { "type": "integer", "in": "query", "description": "TTL override in seconds (optional)." }
+      },
+      "required": ["cacheName", "key"]
+    },
+    {
+      "name": "delete_value",
+      "description": "Delete a value from the cache.",
+      "method": "DELETE",
+      "path": "/cache/{cacheName}",
+      "params": {
+        "cacheName": { "type": "string", "in": "path", "description": "Name of the cache." },
+        "key": { "type": "string", "in": "query", "description": "URL-safe cache key." }
+      },
+      "required": ["cacheName", "key"]
+    },
+    {
+      "name": "publish",
+      "description": "Publish a message to a Momento Topic. All subscribers receive it instantly.",
+      "method": "POST",
+      "path": "/topics/{cacheName}/{topicName}",
+      "params": {
+        "cacheName": { "type": "string", "in": "path", "description": "Name of the cache to host the topic." },
+        "topicName": { "type": "string", "in": "path", "description": "Topic/channel name." }
+      },
+      "required": ["cacheName", "topicName"]
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "id": "freshservice",
+  "name": "Freshservice",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://your-domain.freshservice.com",
+  "base_url_secret": "FRESHSERVICE_SITE_URL",
+  "base_url_hint": "https://your-domain.freshservice.com",
+  "docs": "https://api.freshservice.com/v2/",
+  "use_case": "Create a support ticket in Freshservice and search for related issues from other users.",
+  "domain": "freshservice.com",
+  "aliases": ["itsm", "helpdesk", "tickets", "service desk", "incidents"],
+  "key_guide": {
+    "url": "https://api.freshservice.com/v2/",
+    "steps": [
+      "Log in to Freshservice and click your profile picture, then select Profile Settings.",
+      "Your API key is shown on the right pane; copy it.",
+      "Your subdomain URL is https://your-domain.freshservice.com.",
+      "Freshservice uses the API key as the basic auth username; enter any value for the password."
+    ],
+    "key_hint": "Freshservice API key"
+  },
+  "verify": {
+    "tool": "list_tickets"
+  },
+  "connect_prompt": "Connect Freshservice to Even: call connect_begin(\"freshservice\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "FRESHSERVICE_API_KEY",
+    "username_label": "Freshservice API key (used as the basic auth username; enter any password value)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_tickets",
+      "description": "List all service desk tickets.",
+      "method": "GET",
+      "path": "/api/v2/tickets",
+      "params": {
+        "filter": { "type": "string", "in": "query", "description": "Predefined filter: new_and_my_open, watching, spam, deleted." },
+        "order_by": { "type": "string", "in": "query", "description": "created_at, due_by, updated_at, or status." }
+      }
+    },
+    {
+      "name": "get_ticket",
+      "description": "Get a single ticket by its numeric id.",
+      "method": "GET",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id (numeric)." },
+        "include": { "type": "string", "in": "query", "description": "Embed: stats, requester, description." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "create_ticket",
+      "description": "Create a new service desk ticket.",
+      "method": "POST",
+      "path": "/api/v2/tickets",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Ticket subject." },
+        "description": { "type": "string", "in": "body", "description": "Ticket description." },
+        "email": { "type": "string", "in": "body", "description": "Requester email." },
+        "priority": { "type": "integer", "in": "body", "description": "1=low, 2=medium, 3=high, 4=urgent." },
+        "status": { "type": "integer", "in": "body", "description": "2=open, 3=pending, 4=resolved, 5=closed." }
+      },
+      "required": ["subject", "description"]
+    },
+    {
+      "name": "list_assets",
+      "description": "List all assets in the service desk.",
+      "method": "GET",
+      "path": "/api/v2/assets",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "search_tickets",
+      "description": "Search tickets by query string.",
+      "method": "GET",
+      "path": "/api/v2/search/tickets",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Freshservice search query syntax." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "update_ticket",
+      "description": "Update an existing ticket.",
+      "method": "PUT",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "body": "json",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id (numeric)." },
+        "subject": { "type": "string", "in": "body", "description": "Ticket subject." },
+        "description": { "type": "string", "in": "body", "description": "Ticket description." },
+        "priority": { "type": "integer", "in": "body", "description": "1=low, 2=medium, 3=high, 4=urgent." },
+        "status": { "type": "integer", "in": "body", "description": "2=open, 3=pending, 4=resolved, 5=closed." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "delete_ticket",
+      "description": "Delete a ticket by id. Requires admin or agent permissions.",
+      "method": "DELETE",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id (numeric)." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List all contacts in the service desk.",
+      "method": "GET",
+      "path": "/api/v2/contacts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact.",
+      "method": "POST",
+      "path": "/api/v2/contacts",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Contact first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Contact last name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "phone": { "type": "string", "in": "body", "description": "Contact phone number." }
+      },
+      "required": ["first_name", "email"]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id.",
+      "method": "GET",
+      "path": "/api/v2/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "list_agents",
+      "description": "List all agents in the service desk.",
+      "method": "GET",
+      "path": "/api/v2/agents",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_groups",
+      "description": "List all agent groups.",
+      "method": "GET",
+      "path": "/api/v2/groups",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_departments",
+      "description": "List all departments.",
+      "method": "GET",
+      "path": "/api/v2/departments",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "id": "appwrite",
+  "name": "Appwrite",
+  "version": "0.1.0",
+  "category": "backend",
+  "base_url": "https://cloud.appwrite.io/v1",
+  "docs": "https://appwrite.io/docs/apis/rest",
+  "use_case": "List all databases in your Appwrite project and retrieve filtered documents from a collection.",
+  "domain": "appwrite.io",
+  "aliases": ["backend", "baas", "database", "storage", "auth", "firebase alternative"],
+  "key_guide": {
+    "url": "https://cloud.appwrite.io/console/project-id/keys",
+    "steps": [
+      "Log in to Appwrite Console, open your project, go to Settings > API Keys.",
+      "Click 'Create API Key'. Name it and select the scopes (e.g. databases.read, storage.read).",
+      "Copy the API key and your Project ID from Project Settings."
+    ],
+    "key_hint": "Project ID + API Key"
+  },
+  "verify": { "tool": "list_databases" },
+  "connect_prompt": "Connect Appwrite to Even: call connect_begin(\"appwrite\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "APPWRITE_API_KEY",
+    "credentials": [
+      { "secret": "APPWRITE_PROJECT_ID", "label": "Project ID", "in": "header", "header": "X-Appwrite-Project" },
+      { "secret": "APPWRITE_API_KEY", "label": "API Key", "in": "header", "header": "X-Appwrite-Key" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_databases",
+      "description": "List all databases in the project.",
+      "method": "GET",
+      "path": "/databases",
+      "params": {
+        "queries": { "type": "array", "in": "query", "description": "Array of query strings to filter results." },
+        "search": { "type": "string", "in": "query", "description": "Search term to filter names." }
+      }
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections in a database.",
+      "method": "GET",
+      "path": "/databases/{database_id}/collections",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database id from list_databases." },
+        "queries": { "type": "array", "in": "query", "description": "Array of query strings." },
+        "search": { "type": "string", "in": "query", "description": "Search term." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "list_documents",
+      "description": "List documents in a collection with optional filtering.",
+      "method": "GET",
+      "path": "/databases/{database_id}/collections/{collection_id}/documents",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database id." },
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id from list_collections." },
+        "queries": { "type": "array", "in": "query", "description": "Array of query strings (e.g. [\"limit(25)\", \"orderDesc(\\\"$createdAt\\\")\"])." }
+      },
+      "required": ["database_id", "collection_id"]
+    },
+    {
+      "name": "list_buckets",
+      "description": "List all storage buckets in the project.",
+      "method": "GET",
+      "path": "/storage/buckets",
+      "params": {
+        "queries": { "type": "array", "in": "query", "description": "Array of query strings." },
+        "search": { "type": "string", "in": "query", "description": "Search term." }
+      }
+    },
+    {
+      "name": "list_files",
+      "description": "List files in a storage bucket.",
+      "method": "GET",
+      "path": "/storage/buckets/{bucket_id}/files",
+      "params": {
+        "bucket_id": { "type": "string", "in": "path", "description": "Bucket id from list_buckets." },
+        "queries": { "type": "array", "in": "query", "description": "Array of query strings." },
+        "search": { "type": "string", "in": "query", "description": "Search term." }
+      },
+      "required": ["bucket_id"]
+    },
+    {
+      "name": "get_document",
+      "description": "Get a single document by its ID from a collection.",
+      "method": "GET",
+      "path": "/databases/{database_id}/collections/{collection_id}/documents/{document_id}",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database id." },
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "document_id": { "type": "string", "in": "path", "description": "Document id." }
+      },
+      "required": ["database_id", "collection_id", "document_id"]
+    },
+    {
+      "name": "create_document",
+      "description": "Create a new document in a collection. `data` is the key-value payload; `permissions` is optional array of permission strings.",
+      "method": "POST",
+      "path": "/databases/{database_id}/collections/{collection_id}/documents",
+      "body": "json",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database id." },
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "data": { "type": "object", "in": "body", "description": "Document data as key-value pairs." },
+        "permissions": { "type": "array", "in": "body", "description": "Optional array of permission strings (e.g. [\"read(any)\"])." }
+      },
+      "required": ["database_id", "collection_id", "data"]
+    },
+    {
+      "name": "get_account",
+      "description": "Get the currently authenticated user account details.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "create_bucket",
+      "description": "Create a new storage bucket. `name` is required; optionally set `permissions` and `enabled`.",
+      "method": "POST",
+      "path": "/storage/buckets",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Bucket name." },
+        "permissions": { "type": "array", "in": "body", "description": "Array of permission strings." },
+        "enabled": { "type": "boolean", "in": "body", "description": "Enable the bucket immediately (default true)." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

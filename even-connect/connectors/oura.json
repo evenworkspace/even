@@ -1,0 +1,366 @@
+{
+  "id": "oura",
+  "name": "Oura",
+  "version": "0.1.0",
+  "category": "health-fitness",
+  "base_url": "https://api.ouraring.com/v2",
+  "docs": "https://cloud.ouraring.com/v2/docs",
+  "use_case": "Get sleep data and activity metrics from Oura Ring for health monitoring.",
+  "domain": "ouraring.com",
+  "aliases": [
+    "health",
+    "fitness",
+    "ring",
+    "sleep",
+    "wearable",
+    "readiness"
+  ],
+  "oauth": {
+    "provider": "Oura",
+    "scopes_note": "Read sleep, activity, readiness, heart rate, and personal user data from Oura Ring.",
+    "setup_note": "Bring your own Oura OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Oura's docs describe https redirect URIs; verify loopback is accepted for your app.",
+    "authorize_url": "https://cloud.ouraring.com/oauth/authorize",
+    "token_url": "https://api.ouraring.com/oauth/token",
+    "scopes": "personal daily heartrate tag",
+    "token_auth_style": "basic"
+  },
+  "key_guide": {
+    "url": "https://cloud.ouraring.com/oauth/applications",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Oura's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register an Oura app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Oura to Even: call connect_begin(\"oura\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "OURA_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_sleep",
+      "description": "Get sleep data for a user. Returns time in bed, sleep stages, HRV, respiration rate, and temperature.",
+      "method": "GET",
+      "path": "/usercollection/sleep",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_activity",
+      "description": "Get daily activity data including steps, calories, MET minutes, and activity levels.",
+      "method": "GET",
+      "path": "/usercollection/activity",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_heart_rate",
+      "description": "Get heart rate time series data. Available for Gen3 ring users.",
+      "method": "GET",
+      "path": "/usercollection/heartrate",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_readiness",
+      "description": "Get daily readiness scores including HRV balance, recovery index, and resting heart rate.",
+      "method": "GET",
+      "path": "/usercollection/readiness",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_personal_info",
+      "description": "Get the user's personal information: age, weight, height, and biological sex.",
+      "method": "GET",
+      "path": "/usercollection/personal_info",
+      "params": {}
+    },
+    {
+      "name": "get_daily_readiness",
+      "description": "Get daily readiness scores including HRV balance, recovery index, and resting heart rate.",
+      "method": "GET",
+      "path": "/usercollection/daily_readiness",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_daily_activity",
+      "description": "Get daily activity data including steps, calories, MET minutes, and activity levels.",
+      "method": "GET",
+      "path": "/usercollection/daily_activity",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_tags",
+      "description": "Get user-entered tags (symptoms, activities, notes) for date ranges.",
+      "method": "GET",
+      "path": "/usercollection/tag",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_workout",
+      "description": "Get workout (activity session) data for the user.",
+      "method": "GET",
+      "path": "/usercollection/workout",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_session",
+      "description": "Get meditation/session data for the user.",
+      "method": "GET",
+      "path": "/usercollection/session",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_daily_spo2",
+      "description": "Get daily blood oxygen saturation (SpO2) data.",
+      "method": "GET",
+      "path": "/usercollection/daily_spo2",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_rest_mode_period",
+      "description": "Get rest mode (unrestful sleep) period data. Useful for identifying sleep disruptions.",
+      "method": "GET",
+      "path": "/usercollection/rest_mode_period",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_sleep_time",
+      "description": "Get sleep time (bedtime window) recommendations and data for the user.",
+      "method": "GET",
+      "path": "/usercollection/sleep_time",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "next_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    }
+  ]
+}

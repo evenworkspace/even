@@ -1,0 +1,189 @@
+{
+  "id": "vercel",
+  "name": "Vercel",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.vercel.com",
+  "docs": "https://vercel.com/docs/rest-api",
+  "use_case": "List Vercel projects and their deployments, then create a new production deployment.",
+  "domain": "vercel.com",
+  "aliases": ["hosting", "deploy", "frontend", "preview", "domains"],
+  "key_guide": {
+    "url": "https://vercel.com/account/tokens",
+    "steps": [
+      "Go to Vercel > Account Settings > Tokens.",
+      "Click 'Create Token', name it (e.g. even-connect).",
+      "Select the scopes (full or restricted).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "40-char hex token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Vercel to Even: call connect_begin(\"vercel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VERCEL_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects on the account.",
+      "method": "GET",
+      "path": "/v9/projects",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by name or id.",
+      "method": "GET",
+      "path": "/v9/projects/{id_or_name}",
+      "params": {
+        "id_or_name": { "type": "string", "in": "path", "description": "Project id or name." }
+      },
+      "required": ["id_or_name"]
+    },
+    {
+      "name": "list_deployments",
+      "description": "List deployments for a project.",
+      "method": "GET",
+      "path": "/v6/deployments",
+      "params": {
+        "app": { "type": "string", "in": "query", "description": "Filter by project name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "create_deployment",
+      "description": "Create a new deployment from a GitHub repo. `name` is the project name. `git_source` has `ref` (branch) and `repo_id`.",
+      "method": "POST",
+      "path": "/v13/deployments",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "git_source": { "type": "object", "in": "body", "description": "{type: 'github', ref: 'main', repo_id: 12345}." },
+        "target": { "type": "string", "in": "body", "description": "production or preview." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_domains",
+      "description": "List domains on the account.",
+      "method": "GET",
+      "path": "/v5/domains",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_deployment",
+      "description": "Get details of a specific deployment by id.",
+      "method": "GET",
+      "path": "/v13/deployments/{deployment_id}",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment id." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "cancel_deployment",
+      "description": "Cancel a deployment that is currently building.",
+      "method": "PATCH",
+      "path": "/v12/deployments/{deployment_id}/cancel",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment id." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "get_domain",
+      "description": "Get details of a specific domain.",
+      "method": "GET",
+      "path": "/v5/domains/{domain}",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Domain name, e.g. example.com." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "buy_domain",
+      "description": "Buy a domain name through Vercel.",
+      "method": "POST",
+      "path": "/v4/domains/buy",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Domain name to buy, e.g. example.com." },
+        "expectedPrice": { "type": "number", "in": "body", "description": "Expected price in cents as confirmation." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_env_vars",
+      "description": "List environment variables for a project.",
+      "method": "GET",
+      "path": "/v9/projects/{id_or_name}/env",
+      "params": {
+        "id_or_name": { "type": "string", "in": "path", "description": "Project id or name." }
+      },
+      "required": ["id_or_name"]
+    },
+    {
+      "name": "create_env_var",
+      "description": "Create an environment variable for a project.",
+      "method": "POST",
+      "path": "/v9/projects/{id_or_name}/env",
+      "body": "json",
+      "params": {
+        "id_or_name": { "type": "string", "in": "path", "description": "Project id or name." },
+        "key": { "type": "string", "in": "body", "description": "Environment variable name." },
+        "value": { "type": "string", "in": "body", "description": "Environment variable value." },
+        "target": { "type": "array", "in": "body", "description": "Deployment targets, e.g. [\"production\", \"preview\"]." }
+      },
+      "required": ["id_or_name", "key", "value"]
+    },
+    {
+      "name": "delete_env_var",
+      "description": "Delete an environment variable from a project.",
+      "method": "DELETE",
+      "path": "/v9/projects/{id_or_name}/env/{env_id}",
+      "params": {
+        "id_or_name": { "type": "string", "in": "path", "description": "Project id or name." },
+        "env_id": { "type": "string", "in": "path", "description": "Environment variable id." }
+      },
+      "required": ["id_or_name", "env_id"]
+    },
+    {
+      "name": "get_team",
+      "description": "Get details of a specific team by id.",
+      "method": "GET",
+      "path": "/v2/teams/{team_id}",
+      "params": {
+        "team_id": { "type": "string", "in": "path", "description": "Team id." }
+      },
+      "required": ["team_id"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams the user belongs to.",
+      "method": "GET",
+      "path": "/v2/teams",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "list_aliases",
+      "description": "List all aliases for a deployment.",
+      "method": "GET",
+      "path": "/v2/deployments/{deployment_id}/aliases",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment id." }
+      },
+      "required": ["deployment_id"]
+    }
+  ]
+}

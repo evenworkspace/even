@@ -1,0 +1,80 @@
+{
+  "id": "yoco",
+  "name": "Yoco",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.yoco.com",
+  "docs": "https://yoco.docs.buildwithfern.com/docs/api/authentication",
+  "aliases": ["payments", "south-africa", "africa", "pos", "gateway"],
+  "key_guide": {
+    "url": "https://developer.yoco.com/ui/api-keys",
+    "steps": [
+      "Log into the Yoco Developer Console and go to API Keys.",
+      "Generate a new API key.",
+      "Use the key as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Yoco API Key"
+  },
+  "verify": { "tool": "list_payments" },
+  "connect_prompt": "Connect Yoco to Even: call connect_begin(\"yoco\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "YOCO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_payments",
+      "description": "List all payments, newest first.",
+      "method": "GET",
+      "path": "/v1/payments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max payments to return." }
+      }
+    },
+    {
+      "name": "get_payment",
+      "description": "Get the full details of a specific payment by its ID.",
+      "method": "GET",
+      "path": "/v1/payments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_payment_link",
+      "description": "Create a shareable payment link with amount, currency, and metadata.",
+      "method": "POST",
+      "path": "/v1/payment-links",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in cents." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. ZAR." },
+        "merchantReference": { "type": "string", "in": "body", "description": "Your reference for this payment." }
+      },
+      "required": ["amount", "currency"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders, newest first.",
+      "method": "GET",
+      "path": "/v1/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get the details of a specific order by its ID.",
+      "method": "GET",
+      "path": "/v1/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "genius",
+  "name": "Genius",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://api.genius.com",
+  "docs": "https://docs.genius.com",
+  "use_case": "Search Genius for songs and artists, retrieve song details with lyrics, and explore songs by a specific artist.",
+  "domain": "genius.com",
+  "aliases": ["genius-api", "genius lyrics", "song lyrics", "music lyrics"],
+  "key_guide": {
+    "url": "https://genius.com/api-clients",
+    "steps": [
+      "Log in to your Genius account.",
+      "Visit the API Clients page.",
+      "Create a new API client.",
+      "Click Generate Access Token for a read-only client access token."
+    ],
+    "key_hint": "your-genius-access-token"
+  },
+  "verify": { "tool": "search", "arguments": { "q": "test" } },
+  "connect_prompt": "Connect Genius to Even: call connect_begin(\"genius\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GENIUS_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search Genius for songs, artists, albums, and annotations.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "get_song",
+      "description": "Get details for a specific song by its Genius ID.",
+      "method": "GET",
+      "path": "/songs/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Genius song ID." },
+        "text_format": { "type": "string", "in": "query", "description": "dom, plain, or html (default dom)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_artist",
+      "description": "Get data for a specific artist by Genius ID.",
+      "method": "GET",
+      "path": "/artists/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Genius artist ID." },
+        "text_format": { "type": "string", "in": "query", "description": "dom, plain, or html." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_artist_songs",
+      "description": "Get songs for an artist by Genius artist ID.",
+      "method": "GET",
+      "path": "/artists/{id}/songs",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Genius artist ID." },
+        "sort": { "type": "string", "in": "query", "description": "title or popularity (default title)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 20)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_album",
+      "description": "Get details of an album by its Genius ID.",
+      "method": "GET",
+      "path": "/albums/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Genius album ID." },
+        "text_format": { "type": "string", "in": "query", "description": "dom, plain, or html." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_annotation",
+      "description": "Get details of an annotation (explanation of a song lyric) by its Genius ID.",
+      "method": "GET",
+      "path": "/annotations/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Genius annotation ID." },
+        "text_format": { "type": "string", "in": "query", "description": "dom, plain, or html." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_referents",
+      "description": "Get annotations (referents) for a song or web page.",
+      "method": "GET",
+      "path": "/referents",
+      "params": {
+        "song_id": { "type": "integer", "in": "query", "description": "Filter by song ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "text_format": { "type": "string", "in": "query", "description": "dom, plain, or html." }
+      }
+    },
+    {
+      "name": "get_web_page",
+      "description": "Get metadata about a web page by its raw_annotation_id.",
+      "method": "GET",
+      "path": "/web_pages/{raw_annotation_id}",
+      "params": {
+        "raw_annotation_id": { "type": "string", "in": "path", "description": "Raw annotation ID from a web page annotation." }
+      },
+      "required": ["raw_annotation_id"]
+    }
+  ]
+}

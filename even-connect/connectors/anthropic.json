@@ -1,0 +1,111 @@
+{
+  "id": "anthropic",
+  "name": "Anthropic",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.anthropic.com",
+  "docs": "https://docs.anthropic.com/en/api",
+  "use_case": "List available Claude models, count input tokens before sending messages, and submit async batches of requests for cost-effective processing.",
+  "domain": "anthropic.com",
+  "aliases": ["claude", "llm", "messages"],
+  "key_guide": {
+    "url": "https://console.anthropic.com/settings/keys",
+    "steps": ["Click 'Create Key'.", "Name it and create.", "Copy the key; it is shown once."],
+    "key_hint": "sk-ant-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Anthropic to Even: call connect_begin(\"anthropic\") on the even-connect MCP and walk me through it.",
+  "headers": { "anthropic-version": "2023-06-01" },
+  "auth": {
+    "kind": "api_key",
+    "secret": "ANTHROPIC_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available Claude models.",
+      "method": "GET",
+      "path": "/v1/models",
+      "params": {}
+    },
+    {
+      "name": "message",
+      "description": "One-shot message to Claude. `messages` is [{role, content}]; max_tokens is required by the API.",
+      "method": "POST",
+      "path": "/v1/messages",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. claude-sonnet-5." },
+        "messages": { "type": "array", "in": "body", "description": "[{\"role\": \"user\", \"content\": \"...\"}]." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Response token cap, e.g. 1024." }
+      },
+      "required": ["model", "messages", "max_tokens"]
+    },
+    {
+      "name": "get_model",
+      "description": "For an AI agent: fetch metadata for one model by id (display name, creation date). `model_id` is a value from list_models, e.g. claude-sonnet-4-20250514.",
+      "method": "GET",
+      "path": "/v1/models/{model_id}",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id from list_models." }
+      },
+      "required": ["model_id"]
+    },
+    {
+      "name": "count_tokens",
+      "description": "For an AI agent: count the input tokens a Messages request would use, without running it. Same `model`/`messages` shape as message; returns input_tokens so you can budget before calling.",
+      "method": "POST",
+      "path": "/v1/messages/count_tokens",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. claude-sonnet-4-20250514." },
+        "messages": { "type": "array", "in": "body", "description": "[{\"role\": \"user\", \"content\": \"...\"}]." },
+        "system": { "type": "string", "in": "body", "description": "Optional system prompt to include in the count." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "create_message_batch",
+      "description": "For an AI agent: submit many Messages requests for cheaper async processing. `requests` is an array of {custom_id, params} where params is a full Messages body. Returns a batch id to poll with get_message_batch.",
+      "method": "POST",
+      "path": "/v1/messages/batches",
+      "body": "json",
+      "params": {
+        "requests": { "type": "array", "in": "body", "description": "[{\"custom_id\": \"a\", \"params\": {\"model\": \"...\", \"max_tokens\": 1024, \"messages\": [...]}}]." }
+      },
+      "required": ["requests"]
+    },
+    {
+      "name": "list_message_batches",
+      "description": "For an AI agent: list Message Batches, most recent first.",
+      "method": "GET",
+      "path": "/v1/messages/batches",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Page size (1-100, default 20)." }
+      }
+    },
+    {
+      "name": "get_message_batch",
+      "description": "For an AI agent: poll one Message Batch by id for processing_status and result counts. When it has ended, download results from the results_url in the response.",
+      "method": "GET",
+      "path": "/v1/messages/batches/{message_batch_id}",
+      "params": {
+        "message_batch_id": { "type": "string", "in": "path", "description": "Batch id (msgbatch_...)." }
+      },
+      "required": ["message_batch_id"]
+    },
+    {
+      "name": "cancel_message_batch",
+      "description": "Cancel a Message Batch that has not yet completed. Ended batches cannot be canceled.",
+      "method": "POST",
+      "path": "/v1/messages/batches/{message_batch_id}/cancel",
+      "params": {
+        "message_batch_id": { "type": "string", "in": "path", "description": "Batch id (msgbatch_...)." }
+      },
+      "required": ["message_batch_id"]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "telnyx",
+  "name": "Telnyx",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.telnyx.com",
+  "docs": "https://developers.telnyx.com/api",
+  "use_case": "Send an SMS from a Telnyx number and search for available phone numbers.",
+  "domain": "telnyx.com",
+  "aliases": ["sms", "voice", "phone", "messaging", "call"],
+  "key_guide": {
+    "url": "https://portal.telnyx.com/#/app/api-keys",
+    "steps": [
+      "Log into the Telnyx portal and go to API Keys.",
+      "Create a new API key and copy it.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect Telnyx to Even: call connect_begin(\"telnyx\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TELNYX_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_phone_numbers" },
+  "tools": [
+    {
+      "name": "send_sms",
+      "description": "Send an SMS or MMS message from a Telnyx phone number to a recipient.",
+      "method": "POST",
+      "path": "/v2/messages",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Telnyx phone number in E.164 format." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number in E.164." },
+        "text": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["from", "to", "text"]
+    },
+    {
+      "name": "list_phone_numbers",
+      "description": "List available phone numbers on your Telnyx account.",
+      "method": "GET",
+      "path": "/v2/phone_numbers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      }
+    },
+    {
+      "name": "get_messaging_profile",
+      "description": "Get details of a messaging profile by profile ID. Returns webhook URL, enabled features, and daily limits.",
+      "method": "GET",
+      "path": "/v2/messaging_profiles/{profile_id}",
+      "params": {
+        "profile_id": { "type": "string", "in": "path", "description": "Messaging profile ID." }
+      },
+      "required": ["profile_id"]
+    },
+    {
+      "name": "get_message",
+      "description": "Get delivery details and status for a specific message by message ID.",
+      "method": "GET",
+      "path": "/v2/messages/{message_id}",
+      "params": {
+        "message_id": { "type": "string", "in": "path", "description": "Message ID." }
+      },
+      "required": ["message_id"]
+    },
+    {
+      "name": "available_phone_numbers",
+      "description": "Search for available phone numbers by country code, area code, or features.",
+      "method": "GET",
+      "path": "/v2/available_phone_numbers",
+      "params": {
+        "country_code": { "type": "string", "in": "query", "description": "ISO country code, e.g. US." }
+      },
+      "required": ["country_code"]
+    },
+    {
+      "name": "list_messaging_profiles",
+      "description": "List all messaging profiles on the account.",
+      "method": "GET",
+      "path": "/v2/messaging_profiles",
+      "params": {
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "create_messaging_profile",
+      "description": "Create a new messaging profile for sending and receiving messages.",
+      "method": "POST",
+      "path": "/v2/messaging_profiles",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Profile name." },
+        "webhook_url": { "type": "string", "in": "body", "description": "Webhook URL for inbound messages." },
+        "webhook_failover_url": { "type": "string", "in": "body", "description": "Failover webhook URL." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_connections",
+      "description": "List all connections (IP and credential-based).",
+      "method": "GET",
+      "path": "/v2/connections",
+      "params": {
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_call",
+      "description": "Get details of a specific call by call_control_id.",
+      "method": "GET",
+      "path": "/v2/calls/{call_control_id}",
+      "params": {
+        "call_control_id": { "type": "string", "in": "path", "description": "Call control ID." }
+      },
+      "required": ["call_control_id"]
+    }
+  ]
+}

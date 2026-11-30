@@ -1,0 +1,111 @@
+{
+  "id": "ideogram",
+  "name": "Ideogram",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.ideogram.ai",
+  "docs": "https://developer.ideogram.ai/docs",
+  "use_case": "Generate images from text prompts, upscale results, and remix images using reference images.",
+  "domain": "ideogram.ai",
+  "aliases": ["image generation", "design", "art", "t2i"],
+  "key_guide": {
+    "url": "https://ideogram.ai/manage-api-keys",
+    "steps": [
+      "Sign in to Ideogram.",
+      "Go to Account Settings > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "i-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Ideogram to Even: call connect_begin(\"ideogram\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IDEOGRAM_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt. `prompt` describes the desired image.",
+      "method": "POST",
+      "path": "/generate",
+      "body": "json",
+      "params": {
+        "image_request": { "type": "object", "in": "body", "description": "Object with prompt, aspect_ratio, model, magic_prompt_option, and other generation parameters." },
+        "prompt": { "type": "string", "in": "body", "description": "Text description of the image." },
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. V_2, V_1." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "Aspect ratio, e.g. ASYMMETRIC, SQUARE." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available Ideogram models.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "upscale_image",
+      "description": "Upscale an image by its request id.",
+      "method": "POST",
+      "path": "/upscale",
+      "body": "json",
+      "params": {
+        "image_request_id": { "type": "string", "in": "body", "description": "The request id from a previous generation." },
+        "upscale_type": { "type": "string", "in": "body", "description": "Upscale type, e.g. 2x or 4x." }
+      },
+      "required": ["image_request_id", "upscale_type"]
+    },
+    {
+      "name": "remix_image",
+      "description": "Generate a new image guided by both a text prompt and an uploaded reference image. Send as multipart/form-data: `image_file` is the reference image, and `image_request` is a JSON string with prompt, aspect_ratio, model, and image_weight.",
+      "method": "POST",
+      "path": "/remix",
+      "body": "form",
+      "params": {
+        "image_file": { "type": "string", "in": "body", "description": "The reference image file (multipart upload)." },
+        "image_request": { "type": "string", "in": "body", "description": "JSON string: {prompt, aspect_ratio, model, image_weight}." }
+      },
+      "required": ["image_file", "image_request"]
+    },
+    {
+      "name": "describe_image",
+      "description": "Get text descriptions/captions for an uploaded image. Send as multipart/form-data with `image_file`.",
+      "method": "POST",
+      "path": "/describe",
+      "body": "form",
+      "params": {
+        "image_file": { "type": "string", "in": "body", "description": "The image file to describe (multipart upload)." }
+      },
+      "required": ["image_file"]
+    },
+    {
+      "name": "get_generation",
+      "description": "Get the result of a generation request by its request id.",
+      "method": "GET",
+      "path": "/generations/{request_id}",
+      "params": {
+        "request_id": { "type": "string", "in": "path", "description": "Request id from generate_image." }
+      },
+      "required": ["request_id"]
+    },
+    {
+      "name": "list_styles",
+      "description": "List available style presets for image generation.",
+      "method": "GET",
+      "path": "/styles",
+      "params": {}
+    },
+    {
+      "name": "get_credit_balance",
+      "description": "Get the remaining API credit balance.",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    }
+  ]
+}

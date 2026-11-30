@@ -1,0 +1,141 @@
+{
+  "id": "asana",
+  "name": "Asana",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://app.asana.com/api/1.0",
+  "docs": "https://developers.asana.com/docs",
+  "use_case": "List projects and tasks assigned to team members, create new tasks for an upcoming sprint, and update task status.",
+  "domain": "asana.com",
+  "aliases": ["tasks", "projects", "pm", "kanban", "work management"],
+  "key_guide": {
+    "url": "https://app.asana.com/0/my-apps",
+    "steps": [
+      "Open the Developer App Console (My Apps).",
+      "Create a new Personal Access Token, or open an existing app and generate a token.",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "1/... or 2/... (pat)"
+  },
+  "verify": { "tool": "list_workspaces" },
+  "connect_prompt": "Connect Asana to Even: call connect_begin(\"asana\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ASANA_PAT",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "List all workspaces and organizations the token can access.",
+      "method": "GET",
+      "path": "/workspaces",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects, optionally filtered by workspace.",
+      "method": "GET",
+      "path": "/projects",
+      "params": {
+        "workspace": { "type": "string", "in": "query", "description": "Workspace gid to scope the list." }
+      }
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks in a project or workspace.",
+      "method": "GET",
+      "path": "/tasks",
+      "params": {
+        "project": { "type": "string", "in": "query", "description": "Project gid to scope tasks." },
+        "assignee": { "type": "string", "in": "query", "description": "me, or a user gid." },
+        "opt_fields": { "type": "string", "in": "query", "description": "Comma-separated fields to include, e.g. name,due_on,completed." }
+      }
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task in a project.",
+      "method": "POST",
+      "path": "/tasks",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Task title." },
+        "notes": { "type": "string", "in": "body", "description": "Task description (markdown)." },
+        "projects": { "type": "string", "in": "body", "description": "Project gid to add the task to." },
+        "due_on": { "type": "string", "in": "body", "description": "Due date YYYY-MM-DD." },
+        "assignee": { "type": "string", "in": "body", "description": "Assignee user gid, or me." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by gid.",
+      "method": "GET",
+      "path": "/tasks/{task_gid}",
+      "params": {
+        "task_gid": { "type": "string", "in": "path", "description": "Task gid from list_tasks." }
+      },
+      "required": ["task_gid"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by gid.",
+      "method": "GET",
+      "path": "/projects/{project_gid}",
+      "params": {
+        "project_gid": { "type": "string", "in": "path", "description": "Project gid from list_projects." }
+      },
+      "required": ["project_gid"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update a task's fields.",
+      "method": "PUT",
+      "path": "/tasks/{task_gid}",
+      "body": "json",
+      "params": {
+        "task_gid": { "type": "string", "in": "path", "description": "Task gid from list_tasks." },
+        "name": { "type": "string", "in": "body", "description": "New task title." },
+        "notes": { "type": "string", "in": "body", "description": "New task description (markdown)." },
+        "completed": { "type": "boolean", "in": "body", "description": "Mark task as completed or not." },
+        "due_on": { "type": "string", "in": "body", "description": "Due date YYYY-MM-DD." },
+        "assignee": { "type": "string", "in": "body", "description": "Assignee user gid, or me." }
+      },
+      "required": ["task_gid"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get a single user by gid.",
+      "method": "GET",
+      "path": "/users/{user_gid}",
+      "params": {
+        "user_gid": { "type": "string", "in": "path", "description": "User gid." }
+      },
+      "required": ["user_gid"]
+    },
+    {
+      "name": "list_sections",
+      "description": "List sections in a project.",
+      "method": "GET",
+      "path": "/projects/{project_gid}/sections",
+      "params": {
+        "project_gid": { "type": "string", "in": "path", "description": "Project gid from list_projects." }
+      },
+      "required": ["project_gid"]
+    },
+    {
+      "name": "create_section",
+      "description": "Create a section in a project.",
+      "method": "POST",
+      "path": "/sections",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Section name." },
+        "project": { "type": "string", "in": "body", "description": "GID of the project." }
+      },
+      "required": ["name", "project"]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "id": "complyadvantage",
+  "name": "ComplyAdvantage",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.us.complyadvantage.com",
+  "docs": "https://docs.complyadvantage.com/api-docs/",
+  "use_case": "Create sanctions screening search for customer name, get detailed match results, and enable monitoring for alerts.",
+  "domain": "complyadvantage.com",
+  "aliases": ["aml", "sanctions", "pep", "screening", "compliance", "compadvantage"],
+  "key_guide": {
+    "url": "https://docs.complyadvantage.com/api-docs/",
+    "steps": [
+      "Get your API token from the ComplyAdvantage account team or dashboard.",
+      "The token is used in the Authorization header with the Token scheme.",
+      "Region determines base URL: US is api.us.complyadvantage.com, EU is api.complyadvantage.com."
+    ],
+    "key_hint": "Token-based API key"
+  },
+
+  "connect_prompt": "Connect ComplyAdvantage to Even: call connect_begin(\"complyadvantage\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COMPLYADVANTAGE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token {secret}"
+  },
+  "verify": { "tool": "list_searches" },
+  "tools": [
+    {
+      "name": "create_search",
+      "description": "Create a new AML/sanctions/PEP search against watchlists. Returns a search object with matches.",
+      "method": "POST",
+      "path": "/searches",
+      "body": "json",
+      "params": {
+        "search_term": { "type": "string", "in": "body", "description": "The entity name to search for." },
+        "client_ref": { "type": "string", "in": "body", "description": "Your reference for this search." },
+        "fuzzy": { "type": "boolean", "in": "body", "description": "Enable fuzzy name matching (default true)." }
+      },
+      "required": ["search_term"]
+    },
+    {
+      "name": "get_search",
+      "description": "Get an overview of a search by id. Returns match count, risk level, and status.",
+      "method": "GET",
+      "path": "/searches/{search_id}",
+      "params": {
+        "search_id": { "type": "string", "in": "path", "description": "The search identifier." }
+      },
+      "required": ["search_id"]
+    },
+    {
+      "name": "get_search_details",
+      "description": "Get full search results including all entity matches, risk levels, and categories.",
+      "method": "GET",
+      "path": "/searches/{search_id}/details",
+      "params": {
+        "search_id": { "type": "string", "in": "path", "description": "The search identifier." }
+      },
+      "required": ["search_id"]
+    },
+    {
+      "name": "enable_monitoring",
+      "description": "Enable ongoing monitoring for a search to get alerts on changes.",
+      "method": "PATCH",
+      "path": "/searches/{search_id}/monitors",
+      "params": {
+        "search_id": { "type": "string", "in": "path", "description": "The search identifier." }
+      },
+      "required": ["search_id"]
+    },
+    {
+      "name": "list_searches",
+      "description": "List all searches with pagination.",
+      "method": "GET",
+      "path": "/searches",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "disable_monitoring",
+      "description": "Disable ongoing monitoring for a search.",
+      "method": "DELETE",
+      "path": "/searches/{search_id}/monitors",
+      "params": {
+        "search_id": { "type": "string", "in": "path", "description": "The search identifier." }
+      },
+      "required": ["search_id"]
+    },
+    {
+      "name": "create_entity",
+      "description": "Create a new entity for screening.",
+      "method": "POST",
+      "path": "/entities",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Entity name." },
+        "type": { "type": "string", "in": "body", "description": "Entity type e.g. individual, company." },
+        "identifiers": { "type": "object", "in": "body", "description": "e.g. {date_of_birth: 1990-01-01}" }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_entity_types",
+      "description": "Get available entity types for screening.",
+      "method": "GET",
+      "path": "/entity_types",
+      "params": {}
+    }
+  ]
+}

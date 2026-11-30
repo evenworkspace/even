@@ -1,0 +1,160 @@
+{
+  "id": "copper",
+  "name": "Copper",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.copper.com",
+  "docs": "https://developer.copper.com/",
+  "use_case": "Search Copper people and companies, list sales opportunities in the pipeline, and retrieve activity types for workflow setup.",
+  "domain": "copper.com",
+  "aliases": ["crm", "people", "companies", "opportunities", "google-crm"],
+  "key_guide": {
+    "url": "https://app.copper.com/settings/api",
+    "steps": [
+      "Log into Copper and go to Settings > API Keys.",
+      "Click 'Generate API Key', name it, and copy the key immediately.",
+      "Paste the key into the API key field."
+    ],
+    "key_hint": "alphanumeric API key"
+  },
+  "verify": { "tool": "list_people" },
+  "connect_prompt": "Connect Copper to Even: call connect_begin(\"copper\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COPPER_API_KEY",
+    "in": "header",
+    "header": "X-API-Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_people",
+      "description": "List people (contacts) with optional search by name or email.",
+      "method": "GET",
+      "path": "/developer_api/v1/people/search",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Search by person name." },
+        "emails": { "type": "string", "in": "query", "description": "Comma-separated email addresses." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (default 25)." }
+      }
+    },
+    {
+      "name": "list_companies",
+      "description": "List companies (accounts) with optional name search.",
+      "method": "GET",
+      "path": "/developer_api/v1/companies/search",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Search by company name." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (default 25)." }
+      }
+    },
+    {
+      "name": "list_opportunities",
+      "description": "List opportunities (deals) in the pipeline.",
+      "method": "GET",
+      "path": "/developer_api/v1/opportunities/search",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (default 25)." },
+        "company_id": { "type": "integer", "in": "query", "description": "Filter by company id." }
+      }
+    },
+    {
+      "name": "list_activity_types",
+      "description": "List all activity types defined in the account.",
+      "method": "GET",
+      "path": "/developer_api/v1/activity_types",
+      "params": {}
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List sales pipelines and their stages.",
+      "method": "GET",
+      "path": "/developer_api/v1/pipelines",
+      "params": {}
+    },
+    {
+      "name": "get_people",
+      "description": "Get details of one or more people by their ids.",
+      "method": "GET",
+      "path": "/developer_api/v1/people/{ids}",
+      "params": {
+        "ids": { "type": "string", "in": "path", "description": "Comma-separated person ids." }
+      },
+      "required": ["ids"]
+    },
+    {
+      "name": "create_person",
+      "description": "Create a new person (contact) with name and optional email, phone, and company details.",
+      "method": "POST",
+      "path": "/developer_api/v1/people",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Person full name." },
+        "emails": { "type": "array", "in": "body", "description": "Array of {email, category} objects." },
+        "phone_numbers": { "type": "array", "in": "body", "description": "Array of {number, category} objects." },
+        "company_id": { "type": "integer", "in": "body", "description": "Company id to associate." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_person",
+      "description": "Update a person's fields by id. Send only the fields to change.",
+      "method": "PUT",
+      "path": "/developer_api/v1/people/{person_id}",
+      "body": "json",
+      "params": {
+        "person_id": { "type": "integer", "in": "path", "description": "Person id." },
+        "name": { "type": "string", "in": "body", "description": "Person full name." },
+        "email": { "type": "string", "in": "body", "description": "Primary email." }
+      },
+      "required": ["person_id"]
+    },
+    {
+      "name": "create_company",
+      "description": "Create a new company (account) with name and optional details.",
+      "method": "POST",
+      "path": "/developer_api/v1/companies",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Company name." },
+        "email_domain": { "type": "string", "in": "body", "description": "Company email domain." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_opportunity",
+      "description": "Create a new opportunity (deal) in the pipeline.",
+      "method": "POST",
+      "path": "/developer_api/v1/opportunities",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Opportunity name." },
+        "company_id": { "type": "integer", "in": "body", "description": "Company id." },
+        "pipeline_id": { "type": "integer", "in": "body", "description": "Pipeline id from list_pipelines." }
+      },
+      "required": ["name", "company_id"]
+    },
+    {
+      "name": "get_opportunity",
+      "description": "Get details of a single opportunity by id.",
+      "method": "GET",
+      "path": "/developer_api/v1/opportunities/{opportunity_id}",
+      "params": {
+        "opportunity_id": { "type": "integer", "in": "path", "description": "Opportunity id." }
+      },
+      "required": ["opportunity_id"]
+    },
+    {
+      "name": "update_opportunity",
+      "description": "Update an opportunity's name, pipeline stage, or value by id.",
+      "method": "PUT",
+      "path": "/developer_api/v1/opportunities/{opportunity_id}",
+      "body": "json",
+      "params": {
+        "opportunity_id": { "type": "integer", "in": "path", "description": "Opportunity id." },
+        "name": { "type": "string", "in": "body", "description": "Opportunity name." },
+        "pipeline_stage_id": { "type": "integer", "in": "body", "description": "Pipeline stage id." }
+      },
+      "required": ["opportunity_id"]
+    }
+  ]
+}

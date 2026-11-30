@@ -1,0 +1,144 @@
+{
+  "id": "flightaware-aeroapi",
+  "name": "FlightAware AeroAPI",
+  "version": "0.1.0",
+  "category": "aviation",
+  "base_url": "https://aeroapi.flightaware.com/aeroapi",
+  "docs": "https://www.flightaware.com/commercial/aeroapi/",
+  "use_case": "Track flight information with FlightAware AeroAPI, retrieve airport arrivals and departures, monitor live flights.",
+  "domain": "flightaware.com",
+  "aliases": ["aeroapi", "flightaware", "flight tracking", "flight status"],
+  "key_guide": {
+    "url": "https://www.flightaware.com/aeroapi/portal",
+    "steps": [
+      "Sign up for FlightAware AeroAPI access.",
+      "Get your API key from the AeroAPI Developer Portal.",
+      "Send it in the x-apikey header."
+    ],
+    "key_hint": "your-flightaware-api-key"
+  },
+  "verify": { "tool": "get_airport", "arguments": { "id": "KLAX" } },
+  "connect_prompt": "Connect FlightAware AeroAPI to Even: call connect_begin(\"flightaware-aeroapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FLIGHTAWARE_API_KEY",
+    "in": "header",
+    "header": "x-apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_airport",
+      "description": "Get static airport information including name, location, timezone, and codes.",
+      "method": "GET",
+      "path": "/airports/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Airport ICAO, IATA, or LID code, e.g. KLAX." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_flight",
+      "description": "Get flight information and status by aircraft registration, ident, or flight ID.",
+      "method": "GET",
+      "path": "/flights/{ident}",
+      "params": {
+        "ident": { "type": "string", "in": "path", "description": "Flight ident or registration, e.g. BA123." },
+        "start": { "type": "string", "in": "query", "description": "Start time (ISO 8601)." },
+        "end": { "type": "string", "in": "query", "description": "End time (ISO 8601)." }
+      },
+      "required": ["ident"]
+    },
+    {
+      "name": "get_airport_arrivals",
+      "description": "Get arrivals for an airport.",
+      "method": "GET",
+      "path": "/airports/{id}/flights/arrivals",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Airport ICAO/IATA code." },
+        "start": { "type": "string", "in": "query", "description": "Start time (ISO 8601)." },
+        "end": { "type": "string", "in": "query", "description": "End time (ISO 8601)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_airport_departures",
+      "description": "Get departures for an airport.",
+      "method": "GET",
+      "path": "/airports/{id}/flights/departures",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Airport ICAO/IATA code." },
+        "start": { "type": "string", "in": "query", "description": "Start time (ISO 8601)." },
+        "end": { "type": "string", "in": "query", "description": "End time (ISO 8601)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search_flights",
+      "description": "Search for airborne flights by geospatial and other parameters.",
+      "method": "GET",
+      "path": "/flights/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query, e.g. -origin KLAX." },
+        "max_pages": { "type": "integer", "in": "query", "description": "Max pages of results (default 1)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_flight_position",
+      "description": "Get the current geographic position of a live flight. Returns lat/lon, altitude, speed, heading, and timestamp.",
+      "method": "GET",
+      "path": "/flights/{ident}/position",
+      "params": {
+        "ident": { "type": "string", "in": "path", "description": "Flight ident or registration, e.g. BA123." }
+      },
+      "required": ["ident"]
+    },
+    {
+      "name": "get_flight_track",
+      "description": "Get the historical track (lat/lon positions) of a flight over time.",
+      "method": "GET",
+      "path": "/flights/{ident}/track",
+      "params": {
+        "ident": { "type": "string", "in": "path", "description": "Flight ident or registration." },
+        "start": { "type": "string", "in": "query", "description": "Start time (ISO 8601)." },
+        "end": { "type": "string", "in": "query", "description": "End time (ISO 8601)." }
+      },
+      "required": ["ident"]
+    },
+    {
+      "name": "get_flight_route",
+      "description": "Get the planned route of a flight: departure, arrival airports, waypoints, and airway segments.",
+      "method": "GET",
+      "path": "/flights/{ident}/route",
+      "params": {
+        "ident": { "type": "string", "in": "path", "description": "Flight ident or registration." }
+      },
+      "required": ["ident"]
+    },
+    {
+      "name": "get_airport_weather",
+      "description": "Get current weather conditions at an airport including METAR/TAF, temperature, wind, and visibility.",
+      "method": "GET",
+      "path": "/airports/{id}/weather",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Airport ICAO code, e.g. KLAX." },
+        "include_taf": { "type": "boolean", "in": "query", "description": "Include TAF forecast (default true)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_airport_scheduled",
+      "description": "Get scheduled flights (both arrivals and departures) for an airport over a time range.",
+      "method": "GET",
+      "path": "/airports/{id}/flights/scheduled",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Airport ICAO/IATA code." },
+        "start": { "type": "string", "in": "query", "description": "Start time (ISO 8601)." },
+        "end": { "type": "string", "in": "query", "description": "End time (ISO 8601)." },
+        "flight_type": { "type": "string", "in": "query", "description": "arrivals, departures, or both (default both)." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

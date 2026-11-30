@@ -1,0 +1,146 @@
+{
+  "id": "trello",
+  "name": "Trello",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://api.trello.com",
+  "docs": "https://developer.atlassian.com/cloud/trello/rest/",
+  "use_case": "List boards accessible via Trello and create cards in lists on a board.",
+  "domain": "trello.com",
+  "aliases": ["boards", "cards", "kanban", "lists", "tasks"],
+  "key_guide": {
+    "url": "https://trello.com/power-ups/admin",
+    "steps": [
+      "Create a Power-Up (or open an existing one) and open its API key page to get your API Key.",
+      "On the same page, click the 'Token' link to generate a token for your account, then copy it.",
+      "The API key is the first field; the token is the second."
+    ],
+    "key_hint": "API key + token"
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect Trello to Even: call connect_begin(\"trello\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "TRELLO_TOKEN",
+    "credentials": [
+      { "secret": "TRELLO_KEY", "label": "API key", "in": "query", "query": "key" },
+      { "secret": "TRELLO_TOKEN", "label": "Token", "in": "query", "query": "token" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the credentials: returns the authenticated member.",
+      "method": "GET",
+      "path": "/1/members/me",
+      "params": {}
+    },
+    {
+      "name": "list_boards",
+      "description": "List the boards the token can access.",
+      "method": "GET",
+      "path": "/1/members/me/boards",
+      "params": {
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields, e.g. name,url." }
+      }
+    },
+    {
+      "name": "list_cards",
+      "description": "List cards on a board.",
+      "method": "GET",
+      "path": "/1/boards/{board_id}/cards",
+      "params": {
+        "board_id": { "type": "string", "in": "path", "description": "Board id." }
+      },
+      "required": ["board_id"]
+    },
+    {
+      "name": "create_card",
+      "description": "Create a card in a list.",
+      "method": "POST",
+      "path": "/1/cards",
+      "params": {
+        "idList": { "type": "string", "in": "query", "description": "List id the card goes in." },
+        "name": { "type": "string", "in": "query", "description": "Card title." },
+        "desc": { "type": "string", "in": "query", "description": "Card description." }
+      },
+      "required": ["idList", "name"]
+    },
+    {
+      "name": "get_card",
+      "description": "Get a single card by its id.",
+      "method": "GET",
+      "path": "/1/cards/{card_id}",
+      "params": {
+        "card_id": { "type": "string", "in": "path", "description": "Card id." },
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields, e.g. name,desc,idList." }
+      },
+      "required": ["card_id"]
+    },
+    {
+      "name": "update_card",
+      "description": "Update a card's name, description, or list membership.",
+      "method": "PUT",
+      "path": "/1/cards/{card_id}",
+      "params": {
+        "card_id": { "type": "string", "in": "path", "description": "Card id." },
+        "name": { "type": "string", "in": "query", "description": "Card title." },
+        "desc": { "type": "string", "in": "query", "description": "Card description." },
+        "idList": { "type": "string", "in": "query", "description": "List id to move the card to." }
+      },
+      "required": ["card_id"]
+    },
+    {
+      "name": "delete_card",
+      "description": "Delete a card by its id.",
+      "method": "DELETE",
+      "path": "/1/cards/{card_id}",
+      "params": {
+        "card_id": { "type": "string", "in": "path", "description": "Card id to delete." }
+      },
+      "required": ["card_id"]
+    },
+    {
+      "name": "list_board_lists",
+      "description": "List lists on a board.",
+      "method": "GET",
+      "path": "/1/boards/{board_id}/lists",
+      "params": {
+        "board_id": { "type": "string", "in": "path", "description": "Board id." }
+      },
+      "required": ["board_id"]
+    },
+    {
+      "name": "get_board",
+      "description": "Get a single board by its id.",
+      "method": "GET",
+      "path": "/1/boards/{board_id}",
+      "params": {
+        "board_id": { "type": "string", "in": "path", "description": "Board id." }
+      },
+      "required": ["board_id"]
+    },
+    {
+      "name": "add_comment",
+      "description": "Add a comment to a card.",
+      "method": "POST",
+      "path": "/1/cards/{card_id}/actions/comments",
+      "params": {
+        "card_id": { "type": "string", "in": "path", "description": "Card id." },
+        "text": { "type": "string", "in": "query", "description": "Comment text." }
+      },
+      "required": ["card_id", "text"]
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new list on a board.",
+      "method": "POST",
+      "path": "/1/lists",
+      "params": {
+        "idBoard": { "type": "string", "in": "query", "description": "Board id." },
+        "name": { "type": "string", "in": "query", "description": "List name." }
+      },
+      "required": ["idBoard", "name"]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "id": "influxdb-cloud",
+  "name": "InfluxDB Cloud",
+  "version": "0.1.0",
+  "category": "databases",
+  "base_url": "https://cloud2.influxdata.com",
+  "base_url_secret": "INFLUXDB_URL",
+  "base_url_hint": "https://cloud2.influxdata.com or your InfluxDB Cloud region URL",
+  "docs": "https://docs.influxdata.com/influxdb/cloud/api/",
+  "use_case": "List InfluxDB Cloud buckets, write time-series data points, and query using Flux for metrics analysis.",
+  "domain": "influxdata.com",
+  "aliases": ["time-series", "metrics", "monitoring", "iot", "observability"],
+  "key_guide": {
+    "url": "https://cloud2.influxdata.com/orgs/your-org/api-tokens",
+    "steps": [
+      "Log in to InfluxDB Cloud and go to Data > API Tokens.",
+      "Click Generate API Token and choose Read/Write or All Access.",
+      "Copy the token string and enter it along with your Organization ID."
+    ],
+    "key_hint": "API token (read/write or all access)"
+  },
+  "verify": { "tool": "list_buckets" },
+  "connect_prompt": "Connect InfluxDB Cloud to Even: call connect_begin(\"influxdb-cloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INFLUXDB_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_buckets",
+      "description": "List all buckets (time-series databases) in the organization.",
+      "method": "GET",
+      "path": "/api/v2/buckets",
+      "params": {
+        "orgID": { "type": "string", "in": "query", "description": "Organization ID (required for API token scoping)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["orgID"]
+    },
+    {
+      "name": "write_points",
+      "description": "Write time-series data points to a bucket in line protocol format.",
+      "method": "POST",
+      "path": "/api/v2/write",
+      "body": "raw",
+      "params": {
+        "orgID": { "type": "string", "in": "query", "description": "Organization ID." },
+        "bucket": { "type": "string", "in": "query", "description": "Destination bucket name." },
+        "precision": { "type": "string", "in": "query", "description": "Timestamp precision: s, ms, us, ns." },
+        "body": { "type": "string", "in": "body", "description": "Line protocol data, e.g. measurement,tag=value field=1 123456789." }
+      },
+      "required": ["orgID", "bucket", "body"]
+    },
+    {
+      "name": "query_flux",
+      "description": "Run a Flux query against InfluxDB and return results.",
+      "method": "POST",
+      "path": "/api/v2/query",
+      "body": "json",
+      "params": {
+        "orgID": { "type": "string", "in": "query", "description": "Organization ID." },
+        "query": { "type": "string", "in": "body", "description": "Flux query string." },
+        "type": { "type": "string", "in": "body", "description": "Language type (flux)." }
+      },
+      "required": ["orgID", "query"]
+    },
+    {
+      "name": "list_tasks",
+      "description": "List scheduled tasks in the organization.",
+      "method": "GET",
+      "path": "/api/v2/tasks",
+      "params": {
+        "orgID": { "type": "string", "in": "query", "description": "Organization ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["orgID"]
+    },
+    {
+      "name": "get_health",
+      "description": "Check the health of the InfluxDB instance.",
+      "method": "GET",
+      "path": "/health",
+      "params": {      }
+    },
+    {
+      "name": "get_bucket",
+      "description": "Get details of a specific bucket by its ID.",
+      "method": "GET",
+      "path": "/api/v2/buckets/{bucket_id}",
+      "params": {
+        "bucket_id": { "type": "string", "in": "path", "description": "Bucket ID." },
+        "orgID": { "type": "string", "in": "query", "description": "Organization ID." }
+      },
+      "required": ["bucket_id"]
+    },
+    {
+      "name": "create_bucket",
+      "description": "Create a new bucket (time-series database) in the organization.",
+      "method": "POST",
+      "path": "/api/v2/buckets",
+      "body": "json",
+      "params": {
+        "orgID": { "type": "string", "in": "body", "description": "Organization ID." },
+        "name": { "type": "string", "in": "body", "description": "Bucket name." },
+        "retentionRules": { "type": "array", "in": "body", "description": "Retention rules, e.g. [{\"type\":\"expire\",\"everySeconds\":86400}]." }
+      },
+      "required": ["orgID", "name"]
+    },
+    {
+      "name": "delete_bucket",
+      "description": "Delete a bucket by its ID. All data in the bucket is lost.",
+      "method": "DELETE",
+      "path": "/api/v2/buckets/{bucket_id}",
+      "params": {
+        "bucket_id": { "type": "string", "in": "path", "description": "Bucket ID." }
+      },
+      "required": ["bucket_id"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a scheduled task that runs a Flux script on a schedule.",
+      "method": "POST",
+      "path": "/api/v2/tasks",
+      "body": "json",
+      "params": {
+        "orgID": { "type": "string", "in": "body", "description": "Organization ID." },
+        "name": { "type": "string", "in": "body", "description": "Task name." },
+        "flux": { "type": "string", "in": "body", "description": "Flux script to execute." },
+        "every": { "type": "string", "in": "body", "description": "Schedule interval, e.g. 1h." },
+        "status": { "type": "string", "in": "body", "description": "active or inactive." }
+      },
+      "required": ["orgID", "name", "flux", "every"]
+    },
+    {
+      "name": "list_labels",
+      "description": "List all labels in the organization.",
+      "method": "GET",
+      "path": "/api/v2/labels",
+      "params": {
+        "orgID": { "type": "string", "in": "query", "description": "Organization ID." }
+      },
+      "required": ["orgID"]
+    }
+  ]
+}

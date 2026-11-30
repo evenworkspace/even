@@ -1,0 +1,112 @@
+{
+  "id": "elastic-cloud",
+  "name": "Elastic Cloud",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://api.elastic-cloud.com",
+  "docs": "https://www.elastic.co/docs/api/doc/elastic-cloud/",
+  "use_case": "List Elastic Cloud deployments and restart them when troubleshooting performance issues.",
+  "domain": "elastic-cloud.com",
+  "aliases": ["elasticsearch", "elastic", "kibana", "search", "observability"],
+  "key_guide": {
+    "url": "https://cloud.elastic.co/user-settings/api-keys",
+    "steps": [
+      "Log in to Elastic Cloud, go to User Settings > API Keys.",
+      "Click 'Create API Key', name it, set scopes, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "Elastic Cloud API key"
+  },
+  "verify": { "tool": "list_deployments" },
+  "connect_prompt": "Connect Elastic Cloud to Even: call connect_begin(\"elastic-cloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ELASTIC_CLOUD_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "ApiKey {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_deployments",
+      "description": "List all Elastic Cloud deployments.",
+      "method": "GET",
+      "path": "/api/v1/deployments",
+      "params": {
+        "size": { "type": "integer", "in": "query", "description": "Max results." },
+        "from": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "get_deployment",
+      "description": "Get details for a specific deployment by id.",
+      "method": "GET",
+      "path": "/api/v1/deployments/{deployment_id}",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "list_deployment_instances",
+      "description": "List instances (Elasticsearch, Kibana, APM) in a deployment.",
+      "method": "GET",
+      "path": "/api/v1/deployments/{deployment_id}/instances",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "restart_deployment",
+      "description": "Restart a deployment or its components.",
+      "method": "POST",
+      "path": "/api/v1/deployments/{deployment_id}/_restart",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "list_versions",
+      "description": "List available Elastic Stack versions for deployment creation.",
+      "method": "GET",
+      "path": "/api/v1/stack/versions",
+      "params": {}
+    },
+    {
+      "name": "create_deployment",
+      "description": "Create a new Elastic Cloud deployment with Elasticsearch, Kibana, and optional APM/Enterprise Search. Requires the deployment JSON payload with region, version, and topology.",
+      "method": "POST",
+      "path": "/api/v1/deployments",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Deployment name." },
+        "version": { "type": "string", "in": "body", "description": "Elastic Stack version from list_versions." },
+        "region": { "type": "string", "in": "body", "description": "Region e.g. aws-eu-west-1." },
+        "resources": { "type": "object", "in": "body", "description": "Topology resources object with elasticsearch, kibana, etc." }
+      },
+      "required": ["name", "version", "region"]
+    },
+    {
+      "name": "delete_deployment",
+      "description": "Permanently delete a deployment by id. Irreversible.",
+      "method": "DELETE",
+      "path": "/api/v1/deployments/{deployment_id}",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "shutdown_deployment",
+      "description": "Shut down a deployment's resources while keeping the deployment record.",
+      "method": "POST",
+      "path": "/api/v1/deployments/{deployment_id}/_shutdown",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment ID." }
+      },
+      "required": ["deployment_id"]
+    }
+  ]
+}

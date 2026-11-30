@@ -1,0 +1,182 @@
+{
+  "id": "sentry",
+  "name": "Sentry",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://sentry.io",
+  "docs": "https://docs.sentry.io/api/",
+  "use_case": "Monitor application errors in Sentry, retrieve issue events, track releases, and manage team organizations.",
+  "domain": "sentry.io",
+  "aliases": ["errors", "crashes", "exceptions", "issues", "monitoring"],
+  "connect_params": [
+    {
+      "name": "org",
+      "label": "Sentry Organization Slug",
+      "hint": "sentry.io URL, the org slug (e.g. my-org-slug)"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://sentry.io/settings/account/api/auth-tokens/",
+    "steps": [
+      "Click 'Create New Token'.",
+      "Grant scopes: org:read, project:read, event:read.",
+      "Create and copy the token."
+    ],
+    "key_hint": "sntryu_... or sntrys_..."
+  },
+  "verify": { "tool": "list_organizations" },
+  "connect_prompt": "Connect Sentry to Even: call connect_begin(\"sentry\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SENTRY_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_organizations",
+      "description": "List organizations the token can access.",
+      "method": "GET",
+      "path": "/api/0/organizations/",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects in an organization.",
+      "method": "GET",
+      "path": "/api/0/organizations/{org}/projects/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org"]
+    },
+    {
+      "name": "list_issues",
+      "description": "List unresolved issues in a project, most recent first.",
+      "method": "GET",
+      "path": "/api/0/projects/{org}/{project}/issues/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "project": { "type": "string", "in": "path", "description": "Project slug." },
+        "query": { "type": "string", "in": "query", "description": "Search, e.g. \"is:unresolved level:error\"." }
+      },
+      "required": ["org", "project"]
+    },
+    {
+      "name": "get_issue",
+      "description": "Retrieve a single issue (group) by its numeric id, including culprit, counts, and status.",
+      "method": "GET",
+      "path": "/api/0/organizations/{org}/issues/{issue_id}/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "issue_id": { "type": "string", "in": "path", "description": "Numeric issue id." }
+      },
+      "required": ["org", "issue_id"]
+    },
+    {
+      "name": "list_issue_events",
+      "description": "List individual events (occurrences) for a single issue, most recent first.",
+      "method": "GET",
+      "path": "/api/0/organizations/{org}/issues/{issue_id}/events/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "issue_id": { "type": "string", "in": "path", "description": "Numeric issue id." }
+      },
+      "required": ["org", "issue_id"]
+    },
+    {
+      "name": "list_project_events",
+      "description": "List error events in a project across all issues, most recent first.",
+      "method": "GET",
+      "path": "/api/0/projects/{org}/{project}/events/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "project": { "type": "string", "in": "path", "description": "Project slug." }
+      },
+      "required": ["org", "project"]
+    },
+    {
+      "name": "list_releases",
+      "description": "List releases for an organization, newest first.",
+      "method": "GET",
+      "path": "/api/0/organizations/{org}/releases/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "query": { "type": "string", "in": "query", "description": "Filter releases by version substring." }
+      },
+      "required": ["org"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams in an organization.",
+      "method": "GET",
+      "path": "/api/0/organizations/{org}/teams/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org"]
+    },
+    {
+      "name": "resolve_issue",
+      "description": "Mark an issue as resolved, unresolved, or ignored.",
+      "method": "PUT",
+      "path": "/api/0/projects/{org}/{project}/issues/{issue_id}/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "project": { "type": "string", "in": "path", "description": "Project slug." },
+        "issue_id": { "type": "string", "in": "path", "description": "Numeric issue id." },
+        "status": { "type": "string", "in": "body", "description": "resolved, unresolved, ignored." }
+      },
+      "required": ["org", "project", "issue_id"]
+    },
+    {
+      "name": "get_event",
+      "description": "Get details of a single event by its event id.",
+      "method": "GET",
+      "path": "/api/0/projects/{org}/{project}/events/{event_id}/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "project": { "type": "string", "in": "path", "description": "Project slug." },
+        "event_id": { "type": "string", "in": "path", "description": "Event id (hex string)." }
+      },
+      "required": ["org", "project", "event_id"]
+    },
+    {
+      "name": "get_release",
+      "description": "Get details of a specific release by version.",
+      "method": "GET",
+      "path": "/api/0/organizations/{org}/releases/{version}/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "version": { "type": "string", "in": "path", "description": "Release version string." }
+      },
+      "required": ["org", "version"]
+    },
+    {
+      "name": "create_release",
+      "description": "Create a new release for an organization.",
+      "method": "POST",
+      "path": "/api/0/organizations/{org}/releases/",
+      "body": "json",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "version": { "type": "string", "in": "body", "description": "Release version (e.g. 1.0.0)." },
+        "projects": { "type": "array", "in": "body", "description": "List of project slugs for this release." }
+      },
+      "required": ["org", "version", "projects"]
+    },
+    {
+      "name": "list_project_teams",
+      "description": "List all teams for a project.",
+      "method": "GET",
+      "path": "/api/0/projects/{org}/{project}/teams/",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "project": { "type": "string", "in": "path", "description": "Project slug." }
+      },
+      "required": ["org", "project"]
+    }
+  ]
+}

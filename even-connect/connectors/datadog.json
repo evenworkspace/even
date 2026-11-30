@@ -1,0 +1,119 @@
+{
+  "id": "datadog",
+  "name": "Datadog",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.datadoghq.com",
+  "docs": "https://docs.datadoghq.com/api/latest/",
+  "use_case": "Datadog lists monitoring rules, queries metrics over time ranges, and retrieves the event stream for alerting.",
+  "domain": "datadoghq.com",
+  "aliases": ["metrics", "monitors", "observability", "apm", "logs", "alerts"],
+  "key_guide": {
+    "url": "https://app.datadoghq.com/organization-settings/api-keys",
+    "steps": [
+      "Under Organization Settings, open API Keys and copy (or create) an API key.",
+      "Open Application Keys and create one, then copy it.",
+      "The first field is the API key; the second is the Application key. EU-hosted? Change base_url to https://api.datadoghq.eu."
+    ],
+    "key_hint": "API key + Application key"
+  },
+  "verify": { "tool": "validate" },
+  "connect_prompt": "Connect Datadog to Even: call connect_begin(\"datadog\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "DATADOG_API_KEY",
+    "credentials": [
+      { "secret": "DATADOG_API_KEY", "label": "API key", "in": "header", "header": "DD-API-KEY" },
+      { "secret": "DATADOG_APP_KEY", "label": "Application key", "in": "header", "header": "DD-APPLICATION-KEY" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "validate",
+      "description": "Check the keys: validates the API key.",
+      "method": "GET",
+      "path": "/api/v1/validate",
+      "params": {}
+    },
+    {
+      "name": "list_monitors",
+      "description": "List monitors, optionally filtered.",
+      "method": "GET",
+      "path": "/api/v1/monitor",
+      "params": {
+        "group_states": { "type": "string", "in": "query", "description": "alert, warn, no data, ok." },
+        "name": { "type": "string", "in": "query", "description": "Filter by monitor name." }
+      }
+    },
+    {
+      "name": "query_metrics",
+      "description": "Query timeseries points over a time range. `query` is a Datadog metrics query, e.g. \"avg:system.cpu.user{*}\".",
+      "method": "GET",
+      "path": "/api/v1/query",
+      "params": {
+        "from": { "type": "integer", "in": "query", "description": "Start, UNIX seconds." },
+        "to": { "type": "integer", "in": "query", "description": "End, UNIX seconds." },
+        "query": { "type": "string", "in": "query", "description": "Metrics query string." }
+      },
+      "required": ["from", "to", "query"]
+    },
+    {
+      "name": "list_events",
+      "description": "Query the event stream over a time range.",
+      "method": "GET",
+      "path": "/api/v1/events",
+      "params": {
+        "start": { "type": "integer", "in": "query", "description": "Start, UNIX seconds." },
+        "end": { "type": "integer", "in": "query", "description": "End, UNIX seconds." },
+        "priority": { "type": "string", "in": "query", "description": "normal or low." }
+      },
+      "required": ["start", "end"]
+    },
+    {
+      "name": "get_monitor",
+      "description": "Get details of a specific monitor by id.",
+      "method": "GET",
+      "path": "/api/v1/monitor/{monitor_id}",
+      "params": {
+        "monitor_id": { "type": "integer", "in": "path", "description": "Monitor id." }
+      },
+      "required": ["monitor_id"]
+    },
+    {
+      "name": "create_event",
+      "description": "Post an event to the Datadog event stream. `title` and `text` are required.",
+      "method": "POST",
+      "path": "/api/v1/events",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Event title." },
+        "text": { "type": "string", "in": "body", "description": "Event body text (supports markdown)." },
+        "alert_type": { "type": "string", "in": "body", "description": "error, warning, info, or success." },
+        "priority": { "type": "string", "in": "body", "description": "normal or low." },
+        "tags": { "type": "array", "in": "body", "description": "Array of tag strings." }
+      },
+      "required": ["title", "text"]
+    },
+    {
+      "name": "list_dashboards",
+      "description": "List all dashboards in the account.",
+      "method": "GET",
+      "path": "/api/v1/dashboard",
+      "params": {
+        "filter_stale": { "type": "boolean", "in": "query", "description": "Filter out stale dashboards." }
+      }
+    },
+    {
+      "name": "search_logs",
+      "description": "Search logs with a Lucene query. Returns matching log events.",
+      "method": "POST",
+      "path": "/api/v2/logs/events/search",
+      "body": "json",
+      "params": {
+        "filter": { "type": "object", "in": "body", "description": "Filter object with query string, indexes, and time range." },
+        "sort": { "type": "string", "in": "body", "description": "timestamp, -timestamp (default -timestamp)." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results (default 10)." }
+      }
+    }
+  ]
+}

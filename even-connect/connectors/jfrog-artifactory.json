@@ -1,0 +1,121 @@
+{
+  "id": "jfrog-artifactory",
+  "name": "JFrog Artifactory",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://your-instance.jfrog.io",
+  "base_url_secret": "ARTIFACTORY_URL",
+  "base_url_hint": "https://your-instance.jfrog.io (your JFrog platform URL)",
+  "docs": "https://jfrog.com/help/r/jfrog-rest-apis",
+  "use_case": "List JFrog repositories and search for artifacts by name pattern.",
+  "domain": "jfrog.io",
+  "aliases": ["artifactory", "jfrog", "binary repository", "package", "artifact"],
+  "key_guide": {
+    "url": "https://jfrog.com/help/r/jfrog-platform-administration-documentation/generate-an-identity-token",
+    "steps": [
+      "Log in to your JFrog platform, go to Administration > Identity & Access > Access Tokens.",
+      "Click 'Generate Token', set scopes (e.g. api:*), and copy the token.",
+      "Enter your JFrog platform URL (e.g. https://your-instance.jfrog.io)."
+    ],
+    "key_hint": "JFrog identity token (Bearer auth)"
+  },
+  "verify": { "tool": "get_system_info" },
+  "connect_prompt": "Connect JFrog Artifactory to Even: call connect_begin(\"jfrog-artifactory\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ARTIFACTORY_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_system_info",
+      "description": "Check the connection: returns basic system information and version.",
+      "method": "GET",
+      "path": "/artifactory/api/system/info",
+      "params": {}
+    },
+    {
+      "name": "list_repos",
+      "description": "List all repositories in Artifactory.",
+      "method": "GET",
+      "path": "/artifactory/api/repositories",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "Filter: local, remote, virtual." }
+      }
+    },
+    {
+      "name": "get_repo",
+      "description": "Get configuration for a specific repository by key.",
+      "method": "GET",
+      "path": "/artifactory/api/repositories/{repo_key}",
+      "params": {
+        "repo_key": { "type": "string", "in": "path", "description": "Repository key (name)." }
+      },
+      "required": ["repo_key"]
+    },
+    {
+      "name": "get_storage_summary",
+      "description": "Get storage summary for a repository.",
+      "method": "GET",
+      "path": "/artifactory/api/storage/{repo_key}",
+      "params": {
+        "repo_key": { "type": "string", "in": "path", "description": "Repository key." }
+      },
+      "required": ["repo_key"]
+    },
+    {
+      "name": "search_artifacts",
+      "description": "Search for artifacts by name pattern.",
+      "method": "GET",
+      "path": "/artifactory/api/search/artifact",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Artifact name pattern, supports wildcards." },
+        "repos": { "type": "string", "in": "query", "description": "Comma-separated repository list." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the JFrog platform.",
+      "method": "GET",
+      "path": "/artifactory/api/security/users",
+      "params": {}
+    },
+    {
+      "name": "list_groups",
+      "description": "List all groups in the JFrog platform.",
+      "method": "GET",
+      "path": "/artifactory/api/security/groups",
+      "params": {}
+    },
+    {
+      "name": "get_group",
+      "description": "Get details of a specific group by name.",
+      "method": "GET",
+      "path": "/artifactory/api/security/groups/{group_name}",
+      "params": {
+        "group_name": { "type": "string", "in": "path", "description": "Group name." }
+      },
+      "required": ["group_name"]
+    },
+    {
+      "name": "list_permissions",
+      "description": "List all permission targets.",
+      "method": "GET",
+      "path": "/artifactory/api/security/permissions",
+      "params": {}
+    },
+    {
+      "name": "get_permission",
+      "description": "Get details of a specific permission target by name.",
+      "method": "GET",
+      "path": "/artifactory/api/security/permissions/{permission_name}",
+      "params": {
+        "permission_name": { "type": "string", "in": "path", "description": "Permission target name." }
+      },
+      "required": ["permission_name"]
+    }
+  ]
+}

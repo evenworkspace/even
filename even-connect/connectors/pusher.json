@@ -1,0 +1,118 @@
+{
+  "id": "pusher",
+  "name": "Pusher",
+  "version": "0.2.0",
+  "category": "communication",
+  "base_url": "https://api.pusher.com",
+  "docs": "https://pusher.com/docs/channels/library_auth_reference/rest-api/",
+  "use_case": "Trigger real-time events on Pusher channels and monitor active subscribers.",
+  "domain": "pusher.com",
+  "aliases": ["websocket", "realtime", "push", "channels", "events"],
+  "key_guide": {
+    "url": "https://dashboard.pusher.com/apps",
+    "steps": [
+      "Log into the Pusher dashboard and select your app (or create one).",
+      "Go to the App Keys tab. Copy the App ID, Key, and Secret.",
+      "Run connect_begin(\"pusher\") and enter your cluster, App ID, Key, and Secret."
+    ],
+    "key_hint": "App ID + Key + Secret + cluster"
+  },
+  "connect_prompt": "Connect Pusher to Even: call connect_begin(\"pusher\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "signed",
+    "signer": "signPusher",
+    "secret": "PUSHER_SECRET",
+    "credentials": [
+      { "secret": "PUSHER_KEY", "label": "App Key" },
+      { "secret": "PUSHER_SECRET", "label": "App Secret" }
+    ]
+  },
+  "connect_params": [
+    { "name": "cluster", "label": "Pusher cluster", "hint": "e.g. us2, eu, ap1", "required": true },
+    { "name": "app_id", "label": "App ID", "hint": "e.g. 123456", "required": true }
+  ],
+  "tools": [
+    {
+      "name": "trigger_event",
+      "description": "Trigger an event on a channel. Sends event name and data to all connected clients on the specified channel.",
+      "method": "POST",
+      "path": "/apps/{app_id}/events",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Pusher app ID." },
+        "name": { "type": "string", "in": "body", "description": "Event name, e.g. new-message." },
+        "channels": { "type": "array", "in": "body", "description": "Array of channel names, e.g. [\"my-channel\"]." },
+        "data": { "type": "string", "in": "body", "description": "JSON string of event data." }
+      },
+      "required": ["app_id", "name", "channels", "data"]
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Get information about a channel including subscriber count.",
+      "method": "GET",
+      "path": "/apps/{app_id}/channels/{channel_name}",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Pusher app ID." },
+        "channel_name": { "type": "string", "in": "path", "description": "Channel name." }
+      },
+      "required": ["app_id", "channel_name"]
+    },
+    {
+      "name": "list_channels",
+      "description": "List all channels on the app with optional filter by channel name prefix.",
+      "method": "GET",
+      "path": "/apps/{app_id}/channels",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Pusher app ID." },
+        "filter_by_prefix": { "type": "string", "in": "query", "description": "Filter channels by name prefix." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "get_channel_users",
+      "description": "Get the list of users subscribed to a presence channel.",
+      "method": "GET",
+      "path": "/apps/{app_id}/channels/{channel_name}/users",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Pusher app ID." },
+        "channel_name": { "type": "string", "in": "path", "description": "Presence channel name." }
+      },
+      "required": ["app_id", "channel_name"]
+    },
+    {
+      "name": "get_app_info",
+      "description": "Get the information about the app including key, secret, and stats.",
+      "method": "GET",
+      "path": "/apps/{app_id}",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Pusher app ID." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "trigger_batch_events",
+      "description": "Trigger multiple events on multiple channels in one request. `batch` is an array of event objects, each with name, channels, and data.",
+      "method": "POST",
+      "path": "/apps/{app_id}/batch_events",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Pusher app ID." },
+        "batch": { "type": "array", "in": "body", "description": "[{\"name\": \"event-name\", \"channels\": [\"channel\"], \"data\": \"{}\"}]." }
+      },
+      "required": ["app_id", "batch"]
+    },
+    {
+      "name": "authenticate_channel",
+      "description": "Authenticate a private or presence channel subscription. Returns an auth signature.",
+      "method": "POST",
+      "path": "/apps/{app_id}/channels/{channel_name}/authenticate",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Pusher app ID." },
+        "channel_name": { "type": "string", "in": "path", "description": "Channel name to authenticate." },
+        "socket_id": { "type": "string", "in": "body", "description": "The connecting client's socket_id." }
+      },
+      "required": ["app_id", "channel_name", "socket_id"]
+    }
+  ]
+}

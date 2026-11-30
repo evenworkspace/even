@@ -1,0 +1,173 @@
+{
+  "id": "onfido",
+  "name": "Onfido (Entrust)",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.eu.onfido.com/v3.6",
+  "docs": "https://documentation.identity.entrust.com/api/latest/",
+  "use_case": "List applicants, create new applicant with personal details, and create identity verification check.",
+  "domain": "onfido.com",
+  "aliases": ["kyc", "identity", "verification", "entrust", "onfido", "idv"],
+  "key_guide": {
+    "url": "https://dashboard.onfido.com/api/tokens",
+    "steps": [
+      "Log into the Onfido dashboard and open API Tokens.",
+      "Create an API token (live or sandbox). Sandbox tokens start with api_sandbox_.",
+      "Copy the token. For EU region use api.eu.onfido.com, for US use api.us.onfido.com."
+    ],
+    "key_hint": "api_live_... or api_sandbox_..."
+  },
+  "verify": { "tool": "list_applicants", "arguments": { "per_page": "1" } },
+  "connect_prompt": "Connect Onfido to Even: call connect_begin(\"onfido\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ONFIDO_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token token={secret}"
+  },
+  "tools": [
+    {
+      "name": "list_applicants",
+      "description": "List applicants sorted by creation date descending.",
+      "method": "GET",
+      "path": "/applicants",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (starts at 1)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (max 500)." }
+      }
+    },
+    {
+      "name": "create_applicant",
+      "description": "Create a new applicant. Requires first_name and last_name.",
+      "method": "POST",
+      "path": "/applicants",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Given name(s) of the applicant." },
+        "last_name": { "type": "string", "in": "body", "description": "Family name of the applicant." },
+        "email": { "type": "string", "in": "body", "description": "Email address of the applicant." },
+        "dob": { "type": "string", "in": "body", "description": "Date of birth YYYY-MM-DD." }
+      },
+      "required": ["first_name", "last_name"]
+    },
+    {
+      "name": "create_check",
+      "description": "Create a check with one or more reports for an applicant. Requires applicant_id and report_names list.",
+      "method": "POST",
+      "path": "/checks",
+      "body": "json",
+      "params": {
+        "applicant_id": { "type": "string", "in": "body", "description": "The applicant id to check." },
+        "report_names": { "type": "array", "in": "body", "description": "List of report types, e.g. identity, document, facial_similarity." }
+      },
+      "required": ["applicant_id", "report_names"]
+    },
+    {
+      "name": "get_check",
+      "description": "Retrieve a check and its results by check id.",
+      "method": "GET",
+      "path": "/checks/{check_id}",
+      "params": {
+        "check_id": { "type": "string", "in": "path", "description": "The check identifier." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "get_report",
+      "description": "Retrieve a specific report by report id.",
+      "method": "GET",
+      "path": "/reports/{report_id}",
+      "params": {
+        "report_id": { "type": "string", "in": "path", "description": "The report identifier." }
+      },
+      "required": ["report_id"]
+    },
+    {
+      "name": "get_applicant",
+      "description": "Get details of a specific applicant by id.",
+      "method": "GET",
+      "path": "/applicants/{applicant_id}",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "Applicant id." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "update_applicant",
+      "description": "Update an applicant's details.",
+      "method": "PUT",
+      "path": "/applicants/{applicant_id}",
+      "body": "json",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "Applicant id." },
+        "first_name": { "type": "string", "in": "body", "description": "Updated first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Updated last name." },
+        "email": { "type": "string", "in": "body", "description": "Updated email." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "delete_applicant",
+      "description": "Delete an applicant and all their checks and documents.",
+      "method": "DELETE",
+      "path": "/applicants/{applicant_id}",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "Applicant id." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "list_checks",
+      "description": "List all checks for an applicant.",
+      "method": "GET",
+      "path": "/checks",
+      "params": {
+        "applicant_id": { "type": "string", "in": "query", "description": "Applicant id." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "get_document",
+      "description": "Download a document by id that was uploaded for an applicant.",
+      "method": "GET",
+      "path": "/documents/{document_id}",
+      "params": {
+        "document_id": { "type": "string", "in": "path", "description": "Document id from list_documents." }
+      },
+      "required": ["document_id"]
+    },
+    {
+      "name": "list_reports",
+      "description": "List all reports for a check.",
+      "method": "GET",
+      "path": "/checks/{check_id}/reports",
+      "params": {
+        "check_id": { "type": "string", "in": "path", "description": "Check id." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "resume_check",
+      "description": "Resume a paused check (e.g. after applicant completes further action).",
+      "method": "POST",
+      "path": "/checks/{check_id}/resume",
+      "params": {
+        "check_id": { "type": "string", "in": "path", "description": "Check id." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "create_watchlist_monitor",
+      "description": "Create a watchlist monitor that automatically rechecks an applicant periodically.",
+      "method": "POST",
+      "path": "/watchlist_monitors",
+      "body": "json",
+      "params": {
+        "applicant_id": { "type": "string", "in": "body", "description": "Applicant id to monitor." },
+        "report_name": { "type": "string", "in": "body", "description": "watchlist_standard or watchlist_aml." }
+      },
+      "required": ["applicant_id", "report_name"]
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "id": "smartsheet",
+  "name": "Smartsheet",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.smartsheet.com",
+  "docs": "https://developers.smartsheet.com/api/smartsheet/openapi",
+  "use_case": "List Smartsheet sheets and add rows with data across multiple columns.",
+  "domain": "smartsheet.com",
+  "aliases": ["sheets", "spreadsheet", "rows", "grid", "workspace"],
+  "key_guide": {
+    "url": "https://developers.smartsheet.com/api/smartsheet/guides/basics/authentication",
+    "steps": [
+      "Log in to Smartsheet and go to Account > Apps & Integrations.",
+      "Click API Access and generate a new API access token.",
+      "Copy the token and paste it."
+    ],
+    "key_hint": "API access token"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect Smartsheet to Even: call connect_begin(\"smartsheet\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SMARTSHEET_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the credentials: returns the current user profile.",
+      "method": "GET",
+      "path": "/2.0/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_sheets",
+      "description": "List all sheets the user has access to.",
+      "method": "GET",
+      "path": "/2.0/sheets",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "pageSize": { "type": "integer", "in": "query", "description": "Max items per page (default 100)." }
+      }
+    },
+    {
+      "name": "get_sheet",
+      "description": "Get a sheet by id, including its rows and columns.",
+      "method": "GET",
+      "path": "/2.0/sheets/{sheetId}",
+      "params": {
+        "sheetId": { "type": "integer", "in": "path", "description": "The numeric sheet id." }
+      },
+      "required": ["sheetId"]
+    },
+    {
+      "name": "add_rows",
+      "description": "Add rows to a sheet. `rows` is an array of row objects, each with cells containing columnId and value.",
+      "method": "POST",
+      "path": "/2.0/sheets/{sheetId}/rows",
+      "body": "json",
+      "params": {
+        "sheetId": { "type": "integer", "in": "path", "description": "The numeric sheet id." },
+        "rows": { "type": "array", "in": "body", "description": "Array of row objects with cells: [{\"cells\":[{\"columnId\":123,\"value\":\"some text\"}]}]." }
+      },
+      "required": ["sheetId", "rows"]
+    },
+    {
+      "name": "create_sheet",
+      "description": "Create a new sheet from a template or from scratch.",
+      "method": "POST",
+      "path": "/2.0/sheets",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Sheet name." },
+        "columns": { "type": "array", "in": "body", "description": "Array of column objects: [{\"title\":\"Column1\",\"type\":\"TEXT_NUMBER\"}]." }
+      },
+      "required": ["name", "columns"]
+    },
+    {
+      "name": "update_row",
+      "description": "Update one or more rows in a sheet by setting cells' values.",
+      "method": "PUT",
+      "path": "/2.0/sheets/{sheetId}/rows",
+      "body": "json",
+      "params": {
+        "sheetId": { "type": "integer", "in": "path", "description": "The numeric sheet id." },
+        "rows": { "type": "array", "in": "body", "description": "Array of row objects with id and cells to update." }
+      },
+      "required": ["sheetId", "rows"]
+    },
+    {
+      "name": "delete_row",
+      "description": "Delete one or more rows from a sheet by their row ids.",
+      "method": "DELETE",
+      "path": "/2.0/sheets/{sheetId}/rows/{rowIds}",
+      "params": {
+        "sheetId": { "type": "integer", "in": "path", "description": "The numeric sheet id." },
+        "rowIds": { "type": "string", "in": "path", "description": "Comma-separated row ids to delete." }
+      },
+      "required": ["sheetId", "rowIds"]
+    },
+    {
+      "name": "update_sheet",
+      "description": "Update a sheet's name, user settings, or column properties.",
+      "method": "PUT",
+      "path": "/2.0/sheets/{sheetId}",
+      "body": "json",
+      "params": {
+        "sheetId": { "type": "integer", "in": "path", "description": "The numeric sheet id." },
+        "name": { "type": "string", "in": "body", "description": "New sheet name." }
+      },
+      "required": ["sheetId"]
+    },
+    {
+      "name": "delete_sheet",
+      "description": "Permanently delete a sheet by id.",
+      "method": "DELETE",
+      "path": "/2.0/sheets/{sheetId}",
+      "params": {
+        "sheetId": { "type": "integer", "in": "path", "description": "The numeric sheet id to delete." }
+      },
+      "required": ["sheetId"]
+    },
+    {
+      "name": "add_columns",
+      "description": "Add one or more columns to a sheet.",
+      "method": "POST",
+      "path": "/2.0/sheets/{sheetId}/columns",
+      "body": "json",
+      "params": {
+        "sheetId": { "type": "integer", "in": "path", "description": "The numeric sheet id." },
+        "title": { "type": "string", "in": "body", "description": "Column title." },
+        "type": { "type": "string", "in": "body", "description": "Column type: TEXT_NUMBER, DATE, CHECKBOX, etc." }
+      },
+      "required": ["sheetId", "title"]
+    }
+  ]
+}

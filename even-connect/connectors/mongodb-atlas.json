@@ -1,0 +1,131 @@
+{
+  "id": "mongodb-atlas",
+  "name": "MongoDB Atlas",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://cloud.mongodb.com",
+  "docs": "https://www.mongodb.com/docs/atlas/reference/api-resources-spec/v2/",
+  "use_case": "List MongoDB Atlas projects and clusters, retrieve database user details, and check cluster status for infrastructure management.",
+  "domain": "mongodb.com",
+  "aliases": ["mongodb", "atlas", "database", "cluster", "nosql"],
+  "key_guide": {
+    "url": "https://cloud.mongodb.com/v2#/account/publicApi",
+    "steps": [
+      "Log in to Atlas, go to Organization Settings > Access Manager > API Keys.",
+      "Click 'Create API Key', select permissions, and copy the public and private keys.",
+      "The public key is the first field; the private key is the second."
+    ],
+    "key_hint": "Public key + Private key (digits + hex)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect MongoDB Atlas to Even: call connect_begin(\"mongodb-atlas\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MONGODB_ATLAS_PRIVATE_KEY",
+    "username_label": "Public key",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects the API key can access.",
+      "method": "GET",
+      "path": "/api/atlas/v2/groups",
+      "params": {
+        "pageNum": { "type": "integer", "in": "query", "description": "Page number." },
+        "itemsPerPage": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      }
+    },
+    {
+      "name": "list_clusters",
+      "description": "List clusters in a project.",
+      "method": "GET",
+      "path": "/api/atlas/v2/groups/{group_id}/clusters",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID (group id)." }
+      },
+      "required": ["group_id"]
+    },
+    {
+      "name": "get_cluster",
+      "description": "Get details of a specific cluster.",
+      "method": "GET",
+      "path": "/api/atlas/v2/groups/{group_id}/clusters/{cluster_name}",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "cluster_name": { "type": "string", "in": "path", "description": "Cluster name." }
+      },
+      "required": ["group_id", "cluster_name"]
+    },
+    {
+      "name": "list_database_users",
+      "description": "List database users in a project.",
+      "method": "GET",
+      "path": "/api/atlas/v2/groups/{group_id}/databaseUsers",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["group_id"]
+    },
+    {
+      "name": "get_cluster_status",
+      "description": "Get the status of a cluster (CREATING, UPDATING, IDLE, DELETING).",
+      "method": "GET",
+      "path": "/api/atlas/v2/groups/{group_id}/clusters/{cluster_name}/status",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "cluster_name": { "type": "string", "in": "path", "description": "Cluster name." }
+      },
+      "required": ["group_id", "cluster_name"]
+    },
+    {
+      "name": "create_cluster",
+      "description": "Create a new MongoDB Atlas cluster in a project.",
+      "method": "POST",
+      "path": "/api/atlas/v2/groups/{group_id}/clusters",
+      "body": "json",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "name": { "type": "string", "in": "body", "description": "Cluster name." },
+        "providerSettings": { "type": "object", "in": "body", "description": "{\"providerName\": \"AWS\", \"instanceSizeName\": \"M10\", \"regionName\": \"us-east-1\"}." },
+        "mongoDBMajorVersion": { "type": "string", "in": "body", "description": "e.g. 7.0 (default: latest)." }
+      },
+      "required": ["group_id", "name", "providerSettings"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by its ID.",
+      "method": "GET",
+      "path": "/api/atlas/v2/groups/{group_id}",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["group_id"]
+    },
+    {
+      "name": "create_database_user",
+      "description": "Create a new database user in a project.",
+      "method": "POST",
+      "path": "/api/atlas/v2/groups/{group_id}/databaseUsers",
+      "body": "json",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "username": { "type": "string", "in": "body", "description": "Database username." },
+        "password": { "type": "string", "in": "body", "description": "Database user password." },
+        "roles": { "type": "array", "in": "body", "description": "[{\"roleName\": \"readWrite\", \"databaseName\": \"admin\"}]." }
+      },
+      "required": ["group_id", "username", "password"]
+    },
+    {
+      "name": "list_cloud_backups",
+      "description": "List cloud backup snapshots for a cluster.",
+      "method": "GET",
+      "path": "/api/atlas/v2/groups/{group_id}/clusters/{cluster_name}/backup/snapshots",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "cluster_name": { "type": "string", "in": "path", "description": "Cluster name." }
+      },
+      "required": ["group_id", "cluster_name"]
+    }
+  ]
+}

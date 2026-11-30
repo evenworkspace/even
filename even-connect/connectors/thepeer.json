@@ -1,0 +1,153 @@
+{
+  "id": "thepeer",
+  "name": "Thepeer",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.thepeer.co",
+  "docs": "https://docs.thepeer.co/",
+  "use_case": "Thepeer generates payment checkout links, processes transactions, registers users, and manages business accounts.",
+  "domain": "thepeer.co",
+  "aliases": ["payments", "africa", "nigeria", "checkout", "gateway"],
+  "key_guide": {
+    "url": "https://dashboard.thepeer.co/settings/api-keys",
+    "steps": [
+      "Log into Thepeer dashboard and go to Settings > API Keys & Webhooks.",
+      "Copy your Secret Key.",
+      "Paste the secret key."
+    ],
+    "key_hint": "sk_live_... or sk_test_..."
+  },
+  "verify": { "tool": "list_businesses" },
+  "connect_prompt": "Connect Thepeer to Even: call connect_begin(\"thepeer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THEPEER_SECRET_KEY",
+    "in": "header",
+    "header": "x-api-key"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "list_businesses",
+      "description": "List businesses linked to your account, filtered by channel type.",
+      "method": "GET",
+      "path": "/businesses",
+      "params": {
+        "channel": { "type": "string", "in": "query", "description": "Channel type: send, direct_debit, receive." }
+      }
+    },
+    {
+      "name": "index_user",
+      "description": "Register a new user with their email, name, and identifier.",
+      "method": "POST",
+      "path": "/users",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "User email address." },
+        "name": { "type": "string", "in": "body", "description": "User full name." },
+        "identifier": { "type": "string", "in": "body", "description": "Your unique user identifier." }
+      },
+      "required": ["email", "name", "identifier"]
+    },
+    {
+      "name": "generate_checkout",
+      "description": "Create a checkout link for a customer to pay. Returns a payment URL.",
+      "method": "POST",
+      "path": "/checkout",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Checkout amount." },
+        "description": { "type": "string", "in": "body", "description": "Payment description." },
+        "channel": { "type": "string", "in": "body", "description": "Channel: send." },
+        "meta_user_id": { "type": "string", "in": "body", "description": "Your user ID for Thepeer to send back." }
+      },
+      "required": ["amount", "description", "channel"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get the details of a transaction by its ID.",
+      "method": "GET",
+      "path": "/transactions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The transaction ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "process_charge_authorization",
+      "description": "Approve or decline a pending direct debit charge by charge reference.",
+      "method": "POST",
+      "path": "/authorization/{charge_reference}",
+      "body": "json",
+      "params": {
+        "charge_reference": { "type": "string", "in": "path", "description": "The charge reference to act on." },
+        "action": { "type": "string", "in": "body", "description": "Action: approve or decline." }
+      },
+      "required": ["charge_reference", "action"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get a registered user's details by their reference key.",
+      "method": "GET",
+      "path": "/users/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "User reference key (from index_user response)." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "get_business",
+      "description": "Get details of a specific business by its id.",
+      "method": "GET",
+      "path": "/businesses/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Business id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List all transactions on the account with optional date filtering.",
+      "method": "GET",
+      "path": "/transactions",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Start date in ISO 8601." },
+        "to": { "type": "string", "in": "query", "description": "End date in ISO 8601." }
+      }
+    },
+    {
+      "name": "process_refund",
+      "description": "Process a refund for a transaction by its id.",
+      "method": "POST",
+      "path": "/refunds",
+      "body": "json",
+      "params": {
+        "transaction_id": { "type": "string", "in": "body", "description": "Transaction id to refund." },
+        "reason": { "type": "string", "in": "body", "description": "Refund reason." },
+        "amount": { "type": "number", "in": "body", "description": "Amount to refund (leave empty for full refund)." }
+      },
+      "required": ["transaction_id"]
+    },
+    {
+      "name": "get_link",
+      "description": "Get link details by its reference, including status and customer info.",
+      "method": "GET",
+      "path": "/links/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "Link reference from generate_checkout." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "list_direct_debits",
+      "description": "List direct debit authorizations on the account.",
+      "method": "GET",
+      "path": "/direct-debits",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "Filter: active, inactive." }
+      }
+    }
+  ]
+}

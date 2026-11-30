@@ -1,0 +1,147 @@
+{
+  "id": "getimg-ai",
+  "name": "getimg.ai",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.getimg.ai",
+  "docs": "https://docs.getimg.ai",
+  "use_case": "Generate an image from a text prompt using Stable Diffusion, upscale the result, and check account balance.",
+  "domain": "getimg.ai",
+  "aliases": ["image generation", "video generation", "ai images", "stable diffusion"],
+  "key_guide": {
+    "url": "https://getimg.ai/app/developer",
+    "steps": [
+      "Sign in to getimg.ai.",
+      "Go to Developer Dashboard.",
+      "Create a project and generate an API key, then copy it."
+    ],
+    "key_hint": "key_..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect getimg.ai to Even: call connect_begin(\"getimg-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GETIMG_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt. `model` is the model id (e.g. seedream-4-5). `prompt` describes the image.",
+      "method": "POST",
+      "path": "/v2/images/generations",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. seedream-4-5." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the image." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "Aspect ratio, e.g. 1:1, 16:9, 4:3." },
+        "resolution": { "type": "string", "in": "body", "description": "Resolution, e.g. 1K, 2K, 4K." },
+        "output_format": { "type": "string", "in": "body", "description": "Output format, e.g. jpeg, png." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "generate_video",
+      "description": "Submit a video generation task. `model` is the video model id. `prompt` describes the video. Returns a task id for polling.",
+      "method": "POST",
+      "path": "/v2/videos/generations",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Video model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the video." },
+        "duration": { "type": "integer", "in": "body", "description": "Duration in seconds." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models for image and video generation.",
+      "method": "GET",
+      "path": "/v2/models",
+      "params": {}
+    },
+    {
+      "name": "text_to_image",
+      "description": "Generate an image with a Stable Diffusion model. `model` e.g. stable-diffusion-v1-5. Returns a base64-encoded image.",
+      "method": "POST",
+      "path": "/v1/stable-diffusion/text-to-image",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. stable-diffusion-v1-5." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the image." },
+        "negative_prompt": { "type": "string", "in": "body", "description": "What to avoid in the image." },
+        "width": { "type": "integer", "in": "body", "description": "Image width in px." },
+        "height": { "type": "integer", "in": "body", "description": "Image height in px." },
+        "steps": { "type": "integer", "in": "body", "description": "Number of inference steps." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "image_to_image",
+      "description": "Transform a source image guided by a prompt. `image` is a base64-encoded source image; `strength` (0-1) controls how far to deviate from it.",
+      "method": "POST",
+      "path": "/v1/stable-diffusion/image-to-image",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. stable-diffusion-v1-5." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt to steer the transformation." },
+        "image": { "type": "string", "in": "body", "description": "Base64-encoded source image." },
+        "strength": { "type": "number", "in": "body", "description": "0-1, how far to deviate from the source." }
+      },
+      "required": ["prompt", "image"]
+    },
+    {
+      "name": "upscale_image",
+      "description": "Upscale or enhance an image. `model` e.g. real-esrgan-4x; `image` is a base64-encoded source image.",
+      "method": "POST",
+      "path": "/v1/enhancements/upscale",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Upscaler model id, e.g. real-esrgan-4x." },
+        "image": { "type": "string", "in": "body", "description": "Base64-encoded source image." }
+      },
+      "required": ["image"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the remaining API credit balance for the account.",
+      "method": "GET",
+      "path": "/v1/account/balance",
+      "params": {}
+    },
+    {
+      "name": "get_account",
+      "description": "Get account details including plan, credits used, and limits.",
+      "method": "GET",
+      "path": "/v1/account",
+      "params": {}
+    },
+    {
+      "name": "remove_background",
+      "description": "Remove the background from an image. `image` is base64-encoded source image.",
+      "method": "POST",
+      "path": "/v1/remove-background",
+      "body": "json",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Base64-encoded source image." }
+      },
+      "required": ["image"]
+    },
+    {
+      "name": "inpaint_image",
+      "description": "Inpaint parts of an image using a mask. `image` and `mask` are base64-encoded.",
+      "method": "POST",
+      "path": "/v1/stable-diffusion/inpaint",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. stable-diffusion-v1-5." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt for the inpainted area." },
+        "image": { "type": "string", "in": "body", "description": "Base64-encoded source image." },
+        "mask": { "type": "string", "in": "body", "description": "Base64-encoded mask image (white=keep, black=inpaint)." }
+      },
+      "required": ["prompt", "image", "mask"]
+    }
+  ]
+}

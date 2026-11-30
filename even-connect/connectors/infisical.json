@@ -1,0 +1,190 @@
+{
+  "id": "infisical",
+  "name": "Infisical",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://app.infisical.com",
+  "docs": "https://infisical.com/docs/api-reference/overview/introduction",
+  "use_case": "Infisical lists projects and environments, retrieves encrypted secrets for specific environments and folders.",
+  "domain": "infisical.com",
+  "aliases": ["secrets", "environment variables", "secret management", "encryption", "env"],
+  "key_guide": {
+    "url": "https://app.infisical.com/settings/api-keys",
+    "steps": [
+      "Log in to Infisical Dashboard, go to Settings > API Keys.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "Infisical API key (starts with is_...)"
+  },
+  "verify": { "tool": "list_workspaces" },
+  "connect_prompt": "Connect Infisical to Even: call connect_begin(\"infisical\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INFISICAL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "Check the token: list all workspaces the API key can access.",
+      "method": "GET",
+      "path": "/api/v1/workspace",
+      "params": {}
+    },
+    {
+      "name": "get_workspace_secrets",
+      "description": "Get all secrets for a project workspace and environment.",
+      "method": "GET",
+      "path": "/api/v3/secrets",
+      "params": {
+        "workspaceId": { "type": "string", "in": "query", "description": "Workspace ID." },
+        "environment": { "type": "string", "in": "query", "description": "Environment slug (dev, prod, etc.)." },
+        "secretsPath": { "type": "string", "in": "query", "description": "Secrets folder path (default /)." }
+      },
+      "required": ["workspaceId", "environment"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List all Infisical projects.",
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by ID.",
+      "method": "GET",
+      "path": "/api/v1/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_project_environments",
+      "description": "List environments in a project.",
+      "method": "GET",
+      "path": "/api/v1/projects/{project_id}/environments",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_secret",
+      "description": "Create a new secret in an environment.",
+      "method": "POST",
+      "path": "/api/v3/secrets/{workspaceId}/{environment}/{secretName}",
+      "body": "json",
+      "params": {
+        "workspaceId": { "type": "string", "in": "path", "description": "Workspace/project ID." },
+        "environment": { "type": "string", "in": "path", "description": "Environment slug (dev, prod, etc.)." },
+        "secretName": { "type": "string", "in": "path", "description": "Secret key name." },
+        "secretValue": { "type": "string", "in": "body", "description": "Secret value." },
+        "type": { "type": "string", "in": "body", "description": "shared or personal." },
+        "secretPath": { "type": "string", "in": "body", "description": "Secrets folder path (default /)." }
+      },
+      "required": ["workspaceId", "environment", "secretName", "secretValue"]
+    },
+    {
+      "name": "update_secret",
+      "description": "Update an existing secret's value.",
+      "method": "PATCH",
+      "path": "/api/v3/secrets/{workspaceId}/{environment}/{secretName}",
+      "body": "json",
+      "params": {
+        "workspaceId": { "type": "string", "in": "path", "description": "Workspace/project ID." },
+        "environment": { "type": "string", "in": "path", "description": "Environment slug (dev, prod, etc.)." },
+        "secretName": { "type": "string", "in": "path", "description": "Secret key name." },
+        "secretValue": { "type": "string", "in": "body", "description": "New secret value." },
+        "secretPath": { "type": "string", "in": "body", "description": "Secrets folder path (default /)." }
+      },
+      "required": ["workspaceId", "environment", "secretName", "secretValue"]
+    },
+    {
+      "name": "delete_secret",
+      "description": "Delete a secret from an environment.",
+      "method": "DELETE",
+      "path": "/api/v3/secrets/{workspaceId}/{environment}/{secretName}",
+      "params": {
+        "workspaceId": { "type": "string", "in": "path", "description": "Workspace/project ID." },
+        "environment": { "type": "string", "in": "path", "description": "Environment slug (dev, prod, etc.)." },
+        "secretName": { "type": "string", "in": "path", "description": "Secret key name." },
+        "secretPath": { "type": "string", "in": "query", "description": "Secrets folder path (default /)." }
+      },
+      "required": ["workspaceId", "environment", "secretName"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new Infisical project.",
+      "method": "POST",
+      "path": "/api/v1/projects",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "description": { "type": "string", "in": "body", "description": "Project description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_project",
+      "description": "Update an existing project's details.",
+      "method": "PATCH",
+      "path": "/api/v1/projects/{project_id}",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "name": { "type": "string", "in": "body", "description": "New project name." },
+        "description": { "type": "string", "in": "body", "description": "New project description." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "delete_project",
+      "description": "Delete a project by ID. This is irreversible.",
+      "method": "DELETE",
+      "path": "/api/v1/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_environment",
+      "description": "Create a new environment in a project.",
+      "method": "POST",
+      "path": "/api/v1/projects/{project_id}/environments",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "name": { "type": "string", "in": "body", "description": "Environment name, e.g. staging." },
+        "slug": { "type": "string", "in": "body", "description": "Environment slug, e.g. staging." }
+      },
+      "required": ["project_id", "name", "slug"]
+    },
+    {
+      "name": "list_integrations",
+      "description": "List all third-party integrations.",
+      "method": "GET",
+      "path": "/api/v1/integrations",
+      "params": {}
+    },
+    {
+      "name": "create_integration",
+      "description": "Create a new third-party integration.",
+      "method": "POST",
+      "path": "/api/v1/integrations",
+      "body": "json",
+      "params": {
+        "integration": { "type": "string", "in": "body", "description": "Integration provider, e.g. github, vercel, heroku." },
+        "projectId": { "type": "string", "in": "body", "description": "Project ID to bind the integration to." },
+        "environment": { "type": "string", "in": "body", "description": "Environment slug." },
+        "app": { "type": "string", "in": "body", "description": "External app id or name." }
+      },
+      "required": ["integration", "projectId", "environment"]
+    }
+  ]
+}

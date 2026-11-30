@@ -1,0 +1,122 @@
+{
+  "id": "pagarme",
+  "name": "Pagar.me",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.pagar.me",
+  "docs": "https://docs.pagar.me/",
+  "use_case": "Create Pagar.me orders with payment methods, capture charges, and cancel orders.",
+  "domain": "pagar.me",
+  "aliases": ["payments", "brazil", "latin-america", "gateway", "checkout"],
+  "key_guide": {
+    "url": "https://dashboard.pagar.me/keys",
+    "steps": [
+      "Log into the Pagar.me dashboard and go to Keys.",
+      "Copy your Secret Key (Chave Secreta).",
+      "Use it as a Bearer token. Test keys are available for sandbox."
+    ],
+    "key_hint": "sk_live_... or sk_test_..."
+  },
+  "verify": { "tool": "list_customers" },
+  "connect_prompt": "Connect Pagar.me to Even: call connect_begin(\"pagarme\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PAGARME_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List customers, newest first.",
+      "method": "GET",
+      "path": "/core/v5/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers to return." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new order with items, customer, and payment method.",
+      "method": "POST",
+      "path": "/core/v5/orders",
+      "body": "json",
+      "params": {
+        "customer_name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "customer_email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "customer_type": { "type": "string", "in": "body", "description": "Customer type: individual or company." },
+        "customer_document": { "type": "string", "in": "body", "description": "Customer CPF or CNPJ number." },
+        "items": { "type": "array", "in": "body", "description": "Array of items with amount, description, quantity." },
+        "payments": { "type": "array", "in": "body", "description": "Array of payment objects with payment_method and amount." }
+      },
+      "required": ["customer_name", "customer_email", "items", "payments"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get the details of an order by ID.",
+      "method": "GET",
+      "path": "/core/v5/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "capture_order",
+      "description": "Capture a pre-authorized order by its ID.",
+      "method": "POST",
+      "path": "/core/v5/orders/{id}/capture",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The order ID to capture." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount to capture in cents. Omit for full capture." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_order",
+      "description": "Cancel an order by its ID.",
+      "method": "POST",
+      "path": "/core/v5/orders/{id}/cancel",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The order ID to cancel." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount to cancel in cents. Omit for full cancellation." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer. `name` and `email` are required. Optionally set `type` (individual or company) and `document` (CPF/CNPJ).",
+      "method": "POST",
+      "path": "/core/v5/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "type": { "type": "string", "in": "body", "description": "individual or company." },
+        "document": { "type": "string", "in": "body", "description": "CPF (11 digits) or CNPJ (14 digits)." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id.",
+      "method": "GET",
+      "path": "/core/v5/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List all orders with optional filters and pagination.",
+      "method": "GET",
+      "path": "/core/v5/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: paid, pending, canceled, etc." }
+      }
+    }
+  ]
+}

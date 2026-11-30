@@ -1,0 +1,125 @@
+{
+  "id": "sendchamp",
+  "name": "Sendchamp",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.sendchamp.com",
+  "docs": "https://docs.sendchamp.com/",
+  "use_case": "Send SMS with OTP verification and emails via Sendchamp in Africa.",
+  "domain": "sendchamp.com",
+  "aliases": ["sms", "africa", "nigeria", "messaging", "otp", "email"],
+  "key_guide": {
+    "url": "https://dashboard.sendchamp.com/settings/api",
+    "steps": [
+      "Log into the Sendchamp dashboard and go to Settings > API Keys.",
+      "Copy your Public or Access Key.",
+      "Use it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Sendchamp access token"
+  },
+  "connect_prompt": "Connect Sendchamp to Even: call connect_begin(\"sendchamp\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SENDCHAMP_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_wallet_balance",
+      "description": "Check your Sendchamp wallet balance (remaining credits).",
+      "method": "POST",
+      "path": "/api/v1/wallet/wallet_balance",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message. Supports alphanumeric sender IDs and international numbers.",
+      "method": "POST",
+      "path": "/api/v1/sms/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "array", "in": "body", "description": "Array of recipient phone numbers." },
+        "message": { "type": "string", "in": "body", "description": "Message text." },
+        "sender_name": { "type": "string", "in": "body", "description": "Sender ID (alphanumeric, max 11 chars)." },
+        "route": { "type": "string", "in": "body", "description": "Route: dnd_uncapped, non_dnd, international." }
+      },
+      "required": ["to", "message", "sender_name"]
+    },
+    {
+      "name": "send_otp",
+      "description": "Send a one-time PIN code via SMS to a phone number for verification.",
+      "method": "POST",
+      "path": "/api/v1/verification/otp/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number." },
+        "message": { "type": "string", "in": "body", "description": "OTP message template. Use {{otp}} as placeholder." },
+        "sender_name": { "type": "string", "in": "body", "description": "Sender ID." }
+      },
+      "required": ["to", "message"]
+    },
+    {
+      "name": "confirm_otp",
+      "description": "Verify a one-time PIN code using the OTP reference and code entered by the user.",
+      "method": "POST",
+      "path": "/api/v1/verification/otp/confirm",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "OTP reference from send_otp response." },
+        "otp": { "type": "string", "in": "body", "description": "The OTP code entered by the user." }
+      },
+      "required": ["reference", "otp"]
+    },
+    {
+      "name": "send_email",
+      "description": "Send a transactional email with subject, recipient, and HTML or text content.",
+      "method": "POST",
+      "path": "/api/v1/email/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "array", "in": "body", "description": "Array of recipient email addresses." },
+        "subject": { "type": "string", "in": "body", "description": "Email subject line." },
+        "html_body": { "type": "string", "in": "body", "description": "HTML email body." },
+        "sender": { "type": "object", "in": "body", "description": "Sender object with name and email." }
+      },
+      "required": ["to", "subject"]
+    },
+    {
+      "name": "send_voice",
+      "description": "Send a voice call that reads a message to the recipient.",
+      "method": "POST",
+      "path": "/api/v1/voice/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "array", "in": "body", "description": "Array of recipient phone numbers." },
+        "message": { "type": "string", "in": "body", "description": "Text to read via TTS." },
+        "sender_name": { "type": "string", "in": "body", "description": "Sender name or ID." }
+      },
+      "required": ["to", "message"]
+    },
+    {
+      "name": "list_sender_names",
+      "description": "List SMS sender names registered on the account.",
+      "method": "POST",
+      "path": "/api/v1/sms/sender_names",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "send_bulk_sms",
+      "description": "Send the same SMS message to multiple recipients in one request.",
+      "method": "POST",
+      "path": "/api/v1/sms/send_bulk",
+      "body": "json",
+      "params": {
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient phone numbers." },
+        "message": { "type": "string", "in": "body", "description": "Message text." },
+        "sender_name": { "type": "string", "in": "body", "description": "Sender ID (alphanumeric, max 11 chars)." }
+      },
+      "required": ["recipients", "message", "sender_name"]
+    }
+  ]
+}

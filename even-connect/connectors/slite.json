@@ -1,0 +1,116 @@
+{
+  "id": "slite",
+  "name": "Slite",
+  "version": "0.1.0",
+  "category": "docs",
+  "base_url": "https://api.slite.com",
+  "docs": "https://developers.slite.com/reference",
+  "use_case": "Search notes across your knowledge base, create a new note with markdown content, and update existing notes.",
+  "domain": "slite.com",
+  "aliases": ["notes", "knowledge", "wiki", "documentation", "docs"],
+  "key_guide": {
+    "url": "https://developers.slite.com/docs/getting-started",
+    "steps": [
+      "Go to Settings > API in Slite.",
+      "Generate a personal API key and copy it.",
+      "The key is passed as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key (alphanumeric)"
+  },
+  "verify": {
+    "tool": "list_notes"
+  },
+  "connect_prompt": "Connect Slite to Even: call connect_begin(\"slite\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SLITE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_notes",
+      "description": "List notes with optional filtering by owner or parent.",
+      "method": "GET",
+      "path": "/v1/notes",
+      "params": {
+        "ownerId": { "type": "string", "in": "query", "description": "Filter notes by owner user id." },
+        "parentNoteId": { "type": "string", "in": "query", "description": "Filter by parent note id." },
+        "orderBy": { "type": "string", "in": "query", "description": "lastEditedAt_DESC, lastEditedAt_ASC, listPosition_DESC, listPosition_ASC." }
+      }
+    },
+    {
+      "name": "get_note",
+      "description": "Get a single note by id.",
+      "method": "GET",
+      "path": "/v1/notes/{note_id}",
+      "params": {
+        "note_id": { "type": "string", "in": "path", "description": "The note id." }
+      },
+      "required": ["note_id"]
+    },
+    {
+      "name": "create_note",
+      "description": "Create a new note.",
+      "method": "POST",
+      "path": "/v1/notes",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Note title." },
+        "content": { "type": "string", "in": "body", "description": "Note body in markdown." },
+        "parentNoteId": { "type": "string", "in": "body", "description": "Optional parent note id for nesting." }
+      },
+      "required": ["title"]
+    },
+    {
+      "name": "update_note",
+      "description": "Update a note's title or content.",
+      "method": "PATCH",
+      "path": "/v1/notes/{note_id}",
+      "body": "json",
+      "params": {
+        "note_id": { "type": "string", "in": "path", "description": "The note id." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "content": { "type": "string", "in": "body", "description": "New body in markdown." }
+      },
+      "required": ["note_id"]
+    },
+    {
+      "name": "search_notes",
+      "description": "Search notes by keyword across all accessible notes.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "delete_note",
+      "description": "Delete a note by id.",
+      "method": "DELETE",
+      "path": "/v1/notes/{note_id}",
+      "params": {
+        "note_id": { "type": "string", "in": "path", "description": "The note id to delete." }
+      },
+      "required": ["note_id"]
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get the authenticated user's profile information.",
+      "method": "GET",
+      "path": "/v1/user",
+      "params": {}
+    },
+    {
+      "name": "list_members",
+      "description": "List all members in the workspace.",
+      "method": "GET",
+      "path": "/v1/members",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    }
+  ]
+}

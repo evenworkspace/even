@@ -1,0 +1,181 @@
+{
+  "id": "mapbox",
+  "name": "Mapbox",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.mapbox.com",
+  "docs": "https://docs.mapbox.com/api/",
+  "use_case": "Geocode addresses with Mapbox and calculate driving directions between points.",
+  "domain": "mapbox.com",
+  "aliases": ["maps", "geocoding", "navigation", "directions", "location"],
+  "key_guide": {
+    "url": "https://account.mapbox.com/access-tokens/",
+    "steps": [
+      "Log into Mapbox and go to Account > Access Tokens.",
+      "Copy your default public token or create a new secret token.",
+      "The token is sent as a query parameter."
+    ],
+    "key_hint": "pk.ey... or sk.ey..."
+  },
+  "verify": { "tool": "geocode_forward", "arguments": { "q": "Nairobi" } },
+  "connect_prompt": "Connect Mapbox to Even: call connect_begin(\"mapbox\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MAPBOX_ACCESS_TOKEN",
+    "in": "query",
+    "query": "access_token"
+  },
+  "tools": [
+    {
+      "name": "geocode_forward",
+      "description": "Forward geocode a location query (address, city, or place name) into coordinates. Returns matching places with lat/lng.",
+      "method": "GET",
+      "path": "/geocoding/v5/mapbox.places/{q}.json",
+      "params": {
+        "q": { "type": "string", "in": "path", "description": "Location query, e.g. Nairobi, Kenya." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 5, max 10)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "geocode_reverse",
+      "description": "Reverse geocode coordinates into a place name and address.",
+      "method": "GET",
+      "path": "/geocoding/v5/mapbox.places/{lng},{lat}.json",
+      "params": {
+        "lng": { "type": "number", "in": "path", "description": "Longitude." },
+        "lat": { "type": "number", "in": "path", "description": "Latitude." }
+      },
+      "required": ["lng", "lat"]
+    },
+    {
+      "name": "directions",
+      "description": "Get driving, walking, or cycling directions between up to 25 waypoints.",
+      "method": "GET",
+      "path": "/directions/v5/mapbox/{profile}/{coordinates}",
+      "params": {
+        "profile": { "type": "string", "in": "path", "description": "driving-traffic, driving, walking, or cycling." },
+        "coordinates": { "type": "string", "in": "path", "description": "Semicolon-separated lng,lat pairs: -73.98,40.75;-74.00,40.72." }
+      },
+      "required": ["profile", "coordinates"]
+    },
+    {
+      "name": "matrix",
+      "description": "Get travel times and distances between a set of coordinates. Returns a matrix of duration and distance.",
+      "method": "GET",
+      "path": "/directions-matrix/v1/mapbox/{profile}/{coordinates}",
+      "params": {
+        "profile": { "type": "string", "in": "path", "description": "driving, walking, or cycling." },
+        "coordinates": { "type": "string", "in": "path", "description": "Semicolon-separated lng,lat pairs." }
+      },
+      "required": ["profile", "coordinates"]
+    },
+    {
+      "name": "isochrone",
+      "description": "Generate isochrone polygons showing reachable areas within a travel time from a starting point.",
+      "method": "GET",
+      "path": "/isochrone/v1/mapbox/{profile}/{lng},{lat}",
+      "params": {
+        "profile": { "type": "string", "in": "path", "description": "driving, walking, or cycling." },
+        "lng": { "type": "number", "in": "path", "description": "Longitude." },
+        "lat": { "type": "number", "in": "path", "description": "Latitude." },
+        "contours_minutes": { "type": "array", "in": "query", "description": "Array of time thresholds in minutes, e.g. 10,20,30." }
+      },
+      "required": ["profile", "lng", "lat"]
+    },
+    {
+      "name": "static_map",
+      "description": "Get a static map image for a given location, zoom, and size.",
+      "method": "GET",
+      "path": "/styles/v1/mapbox/{style_id}/static/{lng},{lat},{zoom}/{width}x{height}",
+      "params": {
+        "style_id": { "type": "string", "in": "path", "description": "Map style, e.g. streets-v12, satellite-v9." },
+        "lng": { "type": "number", "in": "path", "description": "Center longitude." },
+        "lat": { "type": "number", "in": "path", "description": "Center latitude." },
+        "zoom": { "type": "number", "in": "path", "description": "Zoom level (0-20)." },
+        "width": { "type": "integer", "in": "path", "description": "Image width in pixels." },
+        "height": { "type": "integer", "in": "path", "description": "Image height in pixels." }
+      },
+      "required": ["style_id", "lng", "lat", "zoom", "width", "height"]
+    },
+    {
+      "name": "optimized_trip",
+      "description": "Solve the traveling salesman problem to reorder waypoints into an optimized route.",
+      "method": "GET",
+      "path": "/optimized-trips/v1/mapbox/{profile}/{coordinates}",
+      "params": {
+        "profile": { "type": "string", "in": "path", "description": "driving, walking, or cycling." },
+        "coordinates": { "type": "string", "in": "path", "description": "Semicolon-separated lng,lat pairs." },
+        "source": { "type": "string", "in": "query", "description": "first or any." },
+        "destination": { "type": "string", "in": "query", "description": "last or any." }
+      },
+      "required": ["profile", "coordinates"]
+    },
+    {
+      "name": "get_style",
+      "description": "Get a Mapbox style definition by style id.",
+      "method": "GET",
+      "path": "/styles/v1/{username}/{style_id}",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Mapbox username." },
+        "style_id": { "type": "string", "in": "path", "description": "Style id." }
+      },
+      "required": ["username", "style_id"]
+    },
+    {
+      "name": "list_datasets",
+      "description": "List all datasets in the account.",
+      "method": "GET",
+      "path": "/datasets/v1/{username}",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Mapbox username." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "get_dataset",
+      "description": "Get dataset metadata by dataset id.",
+      "method": "GET",
+      "path": "/datasets/v1/{username}/{dataset_id}",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Mapbox username." },
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id." }
+      },
+      "required": ["username", "dataset_id"]
+    },
+    {
+      "name": "create_dataset",
+      "description": "Create a new dataset with a name and description.",
+      "method": "POST",
+      "path": "/datasets/v1/{username}",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Mapbox username." },
+        "name": { "type": "string", "in": "body", "description": "Dataset name." },
+        "description": { "type": "string", "in": "body", "description": "Dataset description." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "list_tilesets",
+      "description": "List tilesets associated with the account.",
+      "method": "GET",
+      "path": "/tilesets/v1/{username}",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Mapbox username." },
+        "type": { "type": "string", "in": "query", "description": "raster or vector." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "get_tilejson",
+      "description": "Get a TileJSON description for a tileset.",
+      "method": "GET",
+      "path": "/v4/{tileset_id}.json",
+      "params": {
+        "tileset_id": { "type": "string", "in": "path", "description": "Tileset id, e.g. mapbox.mapbox-streets-v8." }
+      },
+      "required": ["tileset_id"]
+    }
+  ]
+}

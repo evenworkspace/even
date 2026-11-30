@@ -1,0 +1,169 @@
+{
+  "id": "ory",
+  "name": "Ory",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://your-project.oryapis.com",
+  "base_url_secret": "ORY_URL",
+  "base_url_hint": "https://your-project.oryapis.com (your Ory project URL)",
+  "docs": "https://www.ory.sh/docs/reference/api",
+  "use_case": "List Ory identities and their active sessions, retrieve project configuration, and search across identities.",
+  "domain": "ory.sh",
+  "aliases": ["identity", "auth", "authentication", "kratos", "hydra", "keto"],
+  "key_guide": {
+    "url": "https://console.ory.sh/admin/api-keys",
+    "steps": [
+      "Log in to Ory Console, go to API Keys in the sidebar.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Enter your Ory project URL (e.g. https://your-project.oryapis.com). Paste the key."
+    ],
+    "key_hint": "ory_... (Ory API key)"
+  },
+  "verify": { "tool": "list_identities" },
+  "connect_prompt": "Connect Ory to Even: call connect_begin(\"ory\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ORY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_identities",
+      "description": "Check the token: list all identities (users) in the Ory project.",
+      "method": "GET",
+      "path": "/admin/identities",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_identity",
+      "description": "Get details of a specific identity by id.",
+      "method": "GET",
+      "path": "/admin/identities/{identity_id}",
+      "params": {
+        "identity_id": { "type": "string", "in": "path", "description": "Identity ID." }
+      },
+      "required": ["identity_id"]
+    },
+    {
+      "name": "list_sessions",
+      "description": "List active sessions for an identity.",
+      "method": "GET",
+      "path": "/admin/identities/{identity_id}/sessions",
+      "params": {
+        "identity_id": { "type": "string", "in": "path", "description": "Identity ID." }
+      },
+      "required": ["identity_id"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List all Ory projects.",
+      "method": "GET",
+      "path": "/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific Ory project by id.",
+      "method": "GET",
+      "path": "/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_identity",
+      "description": "Create a new identity (user).",
+      "method": "POST",
+      "path": "/admin/identities",
+      "body": "json",
+      "params": {
+        "schema_id": { "type": "string", "in": "body", "description": "Identity schema id (default)." },
+        "traits": { "type": "object", "in": "body", "description": "Identity traits (email, name, etc.) as JSON." }
+      },
+      "required": ["schema_id", "traits"]
+    },
+    {
+      "name": "update_identity",
+      "description": "Update an identity's traits or state.",
+      "method": "PUT",
+      "path": "/admin/identities/{identity_id}",
+      "body": "json",
+      "params": {
+        "identity_id": { "type": "string", "in": "path", "description": "Identity ID." },
+        "traits": { "type": "object", "in": "body", "description": "Updated identity traits." },
+        "state": { "type": "string", "in": "body", "description": "active or inactive." }
+      },
+      "required": ["identity_id"]
+    },
+    {
+      "name": "delete_identity",
+      "description": "Delete an identity permanently.",
+      "method": "DELETE",
+      "path": "/admin/identities/{identity_id}",
+      "params": {
+        "identity_id": { "type": "string", "in": "path", "description": "Identity ID." }
+      },
+      "required": ["identity_id"]
+    },
+    {
+      "name": "delete_session",
+      "description": "Delete a specific session, logging the user out.",
+      "method": "DELETE",
+      "path": "/admin/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session ID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "get_session",
+      "description": "Get details of a specific session.",
+      "method": "GET",
+      "path": "/admin/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session ID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new Ory project.",
+      "method": "POST",
+      "path": "/projects",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "plan": { "type": "string", "in": "body", "description": "Project plan (free, pro, etc.)." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_project",
+      "description": "Update project name or configuration.",
+      "method": "PUT",
+      "path": "/projects/{project_id}",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "name": { "type": "string", "in": "body", "description": "Updated project name." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_identity_schemas",
+      "description": "List all identity schemas defined for the project.",
+      "method": "GET",
+      "path": "/admin/schemas",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    }
+  ]
+}

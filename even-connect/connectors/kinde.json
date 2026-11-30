@@ -1,0 +1,173 @@
+{
+  "id": "kinde",
+  "name": "Kinde",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://your-app.kinde.com",
+  "base_url_secret": "KINDE_DOMAIN",
+  "base_url_hint": "https://your-app.kinde.com (your Kinde domain)",
+  "docs": "https://kinde.com/api/docs/",
+  "use_case": "List all users in your Kinde application and check membership in organizations.",
+  "domain": "kinde.com",
+  "aliases": ["auth", "identity", "user management", "sso", "authentication"],
+  "key_guide": {
+    "url": "https://kinde.com/settings/api-keys",
+    "steps": [
+      "Log in to Kinde Dashboard, go to Settings > API Keys.",
+      "Find your API endpoint domain and generate a Machine-to-Machine (M2M) API key.",
+      "Enter your Kinde domain (e.g. https://your-app.kinde.com). Paste the key."
+    ],
+    "key_hint": "kind_... (API key)"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Kinde to Even: call connect_begin(\"kinde\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KINDE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_users",
+      "description": "Check the token: list all users in the Kinde application.",
+      "method": "GET",
+      "path": "/api/v1/users",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "next_token": { "type": "string", "in": "query", "description": "Pagination token." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get details of a specific user by id.",
+      "method": "GET",
+      "path": "/api/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations in the Kinde app.",
+      "method": "GET",
+      "path": "/api/v1/organizations",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "next_token": { "type": "string", "in": "query", "description": "Pagination token." }
+      }
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of a specific organization by code.",
+      "method": "GET",
+      "path": "/api/v1/organizations/{org_code}",
+      "params": {
+        "org_code": { "type": "string", "in": "path", "description": "Organization code." }
+      },
+      "required": ["org_code"]
+    },
+    {
+      "name": "list_permissions",
+      "description": "List all permissions defined in the application.",
+      "method": "GET",
+      "path": "/api/v1/permissions",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user in the Kinde app.",
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": "json",
+      "params": {
+        "profile": { "type": "object", "in": "body", "description": "Profile object with given_name, family_name, email." },
+        "organization_code": { "type": "string", "in": "body", "description": "Organization to add user to." }
+      },
+      "required": ["profile"]
+    },
+    {
+      "name": "update_user",
+      "description": "Update a user's profile details.",
+      "method": "PATCH",
+      "path": "/api/v1/users/{user_id}",
+      "body": "json",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." },
+        "given_name": { "type": "string", "in": "body", "description": "Updated given name." },
+        "family_name": { "type": "string", "in": "body", "description": "Updated family name." },
+        "is_suspended": { "type": "boolean", "in": "body", "description": "Suspend or unsuspend the user." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "delete_user",
+      "description": "Delete a user by id.",
+      "method": "DELETE",
+      "path": "/api/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "create_organization",
+      "description": "Create a new organization.",
+      "method": "POST",
+      "path": "/api/v1/organizations",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Organization name." },
+        "code": { "type": "string", "in": "body", "description": "Organization code (slug)." }
+      },
+      "required": ["name", "code"]
+    },
+    {
+      "name": "add_user_to_organization",
+      "description": "Add an existing user to an organization.",
+      "method": "POST",
+      "path": "/api/v1/organizations/{org_code}/users",
+      "body": "json",
+      "params": {
+        "org_code": { "type": "string", "in": "path", "description": "Organization code." },
+        "user_id": { "type": "string", "in": "body", "description": "User ID to add." }
+      },
+      "required": ["org_code", "user_id"]
+    },
+    {
+      "name": "list_roles",
+      "description": "List all roles defined in the application.",
+      "method": "GET",
+      "path": "/api/v1/roles",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "next_token": { "type": "string", "in": "query", "description": "Pagination token." }
+      }
+    },
+    {
+      "name": "list_organization_users",
+      "description": "List users in a specific organization.",
+      "method": "GET",
+      "path": "/api/v1/organizations/{org_code}/users",
+      "params": {
+        "org_code": { "type": "string", "in": "path", "description": "Organization code." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["org_code"]
+    },
+    {
+      "name": "delete_organization",
+      "description": "Delete an organization by code.",
+      "method": "DELETE",
+      "path": "/api/v1/organizations/{org_code}",
+      "params": {
+        "org_code": { "type": "string", "in": "path", "description": "Organization code." }
+      },
+      "required": ["org_code"]
+    }
+  ]
+}

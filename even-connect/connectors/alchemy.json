@@ -1,0 +1,137 @@
+{
+  "id": "alchemy",
+  "name": "Alchemy",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://api.g.alchemy.com",
+  "docs": "https://docs.alchemy.com",
+  "use_case": "Alchemy retrieves crypto token prices by symbol or address, fetches NFT metadata and asset details, and monitors API quota usage.",
+  "domain": "alchemy.com",
+  "aliases": ["alchemy-api", "alchemy com", "web3 rpc", "blockchain node"],
+  "key_guide": {
+    "url": "https://dashboard.alchemy.com/signup",
+    "steps": [
+      "Sign up for a free Alchemy account.",
+      "Create a new app (Ethereum Mainnet or any chain).",
+      "Copy the API key from your app dashboard.",
+      "Use it as Bearer token in Authorization header."
+    ],
+    "key_hint": "your-alchemy-api-key"
+  },
+  "verify": { "tool": "get_token_prices", "arguments": { "symbols": "ETH" } },
+  "connect_prompt": "Connect Alchemy to Even: call connect_begin(\"alchemy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ALCHEMY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_token_prices",
+      "description": "Get current prices for tokens by symbol. Returns price, decimals, and last updated timestamp.",
+      "method": "GET",
+      "path": "/prices/v1/tokens/by-symbol",
+      "params": {
+        "symbols": { "type": "string", "in": "query", "description": "Comma-separated token symbols, e.g. ETH,USDC,DAI." }
+      },
+      "required": ["symbols"]
+    },
+    {
+      "name": "get_token_prices_by_address",
+      "description": "Get current token prices by contract address and network.",
+      "method": "POST",
+      "path": "/prices/v1/tokens/by-address",
+      "body": "json",
+      "params": {
+        "addresses": { "type": "string", "in": "body", "description": "Array of { network: string, address: string } objects." }
+      },
+      "required": ["addresses"]
+    },
+    {
+      "name": "get_metadata",
+      "description": "Get metadata for a specific NFT by contract address and token ID.",
+      "method": "GET",
+      "path": "/prices/v1/assetDetails",
+      "params": {
+        "assetId": { "type": "string", "in": "query", "description": "Asset identifier." },
+        "network": { "type": "string", "in": "query", "description": "Network name, e.g. ethereum." }
+      }
+    },
+    {
+      "name": "get_quota",
+      "description": "Get your current Alchemy plan quota usage.",
+      "method": "GET",
+      "path": "/prices/v1/quota",
+      "params": {}
+    },
+    {
+      "name": "get_nft_metadata",
+      "description": "Get metadata for an NFT by contract address and token ID.",
+      "method": "GET",
+      "path": "/nft/v3/{network}/metadata",
+      "params": {
+        "network": { "type": "string", "in": "path", "description": "Network name, e.g. ethereum, polygon." },
+        "contractAddress": { "type": "string", "in": "query", "description": "NFT contract address." },
+        "tokenId": { "type": "string", "in": "query", "description": "Token ID." }
+      },
+      "required": ["network", "contractAddress", "tokenId"]
+    },
+    {
+      "name": "get_floor_price",
+      "description": "Get floor price for an NFT collection by contract address.",
+      "method": "GET",
+      "path": "/nft/v3/{network}/floorPrice",
+      "params": {
+        "network": { "type": "string", "in": "path", "description": "Network name, e.g. ethereum." },
+        "contractAddress": { "type": "string", "in": "query", "description": "NFT contract address." }
+      },
+      "required": ["network", "contractAddress"]
+    },
+    {
+      "name": "get_ownership",
+      "description": "Get owners of an NFT collection by contract address.",
+      "method": "GET",
+      "path": "/nft/v3/{network}/owners",
+      "params": {
+        "network": { "type": "string", "in": "path", "description": "Network name, e.g. ethereum." },
+        "contractAddress": { "type": "string", "in": "query", "description": "NFT contract address." }
+      },
+      "required": ["network", "contractAddress"]
+    },
+    {
+      "name": "get_gas_prices",
+      "description": "Get current gas prices for a supported network.",
+      "method": "GET",
+      "path": "/prices/v1/gas",
+      "params": {
+        "network": { "type": "string", "in": "query", "description": "Network name, e.g. ethereum." }
+      },
+      "required": ["network"]
+    },
+    {
+      "name": "get_token_balances",
+      "description": "Get token balances for one or more addresses across networks.",
+      "method": "POST",
+      "path": "/prices/v1/tokens/balances",
+      "body": "json",
+      "params": {
+        "addresses": { "type": "array", "in": "body", "description": "Array of { network, address } objects." }
+      },
+      "required": ["addresses"]
+    },
+    {
+      "name": "get_nft_sales",
+      "description": "Get recent NFT sales for a collection.",
+      "method": "GET",
+      "path": "/nft/v3/{network}/sales",
+      "params": {
+        "network": { "type": "string", "in": "path", "description": "Network name, e.g. ethereum." },
+        "contractAddress": { "type": "string", "in": "query", "description": "NFT contract address." },
+        "batchSize": { "type": "integer", "in": "query", "description": "Number of sales to return." }
+      },
+      "required": ["network"]
+    }
+  ]
+}

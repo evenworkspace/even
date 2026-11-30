@@ -1,0 +1,115 @@
+{
+  "id": "browserless",
+  "name": "Browserless",
+  "version": "0.1.0",
+  "category": "web",
+  "base_url": "https://chrome.browserless.io",
+  "docs": "https://docs.browserless.io",
+  "use_case": "Scrape website content to extract text, take full-page screenshots, and generate PDFs through Browserless.",
+  "domain": "browserless.io",
+  "aliases": ["browser", "scrape", "pdf", "screenshot", "headless"],
+  "key_guide": {
+    "url": "https://cloud.browserless.io/account/tokens",
+    "steps": [
+      "Sign in to Browserless Cloud and go to the Tokens page.",
+      "Copy your existing API token or create a new one."
+    ],
+    "key_hint": "your-browserless-token"
+  },
+  "verify": { "tool": "health" },
+  "connect_prompt": "Connect Browserless to Even: call connect_begin(\"browserless\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BROWSERLESS_TOKEN",
+    "in": "query",
+    "query": "token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape",
+      "description": "Scrape a URL and return the page content as text. `url` is the page to visit.",
+      "method": "POST",
+      "path": "/scrape",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to scrape." },
+        "options": { "type": "object", "in": "body", "description": "Options: {waitFor: 1000, waitForSelector: '.content'}." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "screenshot",
+      "description": "Take a screenshot of a URL. `url` is the page. Returns PNG bytes.",
+      "method": "POST",
+      "path": "/screenshot",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to screenshot." },
+        "full_page": { "type": "boolean", "in": "body", "description": "Capture full page (not just viewport)." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "pdf",
+      "description": "Generate a PDF of a URL. `url` is the page. Returns PDF bytes.",
+      "method": "POST",
+      "path": "/pdf",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to generate PDF from." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "health",
+      "description": "Check if the service is healthy and running.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    },
+    {
+      "name": "download",
+      "description": "Download a file from a URL using the browser.",
+      "method": "POST",
+      "path": "/download",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to download." },
+        "options": { "type": "object", "in": "body", "description": "Download options." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "function",
+      "description": "Execute a custom JavaScript function in the browser.",
+      "method": "POST",
+      "path": "/function",
+      "body": "json",
+      "params": {
+        "code": { "type": "string", "in": "body", "description": "JavaScript code to execute." },
+        "context": { "type": "object", "in": "body", "description": "Context data passed to the function." }
+      },
+      "required": ["code"]
+    },
+    {
+      "name": "stats",
+      "description": "Get usage statistics for the Browserless account.",
+      "method": "GET",
+      "path": "/stats",
+      "params": {}
+    },
+    {
+      "name": "content",
+      "description": "Extract readable content from a URL.",
+      "method": "POST",
+      "path": "/content",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to extract content from." },
+        "options": { "type": "object", "in": "body", "description": "Extraction options." }
+      },
+      "required": ["url"]
+    }
+  ]
+}

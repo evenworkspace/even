@@ -1,0 +1,122 @@
+{
+  "id": "front",
+  "name": "Front",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://api2.frontapp.com",
+  "docs": "https://dev.frontapp.com/reference",
+  "use_case": "List all inboxes in Front and retrieve conversations with status filtering.",
+  "domain": "frontapp.com",
+  "aliases": ["inbox", "email", "conversations", "helpdesk", "messages"],
+  "key_guide": {
+    "url": "https://dev.frontapp.com/docs/create-and-revoke-api-tokens",
+    "steps": [
+      "Go to Settings > API Tokens in Front.",
+      "Create a new API token and copy it.",
+      "The token is passed as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": {
+    "tool": "list_inboxes"
+  },
+  "connect_prompt": "Connect Front to Even: call connect_begin(\"front\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FRONT_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_inboxes",
+      "description": "List all inboxes (shared email accounts) the token has access to.",
+      "method": "GET",
+      "path": "/inboxes",
+      "params": {}
+    },
+    {
+      "name": "list_conversations",
+      "description": "List conversations in an inbox.",
+      "method": "GET",
+      "path": "/inboxes/{inbox_id}/conversations",
+      "params": {
+        "inbox_id": { "type": "string", "in": "path", "description": "The inbox id." },
+        "q": { "type": "string", "in": "query", "description": "Search query: {\"statuses\":[\"assigned\",\"unassigned\"]}." }
+      },
+      "required": ["inbox_id"]
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get a single conversation by id.",
+      "method": "GET",
+      "path": "/conversations/{conversation_id}",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "The conversation id." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "list_teammates",
+      "description": "List all teammates (users) in the company.",
+      "method": "GET",
+      "path": "/teammates",
+      "params": {}
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts, optionally filtered by search query.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query for contacts." }
+      }
+    },
+    {
+      "name": "send_reply",
+      "description": "Send a reply to a conversation. The message is added to the thread. Set `body` (HTML), `text` (plain), or both. Optionally set `channel_id` to send from a specific channel.",
+      "method": "POST",
+      "path": "/conversations/{conversation_id}/messages",
+      "body": "json",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "The conversation id." },
+        "body": { "type": "string", "in": "body", "description": "HTML body of the message." },
+        "text": { "type": "string", "in": "body", "description": "Plain text body of the message." },
+        "channel_id": { "type": "string", "in": "body", "description": "Channel id to send from." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact. `name` is required; optionally set `email`, `phone`, and `description`.",
+      "method": "POST",
+      "path": "/contacts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Contact name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "phone": { "type": "string", "in": "body", "description": "Contact phone number." },
+        "description": { "type": "string", "in": "body", "description": "Contact description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id.",
+      "method": "GET",
+      "path": "/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "string", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "list_channels",
+      "description": "List all channels (email addresses, social accounts) configured in Front.",
+      "method": "GET",
+      "path": "/channels",
+      "params": {}
+    }
+  ]
+}

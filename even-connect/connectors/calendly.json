@@ -1,0 +1,146 @@
+{
+  "id": "calendly",
+  "name": "Calendly",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.calendly.com",
+  "docs": "https://developer.calendly.com/api-docs",
+  "use_case": "Retrieve your scheduled meeting events, list attendees and their RSVP statuses, and check available event types.",
+  "domain": "calendly.com",
+  "aliases": ["meetings", "scheduling", "calendar", "appointments", "bookings"],
+  "key_guide": {
+    "url": "https://developer.calendly.com/how-to-authenticate-with-personal-access-tokens/",
+    "steps": [
+      "Log in to Calendly and go to Integrations > API & Webhooks.",
+      "Under Personal Access Tokens, click Generate new token or Get a token now.",
+      "Name your token, create it, and copy it immediately (it cannot be retrieved later)."
+    ],
+    "key_hint": "Personal access token (starts with pat_ or similar)"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect Calendly to Even: call connect_begin(\"calendly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CALENDLY_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the credentials: returns the current user profile.",
+      "method": "GET",
+      "path": "/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_scheduled_events",
+      "description": "List scheduled events (meetings) for a user or organization.",
+      "method": "GET",
+      "path": "/scheduled_events",
+      "params": {
+        "organization": { "type": "string", "in": "query", "description": "Organization URI (required for org-wide access)." },
+        "status": { "type": "string", "in": "query", "description": "active or canceled." },
+        "min_start_time": { "type": "string", "in": "query", "description": "ISO 8601 lower bound for start time." },
+        "max_start_time": { "type": "string", "in": "query", "description": "ISO 8601 upper bound for start time." }
+      }
+    },
+    {
+      "name": "get_event",
+      "description": "Get a single scheduled event by its URI.",
+      "method": "GET",
+      "path": "/scheduled_events/{uuid}",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "The event UUID." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "list_event_invitees",
+      "description": "List invitees for a scheduled event.",
+      "method": "GET",
+      "path": "/scheduled_events/{uuid}/invitees",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "The event UUID." },
+        "status": { "type": "string", "in": "query", "description": "active or canceled." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "list_event_types",
+      "description": "List event types (meeting types) for a user.",
+      "method": "GET",
+      "path": "/event_types",
+      "params": {
+        "organization": { "type": "string", "in": "query", "description": "Organization URI to list event types for." }
+      }
+    },
+    {
+      "name": "get_event_type",
+      "description": "Get a single event type by its URI.",
+      "method": "GET",
+      "path": "/event_types/{uuid}",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "Event type UUID." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "cancel_event",
+      "description": "Cancel a scheduled event by its UUID. `reason` is an optional explanation sent to the invitee.",
+      "method": "POST",
+      "path": "/scheduled_events/{uuid}/cancellation",
+      "body": "json",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "Event UUID." },
+        "reason": { "type": "string", "in": "body", "description": "Optional cancellation reason." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "get_invitee",
+      "description": "Get a single invitee for a scheduled event.",
+      "method": "GET",
+      "path": "/scheduled_events/{uuid}/invitees/{invitee_uuid}",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "Event UUID." },
+        "invitee_uuid": { "type": "string", "in": "path", "description": "Invitee UUID." }
+      },
+      "required": ["uuid", "invitee_uuid"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get a Calendly user by their URI.",
+      "method": "GET",
+      "path": "/users/{uuid}",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "User UUID." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "list_organization_memberships",
+      "description": "List memberships for an organization.",
+      "method": "GET",
+      "path": "/organization_memberships",
+      "params": {
+        "organization": { "type": "string", "in": "query", "description": "Organization URI." }
+      }
+    },
+    {
+      "name": "list_availability",
+      "description": "List available times for an event type on specified dates.",
+      "method": "GET",
+      "path": "/event_types/{uuid}/available_times",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "Event type UUID." },
+        "start_time": { "type": "string", "in": "query", "description": "Start time ISO 8601." },
+        "end_time": { "type": "string", "in": "query", "description": "End time ISO 8601." }
+      },
+      "required": ["uuid", "start_time", "end_time"]
+    }
+  ]
+}

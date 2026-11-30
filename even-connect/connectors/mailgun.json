@@ -1,0 +1,206 @@
+{
+  "id": "mailgun",
+  "name": "Mailgun",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.mailgun.net",
+  "docs": "https://documentation.mailgun.com/docs/mailgun/api-reference/",
+  "use_case": "Mailgun sends transactional emails through custom domains, tracks delivery events, and validates email addresses.",
+  "domain": "mailgun.net",
+  "aliases": ["email", "transactional", "smtp", "deliverability", "domains"],
+  "key_guide": {
+    "url": "https://app.mailgun.com/settings/api_security/api_keys",
+    "steps": [
+      "Open API security and copy your API key.",
+      "The username is always the literal word: api",
+      "Paste the key as the password. EU account? Change base_url to https://api.eu.mailgun.net."
+    ],
+    "key_hint": "Mailgun API key"
+  },
+  "verify": { "tool": "list_domains" },
+  "connect_prompt": "Connect Mailgun to Even: call connect_begin(\"mailgun\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MAILGUN_API_KEY",
+    "username_label": "The literal word: api",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_domains",
+      "description": "List sending domains on the account.",
+      "method": "GET",
+      "path": "/v4/domains",
+      "params": {}
+    },
+    {
+      "name": "send_message",
+      "description": "Send an email through a domain you own. `domain` is like mg.yourdomain.com.",
+      "method": "POST",
+      "path": "/v3/{domain}/messages",
+      "body": "form",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Your sending domain." },
+        "from": { "type": "string", "in": "body", "description": "Sender, e.g. Even <hello@mg.yourdomain.com>." },
+        "to": { "type": "string", "in": "body", "description": "Recipient address." },
+        "subject": { "type": "string", "in": "body", "description": "Subject line." },
+        "text": { "type": "string", "in": "body", "description": "Plain-text body." }
+      },
+      "required": ["domain", "from", "to", "subject"]
+    },
+    {
+      "name": "list_events",
+      "description": "List domain events (delivered, failed, opened, ...).",
+      "method": "GET",
+      "path": "/v3/{domain}/events",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Your sending domain." },
+        "event": { "type": "string", "in": "query", "description": "Filter, e.g. delivered or failed." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "get_domain",
+      "description": "Get details and DNS/verification status for a single sending domain.",
+      "method": "GET",
+      "path": "/v4/domains/{domain}",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "The domain name, e.g. mg.yourdomain.com." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "list_bounces",
+      "description": "List bounced addresses (hard failures) recorded for a domain.",
+      "method": "GET",
+      "path": "/v3/{domain}/bounces",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Your sending domain." },
+        "limit": { "type": "integer", "in": "query", "description": "Max entries to return." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "list_unsubscribes",
+      "description": "List addresses that unsubscribed from a domain's mail.",
+      "method": "GET",
+      "path": "/v3/{domain}/unsubscribes",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Your sending domain." },
+        "limit": { "type": "integer", "in": "query", "description": "Max entries to return." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "list_complaints",
+      "description": "List spam complaints recorded for a domain.",
+      "method": "GET",
+      "path": "/v3/{domain}/complaints",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Your sending domain." },
+        "limit": { "type": "integer", "in": "query", "description": "Max entries to return." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "validate_address",
+      "description": "Validate a single email address (syntax, deliverability, risk). `address` is the email to check.",
+      "method": "GET",
+      "path": "/v4/address/validate",
+      "params": {
+        "address": { "type": "string", "in": "query", "description": "Email address to validate." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "create_domain",
+      "description": "Add a new sending domain to the account.",
+      "method": "POST",
+      "path": "/v4/domains",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Domain name, e.g. mg.yourdomain.com." },
+        "smtp_password": { "type": "string", "in": "body", "description": "SMTP password." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_domain",
+      "description": "Remove a sending domain from the account.",
+      "method": "DELETE",
+      "path": "/v4/domains/{domain}",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Domain name to remove." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "remove_bounce",
+      "description": "Remove a bounce record so the address can receive mail again.",
+      "method": "DELETE",
+      "path": "/v3/{domain}/bounces/{address}",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Your sending domain." },
+        "address": { "type": "string", "in": "path", "description": "Email address to un-bounce." }
+      },
+      "required": ["domain", "address"]
+    },
+    {
+      "name": "list_routes",
+      "description": "List inbound email routes (mailgun routes).",
+      "method": "GET",
+      "path": "/v3/routes",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max routes to return." }
+      }
+    },
+    {
+      "name": "create_route",
+      "description": "Create a new inbound route to process incoming email with an expression and actions.",
+      "method": "POST",
+      "path": "/v3/routes",
+      "body": "json",
+      "params": {
+        "priority": { "type": "integer", "in": "body", "description": "Route priority (lower runs first)." },
+        "expression": { "type": "string", "in": "body", "description": "Filter expression, e.g. match_recipient('.*@mg.example.com')." },
+        "action": { "type": "array", "in": "body", "description": "Array of action strings, e.g. [\"forward('https://...')\", \"stop()\"]." }
+      },
+      "required": ["expression", "action"]
+    },
+    {
+      "name": "list_mailing_lists",
+      "description": "List all mailing lists on the account.",
+      "method": "GET",
+      "path": "/v3/lists",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max lists to return." }
+      }
+    },
+    {
+      "name": "create_mailing_list",
+      "description": "Create a new mailing list with an address and optional name/description.",
+      "method": "POST",
+      "path": "/v3/lists",
+      "body": "json",
+      "params": {
+        "address": { "type": "string", "in": "body", "description": "List email address." },
+        "name": { "type": "string", "in": "body", "description": "List name." },
+        "description": { "type": "string", "in": "body", "description": "List description." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "send_mime",
+      "description": "Send a raw MIME email through a domain. The body is the raw MIME message as a string.",
+      "method": "POST",
+      "path": "/v3/{domain}/messages.mime",
+      "body": "form",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Your sending domain." },
+        "to": { "type": "string", "in": "body", "description": "Recipient address." },
+        "message": { "type": "string", "in": "body", "description": "Raw MIME message text." }
+      },
+      "required": ["domain", "to", "message"]
+    }
+  ]
+}

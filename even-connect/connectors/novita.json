@@ -1,0 +1,107 @@
+{
+  "id": "novita",
+  "name": "Novita AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.novita.ai/v3/openai",
+  "docs": "https://docs.novita.ai",
+  "use_case": "Send chat requests to Novita AI models, create text embeddings, and list available LLM and embedding models.",
+  "domain": "novita.ai",
+  "aliases": ["inference", "llm", "image generation", "serverless"],
+  "key_guide": {
+    "url": "https://novita.ai/settings/key-management",
+    "steps": [
+      "Sign in to Novita AI.",
+      "Go to Settings > Key Management.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Novita AI to Even: call connect_begin(\"novita\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NOVITA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on Novita AI.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings for text (OpenAI-compatible). `input` is a string or array of strings; `model` is an embedding model id (e.g. baai/bge-m3).",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id, e.g. baai/bge-m3." },
+        "input": { "type": "array", "in": "body", "description": "String or array of strings to embed." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model by id.",
+      "method": "GET",
+      "path": "/models/{model_id}",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id." }
+      },
+      "required": ["model_id"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get current account balance and usage information.",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "create_image_generation",
+      "description": "Generate an image from a text prompt using an image model (OpenAI-compatible).",
+      "method": "POST",
+      "path": "/images/generations",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Image model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Text description of the image." },
+        "n": { "type": "integer", "in": "body", "description": "Number of images to generate." },
+        "size": { "type": "string", "in": "body", "description": "Image size, e.g. 1024x1024." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "create_completion",
+      "description": "Send a text completion request (non-chat).",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Input prompt." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens." }
+      },
+      "required": ["model", "prompt"]
+    }
+  ]
+}

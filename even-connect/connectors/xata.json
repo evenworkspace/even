@@ -1,0 +1,192 @@
+{
+  "id": "xata",
+  "name": "Xata",
+  "version": "0.1.0",
+  "category": "databases",
+  "base_url": "https://api.xata.io",
+  "docs": "https://xata.io/docs/sdk/api",
+  "use_case": "List all workspaces, query records from table with filtering, and insert new records into database.",
+  "domain": "xata.io",
+  "aliases": ["serverless database", "postgresql", "vector search", "database api", "managed sql"],
+  "key_guide": {
+    "url": "https://app.xata.io/settings/api-keys",
+    "steps": [
+      "Log in to Xata and go to Settings > API Keys.",
+      "Click Create API Key and choose the access level (read, write, or full).",
+      "Copy the API key and enter it as the Bearer token."
+    ],
+    "key_hint": "xata_... API key"
+  },
+  "verify": { "tool": "list_workspaces" },
+  "connect_prompt": "Connect Xata to Even: call connect_begin(\"xata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "XATA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "List all workspaces accessible with the API key.",
+      "method": "GET",
+      "path": "/workspaces",
+      "params": {}
+    },
+    {
+      "name": "get_database",
+      "description": "Get database schema and metadata for a specific database.",
+      "method": "GET",
+      "path": "/db/{workspace_slug}/db/{db_name}",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["workspace_slug", "db_name"]
+    },
+    {
+      "name": "query_table",
+      "description": "Query records from a table with filtering, sorting, and pagination.",
+      "method": "POST",
+      "path": "/db/{workspace_slug}/db/{db_name}/tables/{table_name}/query",
+      "body": "json",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "table_name": { "type": "string", "in": "path", "description": "Table name." },
+        "filter": { "type": "object", "in": "body", "description": "Filter expression." },
+        "sort": { "type": "array", "in": "body", "description": "Sort rules." },
+        "page": { "type": "object", "in": "body", "description": "Pagination parameters." }
+      },
+      "required": ["workspace_slug", "db_name", "table_name"]
+    },
+    {
+      "name": "insert_record",
+      "description": "Insert a new record into a table.",
+      "method": "POST",
+      "path": "/db/{workspace_slug}/db/{db_name}/tables/{table_name}/data",
+      "body": "json",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "table_name": { "type": "string", "in": "path", "description": "Table name." },
+        "body": { "type": "object", "in": "body", "description": "Record data as JSON." }
+      },
+      "required": ["workspace_slug", "db_name", "table_name", "body"]
+    },
+    {
+      "name": "search_records",
+      "description": "Search records across tables using full-text or vector search.",
+      "method": "POST",
+      "path": "/db/{workspace_slug}/db/{db_name}/search",
+      "body": "json",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "query": { "type": "string", "in": "body", "description": "Search query text." },
+        "tables": { "type": "array", "in": "body", "description": "Tables to search within." }
+      },
+      "required": ["workspace_slug", "db_name", "query"]
+    },
+    {
+      "name": "update_record",
+      "description": "Update an existing record in a table by id.",
+      "method": "POST",
+      "path": "/db/{workspace_slug}/db/{db_name}/tables/{table_name}/data/{record_id}",
+      "body": "json",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "table_name": { "type": "string", "in": "path", "description": "Table name." },
+        "record_id": { "type": "string", "in": "path", "description": "Record id." },
+        "body": { "type": "object", "in": "body", "description": "Updated fields as JSON." }
+      },
+      "required": ["workspace_slug", "db_name", "table_name", "record_id", "body"]
+    },
+    {
+      "name": "delete_record",
+      "description": "Delete a record by id from a table.",
+      "method": "DELETE",
+      "path": "/db/{workspace_slug}/db/{db_name}/tables/{table_name}/data/{record_id}",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "table_name": { "type": "string", "in": "path", "description": "Table name." },
+        "record_id": { "type": "string", "in": "path", "description": "Record id." }
+      },
+      "required": ["workspace_slug", "db_name", "table_name", "record_id"]
+    },
+    {
+      "name": "get_record",
+      "description": "Get a single record by id from a table.",
+      "method": "GET",
+      "path": "/db/{workspace_slug}/db/{db_name}/tables/{table_name}/data/{record_id}",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "table_name": { "type": "string", "in": "path", "description": "Table name." },
+        "record_id": { "type": "string", "in": "path", "description": "Record id." }
+      },
+      "required": ["workspace_slug", "db_name", "table_name", "record_id"]
+    },
+    {
+      "name": "list_databases",
+      "description": "List all databases in a workspace.",
+      "method": "GET",
+      "path": "/db/{workspace_slug}/dbs",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." }
+      },
+      "required": ["workspace_slug"]
+    },
+    {
+      "name": "create_database",
+      "description": "Create a new database in a workspace.",
+      "method": "POST",
+      "path": "/db/{workspace_slug}/db",
+      "body": "json",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "body", "description": "Database name." }
+      },
+      "required": ["workspace_slug", "db_name"]
+    },
+    {
+      "name": "get_table_schema",
+      "description": "Get the schema of a specific table (columns, types, etc.).",
+      "method": "GET",
+      "path": "/db/{workspace_slug}/db/{db_name}/tables/{table_name}",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "table_name": { "type": "string", "in": "path", "description": "Table name." }
+      },
+      "required": ["workspace_slug", "db_name", "table_name"]
+    },
+    {
+      "name": "list_branches",
+      "description": "List all branches for a database.",
+      "method": "GET",
+      "path": "/db/{workspace_slug}/db/{db_name}/branches",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["workspace_slug", "db_name"]
+    },
+    {
+      "name": "create_branch",
+      "description": "Create a new branch for a database.",
+      "method": "POST",
+      "path": "/db/{workspace_slug}/db/{db_name}/branches",
+      "body": "json",
+      "params": {
+        "workspace_slug": { "type": "string", "in": "path", "description": "Workspace slug." },
+        "db_name": { "type": "string", "in": "path", "description": "Database name." },
+        "name": { "type": "string", "in": "body", "description": "Branch name." }
+      },
+      "required": ["workspace_slug", "db_name", "name"]
+    }
+  ]
+}

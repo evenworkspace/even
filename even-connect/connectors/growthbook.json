@@ -1,0 +1,113 @@
+{
+  "id": "growthbook",
+  "name": "GrowthBook",
+  "version": "0.1.0",
+  "category": "product",
+  "base_url": "https://api.growthbook.io",
+  "docs": "https://docs.growthbook.io/api",
+  "use_case": "List all feature flags in GrowthBook and toggle flags on or off in environments.",
+  "domain": "growthbook.io",
+  "aliases": ["feature flags", "experiments", "ab testing", "product"],
+  "key_guide": {
+    "url": "https://app.growthbook.io/settings/keys",
+    "steps": ["Open Settings, then API Keys.", "Create a secret key with the access you need and copy it.", "Self-hosted? Change base_url to your instance."],
+    "key_hint": "secret_... key"
+  },
+  "verify": { "tool": "list_features" },
+  "connect_prompt": "Connect GrowthBook to Even: call connect_begin(\"growthbook\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GROWTHBOOK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_features",
+      "description": "List feature flags.",
+      "method": "GET",
+      "path": "/api/v1/features",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max features (max 100)." }
+      }
+    },
+    {
+      "name": "list_experiments",
+      "description": "List experiments.",
+      "method": "GET",
+      "path": "/api/v1/experiments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max experiments." }
+      }
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects.",
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "params": {}
+    },
+    {
+      "name": "get_feature",
+      "description": "For an AI agent: fetch one feature flag by its key/id, including its rules and per-environment state.",
+      "method": "GET",
+      "path": "/api/v1/features/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Feature key/id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "toggle_feature",
+      "description": "For an AI agent: turn a feature flag on or off in one or more environments. `environments` maps environment name to boolean, e.g. {\"production\": true}.",
+      "method": "POST",
+      "path": "/api/v1/features/{id}/toggle",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Feature key/id." },
+        "environments": { "type": "object", "in": "body", "description": "{\"production\": true, \"staging\": false}." },
+        "reason": { "type": "string", "in": "body", "description": "Optional audit-log reason." }
+      },
+      "required": ["id", "environments"]
+    },
+    {
+      "name": "get_experiment",
+      "description": "For an AI agent: fetch one experiment by id, including variations and targeting.",
+      "method": "GET",
+      "path": "/api/v1/experiments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Experiment id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_metrics",
+      "description": "For an AI agent: list metrics used to evaluate experiments. Optionally filter by project.",
+      "method": "GET",
+      "path": "/api/v1/metrics",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max metrics (max 100)." },
+        "projectId": { "type": "string", "in": "query", "description": "Filter to one project." }
+      }
+    },
+    {
+      "name": "list_segments",
+      "description": "For an AI agent: list user segments available for experiment targeting and analysis.",
+      "method": "GET",
+      "path": "/api/v1/segments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max segments (max 100)." }
+      }
+    },
+    {
+      "name": "list_sdk_connections",
+      "description": "For an AI agent: list SDK connections (client keys) used to serve flags to apps.",
+      "method": "GET",
+      "path": "/api/v1/sdk-connections",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max connections (max 100)." }
+      }
+    }
+  ]
+}

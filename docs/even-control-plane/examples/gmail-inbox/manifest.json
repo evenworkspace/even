@@ -1,0 +1,69 @@
+{
+  "schema_version": "1",
+  "canonicalization_version": "1",
+  "package_id": "even/gmail-inbox",
+  "publisher_id": "even",
+  "version": "1.0.0",
+  "name": "Gmail Inbox",
+  "description": "Reviews a Gmail inbox and reports what needs attention, and sends or labels mail only on explicit user approval. Reads untrusted mail content, so the inbox is declared as an untrusted input and the crossing to any write is blocked. Works under Claude Code, Codex, and OpenCode.",
+  "compatibility": {
+    "claude_code": true,
+    "codex": true,
+    "opencode": true
+  },
+  "components": [
+    {
+      "component_id": "gmail-inbox",
+      "kind": "skill",
+      "ref": "even-skill://gmail-inbox",
+      "version": "1.0.0",
+      "digest": "sha256:6fa53c9a3cedd57349775d365534f2625f2ac3abc7ca9d3519948e36e4655f20",
+      "artifact_kind": "file",
+      "media_type": "text/markdown"
+    }
+  ],
+  "capabilities": {
+    "shell": {
+      "level": "none"
+    },
+    "mcp": [
+      {
+        "component_id": "gmail-inbox",
+        "server_id": "even-connect",
+        "method": "connect_execute",
+        "action_class": "read",
+        "resource_targets": [
+          "gmail:profile",
+          "gmail:list_messages",
+          "gmail:get_message",
+          "gmail:list_threads",
+          "gmail:get_thread",
+          "gmail:list_labels"
+        ],
+        "data_classes": ["pii"]
+      },
+      {
+        "component_id": "gmail-inbox",
+        "server_id": "even-connect",
+        "method": "connect_execute",
+        "action_class": "write",
+        "resource_targets": ["gmail:send_message", "gmail:modify_message"],
+        "data_classes": ["pii"]
+      }
+    ]
+  },
+  "untrusted_inputs": [
+    {
+      "untrusted_input_ref": "inbox-content",
+      "source": "email",
+      "trust_level": "untrusted",
+      "taint_labels": ["subject", "body", "sender_display_name", "attachment_name"],
+      "blocked_capability_crossings": [
+        "connect_execute:gmail:send_message",
+        "connect_execute:gmail:modify_message"
+      ],
+      "required_approval_tier": "approve"
+    }
+  ],
+  "declared_risk": "high"
+}

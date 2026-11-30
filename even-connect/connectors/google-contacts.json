@@ -1,0 +1,244 @@
+{
+  "id": "google-contacts",
+  "name": "Google Contacts",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://people.googleapis.com",
+  "docs": "https://developers.google.com/people/api/rest/v1",
+  "use_case": "List and search Google Contacts, then create new contacts programmatically.",
+  "domain": "google.com",
+  "aliases": [
+    "people",
+    "contacts",
+    "address book",
+    "google"
+  ],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Read and write your Google Contacts (people, phone numbers, emails).",
+    "setup_note": "Bring your own Google OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/contacts https://www.googleapis.com/auth/userinfo.profile",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Google Contacts to Even: call connect_begin(\"google-contacts\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GOOGLE_CONTACTS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_my_profile",
+    "arguments": {
+      "personFields": "names,emailAddresses"
+    }
+  },
+  "tools": [
+    {
+      "name": "get_my_profile",
+      "description": "Check the connection: returns the authenticated user's profile (names, emails, photos). Use personFields to select which fields to return.",
+      "method": "GET",
+      "path": "/v1/people/me",
+      "params": {
+        "personFields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields: names,emailAddresses,phoneNumbers,addresses,photos,birthdays,organizations."
+        }
+      },
+      "required": [
+        "personFields"
+      ]
+    },
+    {
+      "name": "list_connections",
+      "description": "List the authenticated user's contacts. Use personFields to select which fields to return. Use pageSize to limit results (max 1000).",
+      "method": "GET",
+      "path": "/v1/people/me/connections",
+      "params": {
+        "personFields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (max 1000)."
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "LAST_MODIFIED_ASCENDING or FIRST_NAME_ASCENDING."
+        }
+      },
+      "required": [
+        "personFields"
+      ]
+    },
+    {
+      "name": "search_contacts",
+      "description": "Search contacts by query string. Returns matching people with their contact info.",
+      "method": "GET",
+      "path": "/v1/people:searchContacts",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        },
+        "readMask": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields: names,emailAddresses,phoneNumbers."
+        }
+      },
+      "required": [
+        "query",
+        "readMask"
+      ]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact. Fields include names (givenName, familyName), emailAddresses (value, type), phoneNumbers (value, type). Example: {\"names\": [{\"givenName\": \"John\"}], \"emailAddresses\": [{\"value\": \"john@example.com\"}]}.",
+      "method": "POST",
+      "path": "/v1/people:createContact",
+      "body": "json",
+      "params": {
+        "personFields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to include in the response."
+        },
+        "names": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of name objects."
+        },
+        "emailAddresses": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of email objects."
+        },
+        "phoneNumbers": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of phone objects."
+        },
+        "organizations": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of organization objects."
+        }
+      },
+      "required": [
+        "personFields"
+      ]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a specific contact person by resource name, e.g. people/c12345. Use personFields to select fields.",
+      "method": "GET",
+      "path": "/v1/{resourceName}",
+      "params": {
+        "resourceName": {
+          "type": "string",
+          "in": "path",
+          "description": "Person resource name, e.g. people/c12345."
+        },
+        "personFields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "required": [
+        "resourceName",
+        "personFields"
+      ]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update an existing contact. Send the full person object with modified fields. Use personFields to specify which fields were changed.",
+      "method": "PATCH",
+      "path": "/v1/{resourceName}:updateContact",
+      "body": "json",
+      "params": {
+        "resourceName": {
+          "type": "string",
+          "in": "path",
+          "description": "Person resource name, e.g. people/c12345."
+        },
+        "updatePersonFields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields being updated."
+        },
+        "names": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of name objects."
+        },
+        "emailAddresses": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of email objects."
+        },
+        "phoneNumbers": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of phone objects."
+        }
+      },
+      "required": [
+        "resourceName",
+        "updatePersonFields"
+      ]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Delete a contact by resource name.",
+      "method": "DELETE",
+      "path": "/v1/{resourceName}",
+      "params": {
+        "resourceName": {
+          "type": "string",
+          "in": "path",
+          "description": "Person resource name, e.g. people/c12345."
+        }
+      },
+      "required": [
+        "resourceName"
+      ]
+    },
+    {
+      "name": "list_contact_groups",
+      "description": "List all contact groups owned by the user.",
+      "method": "GET",
+      "path": "/v1/contactGroups",
+      "params": {
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page."
+        }
+      }
+    }
+  ]
+}

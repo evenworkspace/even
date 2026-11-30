@@ -1,0 +1,80 @@
+{
+  "id": "runwayml",
+  "name": "RunwayML",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.runwayml.com/v1",
+  "docs": "https://docs.runwayml.com",
+  "use_case": "Generate video from text prompt using Gen, check status of generation task, and list available models.",
+  "domain": "runwayml.com",
+  "aliases": ["video generation", "text to video", "gen", "genesis"],
+  "key_guide": {
+    "url": "https://runwayml.com/api-keys",
+    "steps": [
+      "Sign in to RunwayML.",
+      "Go to Account > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "rw-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect RunwayML to Even: call connect_begin(\"runwayml\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RUNWAYML_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_video",
+      "description": "Generate a video from a text prompt using Runway Gen. `prompt` describes the video.",
+      "method": "POST",
+      "path": "/generations",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the video." },
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. gen-3." },
+        "duration": { "type": "integer", "in": "body", "description": "Duration in seconds." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "get_generation",
+      "description": "Get the status and result of a generation task by its id.",
+      "method": "GET",
+      "path": "/generations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Generation id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models for video generation.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "delete_generation",
+      "description": "Cancel and delete a generation task by id. Frees the task slot and removes the result.",
+      "method": "DELETE",
+      "path": "/generations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Generation id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_generations",
+      "description": "List all generation tasks, most recent first.",
+      "method": "GET",
+      "path": "/generations",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    }
+  ]
+}

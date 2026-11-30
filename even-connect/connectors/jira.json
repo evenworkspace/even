@@ -1,0 +1,133 @@
+{
+  "id": "jira",
+  "name": "Jira",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://your-site.atlassian.net",
+  "base_url_secret": "JIRA_SITE_URL",
+  "base_url_hint": "https://your-site.atlassian.net",
+  "docs": "https://developer.atlassian.com/cloud/jira/platform/rest/v3/",
+  "use_case": "Search Jira issues using JQL and add comments to specific tickets.",
+  "domain": "atlassian.com",
+  "aliases": ["issues", "tickets", "atlassian", "sprint", "backlog"],
+  "key_guide": {
+    "url": "https://id.atlassian.com/manage-profile/security/api-tokens",
+    "steps": [
+      "Click 'Create API token', name it (e.g. even-connect), and copy it.",
+      "Your instance URL is your Jira site, e.g. https://your-site.atlassian.net.",
+      "The username is the Atlassian account email that owns the token."
+    ],
+    "key_hint": "Atlassian API token"
+  },
+  "verify": { "tool": "myself" },
+  "connect_prompt": "Connect Jira to Even: call connect_begin(\"jira\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "JIRA_API_TOKEN",
+    "username_label": "Atlassian account email",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "myself",
+      "description": "Check the credentials: returns the current user.",
+      "method": "GET",
+      "path": "/rest/api/3/myself",
+      "params": {}
+    },
+    {
+      "name": "search_issues",
+      "description": "Search issues with JQL, e.g. \"assignee = currentUser() AND statusCategory != Done\".",
+      "method": "GET",
+      "path": "/rest/api/3/search",
+      "params": {
+        "jql": { "type": "string", "in": "query", "description": "Jira Query Language string." },
+        "maxResults": { "type": "integer", "in": "query", "description": "Max issues (default 50)." },
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields, e.g. summary,status,assignee." }
+      },
+      "required": ["jql"]
+    },
+    {
+      "name": "get_issue",
+      "description": "Fetch one issue by key (e.g. PROJ-123).",
+      "method": "GET",
+      "path": "/rest/api/3/issue/{issue_key}",
+      "params": {
+        "issue_key": { "type": "string", "in": "path", "description": "Issue key, e.g. PROJ-123." }
+      },
+      "required": ["issue_key"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects visible to the user.",
+      "method": "GET",
+      "path": "/rest/api/3/project/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Filter by name or key." }
+      }
+    },
+    {
+      "name": "add_comment",
+      "description": "Add a comment to an issue. `body` is Atlassian Document Format; a plain string is accepted for simple text.",
+      "method": "POST",
+      "path": "/rest/api/3/issue/{issue_key}/comment",
+      "body": "json",
+      "params": {
+        "issue_key": { "type": "string", "in": "path", "description": "Issue key, e.g. PROJ-123." },
+        "body": { "type": "object", "in": "body", "description": "ADF document, e.g. {\"type\":\"doc\",\"version\":1,\"content\":[...]}." }
+      },
+      "required": ["issue_key", "body"]
+    },
+    {
+      "name": "create_issue",
+      "description": "Create a new issue in a project. `project_id` and `summary` are required. Issue type defaults to Story if not specified.",
+      "method": "POST",
+      "path": "/rest/api/3/issue",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "body", "description": "Project id or key." },
+        "summary": { "type": "string", "in": "body", "description": "Issue summary / title." },
+        "description": { "type": "string", "in": "body", "description": "Issue description (ADF format accepted, plain text also works)." },
+        "issuetype": { "type": "string", "in": "body", "description": "Issue type name, e.g. Bug, Story, Task (default Story)." }
+      },
+      "required": ["project_id", "summary"]
+    },
+    {
+      "name": "update_issue",
+      "description": "Update one or more fields on an issue by key. Include only the fields you want to change.",
+      "method": "PUT",
+      "path": "/rest/api/3/issue/{issue_key}",
+      "body": "json",
+      "params": {
+        "issue_key": { "type": "string", "in": "path", "description": "Issue key, e.g. PROJ-123." },
+        "summary": { "type": "string", "in": "body", "description": "New summary." },
+        "description": { "type": "object", "in": "body", "description": "New description (ADF format)." },
+        "assignee": { "type": "string", "in": "body", "description": "Account id of the new assignee." },
+        "labels": { "type": "array", "in": "body", "description": "Array of label strings." }
+      },
+      "required": ["issue_key"]
+    },
+    {
+      "name": "get_issue_transitions",
+      "description": "Get valid transitions for an issue. Returns the possible next statuses.",
+      "method": "GET",
+      "path": "/rest/api/3/issue/{issue_key}/transitions",
+      "params": {
+        "issue_key": { "type": "string", "in": "path", "description": "Issue key, e.g. PROJ-123." }
+      },
+      "required": ["issue_key"]
+    },
+    {
+      "name": "do_transition",
+      "description": "Transition an issue to a new status. `transition_id` comes from get_issue_transitions.",
+      "method": "POST",
+      "path": "/rest/api/3/issue/{issue_key}/transitions",
+      "body": "json",
+      "params": {
+        "issue_key": { "type": "string", "in": "path", "description": "Issue key, e.g. PROJ-123." },
+        "transition_id": { "type": "string", "in": "body", "description": "Transition id from get_issue_transitions." }
+      },
+      "required": ["issue_key", "transition_id"]
+    }
+  ]
+}

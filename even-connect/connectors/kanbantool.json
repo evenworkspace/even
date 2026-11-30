@@ -1,0 +1,140 @@
+{
+  "id": "kanbantool",
+  "name": "Kanban Tool",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://your-account.kanbantool.com",
+  "base_url_secret": "KANBANTOOL_SITE_URL",
+  "base_url_hint": "https://your-account.kanbantool.com",
+  "docs": "https://kanbantool.com/developer/api-v3",
+  "use_case": "Pull boards and tasks from Kanban Tool, search for specific work items across your workspace, and track project progress.",
+  "domain": "kanbantool.com",
+  "aliases": ["kanban", "boards", "tasks", "pm"],
+  "key_guide": {
+    "url": "https://kanbantool.com/developer/api-v3",
+    "steps": [
+      "Log in to your Kanban Tool account.",
+      "Go to My Profile -> API access.",
+      "Generate a new API token and copy it.",
+      "Your account URL is https://your-account.kanbantool.com."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": {
+    "tool": "list_boards"
+  },
+  "connect_prompt": "Connect Kanban Tool to Even: call connect_begin(\"kanbantool\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KANBANTOOL_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_boards",
+      "description": "Check the credentials: returns all boards accessible to the user.",
+      "method": "GET",
+      "path": "/api/v3/boards.json",
+      "params": {}
+    },
+    {
+      "name": "get_board",
+      "description": "Get a single board by its id.",
+      "method": "GET",
+      "path": "/api/v3/boards/{id}.json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "The board id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks on a board, with optional filters.",
+      "method": "GET",
+      "path": "/api/v3/boards/{board_id}/tasks.json",
+      "params": {
+        "board_id": { "type": "integer", "in": "path", "description": "The board id." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      },
+      "required": ["board_id"]
+    },
+    {
+      "name": "search_tasks",
+      "description": "Search tasks across a board.",
+      "method": "GET",
+      "path": "/api/v3/tasks/search.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "board_id": { "type": "integer", "in": "query", "description": "Filter by board id." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by its id.",
+      "method": "GET",
+      "path": "/api/v3/boards/{board_id}/tasks/{task_id}.json",
+      "params": {
+        "board_id": { "type": "integer", "in": "path", "description": "The board id." },
+        "task_id": { "type": "integer", "in": "path", "description": "The task id." }
+      },
+      "required": ["board_id", "task_id"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a new task on a board.",
+      "method": "POST",
+      "path": "/api/v3/boards/{board_id}/tasks.json",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "path", "description": "The board id." },
+        "name": { "type": "string", "in": "body", "description": "Task name/title." },
+        "description": { "type": "string", "in": "body", "description": "Task description." },
+        "swimlane_id": { "type": "integer", "in": "body", "description": "Optional swimlane id." },
+        "column_id": { "type": "integer", "in": "body", "description": "Optional column id for placement." }
+      },
+      "required": ["board_id", "name"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update a task on a board (name, description, column, assignee, etc.).",
+      "method": "PUT",
+      "path": "/api/v3/boards/{board_id}/tasks/{task_id}.json",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "path", "description": "The board id." },
+        "task_id": { "type": "integer", "in": "path", "description": "The task id." },
+        "name": { "type": "string", "in": "body", "description": "New task name." },
+        "description": { "type": "string", "in": "body", "description": "New task description." },
+        "column_id": { "type": "integer", "in": "body", "description": "Move to a different column." }
+      },
+      "required": ["board_id", "task_id"]
+    },
+    {
+      "name": "list_task_comments",
+      "description": "List comments on a task.",
+      "method": "GET",
+      "path": "/api/v3/boards/{board_id}/tasks/{task_id}/comments.json",
+      "params": {
+        "board_id": { "type": "integer", "in": "path", "description": "The board id." },
+        "task_id": { "type": "integer", "in": "path", "description": "The task id." }
+      },
+      "required": ["board_id", "task_id"]
+    },
+    {
+      "name": "add_comment",
+      "description": "Add a comment to a task.",
+      "method": "POST",
+      "path": "/api/v3/boards/{board_id}/tasks/{task_id}/comments.json",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "path", "description": "The board id." },
+        "task_id": { "type": "integer", "in": "path", "description": "The task id." },
+        "body": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["board_id", "task_id", "body"]
+    }
+  ]
+}

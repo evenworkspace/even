@@ -1,0 +1,144 @@
+{
+  "id": "commercelayer",
+  "name": "Commerce Layer",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://your-domain.commercelayer.io",
+  "base_url_secret": "COMMERCELAYER_URL",
+  "base_url_hint": "https://your-domain.commercelayer.io",
+  "docs": "https://docs.commercelayer.io/api/",
+  "use_case": "Query Commerce Layer orders and check inventory across locations to manage fulfillment.",
+  "domain": "commercelayer.io",
+  "aliases": ["ecommerce", "headless commerce", "inventory", "orders", "shipments"],
+  "key_guide": {
+    "url": "https://dashboard.commercelayer.io/settings/api",
+    "steps": [
+      "Log into your Commerce Layer dashboard and go to Settings > API Keys.",
+      "Click 'Add API Key' and choose the organization and permissions.",
+      "Copy the API key (it starts with sk_ for test or live). Also note your domain slug (e.g. your-domain)."
+    ],
+    "key_hint": "API key (sk_...)"
+  },
+  "verify": { "tool": "list_orders" },
+  "connect_prompt": "Connect Commerce Layer to Even: call connect_begin(\"commercelayer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COMMERCELAYER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List orders with optional status filter, date range, and pagination.",
+      "method": "GET",
+      "path": "/api/orders",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10)." },
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." },
+        "filter_status": { "type": "string", "in": "query", "description": "Filter by status (approved, shipped, cancelled)." }
+      }
+    },
+    {
+      "name": "list_skus",
+      "description": "List SKUs with optional search and pagination.",
+      "method": "GET",
+      "path": "/api/skus",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10)." },
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." },
+        "filter_code": { "type": "string", "in": "query", "description": "Filter by SKU code." }
+      }
+    },
+    {
+      "name": "list_inventory_stock_locations",
+      "description": "List inventory stock locations with optional pagination.",
+      "method": "GET",
+      "path": "/api/inventory_stock_locations",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10)." },
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional email filter and pagination.",
+      "method": "GET",
+      "path": "/api/customers",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10)." },
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." },
+        "filter_email": { "type": "string", "in": "query", "description": "Filter by customer email." }
+      }
+    },
+    {
+      "name": "list_shipments",
+      "description": "List shipments with optional status filter and pagination.",
+      "method": "GET",
+      "path": "/api/shipments",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10)." },
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." },
+        "filter_status": { "type": "string", "in": "query", "description": "Filter by status (draft, picking, shipping, delivered)." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by ID with line items, shipments, and payment details.",
+      "method": "GET",
+      "path": "/api/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_sku",
+      "description": "Get a single SKU by ID with pricing and shipping category.",
+      "method": "GET",
+      "path": "/api/skus/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "SKU ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID with email, group, and account info.",
+      "method": "GET",
+      "path": "/api/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get a single shipment by ID with stock location, carrier, and tracking.",
+      "method": "GET",
+      "path": "/api/shipments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_addresses",
+      "description": "List addresses with optional pagination.",
+      "method": "GET",
+      "path": "/api/addresses",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10)." },
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations the API key has access to.",
+      "method": "GET",
+      "path": "/api/organizations",
+      "params": {}
+    }
+  ]
+}

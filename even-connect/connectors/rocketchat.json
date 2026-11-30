@@ -1,0 +1,129 @@
+{
+  "id": "rocketchat",
+  "name": "Rocket.Chat",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://your-server.rocket.chat",
+  "base_url_secret": "ROCKETCHAT_URL",
+  "base_url_hint": "https://your-server.rocket.chat",
+  "docs": "https://developer.rocket.chat/apidocs",
+  "use_case": "Get recent messages from a Rocket.Chat channel and post an announcement.",
+  "domain": "rocket.chat",
+  "aliases": ["chat", "messaging", "channels", "team chat", "self-hosted"],
+  "key_guide": {
+    "url": "https://docs.rocket.chat/docs/manage-personal-access-tokens",
+    "steps": [
+      "Log in to your Rocket.Chat server and go to My Account > Personal Access Tokens.",
+      "Create a new token, give it a name, and copy the token and user id.",
+      "The User ID is the first field; the Auth Token is the second.",
+      "Your server URL is the address of your Rocket.Chat instance."
+    ],
+    "key_hint": "User ID + Personal Access Token"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Rocket.Chat to Even: call connect_begin(\"rocketchat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "ROCKETCHAT_AUTH_TOKEN",
+    "credentials": [
+      { "secret": "ROCKETCHAT_USER_ID", "label": "User ID", "in": "header", "header": "X-User-Id" },
+      { "secret": "ROCKETCHAT_AUTH_TOKEN", "label": "Auth Token", "in": "header", "header": "X-Auth-Token" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the credentials: returns the current user info.",
+      "method": "GET",
+      "path": "/api/v1/me",
+      "params": {}
+    },
+    {
+      "name": "list_channels",
+      "description": "List all public and private channels the user can access.",
+      "method": "GET",
+      "path": "/api/v1/channels.list",
+      "params": {
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "count": { "type": "integer", "in": "query", "description": "Max results per page." }
+      }
+    },
+    {
+      "name": "get_channel_messages",
+      "description": "Get messages from a channel by room id.",
+      "method": "GET",
+      "path": "/api/v1/channels.messages",
+      "params": {
+        "roomId": { "type": "string", "in": "query", "description": "The room (channel) id." },
+        "count": { "type": "integer", "in": "query", "description": "Max messages (default 20)." }
+      },
+      "required": ["roomId"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the workspace.",
+      "method": "GET",
+      "path": "/api/v1/users.list",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max results per page." }
+      }
+    },
+    {
+      "name": "post_message",
+      "description": "Send a message to a channel.",
+      "method": "POST",
+      "path": "/api/v1/chat.sendMessage",
+      "body": "json",
+      "params": {
+        "roomId": { "type": "string", "in": "body", "description": "The room (channel) id." },
+        "text": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["roomId", "text"]
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Get detailed info about a channel by room id or channel name.",
+      "method": "GET",
+      "path": "/api/v1/channels.info",
+      "params": {
+        "roomId": { "type": "string", "in": "query", "description": "The room (channel) id." },
+        "name": { "type": "string", "in": "query", "description": "Channel name (alternative to roomId)." }
+      }
+    },
+    {
+      "name": "create_channel",
+      "description": "Create a new public channel.",
+      "method": "POST",
+      "path": "/api/v1/channels.create",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Channel name (no spaces)." },
+        "members": { "type": "array", "in": "body", "description": "Array of usernames to add as members." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_channel_members",
+      "description": "List members of a channel.",
+      "method": "GET",
+      "path": "/api/v1/channels.members",
+      "params": {
+        "roomId": { "type": "string", "in": "query", "description": "The room (channel) id." },
+        "count": { "type": "integer", "in": "query", "description": "Max results per page." }
+      },
+      "required": ["roomId"]
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get info for a specific user by id or username.",
+      "method": "GET",
+      "path": "/api/v1/users.info",
+      "params": {
+        "userId": { "type": "string", "in": "query", "description": "User id." },
+        "username": { "type": "string", "in": "query", "description": "Username (alternative to userId)." }
+      }
+    }
+  ]
+}

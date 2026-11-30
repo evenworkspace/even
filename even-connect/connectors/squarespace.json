@@ -1,0 +1,127 @@
+{
+  "id": "squarespace",
+  "name": "Squarespace",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.squarespace.com",
+  "docs": "https://developers.squarespace.com/commerce-apis",
+  "use_case": "List products in Squarespace stores and retrieve orders with status filters.",
+  "domain": "squarespace.com",
+  "aliases": ["ecommerce", "store", "commerce", "inventory", "fulfillment"],
+  "key_guide": {
+    "url": "https://account.squarespace.com/developer-keys",
+    "steps": [
+      "Log into your Squarespace account and go to Developer Keys.",
+      "Click 'Create a new key' and give it a name (e.g. even-connect).",
+      "Copy the generated API key; it is shown only once."
+    ],
+    "key_hint": "API key (starts with sq0a-...)"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect Squarespace to Even: call connect_begin(\"squarespace\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SQUARESPACE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List all products in the store with pagination.",
+      "method": "GET",
+      "path": "/1.0/commerce/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products per page (default 10)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders with optional date range and status filters.",
+      "method": "GET",
+      "path": "/1.0/commerce/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders per page (default 10)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "status": { "type": "string", "in": "query", "description": "Filter: PENDING, FULFILLED, CANCELED, or ALL." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by its identifier.",
+      "method": "GET",
+      "path": "/1.0/commerce/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order identifier." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_inventory",
+      "description": "Get inventory levels for a specific product variant.",
+      "method": "GET",
+      "path": "/1.0/commerce/inventory/{product_id}",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product variant identifier." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_fulfillments",
+      "description": "List fulfillments for an order.",
+      "method": "GET",
+      "path": "/1.0/commerce/fulfillments",
+      "params": {
+        "order_id": { "type": "string", "in": "query", "description": "Filter by order identifier." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by id.",
+      "method": "GET",
+      "path": "/1.0/commerce/products/{product_id}",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product identifier." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "update_order",
+      "description": "Update an order's status or fields.",
+      "method": "PATCH",
+      "path": "/1.0/commerce/orders/{order_id}",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "Order identifier." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "create_fulfillment",
+      "description": "Create a fulfillment (shipment) for an order.",
+      "method": "POST",
+      "path": "/1.0/commerce/fulfillments",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "body", "description": "Order identifier." },
+        "line_items": { "type": "array", "in": "body", "description": "Array of fulfilled line item ids." },
+        "tracking_number": { "type": "string", "in": "body", "description": "Optional shipping tracking number." }
+      },
+      "required": ["order_id", "line_items"]
+    },
+    {
+      "name": "update_inventory",
+      "description": "Update inventory level for a product variant.",
+      "method": "PATCH",
+      "path": "/1.0/commerce/inventory/{product_id}",
+      "body": "json",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product variant identifier." },
+        "quantity": { "type": "integer", "in": "body", "description": "New stock quantity." }
+      },
+      "required": ["product_id", "quantity"]
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "id": "eventbrite",
+  "name": "Eventbrite",
+  "version": "0.1.0",
+  "category": "events",
+  "base_url": "https://www.eventbriteapi.com",
+  "docs": "https://www.eventbrite.com/platform/api",
+  "use_case": "List events for your organization, retrieve attendee details with check-in status, and create a new event.",
+  "domain": "eventbriteapi.com",
+  "aliases": [
+    "ticketing",
+    "events",
+    "registrations",
+    "attendees"
+  ],
+  "connect_params": [
+    {
+      "name": "organization_id",
+      "label": "Eventbrite Organization ID",
+      "hint": "eventbrite.com > Account Settings, or the organization page URL (starts with 1)"
+    }
+  ],
+  "oauth": {
+    "provider": "Eventbrite",
+    "scopes_note": "Manage your Eventbrite events, orders, attendees, and organization data.",
+    "setup_note": "Bring your own Eventbrite OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI.",
+    "authorize_url": "https://www.eventbrite.com/oauth/authorize",
+    "token_url": "https://www.eventbrite.com/oauth/token",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://www.eventbrite.com/myaccount/apps/",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Eventbrite's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register an Eventbrite app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Eventbrite to Even: call connect_begin(\"eventbrite\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "EVENTBRITE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the connection: returns the authenticated user's profile and default organization id.",
+      "method": "GET",
+      "path": "/v3/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_events",
+      "description": "List events for an organization. Use organization_id from get_current_user, or use \"me\" for the authenticated user's events. Filter by status: live, draft, ended, or started.",
+      "method": "GET",
+      "path": "/v3/organizations/{organization_id}/events",
+      "params": {
+        "organization_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Organization id (use from get_current_user response)."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated: live, draft, ended, started, canceled."
+        },
+        "order_by": {
+          "type": "string",
+          "in": "query",
+          "description": "start_desc, start_asc, created_desc, or created_asc."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "organization_id"
+      ]
+    },
+    {
+      "name": "get_event",
+      "description": "Get details of an event by id: name, description, start/end time, venue, ticket classes, status.",
+      "method": "GET",
+      "path": "/v3/events/{event_id}",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "list_event_attendees",
+      "description": "List attendees for an event. Returns their profile, ticket class, order info, and check-in status.",
+      "method": "GET",
+      "path": "/v3/events/{event_id}/attendees",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "create_event",
+      "description": "Create a new Eventbrite event. `name` is an object like {\"html\": \"Event Title\"}. `start` and `end` are objects like {\"timezone\": \"America/New_York\", \"utc\": \"2026-08-01T15:00:00Z\"}. `currency` is an ISO 4217 code.",
+      "method": "POST",
+      "path": "/v3/organizations/{organization_id}/events",
+      "body": "json",
+      "params": {
+        "organization_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Organization id."
+        },
+        "event": {
+          "type": "object",
+          "in": "body",
+          "description": "Event object with name, start, end, currency, etc."
+        }
+      },
+      "required": [
+        "organization_id",
+        "event"
+      ]
+    },
+    {
+      "name": "update_event",
+      "description": "Update an existing event. Send only the fields you want to change.",
+      "method": "POST",
+      "path": "/v3/events/{event_id}",
+      "body": "json",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id to update."
+        },
+        "event": {
+          "type": "object",
+          "in": "body",
+          "description": "Partial event object with fields to update."
+        }
+      },
+      "required": [
+        "event_id",
+        "event"
+      ]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders for an event with buyer info, ticket count, and payment status.",
+      "method": "GET",
+      "path": "/v3/events/{event_id}/orders",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "get_order",
+      "description": "Get details of a specific order by order ID.",
+      "method": "GET",
+      "path": "/v3/orders/{order_id}",
+      "params": {
+        "order_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Order ID."
+        }
+      },
+      "required": [
+        "order_id"
+      ]
+    },
+    {
+      "name": "list_ticket_classes",
+      "description": "List ticket classes (ticket types) for an event.",
+      "method": "GET",
+      "path": "/v3/events/{event_id}/ticket_classes",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "list_venues",
+      "description": "List venues available to the organization.",
+      "method": "GET",
+      "path": "/v3/venues",
+      "params": {
+        "organization_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Organization id."
+        }
+      },
+      "required": [
+        "organization_id"
+      ]
+    }
+  ]
+}

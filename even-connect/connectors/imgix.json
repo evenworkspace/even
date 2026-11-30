@@ -1,0 +1,119 @@
+{
+  "id": "imgix",
+  "name": "Imgix",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.imgix.com/api/v1",
+  "docs": "https://docs.imgix.com/apis/management",
+  "use_case": "List your Imgix image sources and assets, purge outdated images from the CDN, and update source configuration and status.",
+  "domain": "imgix.com",
+  "aliases": ["images", "cdn", "optimization", "image processing", "source"],
+  "key_guide": {
+    "url": "https://dashboard.imgix.com/api-keys",
+    "steps": [
+      "Go to Imgix Dashboard > API Keys.",
+      "Click 'Create API Key'. Name it (e.g. even-connect).",
+      "Select the required permissions (Sources, Purge, Asset Manager).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "Imgix API key (Bearer token)"
+  },
+  "verify": { "tool": "list_sources" },
+  "connect_prompt": "Connect Imgix to Even: call connect_begin(\"imgix\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IMGIX_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_sources",
+      "description": "List all Imgix Sources on the account.",
+      "method": "GET",
+      "path": "/sources",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Sources per page." }
+      }
+    },
+    {
+      "name": "get_source",
+      "description": "Get details of a single Source by id, including deployment status and type.",
+      "method": "GET",
+      "path": "/sources/{source_id}",
+      "params": {
+        "source_id": { "type": "string", "in": "path", "description": "Source id (24-char hex string)." }
+      },
+      "required": ["source_id"]
+    },
+    {
+      "name": "purge",
+      "description": "Purge a URL from the Imgix cache. Use after updating an asset at the origin.",
+      "method": "POST",
+      "path": "/purge",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Full URL of the asset to purge from cache." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "list_assets",
+      "description": "List all assets in a Source with optional filtering.",
+      "method": "GET",
+      "path": "/sources/{source_id}/assets",
+      "params": {
+        "source_id": { "type": "string", "in": "path", "description": "Source id." },
+        "filter": { "type": "string", "in": "query", "description": "Filter by attribute, e.g. filter[name]=staging." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Assets per page." }
+      },
+      "required": ["source_id"]
+    },
+    {
+      "name": "update_source",
+      "description": "Update a Source's configuration (name, enabled, deployment settings).",
+      "method": "PATCH",
+      "path": "/sources/{source_id}",
+      "body": "json",
+      "params": {
+        "source_id": { "type": "string", "in": "path", "description": "Source id." },
+        "name": { "type": "string", "in": "body", "description": "New display name for the Source." },
+        "enabled": { "type": "boolean", "in": "body", "description": "Enable or disable the Source." }
+      },
+      "required": ["source_id"]
+    },
+    {
+      "name": "create_source",
+      "description": "Create a new Imgix Source.",
+      "method": "POST",
+      "path": "/sources",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Source name." },
+        "type": { "type": "string", "in": "body", "description": "s3, gcs, azure, or webproxy." },
+        "deployment": { "type": "object", "in": "body", "description": "Deployment settings object." }
+      },
+      "required": ["name", "type"]
+    },
+    {
+      "name": "delete_source",
+      "description": "Delete a Source by id. Irreversible.",
+      "method": "DELETE",
+      "path": "/sources/{source_id}",
+      "params": {
+        "source_id": { "type": "string", "in": "path", "description": "Source id to delete." }
+      },
+      "required": ["source_id"]
+    },
+    {
+      "name": "get_purge_quota",
+      "description": "Get the purge quota, including remaining purges and the next reset date.",
+      "method": "GET",
+      "path": "/purge",
+      "params": {}
+    }
+  ]
+}

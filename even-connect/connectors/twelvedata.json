@@ -1,0 +1,196 @@
+{
+  "id": "twelvedata",
+  "name": "Twelve Data",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.twelvedata.com",
+  "docs": "https://twelvedata.com/docs",
+  "use_case": "Get real-time stock prices, forex rates, and crypto quotes with Twelve Data, and analyze historical time series data.",
+  "domain": "twelvedata.com",
+  "aliases": ["stocks", "forex", "crypto", "market data", "quotes"],
+  "key_guide": {
+    "url": "https://twelvedata.com/account/api-keys",
+    "steps": ["Sign in and open API keys.", "Copy your key."],
+    "key_hint": "32-char key"
+  },
+  "verify": { "tool": "price", "arguments": { "symbol": "AAPL" } },
+  "connect_prompt": "Connect Twelve Data to Even: call connect_begin(\"twelvedata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TWELVEDATA_API_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "price",
+      "description": "Latest price for a symbol.",
+      "method": "GET",
+      "path": "/price",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL or EUR/USD or BTC/USD." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "quote",
+      "description": "Full quote for a symbol (open, high, low, close, volume).",
+      "method": "GET",
+      "path": "/quote",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "time_series",
+      "description": "Historical time series for a symbol.",
+      "method": "GET",
+      "path": "/time_series",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker." },
+        "interval": { "type": "string", "in": "query", "description": "1min, 5min, 1h, 1day, 1week, 1month." },
+        "outputsize": { "type": "integer", "in": "query", "description": "Number of data points." }
+      },
+      "required": ["symbol", "interval"]
+    },
+    {
+      "name": "symbol_search",
+      "description": "Search instruments by symbol or name. `symbol` is the query text; returns matching tickers with exchange and type.",
+      "method": "GET",
+      "path": "/symbol_search",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Search text, e.g. \"apple\" or \"AAPL\"." },
+        "outputsize": { "type": "integer", "in": "query", "description": "Max matches to return." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "exchange_rate",
+      "description": "Real-time exchange rate for a currency pair, e.g. EUR/USD or BTC/USD.",
+      "method": "GET",
+      "path": "/exchange_rate",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Currency pair, e.g. EUR/USD." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "currency_conversion",
+      "description": "Convert an amount from one currency to another at the current rate. `symbol` is the pair, `amount` the quantity.",
+      "method": "GET",
+      "path": "/currency_conversion",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Currency pair, e.g. USD/JPY." },
+        "amount": { "type": "number", "in": "query", "description": "Amount in the base currency to convert." }
+      },
+      "required": ["symbol", "amount"]
+    },
+    {
+      "name": "eod",
+      "description": "End-of-day (latest close) price for a symbol.",
+      "method": "GET",
+      "path": "/eod",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "rsi",
+      "description": "Relative Strength Index (RSI) technical indicator time series for a symbol.",
+      "method": "GET",
+      "path": "/rsi",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker." },
+        "interval": { "type": "string", "in": "query", "description": "1min, 5min, 1h, 1day, 1week, 1month." },
+        "time_period": { "type": "integer", "in": "query", "description": "Look-back periods (default 14)." }
+      },
+      "required": ["symbol", "interval"]
+    },
+    {
+      "name": "list_stocks",
+      "description": "List available stock instruments, optionally filtered by symbol or exchange.",
+      "method": "GET",
+      "path": "/stocks",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Filter by ticker (optional)." },
+        "exchange": { "type": "string", "in": "query", "description": "Filter by exchange, e.g. NASDAQ (optional)." }
+      }
+    },
+    {
+      "name": "sma",
+      "description": "Simple Moving Average (SMA) technical indicator time series.",
+      "method": "GET",
+      "path": "/sma",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker symbol." },
+        "interval": { "type": "string", "in": "query", "description": "1min, 5min, 15min, 30min, 45min, 1h, 2h, 4h, 1day, 1week, 1month." },
+        "time_period": { "type": "integer", "in": "query", "description": "Look-back periods (default 14)." }
+      },
+      "required": ["symbol", "interval"]
+    },
+    {
+      "name": "ema",
+      "description": "Exponential Moving Average (EMA) technical indicator time series.",
+      "method": "GET",
+      "path": "/ema",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker symbol." },
+        "interval": { "type": "string", "in": "query", "description": "Time interval." },
+        "time_period": { "type": "integer", "in": "query", "description": "Look-back periods (default 14)." }
+      },
+      "required": ["symbol", "interval"]
+    },
+    {
+      "name": "macd",
+      "description": "Moving Average Convergence Divergence (MACD) indicator time series.",
+      "method": "GET",
+      "path": "/macd",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker symbol." },
+        "interval": { "type": "string", "in": "query", "description": "Time interval." },
+        "series_type": { "type": "string", "in": "query", "description": "close, open, high, or low." }
+      },
+      "required": ["symbol", "interval", "series_type"]
+    },
+    {
+      "name": "stoch",
+      "description": "Stochastic Oscillator (STOCH) technical indicator time series.",
+      "method": "GET",
+      "path": "/stoch",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker symbol." },
+        "interval": { "type": "string", "in": "query", "description": "Time interval." }
+      },
+      "required": ["symbol", "interval"]
+    },
+    {
+      "name": "bbands",
+      "description": "Bollinger Bands technical indicator time series.",
+      "method": "GET",
+      "path": "/bbands",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker symbol." },
+        "interval": { "type": "string", "in": "query", "description": "Time interval." },
+        "series_type": { "type": "string", "in": "query", "description": "close, open, high, or low." },
+        "time_period": { "type": "integer", "in": "query", "description": "Look-back periods." }
+      },
+      "required": ["symbol", "interval", "series_type"]
+    },
+    {
+      "name": "forex_pairs",
+      "description": "List available forex currency pairs.",
+      "method": "GET",
+      "path": "/forex_pairs",
+      "params": {}
+    },
+    {
+      "name": "crypto_currencies",
+      "description": "List available cryptocurrency symbols.",
+      "method": "GET",
+      "path": "/crypto_currencies",
+      "params": {}
+    }
+  ]
+}

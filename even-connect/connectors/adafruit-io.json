@@ -1,0 +1,134 @@
+{
+  "id": "adafruit-io",
+  "name": "Adafruit IO",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://io.adafruit.com/api/v2",
+  "docs": "https://io.adafruit.com/api/docs/",
+  "use_case": "Monitor temperature sensor feeds on Adafruit IO, retrieve the latest readings, and automatically log new data points when they cross your alert threshold.",
+  "domain": "adafruit.com",
+  "aliases": ["iot", "sensors", "feeds", "dashboard", "adafruit"],
+  "key_guide": {
+    "url": "https://io.adafruit.com/",
+    "steps": [
+      "Log into your Adafruit IO account.",
+      "Click the gold key icon in the top right.",
+      "Copy the Adafruit IO Key (AIO Key)."
+    ],
+    "key_hint": "AIO Key (starts with aio_)"
+  },
+  "verify": { "tool": "list_feeds", "arguments": {} },
+  "connect_prompt": "Connect Adafruit IO to Even: call connect_begin(\"adafruit-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ADAFRUIT_IO_KEY",
+    "in": "header",
+    "header": "X-AIO-Key"
+  },
+  "tools": [
+    {
+      "name": "list_feeds",
+      "description": "List all feeds for the authenticated user.",
+      "method": "GET",
+      "path": "/{username}/feeds",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "get_feed_data",
+      "description": "Get data points from a feed. Supports pagination with limit parameter.",
+      "method": "GET",
+      "path": "/{username}/feeds/{feed_key}/data",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." },
+        "feed_key": { "type": "string", "in": "path", "description": "The feed key." },
+        "limit": { "type": "integer", "in": "query", "description": "Max data points to return." }
+      },
+      "required": ["username", "feed_key"]
+    },
+    {
+      "name": "create_feed_data",
+      "description": "Create a new data point in a feed.",
+      "method": "POST",
+      "path": "/{username}/feeds/{feed_key}/data",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." },
+        "feed_key": { "type": "string", "in": "path", "description": "The feed key." },
+        "value": { "type": "string", "in": "body", "description": "The data value to store." }
+      },
+      "required": ["username", "feed_key", "value"]
+    },
+    {
+      "name": "delete_feed_data",
+      "description": "Delete a specific data point from a feed by its id.",
+      "method": "DELETE",
+      "path": "/{username}/feeds/{feed_key}/data/{data_id}",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Adafruit IO username." },
+        "feed_key": { "type": "string", "in": "path", "description": "The feed key." },
+        "data_id": { "type": "string", "in": "path", "description": "The data point id." }
+      },
+      "required": ["username", "feed_key", "data_id"]
+    },
+    {
+      "name": "create_feed",
+      "description": "Create a new feed with a name and optional description.",
+      "method": "POST",
+      "path": "/{username}/feeds",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." },
+        "name": { "type": "string", "in": "body", "description": "Feed name." },
+        "description": { "type": "string", "in": "body", "description": "Optional feed description." }
+      },
+      "required": ["username", "name"]
+    },
+    {
+      "name": "delete_feed",
+      "description": "Delete a feed and all its data by key.",
+      "method": "DELETE",
+      "path": "/{username}/feeds/{feed_key}",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." },
+        "feed_key": { "type": "string", "in": "path", "description": "The feed key to delete." }
+      },
+      "required": ["username", "feed_key"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List all groups for the authenticated user.",
+      "method": "GET",
+      "path": "/{username}/groups",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "create_group",
+      "description": "Create a group to organize related feeds together.",
+      "method": "POST",
+      "path": "/{username}/groups",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." },
+        "name": { "type": "string", "in": "body", "description": "Group name." },
+        "description": { "type": "string", "in": "body", "description": "Optional group description." }
+      },
+      "required": ["username", "name"]
+    },
+    {
+      "name": "list_dashboards",
+      "description": "List all dashboards for the authenticated user.",
+      "method": "GET",
+      "path": "/{username}/dashboards",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Your Adafruit IO username." }
+      },
+      "required": ["username"]
+    }
+  ]
+}

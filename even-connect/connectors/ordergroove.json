@@ -1,0 +1,147 @@
+{
+  "id": "ordergroove",
+  "name": "Ordergroove",
+  "version": "0.1.0",
+  "category": "subscription-billing",
+  "base_url": "https://api.ordergroove.com",
+  "docs": "https://docs.ordergroove.com/reference",
+  "use_case": "Ordergroove lists subscribers and active subscriptions, retrieves orders, and manages product inventory.",
+  "domain": "ordergroove.com",
+  "aliases": ["subscriptions", "retention", "recurring", "ecommerce", "orders"],
+  "key_guide": {
+    "url": "https://app.ordergroove.com",
+    "steps": [
+      "Log into your Ordergroove dashboard.",
+      "Navigate to Settings and locate your API credentials.",
+      "Copy the API key."
+    ],
+    "key_hint": "Ordergroove API key"
+  },
+  "verify": { "tool": "list_subscribers" },
+  "connect_prompt": "Connect Ordergroove to Even: call connect_begin(\"ordergroove\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ORDERGROOVE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers with optional pagination.",
+      "method": "GET",
+      "path": "/subscribers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max subscribers to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions with optional status and date filters.",
+      "method": "GET",
+      "path": "/subscriptions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max subscriptions to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      }
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by its ID.",
+      "method": "GET",
+      "path": "/subscriptions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders with optional date range filters.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_products",
+      "description": "List all products with optional pagination.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_subscriber",
+      "description": "Get details of a single subscriber by id.",
+      "method": "GET",
+      "path": "/subscribers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscriber id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a subscription for an existing subscriber with product and frequency.",
+      "method": "POST",
+      "path": "/subscriptions",
+      "body": "json",
+      "params": {
+        "subscriber_id": { "type": "string", "in": "body", "description": "Subscriber id." },
+        "product_id": { "type": "string", "in": "body", "description": "Product id to subscribe to." },
+        "frequency": { "type": "string", "in": "body", "description": "Frequency, e.g. monthly, weekly." }
+      },
+      "required": ["subscriber_id", "product_id", "frequency"]
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel an active subscription by its id.",
+      "method": "POST",
+      "path": "/subscriptions/{id}/cancel",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get details of a single order by id.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get details of a single product by id.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new order for a subscription.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "subscription_id": { "type": "string", "in": "body", "description": "Subscription id." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. USD." }
+      },
+      "required": ["subscription_id"]
+    }
+  ]
+}

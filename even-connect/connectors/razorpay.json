@@ -1,0 +1,137 @@
+{
+  "id": "razorpay",
+  "name": "Razorpay",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.razorpay.com",
+  "docs": "https://razorpay.com/docs/api/",
+  "use_case": "List payments and orders, retrieve payment details by ID, and create an order for payment collection.",
+  "domain": "razorpay.com",
+  "aliases": ["payments", "india", "upi", "checkout", "billing"],
+  "key_guide": {
+    "url": "https://dashboard.razorpay.com/app/keys",
+    "steps": [
+      "Open Settings, then API Keys, and generate a key.",
+      "The username is the Key Id (starts with rzp_).",
+      "The password is the Key Secret."
+    ],
+    "key_hint": "Key Secret"
+  },
+  "verify": { "tool": "list_payments" },
+  "connect_prompt": "Connect Razorpay to Even: call connect_begin(\"razorpay\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "RAZORPAY_KEY_SECRET",
+    "username_label": "Key Id (rzp_...)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_payments",
+      "description": "List payments, newest first.",
+      "method": "GET",
+      "path": "/v1/payments",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max payments (max 100)." }
+      }
+    },
+    {
+      "name": "get_payment",
+      "description": "Fetch a payment by id.",
+      "method": "GET",
+      "path": "/v1/payments/{payment_id}",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id (pay_...)." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders.",
+      "method": "GET",
+      "path": "/v1/orders",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max orders (max 100)." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create an order. `amount` is in the smallest unit (paise for INR).",
+      "method": "POST",
+      "path": "/v1/orders",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in paise." },
+        "currency": { "type": "string", "in": "body", "description": "INR, USD, ..." },
+        "receipt": { "type": "string", "in": "body", "description": "Your receipt reference." }
+      },
+      "required": ["amount", "currency"]
+    },
+    {
+      "name": "get_order",
+      "description": "Fetch a single order by id including amount, status, and payment attempts.",
+      "method": "GET",
+      "path": "/v1/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "Order id (order_...)." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "capture_payment",
+      "description": "Capture a payment that was authorized but not captured. `amount` is in paise.",
+      "method": "POST",
+      "path": "/v1/payments/{payment_id}/capture",
+      "body": "json",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id (pay_...)." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount in paise to capture." }
+      },
+      "required": ["payment_id", "amount"]
+    },
+    {
+      "name": "create_refund",
+      "description": "Refund a payment, optionally specifying a partial amount and speed.",
+      "method": "POST",
+      "path": "/v1/payments/{payment_id}/refund",
+      "body": "json",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id (pay_...)." },
+        "amount": { "type": "integer", "in": "body", "description": "Refund amount in paise (defaults to full)." },
+        "speed": { "type": "string", "in": "body", "description": "normal or optimum (default normal)." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "list_refunds",
+      "description": "List all refunds, newest first.",
+      "method": "GET",
+      "path": "/v1/refunds",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max refunds (max 100)." }
+      }
+    },
+    {
+      "name": "create_transfer",
+      "description": "Transfer a payment to a connected account (Z-platform / marketplace).",
+      "method": "POST",
+      "path": "/v1/transfers",
+      "body": "json",
+      "params": {
+        "account": { "type": "string", "in": "body", "description": "Connected account id." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount in paise." },
+        "currency": { "type": "string", "in": "body", "description": "INR, USD, etc." }
+      },
+      "required": ["account", "amount", "currency"]
+    },
+    {
+      "name": "list_transfers",
+      "description": "List all transfers or filter by payment id.",
+      "method": "GET",
+      "path": "/v1/transfers",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max transfers (max 100)." }
+      }
+    }
+  ]
+}

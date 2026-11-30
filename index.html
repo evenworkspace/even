@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Even</title>
+
+    <!-- Set the theme class before first paint so the window + splash match the
+         saved theme (no flash of the wrong mode). Mirrors src/lib/theme.ts. -->
+    <script>
+      (function () {
+        try {
+          var v = localStorage.getItem("even.theme.v1");
+          var mode = v === "light" || v === "dark" || v === "system" ? v : "dark";
+          var dark = mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
+
+    <!-- Launch splash. Lives in the HTML so it paints the instant the window
+         appears (before any JS module loads), and animates with opacity/transform
+         only so it stays smooth on the compositor even while React's first render
+         is busy on the main thread. Removed by the app once the layout settles. -->
+    <style>
+      html { background: #f6f9fb; }
+      html.dark { background: #011423; }
+      #even-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f6f9fb;
+        opacity: 1;
+        transition: opacity 0.42s ease;
+      }
+      html.dark #even-splash { background: #011423; }
+      #even-splash.even-splash-hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #even-splash .even-logo {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transform: skewX(-13deg);
+      }
+      #even-splash .even-bar {
+        width: 64px;
+        height: 17px;
+        border-radius: 9px;
+        background: #10b277;
+        will-change: opacity, transform;
+        animation: even-splash-pulse 1.15s ease-in-out infinite;
+      }
+      html.dark #even-splash .even-bar { background: #47ff9c; }
+      #even-splash .even-bar:nth-child(2) { animation-delay: 0.14s; }
+      #even-splash .even-bar:nth-child(3) { animation-delay: 0.28s; }
+      @keyframes even-splash-pulse {
+        0%,
+        100% {
+          opacity: 0.22;
+          transform: translateX(-12px);
+        }
+        50% {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #even-splash .even-bar {
+          animation: none;
+          opacity: 0.85;
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <div id="even-splash" aria-hidden="true">
+      <div class="even-logo">
+        <span class="even-bar"></span>
+        <span class="even-bar"></span>
+        <span class="even-bar"></span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

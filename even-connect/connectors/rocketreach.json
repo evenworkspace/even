@@ -1,0 +1,116 @@
+{
+  "id": "rocketreach",
+  "name": "RocketReach",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.rocketreach.co",
+  "docs": "https://rocketreach.co/api-docs",
+  "use_case": "Look up people by email or LinkedIn and search for people by title/company.",
+  "domain": "rocketreach.co",
+  "aliases": ["data enrichment", "people", "leads", "prospecting", "sales"],
+  "key_guide": {
+    "url": "https://rocketreach.co/api-key",
+    "steps": [
+      "Log into RocketReach and go to your API settings.",
+      "Copy your API key.",
+      "The key is sent in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect RocketReach to Even: call connect_begin(\"rocketreach\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ROCKETREACH_API_KEY",
+    "in": "header",
+    "header": "Api-Key"
+  },
+  "verify": { "tool": "get_account" },
+  "tools": [
+    {
+      "name": "lookup_person",
+      "description": "Look up a person by email, LinkedIn URL, or name and current company. Returns email, phone, and social profiles.",
+      "method": "POST",
+      "path": "/api/v1/lookupProfile",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Email address to look up." },
+        "linkedin_url": { "type": "string", "in": "body", "description": "LinkedIn profile URL." },
+        "name": { "type": "string", "in": "body", "description": "Full name of the person." },
+        "company": { "type": "string", "in": "body", "description": "Company name (use with name)." }
+      }
+    },
+    {
+      "name": "search_people",
+      "description": "Search for people by title, company, location, or industry. Returns up to 100 results per page.",
+      "method": "POST",
+      "path": "/api/v1/search",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Job title to search for." },
+        "company_name": { "type": "string", "in": "body", "description": "Company name filter." },
+        "industry": { "type": "string", "in": "body", "description": "Industry filter." },
+        "page": { "type": "integer", "in": "body", "description": "Page number for pagination." }
+      }
+    },
+    {
+      "name": "get_usage",
+      "description": "Check your current API usage and remaining credits.",
+      "method": "GET",
+      "path": "/api/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "check_status",
+      "description": "Poll the status of person lookups that returned as 'searching'. `ids` is a comma-separated list of lookup ids returned by lookup_person.",
+      "method": "GET",
+      "path": "/api/v2/person/checkStatus",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated lookup ids to check." }
+      },
+      "required": ["ids"]
+    },
+    {
+      "name": "get_account",
+      "description": "Return your RocketReach account details, including plan and remaining lookup credits.",
+      "method": "GET",
+      "path": "/api/v2/account",
+      "params": {}
+    },
+    {
+      "name": "search_companies",
+      "description": "Search for companies by name, industry, location, or size.",
+      "method": "POST",
+      "path": "/api/v1/company/search",
+      "body": "json",
+      "params": {
+        "company_name": { "type": "string", "in": "body", "description": "Company name to search for." },
+        "industry": { "type": "string", "in": "body", "description": "Industry filter." },
+        "page": { "type": "integer", "in": "body", "description": "Page number." }
+      }
+    },
+    {
+      "name": "lookup_bulk",
+      "description": "Bulk lookup up to 100 people by email or LinkedIn URL in a single API call.",
+      "method": "POST",
+      "path": "/api/v1/bulk/lookupProfile",
+      "body": "json",
+      "params": {
+        "requests": { "type": "array", "in": "body", "description": "Array of {email} or {linkedin_url} objects." }
+      },
+      "required": ["requests"]
+    },
+    {
+      "name": "get_work_email",
+      "description": "Find the most likely work email address for a person by name and company domain.",
+      "method": "POST",
+      "path": "/api/v1/workEmail",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." },
+        "domain": { "type": "string", "in": "body", "description": "Company domain (e.g. acme.com)." }
+      },
+      "required": ["first_name", "last_name", "domain"]
+    }
+  ]
+}

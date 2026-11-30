@@ -1,0 +1,161 @@
+{
+  "id": "webflow",
+  "name": "Webflow",
+  "version": "0.1.0",
+  "category": "cms",
+  "base_url": "https://api.webflow.com",
+  "docs": "https://developers.webflow.com/data/reference",
+  "use_case": "Manage Webflow CMS collections, create and update items, then publish the site.",
+  "domain": "webflow.com",
+  "aliases": ["cms", "website", "no code", "collections", "content"],
+  "key_guide": {
+    "url": "https://webflow.com/dashboard/account/apps",
+    "steps": [
+      "Open your site's Settings, then Apps & integrations, and generate an API token (or create a site token).",
+      "Grant CMS read/write scopes.",
+      "Copy the token."
+    ],
+    "key_hint": "site API token"
+  },
+  "verify": { "tool": "list_sites" },
+  "connect_prompt": "Connect Webflow to Even: call connect_begin(\"webflow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WEBFLOW_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_sites",
+      "description": "List sites the token can access.",
+      "method": "GET",
+      "path": "/v2/sites",
+      "params": {}
+    },
+    {
+      "name": "list_collections",
+      "description": "List CMS collections on a site.",
+      "method": "GET",
+      "path": "/v2/sites/{site_id}/collections",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id from list_sites." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "list_items",
+      "description": "List items in a CMS collection.",
+      "method": "GET",
+      "path": "/v2/collections/{collection_id}/items",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id from list_collections." },
+        "limit": { "type": "integer", "in": "query", "description": "Max items (default 100)." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "get_collection",
+      "description": "Get a CMS collection's details, including its full field schema, by id.",
+      "method": "GET",
+      "path": "/v2/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id from list_collections." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "get_item",
+      "description": "Get a single CMS item by id from a collection.",
+      "method": "GET",
+      "path": "/v2/collections/{collection_id}/items/{item_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "item_id": { "type": "string", "in": "path", "description": "Item id." }
+      },
+      "required": ["collection_id", "item_id"]
+    },
+    {
+      "name": "create_item",
+      "description": "Create a CMS item. `fieldData` is an object of field slug -> value (must include name and slug). Set `isDraft`/`isArchived` to control visibility; the item is staged until the site is published.",
+      "method": "POST",
+      "path": "/v2/collections/{collection_id}/items",
+      "body": "json",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "fieldData": { "type": "object", "in": "body", "description": "Field slug -> value map, including name and slug." },
+        "isDraft": { "type": "boolean", "in": "body", "description": "Create as a draft." },
+        "isArchived": { "type": "boolean", "in": "body", "description": "Create archived." }
+      },
+      "required": ["collection_id", "fieldData"]
+    },
+    {
+      "name": "update_item",
+      "description": "Update a CMS item's fields. `fieldData` holds only the field slugs you want to change. Changes are staged until the site is published.",
+      "method": "PATCH",
+      "path": "/v2/collections/{collection_id}/items/{item_id}",
+      "body": "json",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "item_id": { "type": "string", "in": "path", "description": "Item id." },
+        "fieldData": { "type": "object", "in": "body", "description": "Field slug -> value map of changes." }
+      },
+      "required": ["collection_id", "item_id", "fieldData"]
+    },
+    {
+      "name": "delete_item",
+      "description": "Delete a CMS item by id from a collection.",
+      "method": "DELETE",
+      "path": "/v2/collections/{collection_id}/items/{item_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "item_id": { "type": "string", "in": "path", "description": "Item id." }
+      },
+      "required": ["collection_id", "item_id"]
+    },
+    {
+      "name": "publish_site",
+      "description": "Publish a site so staged CMS changes go live. `publishToWebflowSubdomain` publishes to the webflow.io domain; `customDomains` is an array of custom-domain ids to publish to.",
+      "method": "POST",
+      "path": "/v2/sites/{site_id}/publish",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id from list_sites." },
+        "publishToWebflowSubdomain": { "type": "boolean", "in": "body", "description": "Publish to the site's webflow.io subdomain." },
+        "customDomains": { "type": "array", "in": "body", "description": "Array of custom-domain ids to publish to." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site",
+      "description": "Get details of a specific site by id.",
+      "method": "GET",
+      "path": "/v2/sites/{site_id}",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id from list_sites." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "list_domains",
+      "description": "List all custom domains associated with a site.",
+      "method": "GET",
+      "path": "/v2/sites/{site_id}/domains",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_domain",
+      "description": "Get details of a specific domain by id.",
+      "method": "GET",
+      "path": "/v2/domains/{domain_id}",
+      "params": {
+        "domain_id": { "type": "string", "in": "path", "description": "Domain id from list_domains." }
+      },
+      "required": ["domain_id"]
+    }
+  ]
+}

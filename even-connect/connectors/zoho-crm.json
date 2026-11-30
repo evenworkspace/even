@@ -1,0 +1,297 @@
+{
+  "id": "zoho-crm",
+  "name": "Zoho CRM",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://www.zohoapis.com",
+  "base_url_secret": "ZOHO_CRM_URL",
+  "base_url_hint": "https://www.zohoapis.com (US), .eu (Europe), .in (India), .com.au (Australia), .jp (Japan), .ca (Canada)",
+  "docs": "https://www.zoho.com/crm/developer/docs/api/v7/",
+  "use_case": "List leads and contacts in CRM, retrieve accounts (companies), and fetch deals in sales pipeline.",
+  "domain": "zohoapis.com",
+  "aliases": [
+    "crm",
+    "sales",
+    "leads",
+    "deals",
+    "accounts",
+    "zoho"
+  ],
+  "oauth": {
+    "provider": "Zoho",
+    "scopes_note": "Read and write your CRM data: Leads, Contacts, Accounts, Deals, and more.",
+    "setup_note": "Bring your own Zoho CRM OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Scopes are comma-delimited. These are the .com data centre endpoints; a .eu/.in/.au account must swap the domain.",
+    "authorize_url": "https://accounts.zoho.com/oauth/v2/auth",
+    "token_url": "https://accounts.zoho.com/oauth/v2/token",
+    "scopes": "ZohoCRM.modules.leads.ALL,ZohoCRM.modules.contacts.ALL,ZohoCRM.modules.accounts.ALL,ZohoCRM.modules.deals.ALL,ZohoCRM.users.ALL",
+    "token_auth_style": "body",
+    "authorize_params": {
+      "access_type": "offline"
+    }
+  },
+  "key_guide": {
+    "url": "https://api-console.zoho.com/",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Zoho's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Zoho Self-Client app in the Zoho API Console and configure the Even Connect broker first. The regional base URL (e.g. https://www.zohoapis.com, https://www.zohoapis.eu) is required during setup."
+    ]
+  },
+  "verify": {
+    "tool": "list_users"
+  },
+  "connect_prompt": "Connect Zoho CRM to Even: call connect_begin(\"zoho-crm\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "ZOHO_CRM_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Zoho-oauthtoken {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_leads",
+      "description": "List leads in the CRM. Use fields to limit returned fields.",
+      "method": "GET",
+      "path": "/crm/v7/Leads",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated field API names to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (max 200)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number for pagination."
+        }
+      }
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts in the CRM.",
+      "method": "GET",
+      "path": "/crm/v7/Contacts",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated field API names to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (max 200)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number for pagination."
+        }
+      }
+    },
+    {
+      "name": "list_accounts",
+      "description": "List accounts (companies) in the CRM.",
+      "method": "GET",
+      "path": "/crm/v7/Accounts",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated field API names to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (max 200)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number for pagination."
+        }
+      }
+    },
+    {
+      "name": "list_deals",
+      "description": "List deals (opportunities) in the CRM with optional stage filter.",
+      "method": "GET",
+      "path": "/crm/v7/Deals",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated field API names to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (max 200)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number for pagination."
+        }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List CRM users.",
+      "method": "GET",
+      "path": "/crm/v7/users",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "User type: \"ActiveUserConfirmation\", \"ActiveUser\", \"DeactiveUser\", or \"AllUsers\"."
+        }
+      }
+    },
+    {
+      "name": "get_lead",
+      "description": "Get a single lead record by its id.",
+      "method": "GET",
+      "path": "/crm/v7/Leads/{lead_id}",
+      "params": {
+        "lead_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Lead id."
+        }
+      },
+      "required": [
+        "lead_id"
+      ]
+    },
+    {
+      "name": "create_lead",
+      "description": "Create a new lead. `data` is an array of lead objects with fields like Last_Name, Company, Email, and Lead_Status.",
+      "method": "POST",
+      "path": "/crm/v7/Leads",
+      "body": "json",
+      "params": {
+        "data": {
+          "type": "array",
+          "in": "body",
+          "description": "[{\"Last_Name\":\"Doe\",\"Company\":\"Acme\",\"Email\":\"j@acme.com\",\"Lead_Status\":\"Contacted\"}]."
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact. `data` is an array of contact objects with fields like Last_Name, Email, and Account_Name.",
+      "method": "POST",
+      "path": "/crm/v7/Contacts",
+      "body": "json",
+      "params": {
+        "data": {
+          "type": "array",
+          "in": "body",
+          "description": "[{\"Last_Name\":\"Smith\",\"Email\":\"s@acme.com\"}]."
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    {
+      "name": "create_account",
+      "description": "Create a new account (company). `data` is an array of account objects with fields like Account_Name, Website, and Phone.",
+      "method": "POST",
+      "path": "/crm/v7/Accounts",
+      "body": "json",
+      "params": {
+        "data": {
+          "type": "array",
+          "in": "body",
+          "description": "[{\"Account_Name\":\"Acme Corp\",\"Website\":\"acme.com\",\"Phone\":\"123-456-7890\"}]."
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    {
+      "name": "create_deal",
+      "description": "Create a new deal (opportunity). `data` is an array of deal objects with fields like Deal_Name, Stage, Amount, and Account_Name.",
+      "method": "POST",
+      "path": "/crm/v7/Deals",
+      "body": "json",
+      "params": {
+        "data": {
+          "type": "array",
+          "in": "body",
+          "description": "[{\"Deal_Name\":\"Acme Deal\",\"Stage\":\"Negotiation\",\"Amount\":5000}]."
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    {
+      "name": "get_deal",
+      "description": "Get a single deal record by its id.",
+      "method": "GET",
+      "path": "/crm/v7/Deals/{deal_id}",
+      "params": {
+        "deal_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Deal id."
+        }
+      },
+      "required": [
+        "deal_id"
+      ]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact record by its id.",
+      "method": "GET",
+      "path": "/crm/v7/Contacts/{contact_id}",
+      "params": {
+        "contact_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Contact id."
+        }
+      },
+      "required": [
+        "contact_id"
+      ]
+    },
+    {
+      "name": "list_vendors",
+      "description": "List vendors in the CRM.",
+      "method": "GET",
+      "path": "/crm/v7/Vendors",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated field API names to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (max 200)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number for pagination."
+        }
+      }
+    }
+  ]
+}

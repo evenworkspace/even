@@ -1,0 +1,395 @@
+{
+  "id": "spotify",
+  "name": "Spotify",
+  "version": "0.2.0",
+  "category": "media",
+  "base_url": "https://api.spotify.com",
+  "docs": "https://developer.spotify.com/documentation/web-api/reference",
+  "use_case": "Search for music on Spotify and add tracks to playlists programmatically.",
+  "domain": "spotify.com",
+  "aliases": [
+    "music",
+    "playlists",
+    "tracks",
+    "podcasts",
+    "streaming"
+  ],
+  "oauth": {
+    "provider": "Spotify",
+    "scopes_note": "Read and manage your Spotify playlists, listening history, and library.",
+    "setup_note": "Bring your own Spotify OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Spotify permits http://127.0.0.1:PORT loopback redirects but rejects 'localhost'.",
+    "authorize_url": "https://accounts.spotify.com/authorize",
+    "token_url": "https://accounts.spotify.com/api/token",
+    "scopes": "user-read-private user-read-email playlist-read-private playlist-modify-private playlist-modify-public user-modify-playback-state user-library-read user-library-modify user-top-read user-read-recently-played user-follow-read user-follow-modify user-read-currently-playing user-read-playback-state playlist-read-collaborative ugc-image-upload",
+    "token_auth_style": "basic"
+  },
+  "key_guide": {
+    "url": "https://developer.spotify.com/dashboard",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Spotify's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Spotify app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Spotify to Even: call connect_begin(\"spotify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "SPOTIFY_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_current_user_profile"
+  },
+  "tools": [
+    {
+      "name": "get_current_user_profile",
+      "description": "Check the connection: returns the authenticated Spotify user profile.",
+      "method": "GET",
+      "path": "/v1/me",
+      "params": {}
+    },
+    {
+      "name": "search",
+      "description": "Search for tracks, artists, albums, playlists, shows, episodes. `q` is the search query. `type` is a comma-separated list of types. Returns paginated results.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated: album, artist, playlist, track, show, episode."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-50)."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 alpha-2 country code."
+        }
+      },
+      "required": [
+        "q",
+        "type"
+      ]
+    },
+    {
+      "name": "get_playlist",
+      "description": "Fetch a playlist by id: its name, description, owner, tracks, and images.",
+      "method": "GET",
+      "path": "/v1/playlists/{playlist_id}",
+      "params": {
+        "playlist_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify playlist id."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 alpha-2 country code."
+        }
+      },
+      "required": [
+        "playlist_id"
+      ]
+    },
+    {
+      "name": "get_current_user_playlists",
+      "description": "List playlists owned or followed by the authenticated user.",
+      "method": "GET",
+      "path": "/v1/me/playlists",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-50)."
+        }
+      }
+    },
+    {
+      "name": "create_playlist",
+      "description": "Create a new playlist for the authenticated user. `name` is required. Returns the playlist object.",
+      "method": "POST",
+      "path": "/v1/me/playlists",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Playlist name."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Playlist description."
+        },
+        "public": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If true the playlist will be public."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "update_playlist",
+      "description": "Update a playlist's name, description, or visibility. `playlist_id` is the Spotify playlist id; pass only the fields you want to change: `name`, `description`, `public` (bool), `collaborative` (bool).",
+      "method": "PUT",
+      "path": "/v1/playlists/{playlist_id}",
+      "body": "json",
+      "params": {
+        "playlist_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify playlist id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "New playlist name."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "New playlist description."
+        },
+        "public": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Whether the playlist is public."
+        },
+        "collaborative": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Whether the playlist is collaborative (cannot be true if public)."
+        }
+      },
+      "required": [
+        "playlist_id"
+      ]
+    },
+    {
+      "name": "delete_playlist",
+      "description": "Delete a playlist permanently (removes it via the unfollow endpoint when you own it). `playlist_id` is the Spotify playlist id.",
+      "method": "DELETE",
+      "path": "/v1/playlists/{playlist_id}/followers",
+      "params": {
+        "playlist_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify playlist id."
+        }
+      },
+      "required": [
+        "playlist_id"
+      ]
+    },
+    {
+      "name": "add_items_to_playlist",
+      "description": "Add one or more tracks to a playlist. `uris` is an array of Spotify track URIs, e.g. [\"spotify:track:4iV5W9uYEdYUVa79Axb7Rh\"].",
+      "method": "POST",
+      "path": "/v1/playlists/{playlist_id}/items",
+      "body": "json",
+      "params": {
+        "playlist_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify playlist id."
+        },
+        "uris": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of Spotify track URIs or episode URIs."
+        },
+        "position": {
+          "type": "integer",
+          "in": "body",
+          "description": "Position to insert items (0-indexed)."
+        }
+      },
+      "required": [
+        "playlist_id",
+        "uris"
+      ]
+    },
+    {
+      "name": "get_track",
+      "description": "Get a single track by its Spotify ID. Returns audio features, artist info, and album.",
+      "method": "GET",
+      "path": "/v1/tracks/{track_id}",
+      "params": {
+        "track_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify track ID."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 alpha-2 country code."
+        }
+      },
+      "required": [
+        "track_id"
+      ]
+    },
+    {
+      "name": "get_album",
+      "description": "Get a single album by its Spotify ID.",
+      "method": "GET",
+      "path": "/v1/albums/{album_id}",
+      "params": {
+        "album_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify album ID."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 alpha-2 country code."
+        }
+      },
+      "required": [
+        "album_id"
+      ]
+    },
+    {
+      "name": "get_artist",
+      "description": "Get a single artist by their Spotify ID.",
+      "method": "GET",
+      "path": "/v1/artists/{artist_id}",
+      "params": {
+        "artist_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify artist ID."
+        }
+      },
+      "required": [
+        "artist_id"
+      ]
+    },
+    {
+      "name": "get_artist_top_tracks",
+      "description": "Get an artist's top tracks by their ID.",
+      "method": "GET",
+      "path": "/v1/artists/{artist_id}/top-tracks",
+      "params": {
+        "artist_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify artist ID."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 alpha-2 country code."
+        }
+      },
+      "required": [
+        "artist_id",
+        "market"
+      ]
+    },
+    {
+      "name": "get_recommendations",
+      "description": "Get track recommendations based on seed artists, tracks, or genres.",
+      "method": "GET",
+      "path": "/v1/recommendations",
+      "params": {
+        "seed_artists": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated artist IDs."
+        },
+        "seed_tracks": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated track IDs."
+        },
+        "seed_genres": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated genre names, e.g. rock,pop."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max recommendations (1-100, default 20)."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 alpha-2 country code."
+        }
+      }
+    },
+    {
+      "name": "start_playback",
+      "description": "Start or resume playback on the user's active device. Optionally pass context_uri (playlist/album) or uris (tracks).",
+      "method": "PUT",
+      "path": "/v1/me/player/play",
+      "body": "json",
+      "params": {
+        "context_uri": {
+          "type": "string",
+          "in": "body",
+          "description": "Spotify URI of context to play: album, artist, or playlist."
+        },
+        "uris": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of track URIs, e.g. [\"spotify:track:...\"]."
+        },
+        "position_ms": {
+          "type": "integer",
+          "in": "body",
+          "description": "Start position in milliseconds."
+        }
+      }
+    },
+    {
+      "name": "pause_playback",
+      "description": "Pause the user's current playback on the active device. Requires an active device and ongoing playback.",
+      "method": "PUT",
+      "path": "/v1/me/player/pause",
+      "params": {}
+    },
+    {
+      "name": "remove_items_from_playlist",
+      "description": "Remove one or more tracks from a playlist by their URIs.",
+      "method": "DELETE",
+      "path": "/v1/playlists/{playlist_id}/items",
+      "body": "json",
+      "params": {
+        "playlist_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spotify playlist id."
+        },
+        "uris": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of {uri: \"spotify:track:...\"} objects."
+        }
+      },
+      "required": [
+        "playlist_id",
+        "uris"
+      ]
+    }
+  ]
+}

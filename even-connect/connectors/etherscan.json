@@ -1,0 +1,175 @@
+{
+  "id": "etherscan",
+  "name": "Etherscan",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://api.etherscan.io",
+  "docs": "https://docs.etherscan.io",
+  "use_case": "Etherscan gets ETH wallet balances, retrieves transaction history, lists ERC-20 token transfers, and checks gas prices.",
+  "domain": "etherscan.io",
+  "aliases": ["etherscan-io", "ethereum explorer", "block explorer", "eth api"],
+  "key_guide": {
+    "url": "https://etherscan.io/apidashboard",
+    "steps": [
+      "Register for a free Etherscan account.",
+      "Go to the API Dashboard from your profile menu.",
+      "Click Add to create a new API key.",
+      "Copy the API key. Append it as &apikey=YOUR_KEY to every request."
+    ],
+    "key_hint": "your-etherscan-api-key"
+  },
+  "verify": { "tool": "eth_supply" },
+  "connect_prompt": "Connect Etherscan to Even: call connect_begin(\"etherscan\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ETHERSCAN_API_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "eth_balance",
+      "description": "Get the native ETH balance for an address.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to account." },
+        "action": { "type": "string", "in": "query", "description": "Set to balance." },
+        "address": { "type": "string", "in": "query", "description": "Ethereum address, e.g. 0x... ." },
+        "tag": { "type": "string", "in": "query", "description": "Set to latest." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "eth_transactions",
+      "description": "Get normal (ETH) transactions for an address, paginated.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to account." },
+        "action": { "type": "string", "in": "query", "description": "Set to txlist." },
+        "address": { "type": "string", "in": "query", "description": "Ethereum address." },
+        "startblock": { "type": "integer", "in": "query", "description": "Start block number (default 0)." },
+        "endblock": { "type": "integer", "in": "query", "description": "End block number (default 99999999)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "offset": { "type": "integer", "in": "query", "description": "Max records per page." },
+        "sort": { "type": "string", "in": "query", "description": "asc or desc (default desc)." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "token_transfers",
+      "description": "Get ERC-20 token transfer events for an address.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to account." },
+        "action": { "type": "string", "in": "query", "description": "Set to tokentx." },
+        "address": { "type": "string", "in": "query", "description": "Ethereum address." },
+        "contractaddress": { "type": "string", "in": "query", "description": "Filter by token contract address." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "offset": { "type": "integer", "in": "query", "description": "Max records per page." },
+        "sort": { "type": "string", "in": "query", "description": "asc or desc." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "gas_oracle",
+      "description": "Get current gas price estimates in Gwei with Safe, Proposed, and Fast tiers plus base fee.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to gastracker." },
+        "action": { "type": "string", "in": "query", "description": "Set to gasoracle." }
+      }
+    },
+    {
+      "name": "eth_supply",
+      "description": "Get the current circulating supply of ETH.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to stats." },
+        "action": { "type": "string", "in": "query", "description": "Set to ethsupply." }
+      }
+    },
+    {
+      "name": "internal_transactions",
+      "description": "Get internal transactions for an address.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to account." },
+        "action": { "type": "string", "in": "query", "description": "Set to txlistinternal." },
+        "address": { "type": "string", "in": "query", "description": "Ethereum address." },
+        "startblock": { "type": "integer", "in": "query", "description": "Start block number." },
+        "endblock": { "type": "integer", "in": "query", "description": "End block number." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "offset": { "type": "integer", "in": "query", "description": "Max records per page." },
+        "sort": { "type": "string", "in": "query", "description": "asc or desc." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "token_balance",
+      "description": "Get ERC-20 token balance for an address and contract.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to account." },
+        "action": { "type": "string", "in": "query", "description": "Set to tokenbalance." },
+        "contractaddress": { "type": "string", "in": "query", "description": "Token contract address." },
+        "address": { "type": "string", "in": "query", "description": "Ethereum address." },
+        "tag": { "type": "string", "in": "query", "description": "Set to latest." }
+      },
+      "required": ["contractaddress", "address"]
+    },
+    {
+      "name": "eth_price",
+      "description": "Get current ETH price in USD and BTC.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to stats." },
+        "action": { "type": "string", "in": "query", "description": "Set to ethprice." }
+      }
+    },
+    {
+      "name": "block_reward",
+      "description": "Get the block reward for a specific block number.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to block." },
+        "action": { "type": "string", "in": "query", "description": "Set to getblockreward." },
+        "blockno": { "type": "integer", "in": "query", "description": "Block number." }
+      },
+      "required": ["blockno"]
+    },
+    {
+      "name": "source_code",
+      "description": "Get the verified source code of a contract.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to contract." },
+        "action": { "type": "string", "in": "query", "description": "Set to getsourcecode." },
+        "address": { "type": "string", "in": "query", "description": "Contract address." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "account_mined_blocks",
+      "description": "Get blocks mined by an address.",
+      "method": "GET",
+      "path": "/api",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Set to account." },
+        "action": { "type": "string", "in": "query", "description": "Set to getminedblocks." },
+        "address": { "type": "string", "in": "query", "description": "Ethereum address." },
+        "blocktype": { "type": "string", "in": "query", "description": "Set to blocks." }
+      },
+      "required": ["address"]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "id": "ably",
+  "name": "Ably",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://rest.ably.io",
+  "docs": "https://ably.com/docs/api/rest-api",
+  "use_case": "Publish real-time updates to Ably channels and retrieve channel history to track message flow.",
+  "domain": "ably.io",
+  "aliases": ["realtime", "websocket", "push", "pubsub", "messaging"],
+  "key_guide": {
+    "url": "https://ably.com/accounts/any/apps",
+    "steps": [
+      "Log into Ably and select your app (or create one).",
+      "Go to API Keys and copy a key (starts with xV...).",
+      "The key is sent in the Authorization header as Basic auth."
+    ],
+    "key_hint": "xV...Ably API key"
+  },
+  "verify": { "tool": "get_app_info" },
+  "connect_prompt": "Connect Ably to Even: call connect_begin(\"ably\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "ABLY_API_KEY",
+    "username_label": "Ably key name (before the colon)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_app_info",
+      "description": "Get your Ably app information and status.",
+      "method": "GET",
+      "path": "/apps",
+      "params": {}
+    },
+    {
+      "name": "publish_message",
+      "description": "Publish a message to a channel. Other clients subscribed to that channel receive the event in real time.",
+      "method": "POST",
+      "path": "/channels/{channel_name}/messages",
+      "body": "json",
+      "params": {
+        "channel_name": { "type": "string", "in": "path", "description": "Channel name to publish on." },
+        "name": { "type": "string", "in": "body", "description": "Event name, e.g. update." },
+        "data": { "type": "object", "in": "body", "description": "Message payload as a JSON object." }
+      },
+      "required": ["channel_name", "name", "data"]
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Get information about a channel including occupancy, connections, and publishers.",
+      "method": "GET",
+      "path": "/channels/{channel_name}",
+      "params": {
+        "channel_name": { "type": "string", "in": "path", "description": "Channel name." }
+      },
+      "required": ["channel_name"]
+    },
+    {
+      "name": "get_channel_history",
+      "description": "Get recent message history for a channel with pagination.",
+      "method": "GET",
+      "path": "/channels/{channel_name}/messages",
+      "params": {
+        "channel_name": { "type": "string", "in": "path", "description": "Channel name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max messages (default 100)." },
+        "start": { "type": "integer", "in": "query", "description": "Earliest time in epoch millis." },
+        "end": { "type": "integer", "in": "query", "description": "Latest time in epoch millis." }
+      },
+      "required": ["channel_name"]
+    },
+    {
+      "name": "get_app_stats",
+      "description": "Get usage statistics for the app including message count, connections, and channels.",
+      "method": "GET",
+      "path": "/stats",
+      "params": {
+        "start": { "type": "integer", "in": "query", "description": "Start time in epoch millis." },
+        "end": { "type": "integer", "in": "query", "description": "End time in epoch millis." }
+      }
+    },
+    {
+      "name": "get_channel_presence",
+      "description": "Get all clients currently present on a channel (members, their data, and connection id).",
+      "method": "GET",
+      "path": "/channels/{channel_name}/presence",
+      "params": {
+        "channel_name": { "type": "string", "in": "path", "description": "Channel name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max members (default 100)." }
+      },
+      "required": ["channel_name"]
+    },
+    {
+      "name": "get_channel_presence_history",
+      "description": "Get historical presence events (enter, leave, update) for a channel with pagination.",
+      "method": "GET",
+      "path": "/channels/{channel_name}/presence/history",
+      "params": {
+        "channel_name": { "type": "string", "in": "path", "description": "Channel name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max events (default 100)." },
+        "start": { "type": "integer", "in": "query", "description": "Earliest time in epoch millis." },
+        "end": { "type": "integer", "in": "query", "description": "Latest time in epoch millis." }
+      },
+      "required": ["channel_name"]
+    },
+    {
+      "name": "push_notify",
+      "description": "Publish a push notification to all subscribed devices. `recipient` can be a clientId, device token, or a push channel filter.",
+      "method": "POST",
+      "path": "/push/publish",
+      "body": "json",
+      "params": {
+        "recipient": { "type": "object", "in": "body", "description": "Recipient filter (clientId, deviceToken, or push channel)." },
+        "notification": { "type": "object", "in": "body", "description": "Push notification payload with title and body." }
+      },
+      "required": ["recipient", "notification"]
+    },
+    {
+      "name": "list_push_subscriptions",
+      "description": "List device push channel subscriptions for a channel, filtered by device ID or channel.",
+      "method": "GET",
+      "path": "/push/channelSubscriptions",
+      "params": {
+        "channel": { "type": "string", "in": "query", "description": "Channel name to filter." },
+        "device_id": { "type": "string", "in": "query", "description": "Device ID to filter." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "goatcounter",
+  "name": "GoatCounter",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://your-instance.goatcounter.com",
+  "base_url_secret": "GOATCOUNTER_URL",
+  "base_url_hint": "https://your-instance.goatcounter.com",
+  "docs": "https://goatcounter.com/help/api",
+  "use_case": "Check your web analytics with GoatCounter, retrieve total pageview statistics, and analyze traffic patterns for your sites.",
+  "domain": "goatcounter.com",
+  "aliases": ["web analytics", "pageviews", "stats", "visitors", "tracking"],
+  "key_guide": {
+    "url": "https://your-instance.goatcounter.com/help/api",
+    "steps": [
+      "Log in to your GoatCounter instance.",
+      "Go to Settings > API to find or generate your API token.",
+      "Copy the token and enter your instance URL."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": { "tool": "get_me" },
+  "connect_prompt": "Connect GoatCounter to Even: call connect_begin(\"goatcounter\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOATCOUNTER_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Get the current authenticated user and site information.",
+      "method": "GET",
+      "path": "/api/v0/me",
+      "params": {}
+    },
+    {
+      "name": "list_stats_total",
+      "description": "Get total pageview statistics for a date range or period.",
+      "method": "GET",
+      "path": "/api/v0/stats/total",
+      "params": {
+        "start": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "end": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "period": { "type": "string", "in": "query", "description": "Period grouping: daily, monthly, weekly." }
+      }
+    },
+    {
+      "name": "list_stats_hits",
+      "description": "Get detailed hit statistics with pagination.",
+      "method": "GET",
+      "path": "/api/v0/stats/hits",
+      "params": {
+        "start": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "end": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "period": { "type": "string", "in": "query", "description": "Period grouping." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      }
+    },
+    {
+      "name": "list_sites",
+      "description": "List all sites in the account.",
+      "method": "GET",
+      "path": "/api/v0/sites",
+      "params": {}
+    },
+    {
+      "name": "get_site",
+      "description": "Get settings and details for a specific site by id.",
+      "method": "GET",
+      "path": "/api/v0/sites/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Site id from list_sites." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_browsers",
+      "description": "Get pageview breakdown by browser for a date range.",
+      "method": "GET",
+      "path": "/api/v0/stats/browsers",
+      "params": {
+        "start": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "end": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      }
+    },
+    {
+      "name": "list_paths",
+      "description": "Get pageview breakdown by page path (URL) for a date range.",
+      "method": "GET",
+      "path": "/api/v0/stats/paths",
+      "params": {
+        "start": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "end": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    }
+  ]
+}

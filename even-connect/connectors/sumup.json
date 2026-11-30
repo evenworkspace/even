@@ -1,0 +1,113 @@
+{
+  "id": "sumup",
+  "name": "SumUp",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.sumup.com",
+  "docs": "https://developer.sumup.com/",
+  "use_case": "Retrieve merchant profile from SumUp and list transactions with filters.",
+  "domain": "sumup.com",
+  "aliases": ["payments", "europe", "pos", "gateway", "checkout", "merchant"],
+  "key_guide": {
+    "url": "https://me.sumup.com/merchant/api-keys",
+    "steps": [
+      "Log into the SumUp dashboard and go to Settings > API Keys.",
+      "Generate a new API key (bearer token).",
+      "Copy and paste the API key."
+    ],
+    "key_hint": "Bearer API token"
+  },
+  "verify": { "tool": "get_merchant_profile" },
+  "connect_prompt": "Connect SumUp to Even: call connect_begin(\"sumup\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SUMUP_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_merchant_profile",
+      "description": "Get the merchant profile including business details and registered currencies.",
+      "method": "GET",
+      "path": "/v0.1/me",
+      "params": {}
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions with optional date range filtering.",
+      "method": "GET",
+      "path": "/v0.1/me/transactions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max transactions to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter: SUCCESSFUL, FAILED, PENDING." },
+        "order": { "type": "string", "in": "query", "description": "Sort order: ASCENDING or DESCENDING." }
+      }
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get the details of a single transaction by its ID.",
+      "method": "GET",
+      "path": "/v0.1/me/transactions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The transaction ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_checkout",
+      "description": "Create a checkout (payment request) with amount, currency, and return URLs.",
+      "method": "POST",
+      "path": "/v0.1/checkouts",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Payment amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. EUR." },
+        "checkout_reference": { "type": "string", "in": "body", "description": "Your unique checkout reference." },
+        "description": { "type": "string", "in": "body", "description": "Description of the payment." },
+        "merchant_code": { "type": "string", "in": "body", "description": "Your merchant code (from me profile)." }
+      },
+      "required": ["amount", "currency", "checkout_reference"]
+    },
+    {
+      "name": "list_payouts",
+      "description": "List payouts (settlements) to your bank account.",
+      "method": "GET",
+      "path": "/v0.1/me/payouts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max payouts to return." }
+      }
+    },
+    {
+      "name": "get_checkout",
+      "description": "Get the details of a checkout by its id.",
+      "method": "GET",
+      "path": "/v0.1/checkouts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The checkout id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_payout",
+      "description": "Get a single payout by its id.",
+      "method": "GET",
+      "path": "/v0.1/me/payouts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payout id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_checkouts",
+      "description": "List checkouts with optional date range and status filtering.",
+      "method": "GET",
+      "path": "/v0.1/checkouts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max checkouts to return." },
+        "status": { "type": "string", "in": "query", "description": "PAID, CANCELED, or PENDING." }
+      }
+    }
+  ]
+}

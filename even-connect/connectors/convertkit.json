@@ -1,0 +1,111 @@
+{
+  "id": "convertkit",
+  "name": "ConvertKit (Kit)",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.convertkit.com/v3",
+  "docs": "https://developers.convertkit.com",
+  "domain": "convertkit.com",
+  "use_case": "List subscribers to your newsletter, subscribe an email address to a form, and retrieve subscription forms.",
+  "aliases": ["email", "newsletter", "subscribers", "marketing", "kit"],
+  "key_guide": {
+    "url": "https://app.kit.com/account_settings/developer_settings",
+    "steps": [
+      "Go to Kit > Account Settings > Developer Settings.",
+      "Copy the API Key (not the API Secret)."
+    ],
+    "key_hint": "alphanumeric key"
+  },
+  "connect_prompt": "Connect ConvertKit to Even: call connect_begin(\"convertkit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CONVERTKIT_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "verify": { "tool": "list_forms" },
+  "tools": [
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers, newest first.",
+      "method": "GET",
+      "path": "/subscribers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_subscriber",
+      "description": "Get a single subscriber by id.",
+      "method": "GET",
+      "path": "/subscribers/{subscriber_id}",
+      "params": {
+        "subscriber_id": { "type": "integer", "in": "path", "description": "Subscriber id." }
+      },
+      "required": ["subscriber_id"]
+    },
+    {
+      "name": "subscribe",
+      "description": "Subscribe an email to a form.",
+      "method": "POST",
+      "path": "/forms/{form_id}/subscribe",
+      "body": "json",
+      "params": {
+        "form_id": { "type": "integer", "in": "path", "description": "Form id." },
+        "email": { "type": "string", "in": "body", "description": "Subscriber email address." },
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "tags": { "type": "array", "in": "body", "description": "Array of tag ids to add." }
+      },
+      "required": ["form_id", "email"]
+    },
+    {
+      "name": "list_forms",
+      "description": "List subscription forms.",
+      "method": "GET",
+      "path": "/forms",
+      "params": {}
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags on the account.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "tag_subscriber",
+      "description": "Subscribe an existing subscriber to a tag by tag id.",
+      "method": "POST",
+      "path": "/tags/{tag_id}/subscribe",
+      "body": "json",
+      "params": {
+        "tag_id": { "type": "integer", "in": "path", "description": "Tag id." },
+        "email": { "type": "string", "in": "body", "description": "Subscriber email." }
+      },
+      "required": ["tag_id", "email"]
+    },
+    {
+      "name": "update_subscriber",
+      "description": "Update a subscriber's fields (first_name, fields) by id.",
+      "method": "PUT",
+      "path": "/subscribers/{subscriber_id}",
+      "body": "json",
+      "params": {
+        "subscriber_id": { "type": "integer", "in": "path", "description": "Subscriber id." },
+        "first_name": { "type": "string", "in": "body", "description": "Updated first name." },
+        "fields": { "type": "object", "in": "body", "description": "Custom fields key-value object." }
+      },
+      "required": ["subscriber_id"]
+    },
+    {
+      "name": "list_sequences",
+      "description": "List sequences (automated email courses).",
+      "method": "GET",
+      "path": "/sequences",
+      "params": {}
+    }
+  ]
+}

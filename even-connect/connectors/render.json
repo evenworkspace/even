@@ -1,0 +1,174 @@
+{
+  "id": "render",
+  "name": "Render",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.render.com/v1",
+  "docs": "https://api-docs.render.com",
+  "use_case": "List all Render services, trigger new deploy for service, and check environment variables.",
+  "domain": "render.com",
+  "aliases": ["hosting", "deploy", "backend", "web services", "static"],
+  "key_guide": {
+    "url": "https://dashboard.render.com/settings/api-keys",
+    "steps": [
+      "Go to Render Dashboard > Account Settings > API Keys.",
+      "Click 'Create API Key', name it (e.g. even-connect).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "rnd_... (starts with rnd_)"
+  },
+  "verify": { "tool": "list_services" },
+  "connect_prompt": "Connect Render to Even: call connect_begin(\"render\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RENDER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_services",
+      "description": "List all services (web services, static sites, workers, cron jobs).",
+      "method": "GET",
+      "path": "/services",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_service",
+      "description": "Get details of a service by id.",
+      "method": "GET",
+      "path": "/services/{service_id}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id from list_services." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "list_deploys",
+      "description": "List deploys for a service, newest first.",
+      "method": "GET",
+      "path": "/services/{service_id}/deploys",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "trigger_deploy",
+      "description": "Trigger a new deploy for a service (clears the build cache).",
+      "method": "POST",
+      "path": "/services/{service_id}/deploys",
+      "body": "json",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "clear_cache": { "type": "boolean", "in": "body", "description": "Clear build cache before deploying." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "list_env_vars",
+      "description": "List environment variables for a service.",
+      "method": "GET",
+      "path": "/services/{service_id}/env-vars",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "get_deploy",
+      "description": "Get details of a specific deploy by id.",
+      "method": "GET",
+      "path": "/services/{service_id}/deploys/{deploy_id}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "deploy_id": { "type": "string", "in": "path", "description": "Deploy id." }
+      },
+      "required": ["service_id", "deploy_id"]
+    },
+    {
+      "name": "cancel_deploy",
+      "description": "Cancel an in-progress deploy.",
+      "method": "POST",
+      "path": "/services/{service_id}/deploys/{deploy_id}/cancel",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "deploy_id": { "type": "string", "in": "path", "description": "Deploy id." }
+      },
+      "required": ["service_id", "deploy_id"]
+    },
+    {
+      "name": "update_env_var",
+      "description": "Create or update a single environment variable for a service.",
+      "method": "PATCH",
+      "path": "/services/{service_id}/env-vars/{env_var_key}",
+      "body": "json",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "env_var_key": { "type": "string", "in": "path", "description": "Environment variable name (appears in the path)." },
+        "value": { "type": "string", "in": "body", "description": "Environment variable value." }
+      },
+      "required": ["service_id", "env_var_key", "value"]
+    },
+    {
+      "name": "delete_env_var",
+      "description": "Delete an environment variable from a service.",
+      "method": "DELETE",
+      "path": "/services/{service_id}/env-vars/{env_var_key}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "env_var_key": { "type": "string", "in": "path", "description": "Environment variable name to delete (appears in the path)." }
+      },
+      "required": ["service_id", "env_var_key"]
+    },
+    {
+      "name": "create_service",
+      "description": "Create a new web service, static site, or background worker.",
+      "method": "POST",
+      "path": "/services",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "web_service, static_site, or background_worker." },
+        "name": { "type": "string", "in": "body", "description": "Service name." },
+        "repo": { "type": "string", "in": "body", "description": "GitHub/GitLab repo URL." },
+        "plan": { "type": "string", "in": "body", "description": "Service plan, e.g. free, starter." }
+      },
+      "required": ["type", "name", "repo"]
+    },
+    {
+      "name": "delete_service",
+      "description": "Delete a service and all its deploys.",
+      "method": "DELETE",
+      "path": "/services/{service_id}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "scale_service",
+      "description": "Scale a service to a specific number of instances.",
+      "method": "POST",
+      "path": "/services/{service_id}/scale",
+      "body": "json",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "num_instances": { "type": "integer", "in": "body", "description": "Desired instance count." }
+      },
+      "required": ["service_id", "num_instances"]
+    },
+    {
+      "name": "suggest_plan",
+      "description": "Get suggested plan for a service based on usage.",
+      "method": "GET",
+      "path": "/services/{service_id}/suggest-plan",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    }
+  ]
+}

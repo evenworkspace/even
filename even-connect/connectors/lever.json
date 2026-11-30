@@ -1,0 +1,146 @@
+{
+  "id": "lever",
+  "name": "Lever",
+  "version": "0.1.0",
+  "category": "hr",
+  "base_url": "https://api.lever.co",
+  "docs": "https://hire.lever.co/developer/documentation",
+  "use_case": "Track candidates and job postings in Lever ATS, retrieve applicant opportunities, and manage recruiting pipeline.",
+  "domain": "lever.co",
+  "aliases": ["ats", "recruiting", "hiring", "candidates", "jobs"],
+  "key_guide": {
+    "url": "https://hire.lever.co/",
+    "steps": [
+      "Log into Lever and go to Settings > Integrations & API.",
+      "Click 'Generate API Key', copy the key, and store it securely.",
+      "Paste the key as the username with basic auth (leave password blank)."
+    ],
+    "key_hint": "API key (used as username with basic auth)"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Lever to Even: call connect_begin(\"lever\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "LEVER_API_KEY",
+    "username_label": "API key (used as username, leave password blank)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_candidates",
+      "description": "List candidates with optional filters and cursor-based pagination.",
+      "method": "GET",
+      "path": "/v1/candidates",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." },
+        "offset": { "type": "string", "in": "query", "description": "Cursor offset for pagination." },
+        "updated_at_start": { "type": "string", "in": "query", "description": "Filter by ISO 8601 updated after." }
+      }
+    },
+    {
+      "name": "list_opportunities",
+      "description": "List opportunities (applications) with optional filters.",
+      "method": "GET",
+      "path": "/v1/opportunities",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." },
+        "offset": { "type": "string", "in": "query", "description": "Cursor offset for pagination." },
+        "stage": { "type": "string", "in": "query", "description": "Filter by stage id." }
+      }
+    },
+    {
+      "name": "list_postings",
+      "description": "List job postings (open positions).",
+      "method": "GET",
+      "path": "/v1/postings",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." },
+        "state": { "type": "string", "in": "query", "description": "Filter: published, draft, internal, closed." }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the Lever account.",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." }
+      }
+    },
+    {
+      "name": "get_candidate",
+      "description": "Get details of a single candidate by id.",
+      "method": "GET",
+      "path": "/v1/candidates/{candidate_id}",
+      "params": {
+        "candidate_id": { "type": "string", "in": "path", "description": "Candidate id." }
+      },
+      "required": ["candidate_id"]
+    },
+    {
+      "name": "create_candidate",
+      "description": "Create a new candidate with name, email, and optional links and phone.",
+      "method": "POST",
+      "path": "/v1/candidates",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Candidate full name." },
+        "emails": { "type": "array", "in": "body", "description": "Array of email strings." },
+        "phoneNumbers": { "type": "array", "in": "body", "description": "Array of {type, value} objects." },
+        "links": { "type": "array", "in": "body", "description": "Array of URL strings." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_opportunity",
+      "description": "Get details of a single opportunity (application) by id.",
+      "method": "GET",
+      "path": "/v1/opportunities/{opportunity_id}",
+      "params": {
+        "opportunity_id": { "type": "string", "in": "path", "description": "Opportunity id." }
+      },
+      "required": ["opportunity_id"]
+    },
+    {
+      "name": "update_opportunity_stage",
+      "description": "Move an opportunity to a different stage in the pipeline.",
+      "method": "PUT",
+      "path": "/v1/opportunities/{opportunity_id}/stage",
+      "body": "json",
+      "params": {
+        "opportunity_id": { "type": "string", "in": "path", "description": "Opportunity id." },
+        "stage": { "type": "string", "in": "body", "description": "Stage id to move to." }
+      },
+      "required": ["opportunity_id", "stage"]
+    },
+    {
+      "name": "get_posting",
+      "description": "Get details of a single job posting by id.",
+      "method": "GET",
+      "path": "/v1/postings/{posting_id}",
+      "params": {
+        "posting_id": { "type": "string", "in": "path", "description": "Posting id." }
+      },
+      "required": ["posting_id"]
+    },
+    {
+      "name": "get_stages",
+      "description": "List all hiring stages across the account.",
+      "method": "GET",
+      "path": "/v1/stages",
+      "params": {}
+    },
+    {
+      "name": "add_note",
+      "description": "Add a note to a candidate or opportunity. Notes are visible to your team.",
+      "method": "POST",
+      "path": "/v1/notes",
+      "body": "json",
+      "params": {
+        "value": { "type": "string", "in": "body", "description": "Note text content." },
+        "opportunityId": { "type": "string", "in": "body", "description": "Opportunity id to attach to." }
+      },
+      "required": ["value", "opportunityId"]
+    }
+  ]
+}

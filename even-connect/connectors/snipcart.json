@@ -1,0 +1,111 @@
+{
+  "id": "snipcart",
+  "name": "Snipcart",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.snipcart.com",
+  "docs": "https://docs.snipcart.com/v3/api-reference",
+  "use_case": "List all orders and products in the Snipcart store dashboard.",
+  "domain": "snipcart.com",
+  "aliases": ["ecommerce", "shopping cart", "checkout", "payments", "store"],
+  "key_guide": {
+    "url": "https://app.snipcart.com/dashboard/account/credentials",
+    "steps": [
+      "Log into Snipcart and go to Dashboard > Account > Credentials.",
+      "Copy your Secret API Key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Secret API key"
+  },
+  "verify": { "tool": "list_orders" },
+  "connect_prompt": "Connect Snipcart to Even: call connect_begin(\"snipcart\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SNIPCART_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List all orders with optional date range, status filter, and pagination.",
+      "method": "GET",
+      "path": "/api/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders (default 20)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status, e.g. Processed, Shipped." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get detailed information about a specific order by token or ID.",
+      "method": "GET",
+      "path": "/api/orders/{order_token}",
+      "params": {
+        "order_token": { "type": "string", "in": "path", "description": "Order token." }
+      },
+      "required": ["order_token"]
+    },
+    {
+      "name": "list_products",
+      "description": "List all products defined in the Snipcart dashboard.",
+      "method": "GET",
+      "path": "/api/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products." }
+      }
+    },
+    {
+      "name": "list_discounts",
+      "description": "List active discount rules configured in the dashboard.",
+      "method": "GET",
+      "path": "/api/discounts",
+      "params": {}
+    },
+    {
+      "name": "get_abandoned_carts",
+      "description": "List abandoned shopping carts with customer email and cart value.",
+      "method": "GET",
+      "path": "/api/carts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max carts." }
+      }
+    },
+    {
+      "name": "create_discount",
+      "description": "Create a discount rule. `name` and `trigger` (Code or Auto) are required. Optionally set `amount` and `type` (FixedAmount or Rate).",
+      "method": "POST",
+      "path": "/api/discounts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Discount name." },
+        "trigger": { "type": "string", "in": "body", "description": "Code (promo code) or Auto." },
+        "type": { "type": "string", "in": "body", "description": "FixedAmount (default) or Rate." },
+        "amount": { "type": "number", "in": "body", "description": "Amount or rate (e.g. 10 for 10% or $10)." },
+        "code": { "type": "string", "in": "body", "description": "Promo code, required if trigger is Code." }
+      },
+      "required": ["name", "trigger"]
+    },
+    {
+      "name": "get_discount",
+      "description": "Get a single discount by id.",
+      "method": "GET",
+      "path": "/api/discounts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Discount ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers who have placed orders.",
+      "method": "GET",
+      "path": "/api/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers." }
+      }
+    }
+  ]
+}

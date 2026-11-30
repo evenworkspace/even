@@ -1,0 +1,131 @@
+{
+  "id": "onesignal",
+  "name": "OneSignal",
+  "version": "0.1.0",
+  "category": "notifications",
+  "base_url": "https://onesignal.com/api/v1",
+  "docs": "https://documentation.onesignal.com/reference",
+  "use_case": "Send OneSignal push notifications and list subscribed players to target users.",
+  "domain": "onesignal.com",
+  "aliases": ["push", "notifications", "mobile", "messaging"],
+  "key_guide": {
+    "url": "https://app.onesignal.com/apps",
+    "steps": [
+      "Open your app in OneSignal Dashboard.",
+      "Go to Settings > Keys & IDs.",
+      "Copy the REST API Key."
+    ],
+    "key_hint": "40-char hex key"
+  },
+  "verify": { "tool": "list_notifications" },
+  "connect_prompt": "Connect OneSignal to Even: call connect_begin(\"onesignal\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ONESIGNAL_REST_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Basic {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_notifications",
+      "description": "List recent push notifications.",
+      "method": "GET",
+      "path": "/notifications",
+      "params": {
+        "app_id": { "type": "string", "in": "query", "description": "OneSignal App ID (uuid)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-50)." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "send_notification",
+      "description": "Send a push notification. `app_id` is required. `contents` is a map like {\"en\": \"Hello\"}. `included_segments` targets all or Active Users.",
+      "method": "POST",
+      "path": "/notifications",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "body", "description": "OneSignal App ID (uuid)." },
+        "contents": { "type": "object", "in": "body", "description": "Content per language, e.g. {\"en\": \"Hello\"}." },
+        "headings": { "type": "object", "in": "body", "description": "Headings per language, e.g. {\"en\": \"Title\"}." },
+        "included_segments": { "type": "array", "in": "body", "description": "[\"Active Users\"] or [\"Subscribed Users\"] or [\"All\"]." },
+        "target_channel": { "type": "string", "in": "body", "description": "push, email, sms, or web_push." }
+      },
+      "required": ["app_id", "contents"]
+    },
+    {
+      "name": "list_players",
+      "description": "List devices (players) subscribed to the app.",
+      "method": "GET",
+      "path": "/players",
+      "params": {
+        "app_id": { "type": "string", "in": "query", "description": "OneSignal App ID (uuid)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-300)." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "get_app",
+      "description": "Get details of the app by app_id.",
+      "method": "GET",
+      "path": "/apps/{app_id}",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "OneSignal App ID (uuid)." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "get_notification",
+      "description": "Get a single notification by its id.",
+      "method": "GET",
+      "path": "/notifications/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Notification ID." },
+        "app_id": { "type": "string", "in": "query", "description": "OneSignal App ID (uuid)." }
+      },
+      "required": ["id", "app_id"]
+    },
+    {
+      "name": "cancel_notification",
+      "description": "Cancel/stop a scheduled notification by its id.",
+      "method": "DELETE",
+      "path": "/notifications/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Notification ID." },
+        "app_id": { "type": "string", "in": "query", "description": "OneSignal App ID (uuid)." }
+      },
+      "required": ["id", "app_id"]
+    },
+    {
+      "name": "get_player",
+      "description": "Get a single device (player) by its id.",
+      "method": "GET",
+      "path": "/players/{player_id}",
+      "params": {
+        "player_id": { "type": "string", "in": "path", "description": "Player (device) ID." },
+        "app_id": { "type": "string", "in": "query", "description": "OneSignal App ID (uuid)." }
+      },
+      "required": ["player_id", "app_id"]
+    },
+    {
+      "name": "list_apps",
+      "description": "List all OneSignal apps configured for the account.",
+      "method": "GET",
+      "path": "/apps",
+      "params": {}
+    },
+    {
+      "name": "create_segment",
+      "description": "Create a new segment for an app.",
+      "method": "POST",
+      "path": "/apps/{app_id}/segments",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "OneSignal App ID (uuid)." },
+        "name": { "type": "string", "in": "body", "description": "Segment name." },
+        "filters": { "type": "array", "in": "body", "description": "Array of filter objects for targeting." }
+      },
+      "required": ["app_id", "name", "filters"]
+    }
+  ]
+}

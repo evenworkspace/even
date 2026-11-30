@@ -1,0 +1,179 @@
+{
+  "id": "productboard",
+  "name": "Productboard",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.productboard.com",
+  "docs": "https://developer.productboard.com/reference",
+  "use_case": "Productboard lists customer feedback notes and product features, creates new notes, and retrieves feature details.",
+  "domain": "productboard.com",
+  "aliases": ["roadmap", "product management", "feedback", "features"],
+  "key_guide": {
+    "url": "https://productboard.com/settings/integrations/public-apis",
+    "steps": [
+      "Log in to your Productboard workspace.",
+      "Go to Settings -> Integrations -> Public APIs.",
+      "Create a new Access Token and copy it.",
+      "Include it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Access token"
+  },
+  "verify": {
+    "tool": "list_notes"
+  },
+  "connect_prompt": "Connect Productboard to Even: call connect_begin(\"productboard\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PRODUCTBOARD_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "list_notes",
+      "description": "Check the credentials: returns paginated notes from the workspace.",
+      "method": "GET",
+      "path": "/v2/notes",
+      "params": {
+        "page_cursor": { "type": "string", "in": "query", "description": "Pagination cursor from links.next." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 25)." }
+      }
+    },
+    {
+      "name": "list_features",
+      "description": "List features in the workspace.",
+      "method": "GET",
+      "path": "/v2/features",
+      "params": {
+        "page_cursor": { "type": "string", "in": "query", "description": "Pagination cursor." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 25)." }
+      }
+    },
+    {
+      "name": "list_components",
+      "description": "List components (feature categories).",
+      "method": "GET",
+      "path": "/v2/components",
+      "params": {
+        "page_cursor": { "type": "string", "in": "query", "description": "Pagination cursor." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 25)." }
+      }
+    },
+    {
+      "name": "get_feature",
+      "description": "Get a single feature by id (name, status, description, owner).",
+      "method": "GET",
+      "path": "/v2/features/{feature_id}",
+      "params": {
+        "feature_id": { "type": "string", "in": "path", "description": "Feature id (UUID)." }
+      },
+      "required": ["feature_id"]
+    },
+    {
+      "name": "create_note",
+      "description": "Create a customer feedback note. `title` and `content` are the note body; `customer_email` attributes it to a user.",
+      "method": "POST",
+      "path": "/v2/notes",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Note title." },
+        "content": { "type": "string", "in": "body", "description": "Note body (HTML or plain text)." },
+        "customer_email": { "type": "string", "in": "body", "description": "Email of the customer the feedback is from." },
+        "tags": { "type": "array", "in": "body", "description": "Tags to apply, e.g. [\"churn-risk\"]." }
+      },
+      "required": ["title", "content"]
+    },
+    {
+      "name": "get_note",
+      "description": "Get a single feedback note by id.",
+      "method": "GET",
+      "path": "/v2/notes/{note_id}",
+      "params": {
+        "note_id": { "type": "string", "in": "path", "description": "Note id (UUID)." }
+      },
+      "required": ["note_id"]
+    },
+    {
+      "name": "list_products",
+      "description": "List products in the workspace (top of the feature hierarchy).",
+      "method": "GET",
+      "path": "/v2/products",
+      "params": {
+        "page_cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "list_feature_statuses",
+      "description": "List the available feature statuses (e.g. Candidate, Planned, In Progress, Released) and their ids.",
+      "method": "GET",
+      "path": "/v2/feature-statuses",
+      "params": {
+        "page_cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "list_release_groups",
+      "description": "List release groups (collections of releases used to plan the roadmap).",
+      "method": "GET",
+      "path": "/v2/release-groups",
+      "params": {
+        "page_cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "create_feature",
+      "description": "Create a new feature. `name` is required; `description`, `status`, and `product_id` are optional.",
+      "method": "POST",
+      "path": "/v2/features",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Feature name." },
+        "description": { "type": "string", "in": "body", "description": "Feature description." },
+        "status_id": { "type": "string", "in": "body", "description": "Feature status id from list_feature_statuses." },
+        "product_id": { "type": "string", "in": "body", "description": "Product id." },
+        "component_ids": { "type": "array", "in": "body", "description": "Array of component ids." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_feature",
+      "description": "Update a feature's name, description, status, or other attributes.",
+      "method": "PATCH",
+      "path": "/v2/features/{feature_id}",
+      "body": "json",
+      "params": {
+        "feature_id": { "type": "string", "in": "path", "description": "Feature id (UUID)." },
+        "name": { "type": "string", "in": "body", "description": "New feature name." },
+        "description": { "type": "string", "in": "body", "description": "New description." },
+        "status_id": { "type": "string", "in": "body", "description": "Feature status id." }
+      },
+      "required": ["feature_id"]
+    },
+    {
+      "name": "delete_note",
+      "description": "Delete a feedback note by id. Irreversible.",
+      "method": "DELETE",
+      "path": "/v2/notes/{note_id}",
+      "params": {
+        "note_id": { "type": "string", "in": "path", "description": "Note id (UUID)." }
+      },
+      "required": ["note_id"]
+    },
+    {
+      "name": "create_feature_note_link",
+      "description": "Link a feedback note to a feature. Requires feature_id and note_id.",
+      "method": "POST",
+      "path": "/v2/features/{feature_id}/notes",
+      "body": "json",
+      "params": {
+        "feature_id": { "type": "string", "in": "path", "description": "Feature id (UUID)." },
+        "note_id": { "type": "string", "in": "body", "description": "Note id (UUID)." }
+      },
+      "required": ["feature_id", "note_id"]
+    }
+  ]
+}

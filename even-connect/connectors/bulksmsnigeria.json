@@ -1,0 +1,119 @@
+{
+  "id": "bulksmsnigeria",
+  "name": "BulkSMS Nigeria",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://www.bulksmsnigeria.com",
+  "docs": "https://www.bulksmsnigeria.com/api/",
+  "use_case": "Check SMS credit balance, send bulk SMS messages to contacts, and retrieve delivery reports with BulkSMS Nigeria.",
+  "domain": "bulksmsnigeria.com",
+  "aliases": ["sms", "nigeria", "africa", "messaging", "bulk-sms"],
+  "key_guide": {
+    "url": "https://www.bulksmsnigeria.com/dashboard/api-setting",
+    "steps": [
+      "Log into the BulkSMS Nigeria dashboard and go to API Settings.",
+      "Generate or copy your API Token.",
+      "Use it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API Token"
+  },
+  "verify": { "tool": "check_balance" },
+  "connect_prompt": "Connect BulkSMS Nigeria to Even: call connect_begin(\"bulksmsnigeria\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BULKSMSNIGERIA_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "check_balance",
+      "description": "Check your account SMS credit balance.",
+      "method": "GET",
+      "path": "/api/v2/balance",
+      "params": {}
+    },
+    {
+      "name": "send_sms",
+      "description": "Send a bulk SMS message to one or more recipients.",
+      "method": "POST",
+      "path": "/api/v2/sms",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Sender ID (max 11 characters)." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number or comma-separated list." },
+        "body": { "type": "string", "in": "body", "description": "SMS message body." },
+        "gateway": { "type": "string", "in": "body", "description": "Gateway: direct-reflex (default), dnd-reflex, international-reflex." }
+      },
+      "required": ["from", "to", "body"]
+    },
+    {
+      "name": "get_delivery_reports",
+      "description": "Get delivery reports for a sent message by its message ID.",
+      "method": "GET",
+      "path": "/api/v2/delivery-reports",
+      "params": {
+        "message_id": { "type": "string", "in": "query", "description": "The message ID from send_sms response." }
+      },
+      "required": ["message_id"]
+    },
+    {
+      "name": "list_sender_ids",
+      "description": "List all registered sender IDs and their approval status.",
+      "method": "GET",
+      "path": "/api/v2/sender-ids",
+      "params": {}
+    },
+    {
+      "name": "get_account_info",
+      "description": "Get account profile information and balance details.",
+      "method": "GET",
+      "path": "/api/v2/account",
+      "params": {}
+    },
+    {
+      "name": "create_sender_id",
+      "description": "Register a new sender ID for approval.",
+      "method": "POST",
+      "path": "/api/v2/sender-ids",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Sender ID name." },
+        "usecase": { "type": "string", "in": "body", "description": "Reason for the sender ID." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "schedule_sms",
+      "description": "Schedule an SMS message for future delivery.",
+      "method": "POST",
+      "path": "/api/v2/sms/schedule",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Sender ID (max 11 characters)." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number or comma-separated list." },
+        "body": { "type": "string", "in": "body", "description": "SMS message body." },
+        "schedule_date": { "type": "string", "in": "body", "description": "Schedule date YYYY-MM-DD HH:MM." }
+      },
+      "required": ["from", "to", "body", "schedule_date"]
+    },
+    {
+      "name": "get_scheduled_sms",
+      "description": "Get all scheduled SMS messages.",
+      "method": "GET",
+      "path": "/api/v2/sms/schedule",
+      "params": {}
+    },
+    {
+      "name": "delete_scheduled_sms",
+      "description": "Cancel a scheduled SMS message.",
+      "method": "DELETE",
+      "path": "/api/v2/sms/schedule/{schedule_id}",
+      "params": {
+        "schedule_id": { "type": "string", "in": "path", "description": "The schedule ID to cancel." }
+      },
+      "required": ["schedule_id"]
+    }
+  ]
+}

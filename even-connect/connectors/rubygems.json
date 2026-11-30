@@ -1,0 +1,137 @@
+{
+  "id": "rubygems",
+  "name": "RubyGems",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://rubygems.org",
+  "docs": "https://guides.rubygems.org/rubygems-org-api/",
+  "use_case": "Search RubyGems packages, list your owned gems, and check version history.",
+  "domain": "rubygems.org",
+  "aliases": ["ruby", "gem", "package", "rubygems", "bundler"],
+  "key_guide": {
+    "url": "https://rubygems.org/settings/api_keys",
+    "steps": [
+      "Log into rubygems.org and go to Edit Profile, then API Keys.",
+      "Click 'Add API Key', select the scopes (push_rubygem, yank_rubygem, etc.), and copy the key.",
+      "Paste the key (starts with rubygems_)."
+    ],
+    "key_hint": "rubygems_... (API key)"
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect RubyGems to Even: call connect_begin(\"rubygems\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RUBYGEMS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the credentials: returns the authenticated user's profile and API key scopes.",
+      "method": "GET",
+      "path": "/api/v1/profile/me.json",
+      "params": {}
+    },
+    {
+      "name": "get_gem",
+      "description": "Get metadata for a gem by name.",
+      "method": "GET",
+      "path": "/api/v1/gems/{gem_name}.json",
+      "params": {
+        "gem_name": { "type": "string", "in": "path", "description": "Gem name, e.g. rails." }
+      },
+      "required": ["gem_name"]
+    },
+    {
+      "name": "search_gems",
+      "description": "Search for gems by query. Returns the first 30 matches.",
+      "method": "GET",
+      "path": "/api/v1/search.json",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search terms." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination (30 per page)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_owned_gems",
+      "description": "List all gems owned by the authenticated user.",
+      "method": "GET",
+      "path": "/api/v1/gems.json",
+      "params": {}
+    },
+    {
+      "name": "get_gem_versions",
+      "description": "List all versions of a gem.",
+      "method": "GET",
+      "path": "/api/v1/versions/{gem_name}.json",
+      "params": {
+        "gem_name": { "type": "string", "in": "path", "description": "Gem name." }
+      },
+      "required": ["gem_name"]
+    },
+    {
+      "name": "get_total_downloads",
+      "description": "Get total download counts across all of RubyGems.",
+      "method": "GET",
+      "path": "/api/v1/downloads.json",
+      "params": {}
+    },
+    {
+      "name": "get_gem_downloads",
+      "description": "Get download counts for a specific gem, including per-version breakdown.",
+      "method": "GET",
+      "path": "/api/v1/downloads/{gem_name}.json",
+      "params": {
+        "gem_name": { "type": "string", "in": "path", "description": "Gem name." }
+      },
+      "required": ["gem_name"]
+    },
+    {
+      "name": "get_reverse_dependencies",
+      "description": "List gems that depend on (require) a given gem.",
+      "method": "GET",
+      "path": "/api/v1/gems/{gem_name}/reverse_dependencies.json",
+      "params": {
+        "gem_name": { "type": "string", "in": "path", "description": "Gem name." }
+      },
+      "required": ["gem_name"]
+    },
+    {
+      "name": "list_dependencies",
+      "description": "List the runtime and development dependencies of a gem version.",
+      "method": "GET",
+      "path": "/api/v1/dependencies",
+      "params": {
+        "gems": { "type": "string", "in": "query", "description": "Comma-separated gem names." }
+      },
+      "required": ["gems"]
+    },
+    {
+      "name": "yank_gem",
+      "description": "Yank (remove) a specific version of a gem from the index.",
+      "method": "DELETE",
+      "path": "/api/v1/gems/yank",
+      "body": "json",
+      "params": {
+        "gem_name": { "type": "string", "in": "body", "description": "Gem name to yank." },
+        "version": { "type": "string", "in": "body", "description": "Version number to yank." }
+      },
+      "required": ["gem_name", "version"]
+    },
+    {
+      "name": "unyank_gem",
+      "description": "Restore a previously yanked gem version.",
+      "method": "PUT",
+      "path": "/api/v1/gems/unyank",
+      "body": "json",
+      "params": {
+        "gem_name": { "type": "string", "in": "body", "description": "Gem name to unyank." },
+        "version": { "type": "string", "in": "body", "description": "Version number to restore." }
+      },
+      "required": ["gem_name", "version"]
+    }
+  ]
+}

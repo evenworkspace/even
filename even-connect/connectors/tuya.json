@@ -1,0 +1,133 @@
+{
+  "id": "tuya",
+  "name": "Tuya",
+  "version": "0.2.0",
+  "category": "iot-smart-home",
+  "base_url": "https://openapi.tuyaeu.com",
+  "docs": "https://developer.tuya.com/en/docs/cloud/api-overview",
+  "use_case": "List all IoT devices in project, get current device status, and send commands to smart home devices.",
+  "domain": "tuyaus.com",
+  "aliases": ["iot", "smart-home", "smart plug", "lighting", "tuya", "iot platform"],
+  "key_guide": {
+    "url": "https://iot.tuya.com/",
+    "steps": [
+      "Log into the Tuya IoT Platform.",
+      "Create a cloud development project.",
+      "Copy the Access ID (client_id) and Access Secret from the project overview."
+    ],
+    "key_hint": "Access ID / Access Secret (HMAC-signature auth)"
+  },
+  "connect_prompt": "Connect Tuya to Even: call connect_begin(\"tuya\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "signed",
+    "signer": "signTuya",
+    "secret": "TUYA_CLIENT_SECRET",
+    "credentials": [
+      { "secret": "TUYA_CLIENT_ID", "label": "Access ID (Client ID)" },
+      { "secret": "TUYA_CLIENT_SECRET", "label": "Access Secret" }
+    ]
+  },
+  "connect_params": [
+    { "name": "region", "label": "Region", "hint": "tuyaeu, tuyaus, tuyacn, or tuyain", "required": true }
+  ],
+  "verify": { "tool": "list_devices" },
+  "tools": [
+    {
+      "name": "list_devices",
+      "description": "Query all devices in the project. Returns device id, name, model, and online status.",
+      "method": "GET",
+      "path": "/v2.0/cloud/thing/device",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Max devices per page." },
+        "page_no": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_device",
+      "description": "Get details of a specific device by its device id.",
+      "method": "GET",
+      "path": "/v2.0/cloud/thing/{device_id}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "get_device_status",
+      "description": "Get the current status of a device. Returns all property values.",
+      "method": "GET",
+      "path": "/v2.0/cloud/thing/{device_id}/state",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "send_device_command",
+      "description": "Send a command to a device. Properties is an array of value objects, e.g. [{\"code\":\"switch_1\",\"value\":true}].",
+      "method": "POST",
+      "path": "/v1.0/iot-03/devices/{device_id}/commands",
+      "body": "json",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "commands": { "type": "array", "in": "body", "description": "Array of command objects with code and value." }
+      },
+      "required": ["device_id", "commands"]
+    },
+    {
+      "name": "get_device_logs",
+      "description": "Get logs/reports for a device over a time range.",
+      "method": "GET",
+      "path": "/v2.0/cloud/thing/{device_id}/logs",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "start_time": { "type": "integer", "in": "query", "description": "Start unix timestamp." },
+        "end_time": { "type": "integer", "in": "query", "description": "End unix timestamp." },
+        "type": { "type": "string", "in": "query", "description": "Log type: 1=alert, 2=event, 4=command." },
+        "page_no": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["device_id", "start_time", "end_time"]
+    },
+    {
+      "name": "list_scenes",
+      "description": "List all scenes (automation rules) in the project.",
+      "method": "GET",
+      "path": "/v2.0/cloud/scene/list",
+      "params": {
+        "page_no": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "trigger_scene",
+      "description": "Trigger a scene (automation) by its id.",
+      "method": "POST",
+      "path": "/v2.0/cloud/scene/{scene_id}/trigger",
+      "params": {
+        "scene_id": { "type": "string", "in": "path", "description": "Scene id." }
+      },
+      "required": ["scene_id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users registered in the Tuya project.",
+      "method": "GET",
+      "path": "/v2.0/cloud/user/list",
+      "params": {
+        "page_no": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_asset_list",
+      "description": "List all assets (homes/groups) in the project.",
+      "method": "GET",
+      "path": "/v2.0/cloud/asset/list",
+      "params": {
+        "page_no": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    }
+  ]
+}

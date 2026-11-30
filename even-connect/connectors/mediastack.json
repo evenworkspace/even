@@ -1,0 +1,51 @@
+{
+  "id": "mediastack",
+  "name": "mediastack",
+  "version": "0.1.0",
+  "category": "news",
+  "base_url": "https://api.mediastack.com",
+  "docs": "https://mediastack.com/documentation",
+  "use_case": "Search live news articles by keyword and country, list news sources by category, and filter by language.",
+  "domain": "mediastack.com",
+  "aliases": ["news", "headlines", "articles", "live news"],
+  "key_guide": {
+    "url": "https://mediastack.com/dashboard",
+    "steps": ["Sign in to the dashboard.", "Copy your API access key."],
+    "key_hint": "access key"
+  },
+  "verify": { "tool": "news" },
+  "connect_prompt": "Connect mediastack to Even: call connect_begin(\"mediastack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MEDIASTACK_ACCESS_KEY",
+    "in": "query",
+    "query": "access_key"
+  },
+  "tools": [
+    {
+      "name": "news",
+      "description": "Live and historical news articles.",
+      "method": "GET",
+      "path": "/v1/news",
+      "params": {
+        "keywords": { "type": "string", "in": "query", "description": "Search keywords." },
+        "countries": { "type": "string", "in": "query", "description": "Comma-separated country codes, e.g. us,ng." },
+        "categories": { "type": "string", "in": "query", "description": "general, business, technology, sports, ..." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (max 100)." }
+      }
+    },
+    {
+      "name": "list_sources",
+      "description": "Search the directory of news sources mediastack aggregates (by keyword, country, category, or language).",
+      "method": "GET",
+      "path": "/v1/sources",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search sources by keyword." },
+        "countries": { "type": "string", "in": "query", "description": "Comma-separated country codes, e.g. us,gb." },
+        "categories": { "type": "string", "in": "query", "description": "general, business, technology, sports, ..." },
+        "languages": { "type": "string", "in": "query", "description": "Comma-separated language codes, e.g. en,de." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (max 100)." }
+      }
+    }
+  ]
+}

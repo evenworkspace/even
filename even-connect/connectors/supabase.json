@@ -1,0 +1,152 @@
+{
+  "id": "supabase",
+  "name": "Supabase",
+  "version": "0.1.0",
+  "category": "backend",
+  "base_url": "https://api.supabase.com/v1",
+  "docs": "https://supabase.com/docs/reference/api/introduction",
+  "use_case": "Manage Supabase projects and database APIs, retrieve project details, and get authentication keys for projects.",
+  "domain": "supabase.com",
+  "aliases": ["database", "auth", "storage", "postgres", "realtime"],
+  "key_guide": {
+    "url": "https://supabase.com/dashboard/account/tokens",
+    "steps": [
+      "Open the Access Tokens page in your Supabase dashboard.",
+      "Click 'New Token' and give it a name.",
+      "Select the scopes (read, write, or full access as needed).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "sbp_... (starts with sbp)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Supabase to Even: call connect_begin(\"supabase\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SUPABASE_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all Supabase projects on the account.",
+      "method": "GET",
+      "path": "/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a single project by reference id.",
+      "method": "GET",
+      "path": "/projects/{ref}",
+      "params": {
+        "ref": { "type": "string", "in": "path", "description": "Project reference id (e.g. abcdefghijkl)." }
+      },
+      "required": ["ref"]
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations the token can access.",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {}
+    },
+    {
+      "name": "get_project_api_keys",
+      "description": "List the API keys (anon, service_role) for a project. Useful to then query the project's data API.",
+      "method": "GET",
+      "path": "/projects/{ref}/api-keys",
+      "params": {
+        "ref": { "type": "string", "in": "path", "description": "Project reference id." }
+      },
+      "required": ["ref"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new Supabase project with a name, organization id, database password, and region.",
+      "method": "POST",
+      "path": "/projects",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "organization_id": { "type": "string", "in": "body", "description": "Organization id from list_organizations." },
+        "db_pass": { "type": "string", "in": "body", "description": "Database password." },
+        "region": { "type": "string", "in": "body", "description": "Region, e.g. us-east-1." }
+      },
+      "required": ["name", "organization_id", "db_pass"]
+    },
+    {
+      "name": "pause_project",
+      "description": "Pause a project by reference id to save costs.",
+      "method": "POST",
+      "path": "/projects/{ref}/pause",
+      "params": {
+        "ref": { "type": "string", "in": "path", "description": "Project reference id." }
+      },
+      "required": ["ref"]
+    },
+    {
+      "name": "resume_project",
+      "description": "Resume a paused project by reference id.",
+      "method": "POST",
+      "path": "/projects/{ref}/resume",
+      "params": {
+        "ref": { "type": "string", "in": "path", "description": "Project reference id." }
+      },
+      "required": ["ref"]
+    },
+    {
+      "name": "delete_project",
+      "description": "Permanently delete a project by reference id.",
+      "method": "DELETE",
+      "path": "/projects/{ref}",
+      "params": {
+        "ref": { "type": "string", "in": "path", "description": "Project reference id." }
+      },
+      "required": ["ref"]
+    },
+    {
+      "name": "get_project_services",
+      "description": "List the service statuses for a project (database, auth, storage, realtime).",
+      "method": "GET",
+      "path": "/projects/{ref}/services",
+      "params": {
+        "ref": { "type": "string", "in": "path", "description": "Project reference id." }
+      },
+      "required": ["ref"]
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of a single organization by its id.",
+      "method": "GET",
+      "path": "/organizations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Organization id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_project_audit_logs",
+      "description": "List audit log entries for a project.",
+      "method": "GET",
+      "path": "/projects/{ref}/audit-logs",
+      "params": {
+        "ref": { "type": "string", "in": "path", "description": "Project reference id." }
+      },
+      "required": ["ref"]
+    },
+    {
+      "name": "create_organization",
+      "description": "Create a new organization with a name and optional billing plan.",
+      "method": "POST",
+      "path": "/organizations",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Organization name." },
+        "plan": { "type": "string", "in": "body", "description": "Plan: free, pro, team, enterprise." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

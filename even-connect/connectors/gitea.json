@@ -1,0 +1,163 @@
+{
+  "id": "gitea",
+  "name": "Gitea",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://your-gitea-instance.com",
+  "base_url_secret": "GITEA_URL",
+  "base_url_hint": "https://git.example.com (your Gitea instance)",
+  "docs": "https://docs.gitea.com/api/1.22/",
+  "use_case": "Search repositories in Gitea and create issues with assignees and descriptions.",
+  "domain": "gitea.io",
+  "aliases": ["git", "repository", "self-hosted", "forge", "code hosting"],
+  "key_guide": {
+    "url": "https://docs.gitea.com/development/api-usage#authentication",
+    "steps": [
+      "Log into your Gitea instance and go to Settings > Applications.",
+      "Under 'Manage Access Tokens', create a new token with the needed scopes (read:repository, write:repository, etc.).",
+      "Copy the token and paste it. Also enter your instance URL (e.g. https://git.example.com)."
+    ],
+    "key_hint": "Gitea API token (sha256 hex string)"
+  },
+  "verify": { "tool": "get_current_user" },
+  "connect_prompt": "Connect Gitea to Even: call connect_begin(\"gitea\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GITEA_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "token {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the token: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/v1/user",
+      "params": {}
+    },
+    {
+      "name": "list_repos",
+      "description": "List repositories accessible by the authenticated user.",
+      "method": "GET",
+      "path": "/api/v1/user/repos",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Page size." }
+      }
+    },
+    {
+      "name": "search_repos",
+      "description": "Search repositories by keyword across Gitea.",
+      "method": "GET",
+      "path": "/api/v1/repos/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search keyword." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Page size." }
+      }
+    },
+    {
+      "name": "get_repo",
+      "description": "Fetch details of a specific repository by owner and name.",
+      "method": "GET",
+      "path": "/api/v1/repos/{owner}/{repo}",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Repository owner username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["owner", "repo"]
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues in a repository.",
+      "method": "GET",
+      "path": "/api/v1/repos/{owner}/{repo}/issues",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Repository owner." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "state": { "type": "string", "in": "query", "description": "open, closed, or all." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["owner", "repo"]
+    },
+    {
+      "name": "create_issue",
+      "description": "Create an issue in a repository.",
+      "method": "POST",
+      "path": "/api/v1/repos/{owner}/{repo}/issues",
+      "body": "json",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Repository owner." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "title": { "type": "string", "in": "body", "description": "Issue title." },
+        "body": { "type": "string", "in": "body", "description": "Issue description in Markdown." },
+        "assignees": { "type": "array", "in": "body", "description": "Usernames to assign." }
+      },
+      "required": ["owner", "repo", "title"]
+    },
+    {
+      "name": "create_repo",
+      "description": "Create a new repository for the authenticated user.",
+      "method": "POST",
+      "path": "/api/v1/user/repos",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Repository name." },
+        "description": { "type": "string", "in": "body", "description": "Repository description." },
+        "private": { "type": "boolean", "in": "body", "description": "Whether the repo is private (default false)." },
+        "auto_init": { "type": "boolean", "in": "body", "description": "Initialize with a README." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_branches",
+      "description": "List branches in a repository.",
+      "method": "GET",
+      "path": "/api/v1/repos/{owner}/{repo}/branches",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Repository owner." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["owner", "repo"]
+    },
+    {
+      "name": "get_branch",
+      "description": "Get a single branch by name.",
+      "method": "GET",
+      "path": "/api/v1/repos/{owner}/{repo}/branches/{branch}",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Repository owner." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "branch": { "type": "string", "in": "path", "description": "Branch name." }
+      },
+      "required": ["owner", "repo", "branch"]
+    },
+    {
+      "name": "create_issue_comment",
+      "description": "Add a comment to an issue.",
+      "method": "POST",
+      "path": "/api/v1/repos/{owner}/{repo}/issues/{index}/comments",
+      "body": "json",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Repository owner." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "index": { "type": "integer", "in": "path", "description": "Issue index (number)." },
+        "body": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["owner", "repo", "index", "body"]
+    },
+    {
+      "name": "list_pull_requests",
+      "description": "List pull requests in a repository.",
+      "method": "GET",
+      "path": "/api/v1/repos/{owner}/{repo}/pulls",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Repository owner." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "state": { "type": "string", "in": "query", "description": "open, closed, or all." }
+      },
+      "required": ["owner", "repo"]
+    }
+  ]
+}

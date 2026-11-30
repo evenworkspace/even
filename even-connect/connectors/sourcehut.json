@@ -1,0 +1,98 @@
+{
+  "id": "sourcehut",
+  "name": "SourceHut",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.sr.ht",
+  "docs": "https://man.sr.ht/api/",
+  "use_case": "Get authenticated user profile, list git repositories, and retrieve details of specific repository.",
+  "domain": "sr.ht",
+  "aliases": ["srht", "git", "mercurial", "code hosting", "forge"],
+  "key_guide": {
+    "url": "https://meta.sr.ht/oauth2",
+    "steps": [
+      "Log in to SourceHut, go to the OAuth page at meta.sr.ht.",
+      "Click 'Generate Personal Access Token', name it, and copy it.",
+      "Paste the token. The username is your SourceHut username."
+    ],
+    "key_hint": "Personal access token (hex string)"
+  },
+  "verify": { "tool": "current_user" },
+  "connect_prompt": "Connect SourceHut to Even: call connect_begin(\"sourcehut\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SOURCEHUT_TOKEN",
+    "username_label": "SourceHut username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "current_user",
+      "description": "Check the credentials: returns the authenticated user's profile.",
+      "method": "GET",
+      "path": "/api/user/profile",
+      "params": {}
+    },
+    {
+      "name": "list_repos",
+      "description": "List git repositories for the authenticated user.",
+      "method": "GET",
+      "path": "/api/git/repos",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_repo",
+      "description": "Get details of a specific git repository by name.",
+      "method": "GET",
+      "path": "/api/git/repos/{repo_name}",
+      "params": {
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["repo_name"]
+    },
+    {
+      "name": "create_repo",
+      "description": "Create a new git repository.",
+      "method": "POST",
+      "path": "/api/git/repos",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Repository name." },
+        "description": { "type": "string", "in": "body", "description": "Repository description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_repo",
+      "description": "Delete a git repository by name.",
+      "method": "DELETE",
+      "path": "/api/git/repos/{repo_name}",
+      "params": {
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["repo_name"]
+    },
+    {
+      "name": "update_repo",
+      "description": "Update a git repository's description or visibility.",
+      "method": "PATCH",
+      "path": "/api/git/repos/{repo_name}",
+      "body": "json",
+      "params": {
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "description": { "type": "string", "in": "body", "description": "Repository description." },
+        "visibility": { "type": "string", "in": "body", "description": "public or private." }
+      },
+      "required": ["repo_name"]
+    },
+    {
+      "name": "list_ssh_keys",
+      "description": "List SSH keys for the authenticated user.",
+      "method": "GET",
+      "path": "/api/ssh-keys",
+      "params": {}
+    }
+  ]
+}

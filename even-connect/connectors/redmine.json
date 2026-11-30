@@ -1,0 +1,178 @@
+{
+  "id": "redmine",
+  "name": "Redmine",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://your-redmine.instance",
+  "base_url_secret": "REDMINE_URL",
+  "base_url_hint": "https://redmine.example.com",
+  "docs": "https://www.redmine.org/projects/redmine/wiki/Rest_api",
+  "use_case": "Track issues and projects in Redmine, create tickets, list team members, and manage project activity.",
+  "domain": "redmine.org",
+  "aliases": ["issues", "tickets", "projects", "tracking", "bugs"],
+  "key_guide": {
+    "url": "https://www.redmine.org/projects/redmine/wiki/Rest_api#Authentication",
+    "steps": [
+      "Log in to your Redmine instance.",
+      "Click your username in the top-right and select My account.",
+      "Scroll to the bottom and click Show next to API access key.",
+      "Enter your password and copy the API key."
+    ],
+    "key_hint": "API access key"
+  },
+  "verify": {
+    "tool": "list_projects"
+  },
+  "connect_prompt": "Connect Redmine to Even: call connect_begin(\"redmine\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REDMINE_API_KEY",
+    "in": "header",
+    "header": "X-Redmine-API-Key"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects visible to the user.",
+      "method": "GET",
+      "path": "/projects.json",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues, optionally filtered by project.",
+      "method": "GET",
+      "path": "/issues.json",
+      "params": {
+        "project_id": { "type": "string", "in": "query", "description": "Project id or identifier." },
+        "status_id": { "type": "string", "in": "query", "description": "open, closed, or * (all)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_issue",
+      "description": "Get a single issue by its numeric id.",
+      "method": "GET",
+      "path": "/issues/{issue_id}.json",
+      "params": {
+        "issue_id": { "type": "integer", "in": "path", "description": "The issue id." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "create_issue",
+      "description": "Create a new issue.",
+      "method": "POST",
+      "path": "/issues.json",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "integer", "in": "body", "description": "Project id." },
+        "subject": { "type": "string", "in": "body", "description": "Issue subject." },
+        "description": { "type": "string", "in": "body", "description": "Issue description." },
+        "assigned_to_id": { "type": "integer", "in": "body", "description": "User id to assign to." },
+        "priority_id": { "type": "integer", "in": "body", "description": "Priority id." }
+      },
+      "required": ["project_id", "subject"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users visible to the current user.",
+      "method": "GET",
+      "path": "/users.json",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "update_issue",
+      "description": "Update an existing issue's status, priority, description, or assignee by id.",
+      "method": "PUT",
+      "path": "/issues/{issue_id}.json",
+      "body": "json",
+      "params": {
+        "issue_id": { "type": "integer", "in": "path", "description": "Issue id." },
+        "subject": { "type": "string", "in": "body", "description": "Issue subject." },
+        "status_id": { "type": "integer", "in": "body", "description": "Status id." },
+        "priority_id": { "type": "integer", "in": "body", "description": "Priority id." },
+        "assigned_to_id": { "type": "integer", "in": "body", "description": "User id to assign to." },
+        "notes": { "type": "string", "in": "body", "description": "Journal notes/comment." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "delete_issue",
+      "description": "Permanently delete an issue by its id.",
+      "method": "DELETE",
+      "path": "/issues/{issue_id}.json",
+      "params": {
+        "issue_id": { "type": "integer", "in": "path", "description": "Issue id to delete." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by its id or identifier.",
+      "method": "GET",
+      "path": "/projects/{project_id}.json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id or identifier." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project with a name and identifier.",
+      "method": "POST",
+      "path": "/projects.json",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "identifier": { "type": "string", "in": "body", "description": "Project identifier (slug)." },
+        "description": { "type": "string", "in": "body", "description": "Project description." },
+        "is_public": { "type": "boolean", "in": "body", "description": "Whether the project is public." }
+      },
+      "required": ["name", "identifier"]
+    },
+    {
+      "name": "list_memberships",
+      "description": "List project memberships for a specific project.",
+      "method": "GET",
+      "path": "/projects/{project_id}/memberships.json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_issue_statuses",
+      "description": "List all issue statuses (e.g. New, In Progress, Resolved, Closed).",
+      "method": "GET",
+      "path": "/issue_statuses.json",
+      "params": {}
+    },
+    {
+      "name": "list_trackers",
+      "description": "List all issue trackers (e.g. Bug, Feature, Support).",
+      "method": "GET",
+      "path": "/trackers.json",
+      "params": {}
+    },
+    {
+      "name": "add_issue_watcher",
+      "description": "Add a watcher to an issue by user id.",
+      "method": "POST",
+      "path": "/issues/{issue_id}/watchers.json",
+      "body": "json",
+      "params": {
+        "issue_id": { "type": "integer", "in": "path", "description": "Issue id." },
+        "user_id": { "type": "integer", "in": "body", "description": "User id to add as watcher." }
+      },
+      "required": ["issue_id", "user_id"]
+    }
+  ]
+}

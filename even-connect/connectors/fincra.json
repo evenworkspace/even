@@ -1,0 +1,172 @@
+{
+  "id": "fincra",
+  "name": "Fincra",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.fincra.com",
+  "docs": "https://docs.fincra.com/",
+  "use_case": "Fincra initiates payment checkouts and payouts, verifies transaction status, and lists supported banks in Africa.",
+  "domain": "fincra.com",
+  "aliases": ["payments", "africa", "nigeria", "gateway", "checkout", "payouts"],
+  "key_guide": {
+    "url": "https://dashboard.fincra.com/settings/api-keys",
+    "steps": [
+      "Log into the Fincra dashboard and go to Settings > API Keys & Webhooks.",
+      "Copy your Secret Key and Public Key.",
+      "Provide both in the connection form."
+    ],
+    "key_hint": "Secret Key + Public Key"
+  },
+  "verify": { "tool": "list_banks" },
+  "connect_prompt": "Connect Fincra to Even: call connect_begin(\"fincra\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "FINCRAPAY_SECRET_KEY",
+    "credentials": [
+      { "secret": "FINCRAPAY_SECRET_KEY", "label": "Secret Key", "in": "header", "header": "api-key" },
+      { "secret": "FINCRAPAY_PUBLIC_KEY", "label": "Public Key", "in": "header", "header": "x-pub-key" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_banks",
+      "description": "List supported banks for payouts.",
+      "method": "GET",
+      "path": "/core/v1/banks",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "Country code, e.g. NG." }
+      }
+    },
+    {
+      "name": "get_balances",
+      "description": "Get wallet balances across all currencies.",
+      "method": "GET",
+      "path": "/core/v1/balances",
+      "params": {}
+    },
+    {
+      "name": "initiate_checkout",
+      "description": "Create a payment checkout with amount, currency, and customer information.",
+      "method": "POST",
+      "path": "/core/v1/checkouts",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Checkout amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "customer_name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "customer_email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "paymentReference": { "type": "string", "in": "body", "description": "Your unique payment reference." }
+      },
+      "required": ["amount", "currency", "customer_email"]
+    },
+    {
+      "name": "initiate_payout",
+      "description": "Send a payout to a bank account using bank code, account number, and amount.",
+      "method": "POST",
+      "path": "/core/v1/payouts",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Payout amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "destination_bank_code": { "type": "string", "in": "body", "description": "Destination bank code." },
+        "destination_account_number": { "type": "string", "in": "body", "description": "Destination account number." },
+        "destination_account_name": { "type": "string", "in": "body", "description": "Destination account name." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique payout reference." }
+      },
+      "required": ["amount", "currency", "destination_bank_code", "destination_account_number", "reference"]
+    },
+    {
+      "name": "verify_checkout",
+      "description": "Verify the status of a checkout by payment reference.",
+      "method": "GET",
+      "path": "/core/v1/checkouts/{reference}/verification",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The checkout payment reference." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "get_checkout",
+      "description": "Get the details of a checkout by reference.",
+      "method": "GET",
+      "path": "/core/v1/checkouts/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The checkout payment reference." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "list_currencies",
+      "description": "List all supported currencies.",
+      "method": "GET",
+      "path": "/core/v1/currencies",
+      "params": {}
+    },
+    {
+      "name": "get_exchange_rate",
+      "description": "Get exchange rate between two currencies.",
+      "method": "GET",
+      "path": "/core/v1/rates",
+      "params": {
+        "source": { "type": "string", "in": "query", "description": "Source currency code, e.g. USD." },
+        "destination": { "type": "string", "in": "query", "description": "Destination currency code, e.g. NGN." }
+      },
+      "required": ["source", "destination"]
+    },
+    {
+      "name": "list_banks_details",
+      "description": "List supported bank details for a specific country.",
+      "method": "GET",
+      "path": "/core/v1/banks/{country}",
+      "params": {
+        "country": { "type": "string", "in": "path", "description": "Country code, e.g. NG." }
+      },
+      "required": ["country"]
+    },
+    {
+      "name": "resolve_account",
+      "description": "Resolve a bank account to verify the account name.",
+      "method": "POST",
+      "path": "/core/v1/banks/resolve",
+      "body": "json",
+      "params": {
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code." },
+        "account_number": { "type": "string", "in": "body", "description": "Account number." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." }
+      },
+      "required": ["bank_code", "account_number"]
+    },
+    {
+      "name": "get_payout",
+      "description": "Get details of a payout by reference.",
+      "method": "GET",
+      "path": "/core/v1/payouts/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The payout reference." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "list_payouts",
+      "description": "List all payouts with optional filters.",
+      "method": "GET",
+      "path": "/core/v1/payouts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Items per page." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      }
+    },
+    {
+      "name": "list_transactions",
+      "description": "List all transactions with optional filters.",
+      "method": "GET",
+      "path": "/core/v1/transactions",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Items per page." },
+        "type": { "type": "string", "in": "query", "description": "Filter by type: checkout or payout." }
+      }
+    }
+  ]
+}

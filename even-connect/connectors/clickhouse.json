@@ -1,0 +1,110 @@
+{
+  "id": "clickhouse",
+  "name": "ClickHouse Cloud",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://api.clickhouse.cloud",
+  "docs": "https://clickhouse.com/docs/cloud/manage/api/api-overview",
+  "use_case": "List ClickHouse Cloud services, retrieve database details, and query organization structure for multi-tenant setups.",
+  "domain": "clickhouse.cloud",
+  "aliases": ["clickhouse", "columnar", "analytics", "olap", "data warehouse"],
+  "connect_params": [
+    {
+      "name": "org_id",
+      "label": "ClickHouse Organization ID",
+      "hint": "console.clickhouse.cloud > Organization Settings (alphanumeric string)"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://console.clickhouse.cloud/organization/overview",
+    "steps": [
+      "Log in to ClickHouse Cloud Console.",
+      "Go to Organization > API Keys and click 'Create Key'.",
+      "Copy the key ID and secret. The key ID is the first field; the secret is the second."
+    ],
+    "key_hint": "Key ID + Secret key"
+  },
+  "verify": { "tool": "list_services" },
+  "connect_prompt": "Connect ClickHouse Cloud to Even: call connect_begin(\"clickhouse\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CLICKHOUSE_API_SECRET",
+    "username_label": "API key ID",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_services",
+      "description": "List all ClickHouse Cloud services in the organization.",
+      "method": "GET",
+      "path": "/v1/services",
+      "params": {}
+    },
+    {
+      "name": "get_service",
+      "description": "Get details of a specific ClickHouse Cloud service by id.",
+      "method": "GET",
+      "path": "/v1/services/{service_id}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service ID." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations the API key can access.",
+      "method": "GET",
+      "path": "/v1/organizations",
+      "params": {}
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of an organization.",
+      "method": "GET",
+      "path": "/v1/organizations/{org_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["org_id"]
+    },
+    {
+      "name": "create_service",
+      "description": "Create a new ClickHouse Cloud service (database instance).",
+      "method": "POST",
+      "path": "/v1/services",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Service name." },
+        "region": { "type": "string", "in": "body", "description": "Cloud region slug, e.g. us-east-1." },
+        "cloud_provider": { "type": "string", "in": "body", "description": "aws, gcp, or azure." },
+        "tier": { "type": "string", "in": "body", "description": "development, production, or enterprise." },
+        "ip_access": { "type": "array", "in": "body", "description": "IP access list for the service." }
+      },
+      "required": ["name", "region", "cloud_provider", "tier"]
+    },
+    {
+      "name": "delete_service",
+      "description": "Delete a ClickHouse Cloud service by its id. Irreversible.",
+      "method": "DELETE",
+      "path": "/v1/services/{service_id}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service ID." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "update_service",
+      "description": "Update a ClickHouse Cloud service's configuration (name, IP access, plan).",
+      "method": "PATCH",
+      "path": "/v1/services/{service_id}",
+      "body": "json",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service ID." },
+        "name": { "type": "string", "in": "body", "description": "New service name." },
+        "ip_access": { "type": "array", "in": "body", "description": "Updated IP access list." }
+      },
+      "required": ["service_id"]
+    }
+  ]
+}

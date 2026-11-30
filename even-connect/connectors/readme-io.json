@@ -1,0 +1,69 @@
+{
+  "id": "readme-io",
+  "name": "ReadMe",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.readme.com/v2",
+  "docs": "https://docs.readme.com/reference/",
+  "aliases": ["docs", "api-docs", "developer-portal", "documentation", "api-reference"],
+  "key_guide": {
+    "url": "https://dash.readme.com/project/your-project/v1.0/api-keys",
+    "steps": [
+      "Log into ReadMe and open Configuration > API Keys.",
+      "Click 'Generate API key', name it, and set read permission.",
+      "Copy the key (starts with rdme_)."
+    ],
+    "key_hint": "rdme_..."
+  },
+  "verify": { "tool": "get_project" },
+  "connect_prompt": "Connect ReadMe to Even: call connect_begin(\"readme-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "README_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_project",
+      "description": "Get the project metadata (name, subdomain, settings).",
+      "method": "GET",
+      "path": "/projects/me",
+      "params": {}
+    },
+    {
+      "name": "list_api_definitions",
+      "description": "List all API definitions (OpenAPI specs) in a branch/version.",
+      "method": "GET",
+      "path": "/branches/{branch}/apis",
+      "params": {
+        "branch": { "type": "string", "in": "path", "description": "Branch or version slug, e.g. v1.0, main." }
+      },
+      "required": ["branch"]
+    },
+    {
+      "name": "list_categories",
+      "description": "List all documentation categories in a branch/version.",
+      "method": "GET",
+      "path": "/branches/{branch}/categories",
+      "params": {
+        "branch": { "type": "string", "in": "path", "description": "Branch or version slug." }
+      },
+      "required": ["branch"]
+    },
+    {
+      "name": "log_api_request",
+      "description": "Send an API log entry to ReadMe Metrics (for usage analytics).",
+      "method": "POST",
+      "path": "/request",
+      "body": "json",
+      "params": {
+        "method": { "type": "string", "in": "body", "description": "HTTP method: GET, POST, PUT, DELETE." },
+        "url": { "type": "string", "in": "body", "description": "Full request URL." },
+        "status_code": { "type": "integer", "in": "body", "description": "HTTP response status code." }
+      },
+      "required": ["method", "url", "status_code"]
+    }
+  ]
+}

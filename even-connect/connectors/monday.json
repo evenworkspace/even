@@ -1,0 +1,179 @@
+{
+  "id": "monday",
+  "name": "Monday.com",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://api.monday.com/v2",
+  "docs": "https://developer.monday.com/api-reference/docs",
+  "use_case": "List all boards on account, create new item (row) on board, and update item column values.",
+  "domain": "monday.com",
+  "aliases": ["boards", "items", "pm", "kanban", "work management"],
+  "key_guide": {
+    "url": "https://monday.com/apps/manage/tokens",
+    "steps": [
+      "Go to the Developer section (Manage API Tokens).",
+      "Click 'Create new token' and give it a name.",
+      "Copy the token immediately; it is shown once."
+    ],
+    "key_hint": "eyJ... (JWT-like token)"
+  },
+  "connect_prompt": "Connect Monday.com to Even: call connect_begin(\"monday\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MONDAY_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_boards",
+      "description": "List all boards the token can access.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "page": { "type": "integer", "in": "body", "description": "Page number (1-indexed, default 1)." },
+        "limit": { "type": "integer", "in": "body", "description": "Max boards per page (1-100)." }
+      }
+    },
+    {
+      "name": "list_items",
+      "description": "List items (rows) in a board. Uses the board id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "body", "description": "Board id from list_boards." },
+        "limit": { "type": "integer", "in": "body", "description": "Max items (1-100)." }
+      },
+      "required": ["board_id"]
+    },
+    {
+      "name": "create_item",
+      "description": "Create a new item (row) on a board.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "body", "description": "Board id from list_boards." },
+        "item_name": { "type": "string", "in": "body", "description": "Name of the new item." },
+        "column_values": { "type": "string", "in": "body", "description": "JSON object of column value updates, e.g. {\"status\": \"Done\"}." }
+      },
+      "required": ["board_id", "item_name"]
+    },
+    {
+      "name": "update_item",
+      "description": "Update column values on an item.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "body", "description": "Board id." },
+        "item_id": { "type": "integer", "in": "body", "description": "Item id from list_items." },
+        "column_values": { "type": "string", "in": "body", "description": "JSON object, e.g. {\"status\": \"Working on it\"}." }
+      },
+      "required": ["board_id", "item_id", "column_values"]
+    },
+    {
+      "name": "list_users",
+      "description": "List users on the account.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_board",
+      "description": "Get board details by id, including columns, groups, and permissions.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "body", "description": "Board id from list_boards." }
+      },
+      "required": ["board_id"]
+    },
+    {
+      "name": "create_board",
+      "description": "Create a new board with a name and board kind (public, private, shareable).",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_name": { "type": "string", "in": "body", "description": "Board name." },
+        "board_kind": { "type": "string", "in": "body", "description": "Board kind: public, private, shareable." }
+      },
+      "required": ["board_name"]
+    },
+    {
+      "name": "get_item",
+      "description": "Get a single item (row) by its id, including column values.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "item_id": { "type": "integer", "in": "body", "description": "Item id." }
+      },
+      "required": ["item_id"]
+    },
+    {
+      "name": "archive_item",
+      "description": "Archive (soft delete) an item by its id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "item_id": { "type": "integer", "in": "body", "description": "Item id to archive." }
+      },
+      "required": ["item_id"]
+    },
+    {
+      "name": "delete_item",
+      "description": "Permanently delete an item by its id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "item_id": { "type": "integer", "in": "body", "description": "Item id to delete." }
+      },
+      "required": ["item_id"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List all groups on a board.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "body", "description": "Board id." }
+      },
+      "required": ["board_id"]
+    },
+    {
+      "name": "create_group",
+      "description": "Create a new group on a board.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "body", "description": "Board id." },
+        "group_name": { "type": "string", "in": "body", "description": "Group display name." }
+      },
+      "required": ["board_id", "group_name"]
+    },
+    {
+      "name": "create_column",
+      "description": "Create a new column on a board with title and column type (e.g. text, numbers, date, status).",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "integer", "in": "body", "description": "Board id." },
+        "title": { "type": "string", "in": "body", "description": "Column title." },
+        "column_type": { "type": "string", "in": "body", "description": "Column type: text, numbers, date, status, dropdown, etc." }
+      },
+      "required": ["board_id", "title", "column_type"]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "google-docs",
+  "name": "Google Docs",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://docs.googleapis.com",
+  "docs": "https://developers.google.com/docs/api/reference/rest",
+  "use_case": "Create a new Google Doc document and then append meeting minutes with automatic formatting.",
+  "domain": "google.com",
+  "aliases": [
+    "documents",
+    "writing",
+    "editing",
+    "google"
+  ],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Read and write your Google Docs documents.",
+    "setup_note": "Bring your own Google OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/documents",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Google Docs to Even: call connect_begin(\"google-docs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GOOGLE_DOCS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_document",
+    "arguments": {
+      "document_id": "placeholder"
+    }
+  },
+  "tools": [
+    {
+      "name": "get_document",
+      "description": "Fetch a document's content and metadata by id. The document id is from the document URL (the long string between /d/ and /edit).",
+      "method": "GET",
+      "path": "/v1/documents/{document_id}",
+      "params": {
+        "document_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Document id from the URL."
+        },
+        "suggestionsViewMode": {
+          "type": "string",
+          "in": "query",
+          "description": "PREVIEW_WITHOUT_SUGGESTIONS or PREVIEW_WITH_SUGGESTIONS."
+        }
+      },
+      "required": [
+        "document_id"
+      ]
+    },
+    {
+      "name": "create_document",
+      "description": "Create a new blank document. `title` is the document title. Returns the new document id and URL.",
+      "method": "POST",
+      "path": "/v1/documents",
+      "body": "json",
+      "params": {
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Document title."
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    {
+      "name": "append_text",
+      "description": "Append text to the end of a document. Uses batchUpdate with insertText. `text` is the content to append.",
+      "method": "POST",
+      "path": "/v1/documents/{document_id}:batchUpdate",
+      "body": "json",
+      "params": {
+        "document_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Document id."
+        },
+        "requests": {
+          "type": "object",
+          "in": "body",
+          "description": "Array of request objects. For plain text: [{\"insertText\": {\"endOfSegmentLocation\": {}, \"text\": \"Hello\"}}]."
+        }
+      },
+      "required": [
+        "document_id",
+        "requests"
+      ]
+    },
+    {
+      "name": "batch_update",
+      "description": "Apply one or more update operations to a document. `requests` is an array of request objects supporting insertText, replaceAllText, deleteContentRange, insertInlineImage, and many others. See the Google Docs API reference for all request types.",
+      "method": "POST",
+      "path": "/v1/documents/{document_id}:batchUpdate",
+      "body": "json",
+      "params": {
+        "document_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Document id."
+        },
+        "requests": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of batch update requests. Each is an object with a single key naming the operation type."
+        }
+      },
+      "required": [
+        "document_id",
+        "requests"
+      ]
+    }
+  ]
+}

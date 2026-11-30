@@ -1,0 +1,181 @@
+{
+  "id": "notion",
+  "name": "Notion",
+  "version": "0.1.0",
+  "category": "docs",
+  "base_url": "https://api.notion.com",
+  "docs": "https://developers.notion.com/reference",
+  "use_case": "Search pages and databases in Notion and query rows from a specific database.",
+  "domain": "notion.so",
+  "aliases": ["notes", "wiki", "pages", "docs", "knowledge base"],
+  "key_guide": {
+    "url": "https://www.notion.so/profile/integrations",
+    "steps": [
+      "Create a new internal integration (or open your existing one).",
+      "Copy the Internal Integration Secret.",
+      "In Notion, open the pages or databases agents should reach: ... menu, Connections, add your integration."
+    ],
+    "key_hint": "ntn_... or secret_..."
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect Notion to Even: call connect_begin(\"notion\") on the even-connect MCP and walk me through it.",
+  "headers": { "Notion-Version": "2022-06-28" },
+  "auth": {
+    "kind": "api_key",
+    "secret": "NOTION_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the token: returns the integration's bot user.",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "params": {}
+    },
+    {
+      "name": "search",
+      "description": "Search pages and databases the integration can access.",
+      "method": "POST",
+      "path": "/v1/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Search text; empty lists everything shared." },
+        "page_size": { "type": "integer", "in": "body", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_page",
+      "description": "Fetch a page's properties by id.",
+      "method": "GET",
+      "path": "/v1/pages/{page_id}",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page id (uuid)." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "query_database",
+      "description": "Query a database's rows. `filter` and `sorts` follow the Notion API shapes.",
+      "method": "POST",
+      "path": "/v1/databases/{database_id}/query",
+      "body": "json",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database id (uuid)." },
+        "filter": { "type": "object", "in": "body", "description": "Notion filter object." },
+        "page_size": { "type": "integer", "in": "body", "description": "Max rows (1-100)." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "create_page",
+      "description": "Create a page in a database. `properties` follows the Notion properties shape for that database.",
+      "method": "POST",
+      "path": "/v1/pages",
+      "body": "json",
+      "params": {
+        "parent": { "type": "object", "in": "body", "description": "{\"database_id\": \"...\"} or {\"page_id\": \"...\"}." },
+        "properties": { "type": "object", "in": "body", "description": "Notion properties object." }
+      },
+      "required": ["parent", "properties"]
+    },
+    {
+      "name": "get_database",
+      "description": "Fetch a database's metadata and property schema by id.",
+      "method": "GET",
+      "path": "/v1/databases/{database_id}",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database id (uuid)." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "update_page",
+      "description": "Update a page's properties by id.",
+      "method": "PATCH",
+      "path": "/v1/pages/{page_id}",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page id (uuid)." },
+        "properties": { "type": "object", "in": "body", "description": "Properties to update." }
+      },
+      "required": ["page_id", "properties"]
+    },
+    {
+      "name": "get_block",
+      "description": "Retrieve a block by id.",
+      "method": "GET",
+      "path": "/v1/blocks/{block_id}",
+      "params": {
+        "block_id": { "type": "string", "in": "path", "description": "Block id (uuid)." }
+      },
+      "required": ["block_id"]
+    },
+    {
+      "name": "get_block_children",
+      "description": "Retrieve the list of child blocks from a parent block.",
+      "method": "GET",
+      "path": "/v1/blocks/{block_id}/children",
+      "params": {
+        "block_id": { "type": "string", "in": "path", "description": "Block id (uuid)." },
+        "page_size": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      },
+      "required": ["block_id"]
+    },
+    {
+      "name": "append_block_children",
+      "description": "Append new child blocks to a given parent block.",
+      "method": "PATCH",
+      "path": "/v1/blocks/{block_id}/children",
+      "body": "json",
+      "params": {
+        "block_id": { "type": "string", "in": "path", "description": "Block id (uuid)." },
+        "children": { "type": "array", "in": "body", "description": "Array of block objects to append." }
+      },
+      "required": ["block_id", "children"]
+    },
+    {
+      "name": "update_block",
+      "description": "Update a block by id (e.g. change text content).",
+      "method": "PATCH",
+      "path": "/v1/blocks/{block_id}",
+      "body": "json",
+      "params": {
+        "block_id": { "type": "string", "in": "path", "description": "Block id (uuid)." },
+        "heading_1": { "type": "object", "in": "body", "description": "Example: {\"rich_text\": [{\"type\": \"text\", \"text\": {\"content\": \"New heading\"}}]}." }
+      },
+      "required": ["block_id"]
+    },
+    {
+      "name": "delete_block",
+      "description": "Delete a block (also works for pages, sets block to archived).",
+      "method": "DELETE",
+      "path": "/v1/blocks/{block_id}",
+      "params": {
+        "block_id": { "type": "string", "in": "path", "description": "Block id (uuid) to delete." }
+      },
+      "required": ["block_id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the workspace.",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Retrieve a user by id.",
+      "method": "GET",
+      "path": "/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id (uuid)." }
+      },
+      "required": ["user_id"]
+    }
+  ]
+}

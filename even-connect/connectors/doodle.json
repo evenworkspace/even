@@ -1,0 +1,123 @@
+{
+  "id": "doodle",
+  "name": "Doodle",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.doodle.com",
+  "docs": "https://developer.doodle.com/",
+  "use_case": "Create scheduling polls in Doodle with time options, retrieve poll responses, and identify the best meeting time.",
+  "domain": "doodle.com",
+  "aliases": ["polls", "scheduling", "meetings", "availability", "calendar"],
+  "key_guide": {
+    "url": "https://developer.doodle.com/",
+    "steps": [
+      "Log in to your Doodle Business or Enterprise account.",
+      "Go to Account Settings > API or Integrations.",
+      "Generate a new API key and copy it.",
+      "The key is passed as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "list_polls"
+  },
+  "connect_prompt": "Connect Doodle to Even: call connect_begin(\"doodle\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DOODLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_polls",
+      "description": "List polls created by the authenticated user.",
+      "method": "GET",
+      "path": "/v2/polls",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_poll",
+      "description": "Get a poll with all options and participant votes.",
+      "method": "GET",
+      "path": "/v2/polls/{poll_id}",
+      "params": {
+        "poll_id": { "type": "string", "in": "path", "description": "The poll id." }
+      },
+      "required": ["poll_id"]
+    },
+    {
+      "name": "create_poll",
+      "description": "Create a new scheduling poll with time options.",
+      "method": "POST",
+      "path": "/v2/polls",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Poll title." },
+        "description": { "type": "string", "in": "body", "description": "Poll description." },
+        "options": { "type": "array", "in": "body", "description": "[{\"start\":1689000000000,\"end\":1689003600000}] (UNIX ms)." },
+        "initiator": { "type": "object", "in": "body", "description": "{\"name\":\"Alice\",\"email\":\"alice@example.com\"}." }
+      },
+      "required": ["title", "options"]
+    },
+    {
+      "name": "get_poll_participants",
+      "description": "Get participants and their votes for a poll.",
+      "method": "GET",
+      "path": "/v2/polls/{poll_id}/participants",
+      "params": {
+        "poll_id": { "type": "string", "in": "path", "description": "The poll id." }
+      },
+      "required": ["poll_id"]
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get the authenticated user's information.",
+      "method": "GET",
+      "path": "/v2/users/me",
+      "params": {}
+    },
+    {
+      "name": "delete_poll",
+      "description": "Delete a poll by id.",
+      "method": "DELETE",
+      "path": "/v2/polls/{poll_id}",
+      "params": {
+        "poll_id": { "type": "string", "in": "path", "description": "The poll id." }
+      },
+      "required": ["poll_id"]
+    },
+    {
+      "name": "update_poll",
+      "description": "Update a poll's title, description, and options.",
+      "method": "PUT",
+      "path": "/v2/polls/{poll_id}",
+      "body": "json",
+      "params": {
+        "poll_id": { "type": "string", "in": "path", "description": "The poll id." },
+        "title": { "type": "string", "in": "body", "description": "Poll title." },
+        "description": { "type": "string", "in": "body", "description": "Poll description." },
+        "options": { "type": "array", "in": "body", "description": "[{\"start\":...,\"end\":...}] (UNIX ms)." }
+      },
+      "required": ["poll_id", "title"]
+    },
+    {
+      "name": "vote_poll",
+      "description": "Submit a vote for a poll participant with ordered preferences.",
+      "method": "POST",
+      "path": "/v2/polls/{poll_id}/participants",
+      "body": "json",
+      "params": {
+        "poll_id": { "type": "string", "in": "path", "description": "The poll id." },
+        "name": { "type": "string", "in": "body", "description": "Participant name." },
+        "email": { "type": "string", "in": "body", "description": "Participant email." },
+        "preferences": { "type": "array", "in": "body", "description": "[option_id_1, option_id_2]." }
+      },
+      "required": ["poll_id", "name", "preferences"]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "id": "tldv",
+  "name": "tldv",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://api.tldv.io",
+  "docs": "https://developer.tldv.io/docs/api/introduction",
+  "use_case": "List tldv meeting recordings, get download links, and update recording metadata.",
+  "domain": "tldv.io",
+  "aliases": ["meeting recording", "video recording", "screen recording", "customer calls", "async video"],
+  "key_guide": {
+    "url": "https://app.tldv.io/settings/api-keys",
+    "steps": [
+      "Log in to tldv and go to Settings > API Keys.",
+      "Click Generate API Key and copy the generated key.",
+      "Enter the key in the X-API-Key header field."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_recordings" },
+  "connect_prompt": "Connect tldv to Even: call connect_begin(\"tldv\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TLDV_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_recordings",
+      "description": "List all video recordings with metadata and pagination.",
+      "method": "GET",
+      "path": "/v1/recordings",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field and direction." }
+      }
+    },
+    {
+      "name": "get_recording",
+      "description": "Get detailed information about a specific recording.",
+      "method": "GET",
+      "path": "/v1/recordings/{recording_id}",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "Recording ID." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "delete_recording",
+      "description": "Delete a recording by its ID.",
+      "method": "DELETE",
+      "path": "/v1/recordings/{recording_id}",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "Recording ID." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "update_recording",
+      "description": "Update recording metadata such as title or tags.",
+      "method": "PATCH",
+      "path": "/v1/recordings/{recording_id}",
+      "body": "json",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "Recording ID." },
+        "title": { "type": "string", "in": "body", "description": "New recording title." },
+        "tags": { "type": "array", "in": "body", "description": "Tags to set on the recording." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "get_download_url",
+      "description": "Get a temporary download URL for a recording file.",
+      "method": "GET",
+      "path": "/v1/recordings/{recording_id}/download",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "Recording ID." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "get_transcript",
+      "description": "Get the transcript text for a recording.",
+      "method": "GET",
+      "path": "/v1/recordings/{recording_id}/transcript",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "Recording ID." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "create_share_link",
+      "description": "Create a shareable link for a recording. `expires_in_days` controls link expiration.",
+      "method": "POST",
+      "path": "/v1/recordings/{recording_id}/shared-links",
+      "body": "json",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "Recording ID." },
+        "expires_in_days": { "type": "integer", "in": "body", "description": "Days until link expires (0 = never)." }
+      },
+      "required": ["recording_id"]
+    }
+  ]
+}

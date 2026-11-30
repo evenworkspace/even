@@ -1,0 +1,147 @@
+{
+  "id": "alphavantage",
+  "name": "Alpha Vantage",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://www.alphavantage.co",
+  "docs": "https://www.alphavantage.co/documentation",
+  "use_case": "Retrieve real-time quotes for AAPL and MSFT from Alpha Vantage, then fetch latest market news on those stocks.",
+  "domain": "alphavantage.co",
+  "aliases": ["stocks", "forex", "finance", "market", "data"],
+  "key_guide": {
+    "url": "https://www.alphavantage.co/support/#api-key",
+    "steps": [
+      "Go to Alpha Vantage and click 'Get Your Free API Key'.",
+      "Fill in the form and check your email.",
+      "Copy the API key from the email."
+    ],
+    "key_hint": "40-char alphanumeric"
+  },
+  "verify": { "tool": "market_news" },
+  "connect_prompt": "Connect Alpha Vantage to Even: call connect_begin(\"alphavantage\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ALPHAVANTAGE_API_KEY",
+    "in": "query",
+    "query": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "market_news",
+      "description": "Get latest market news and sentiment. `tickers` optionally filters by ticker symbol.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be NEWS_SENTIMENT." },
+        "tickers": { "type": "string", "in": "query", "description": "Comma-separated tickers, e.g. AAPL,MSFT." },
+        "limit": { "type": "integer", "in": "query", "description": "Max news items (1-100)." }
+      }
+    },
+    {
+      "name": "quote_endpoint",
+      "description": "Get real-time quote data for a symbol (price, change, volume).",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be GLOBAL_QUOTE." },
+        "symbol": { "type": "string", "in": "query", "description": "Stock ticker, e.g. AAPL." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "search_endpoint",
+      "description": "Search for stocks or tickers by keyword.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be SYMBOL_SEARCH." },
+        "keywords": { "type": "string", "in": "query", "description": "Search term." }
+      },
+      "required": ["keywords"]
+    },
+    {
+      "name": "time_series_daily",
+      "description": "Get daily time series for a symbol over the last 100+ trading days.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be TIME_SERIES_DAILY." },
+        "symbol": { "type": "string", "in": "query", "description": "Stock ticker, e.g. AAPL." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "time_series_intraday",
+      "description": "Get intraday time series for a symbol at a given interval.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be TIME_SERIES_INTRADAY." },
+        "symbol": { "type": "string", "in": "query", "description": "Stock ticker, e.g. AAPL." },
+        "interval": { "type": "string", "in": "query", "description": "Time interval: 1min, 5min, 15min, 30min, or 60min." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "time_series_weekly",
+      "description": "Get weekly time series for a symbol over the last 20+ years.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be TIME_SERIES_WEEKLY." },
+        "symbol": { "type": "string", "in": "query", "description": "Stock ticker, e.g. AAPL." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "time_series_monthly",
+      "description": "Get monthly time series for a symbol over the last 20+ years.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be TIME_SERIES_MONTHLY." },
+        "symbol": { "type": "string", "in": "query", "description": "Stock ticker, e.g. AAPL." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "currency_exchange_rate",
+      "description": "Get the real-time exchange rate between two currencies.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be CURRENCY_EXCHANGE_RATE." },
+        "from_currency": { "type": "string", "in": "query", "description": "Three-letter currency code, e.g. USD." },
+        "to_currency": { "type": "string", "in": "query", "description": "Three-letter currency code, e.g. EUR." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["from_currency", "to_currency"]
+    },
+    {
+      "name": "sector_performance",
+      "description": "Get real-time performance data for market sectors.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be SECTOR." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      }
+    },
+    {
+      "name": "income_statement",
+      "description": "Get annual and quarterly income statements for a company.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "function": { "type": "string", "in": "query", "description": "Must be INCOME_STATEMENT." },
+        "symbol": { "type": "string", "in": "query", "description": "Stock ticker, e.g. AAPL." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["symbol"]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "id": "coinmarketcap",
+  "name": "CoinMarketCap",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://pro-api.coinmarketcap.com",
+  "docs": "https://pro.coinmarketcap.com/api/documentation/pro-api-reference",
+  "use_case": "Query latest cryptocurrency prices via CoinMarketCap, track market cap rankings, and convert between crypto and fiat.",
+  "domain": "coinmarketcap.com",
+  "aliases": ["cmc", "crypto prices", "market cap", "coinmarketcap pro"],
+  "key_guide": {
+    "url": "https://pro.coinmarketcap.com/signup",
+    "steps": [
+      "Sign up for a CoinMarketCap API account (Basic plan is free).",
+      "Navigate to the API Key section in the dashboard.",
+      "Copy your API key."
+    ],
+    "key_hint": "your-cmc-api-key"
+  },
+  "verify": { "tool": "id_map" },
+  "connect_prompt": "Connect CoinMarketCap to Even: call connect_begin(\"coinmarketcap\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COINMARKETCAP_API_KEY",
+    "in": "header",
+    "header": "X-CMC_PRO_API_KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "id_map",
+      "description": "Get a mapping of all cryptocurrency IDs. Useful for finding the id parameter needed by other endpoints.",
+      "method": "GET",
+      "path": "/v1/cryptocurrency/map",
+      "params": {
+        "listing_status": { "type": "string", "in": "query", "description": "active, untracked, or inactive (default active)." },
+        "start": { "type": "integer", "in": "query", "description": "Offset for pagination (default 1)." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of results (default 100, max 5000)." },
+        "symbol": { "type": "string", "in": "query", "description": "Filter by symbol, e.g. BTC,ETH." }
+      }
+    },
+    {
+      "name": "quotes_latest",
+      "description": "Get the latest market quotes for one or more cryptocurrencies by id or symbol. Returns price, volume, market cap, and percent change.",
+      "method": "GET",
+      "path": "/v2/cryptocurrency/quotes/latest",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Comma-separated CoinMarketCap ids (use id_map)." },
+        "symbol": { "type": "string", "in": "query", "description": "Comma-separated symbols, e.g. BTC,ETH." },
+        "convert": { "type": "string", "in": "query", "description": "Currency to convert to, e.g. USD,EUR (default USD)." }
+      }
+    },
+    {
+      "name": "listings_latest",
+      "description": "Paginated list of all active cryptocurrencies with latest market data. Sorted by market cap by default.",
+      "method": "GET",
+      "path": "/v1/cryptocurrency/listings/latest",
+      "params": {
+        "start": { "type": "integer", "in": "query", "description": "Offset (default 1)." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (max 5000, default 100)." },
+        "sort": { "type": "string", "in": "query", "description": "market_cap, volume_24h, percent_change_24h, price, etc." },
+        "sort_dir": { "type": "string", "in": "query", "description": "asc or desc (default desc)." },
+        "convert": { "type": "string", "in": "query", "description": "Currency to convert to." }
+      }
+    },
+    {
+      "name": "global_metrics",
+      "description": "Get aggregate global cryptocurrency market data including total market cap, BTC dominance, and total volume.",
+      "method": "GET",
+      "path": "/v1/global-metrics/quotes/latest",
+      "params": {
+        "convert": { "type": "string", "in": "query", "description": "Currency to convert to (default USD)." }
+      }
+    },
+    {
+      "name": "price_conversion",
+      "description": "Convert an amount of one cryptocurrency or fiat currency into another using the latest market prices.",
+      "method": "GET",
+      "path": "/v2/tools/price-conversion",
+      "params": {
+        "amount": { "type": "number", "in": "query", "description": "Amount to convert (required)." },
+        "id": { "type": "integer", "in": "query", "description": "CMC id of the base currency." },
+        "symbol": { "type": "string", "in": "query", "description": "Symbol of the base currency." },
+        "convert_id": { "type": "string", "in": "query", "description": "CMC id to convert to." }
+      },
+      "required": ["amount"]
+    },
+    {
+      "name": "info",
+      "description": "Get metadata for one or more cryptocurrencies by id or symbol. Returns logo, description, URLs, and launch date.",
+      "method": "GET",
+      "path": "/v1/cryptocurrency/info",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Comma-separated CoinMarketCap ids." },
+        "symbol": { "type": "string", "in": "query", "description": "Comma-separated symbols, e.g. BTC,ETH." }
+      }
+    },
+    {
+      "name": "exchange_map",
+      "description": "Get a mapping of all cryptocurrency exchange IDs. Used to find exchange IDs for other endpoints.",
+      "method": "GET",
+      "path": "/v1/exchange/map",
+      "params": {
+        "listing_status": { "type": "string", "in": "query", "description": "active, untracked, or inactive." }
+      }
+    },
+    {
+      "name": "fiat_map",
+      "description": "Get a mapping of fiat currencies supported by CoinMarketCap (id, name, sign, symbol).",
+      "method": "GET",
+      "path": "/v1/fiat/map",
+      "params": {
+        "start": { "type": "integer", "in": "query", "description": "Offset for pagination." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of results (max 5000)." }
+      }
+    },
+    {
+      "name": "categories",
+      "description": "List all cryptocurrency categories and their metadata (title, description, num_tokens).",
+      "method": "GET",
+      "path": "/v1/cryptocurrency/categories",
+      "params": {
+        "start": { "type": "integer", "in": "query", "description": "Offset." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "quotes_historical",
+      "description": "Get historical market quotes for a cryptocurrency. Requires paid plan. Use id or symbol, with time_period and count.",
+      "method": "GET",
+      "path": "/v1/cryptocurrency/quotes/historical",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "CoinMarketCap id." },
+        "symbol": { "type": "string", "in": "query", "description": "Symbol, e.g. BTC." },
+        "time_start": { "type": "string", "in": "query", "description": "ISO 8601 start time." },
+        "time_end": { "type": "string", "in": "query", "description": "ISO 8601 end time." },
+        "count": { "type": "integer", "in": "query", "description": "Number of data points (max 10000)." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "africastalking",
+  "name": "Africa's Talking",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.africastalking.com",
+  "docs": "https://developers.africastalking.com/docs",
+  "use_case": "Send bulk SMS alerts to African numbers, check account balance, and distribute airtime rewards through Africa's Talking.",
+  "domain": "africastalking.com",
+  "aliases": ["sms", "voice", "africa", "ussd", "airtime", "payments"],
+  "key_guide": {
+    "url": "https://account.africastalking.com/apps",
+    "steps": [
+      "Log into your Africa's Talking account and select your app.",
+      "Go to Settings and copy the API Key.",
+      "The username is your app username; the API key is the password."
+    ],
+    "key_hint": "Username + API Key"
+  },
+  "connect_prompt": "Connect Africa's Talking to Even: call connect_begin(\"africastalking\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "AFRICASTALKING_API_KEY",
+    "username_label": "App Username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message to one or more phone numbers across Africa.",
+      "method": "POST",
+      "path": "/version1/messaging",
+      "body": "form",
+      "params": {
+        "username": { "type": "string", "in": "body", "description": "Your Africa's Talking username." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number(s), comma-separated." },
+        "message": { "type": "string", "in": "body", "description": "Message text." },
+        "from": { "type": "string", "in": "body", "description": "Sender ID (optional, requires approval)." }
+      },
+      "required": ["username", "to", "message"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Check your Africa's Talking account balance.",
+      "method": "GET",
+      "path": "/version1/balance",
+      "params": {
+        "username": { "type": "string", "in": "query", "description": "Your app username." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "send_airtime",
+      "description": "Send airtime to a phone number in supported African countries.",
+      "method": "POST",
+      "path": "/version1/airtime/send",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "body", "description": "Your app username." },
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient objects with phoneNumber and amount." }
+      },
+      "required": ["username", "recipients"]
+    },
+    {
+      "name": "list_phone_numbers",
+      "description": "List virtual phone numbers on your Africa's Talking account.",
+      "method": "GET",
+      "path": "/version1/account/phoneNumbers",
+      "params": {
+        "username": { "type": "string", "in": "query", "description": "Your app username." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "fetch_messages",
+      "description": "Fetch SMS messages with date range filtering and pagination.",
+      "method": "GET",
+      "path": "/version1/messaging",
+      "params": {
+        "username": { "type": "string", "in": "query", "description": "Your app username." },
+        "lastReceivedId": { "type": "integer", "in": "query", "description": "ID of the last received message for pagination." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "checkout_charge",
+      "description": "Charge a mobile money wallet via Africa's Talking checkout. Requires a product name and a validated checkout token. Use for M-Pesa, Airtel Money, etc.",
+      "method": "POST",
+      "path": "/version1/checkout/token/charge",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "body", "description": "Your app username." },
+        "productName": { "type": "string", "in": "body", "description": "Product name configured in your Africa's Talking account." },
+        "checkout_token": { "type": "string", "in": "body", "description": "The checkout token obtained from a prior checkout validation." }
+      },
+      "required": ["username", "productName", "checkout_token"]
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a premium SMS subscription. Subscribers pay per message received. Returns the subscription id.",
+      "method": "POST",
+      "path": "/version1/subscription/create",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "body", "description": "Your app username." },
+        "shortCode": { "type": "string", "in": "body", "description": "Your premium short code." },
+        "keyword": { "type": "string", "in": "body", "description": "Keyword for the subscription." },
+        "phoneNumber": { "type": "string", "in": "body", "description": "Subscriber phone number (international format)." }
+      },
+      "required": ["username", "shortCode", "keyword", "phoneNumber"]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List premium SMS subscriptions for a short code and keyword.",
+      "method": "GET",
+      "path": "/version1/subscription/list",
+      "params": {
+        "username": { "type": "string", "in": "query", "description": "Your app username." },
+        "shortCode": { "type": "string", "in": "query", "description": "Your premium short code." },
+        "keyword": { "type": "string", "in": "query", "description": "Keyword to filter." }
+      },
+      "required": ["username", "shortCode", "keyword"]
+    },
+    {
+      "name": "delete_subscription",
+      "description": "Delete a premium SMS subscription, unsubscribing the user.",
+      "method": "POST",
+      "path": "/version1/subscription/delete",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "body", "description": "Your app username." },
+        "shortCode": { "type": "string", "in": "body", "description": "Your premium short code." },
+        "keyword": { "type": "string", "in": "body", "description": "Keyword for the subscription." },
+        "phoneNumber": { "type": "string", "in": "body", "description": "Subscriber phone number." }
+      },
+      "required": ["username", "shortCode", "keyword", "phoneNumber"]
+    },
+    {
+      "name": "find_user",
+      "description": "Check if a phone number is registered with Africa's Talking. Returns user status and network info.",
+      "method": "POST",
+      "path": "/version1/user/find",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "body", "description": "Your app username." },
+        "phoneNumber": { "type": "string", "in": "body", "description": "Phone number to look up." }
+      },
+      "required": ["username", "phoneNumber"]
+    },
+    {
+      "name": "send_voice_call",
+      "description": "Initiate a voice call from an Africa's Talking virtual number. `callFrom` is your virtual number; `callTo` is the destination.",
+      "method": "POST",
+      "path": "/version1/voice/call",
+      "body": "json",
+      "params": {
+        "username": { "type": "string", "in": "body", "description": "Your app username." },
+        "callFrom": { "type": "string", "in": "body", "description": "Your Africa's Talking virtual phone number." },
+        "callTo": { "type": "string", "in": "body", "description": "Destination phone number." }
+      },
+      "required": ["username", "callFrom", "callTo"]
+    }
+  ]
+}

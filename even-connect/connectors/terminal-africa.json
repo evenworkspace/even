@@ -1,0 +1,158 @@
+{
+  "id": "terminal-africa",
+  "name": "Terminal Africa",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.terminal.africa/v1",
+  "docs": "https://docs.terminal.africa/tship/",
+  "use_case": "Create shipments via Terminal Africa, get shipping rates, track packages, and manage African logistics.",
+  "domain": "terminal.africa",
+  "aliases": ["africa-logistics", "tship", "terminal", "shipping", "cross-border"],
+  "key_guide": {
+    "url": "https://dashboard.terminal.africa",
+    "steps": [
+      "Log into your Terminal Africa dashboard.",
+      "Navigate to Settings > API Keys and click 'Create API Key'.",
+      "Copy the secret key and paste it here."
+    ],
+    "key_hint": "Bearer token (starts with tship_secret_)"
+  },
+  "verify": { "tool": "list_shipments" },
+  "connect_prompt": "Connect Terminal Africa to Even: call connect_begin(\"terminal-africa\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TERMINAL_AFRICA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_address",
+      "description": "Create a new address (pickup or delivery location) in your address book.",
+      "method": "POST",
+      "path": "/addresses",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Contact name." },
+        "phone": { "type": "string", "in": "body", "description": "Contact phone number." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "line1": { "type": "string", "in": "body", "description": "Street address line 1." },
+        "city": { "type": "string", "in": "body", "description": "City." },
+        "state": { "type": "string", "in": "body", "description": "State or province." },
+        "country": { "type": "string", "in": "body", "description": "ISO 2-letter country code." },
+        "zip": { "type": "string", "in": "body", "description": "Postal code." }
+      },
+      "required": ["name", "phone", "line1", "city", "country"]
+    },
+    {
+      "name": "list_shipments",
+      "description": "List all shipments on your account with status and tracking details.",
+      "method": "GET",
+      "path": "/shipments",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." },
+        "status": { "type": "string", "in": "query", "description": "Filter by shipment status." }
+      }
+    },
+    {
+      "name": "create_shipment",
+      "description": "Create a new shipment with pickup and delivery addresses.",
+      "method": "POST",
+      "path": "/shipments",
+      "body": "json",
+      "params": {
+        "pickup_address_id": { "type": "string", "in": "body", "description": "Address ID for pickup." },
+        "delivery_address_id": { "type": "string", "in": "body", "description": "Address ID for delivery." },
+        "weight": { "type": "number", "in": "body", "description": "Package weight in kg." },
+        "description": { "type": "string", "in": "body", "description": "Description of the contents." },
+        "carrier_id": { "type": "string", "in": "body", "description": "Carrier to use." }
+      },
+      "required": ["pickup_address_id", "delivery_address_id", "weight"]
+    },
+    {
+      "name": "get_rates",
+      "description": "Get shipping rates for a route. Pass pickup and delivery details to compare carrier prices.",
+      "method": "POST",
+      "path": "/rates/quotes",
+      "body": "json",
+      "params": {
+        "pickup_address_id": { "type": "string", "in": "body", "description": "Address ID for pickup." },
+        "delivery_address_id": { "type": "string", "in": "body", "description": "Address ID for delivery." },
+        "weight": { "type": "number", "in": "body", "description": "Package weight in kg." }
+      },
+      "required": ["pickup_address_id", "delivery_address_id", "weight"]
+    },
+    {
+      "name": "track_shipment",
+      "description": "Track a shipment by its ID for the latest status, location, and ETA.",
+      "method": "GET",
+      "path": "/shipments/{id}/track",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get details of a specific shipment by ID.",
+      "method": "GET",
+      "path": "/shipments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_shipment",
+      "description": "Cancel a shipment by ID.",
+      "method": "POST",
+      "path": "/shipments/{id}/cancel",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_addresses",
+      "description": "List all addresses in your address book.",
+      "method": "GET",
+      "path": "/addresses",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_address",
+      "description": "Get details of a specific address by ID.",
+      "method": "GET",
+      "path": "/addresses/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Address ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_carriers",
+      "description": "List available carriers.",
+      "method": "GET",
+      "path": "/carriers",
+      "params": {}
+    },
+    {
+      "name": "create_webhook",
+      "description": "Create a webhook to receive shipment updates.",
+      "method": "POST",
+      "path": "/webhooks",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Webhook callback URL." },
+        "events": { "type": "array", "in": "body", "description": "Events to subscribe to, e.g. shipment.tracking_updated." }
+      },
+      "required": ["url", "events"]
+    }
+  ]
+}

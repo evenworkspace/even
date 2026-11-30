@@ -1,0 +1,158 @@
+{
+  "id": "anchor",
+  "name": "Anchor",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.getanchor.co",
+  "docs": "https://docs.getanchor.co/",
+  "use_case": "Register new customers, create deposit accounts for receiving funds, and initiate transfers to Nigerian bank accounts.",
+  "domain": "getanchor.co",
+  "aliases": ["payments", "africa", "nigeria", "banking", "transfers", "gateway"],
+  "key_guide": {
+    "url": "https://dashboard.getanchor.co/developers/api-keys",
+    "steps": [
+      "Log into the Anchor dashboard and go to Developers > API Keys.",
+      "Copy your API Key.",
+      "Paste the API key."
+    ],
+    "key_hint": "Anchor API Key"
+  },
+  "verify": { "tool": "list_accounts" },
+  "connect_prompt": "Connect Anchor to Even: call connect_begin(\"anchor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ANCHOR_API_KEY",
+    "in": "header",
+    "header": "x-anchor-key"
+  },
+  "tools": [
+    {
+      "name": "list_accounts",
+      "description": "List all deposit accounts on your Anchor ledger.",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "params": {}
+    },
+    {
+      "name": "create_customer",
+      "description": "Register a new individual customer with their personal details.",
+      "method": "POST",
+      "path": "/api/v1/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "phone": { "type": "string", "in": "body", "description": "Customer phone number." },
+        "bvn": { "type": "string", "in": "body", "description": "Customer BVN (optional for non-Nigerians)." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "create_deposit_account",
+      "description": "Create a deposit account (virtual bank account) for a customer to receive funds.",
+      "method": "POST",
+      "path": "/api/v1/accounts",
+      "body": "json",
+      "params": {
+        "customer": { "type": "string", "in": "body", "description": "Customer ID from create_customer." },
+        "name": { "type": "string", "in": "body", "description": "Account name." }
+      },
+      "required": ["customer", "name"]
+    },
+    {
+      "name": "initiate_transfer",
+      "description": "Send a NIP bank transfer to a Nigerian bank account. Amount is in kobo.",
+      "method": "POST",
+      "path": "/api/v1/transfers",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in kobo." },
+        "account_number": { "type": "string", "in": "body", "description": "Destination account number." },
+        "bank_code": { "type": "string", "in": "body", "description": "Destination bank code." },
+        "account_name": { "type": "string", "in": "body", "description": "Destination account name." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique transfer reference." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." }
+      },
+      "required": ["amount", "account_number", "bank_code", "account_name", "reference"]
+    },
+    {
+      "name": "create_sub_account",
+      "description": "Create a sub-account (sub-ledger) for splitting payments between multiple parties.",
+      "method": "POST",
+      "path": "/api/v1/sub-accounts",
+      "body": "json",
+      "params": {
+        "account_name": { "type": "string", "in": "body", "description": "Sub-account name." },
+        "account_number": { "type": "string", "in": "body", "description": "Sub-account bank account number." },
+        "bank_code": { "type": "string", "in": "body", "description": "Sub-account bank code." },
+        "percentage": { "type": "number", "in": "body", "description": "Percentage share of payments." }
+      },
+      "required": ["account_name", "account_number", "bank_code", "percentage"]
+    },
+    {
+      "name": "get_account",
+      "description": "Get a single deposit account by its id, including balance and customer info.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Account id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List all customers on your Anchor ledger.",
+      "method": "GET",
+      "path": "/api/v1/customers",
+      "params": {}
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id with their profile details.",
+      "method": "GET",
+      "path": "/api/v1/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_transfers",
+      "description": "List all transfers on your account with optional status filtering.",
+      "method": "GET",
+      "path": "/api/v1/transfers",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "Filter by status: pending, successful, failed." }
+      }
+    },
+    {
+      "name": "get_transfer",
+      "description": "Get a single transfer by its id, including status and fee details.",
+      "method": "GET",
+      "path": "/api/v1/transfers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Transfer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_banks",
+      "description": "List supported Nigerian banks with their codes and names.",
+      "method": "GET",
+      "path": "/api/v1/banks",
+      "params": {}
+    },
+    {
+      "name": "verify_account_number",
+      "description": "Verify a Nigerian bank account number before sending a transfer. Returns the account name if valid.",
+      "method": "POST",
+      "path": "/api/v1/banks/verify",
+      "body": "json",
+      "params": {
+        "account_number": { "type": "string", "in": "body", "description": "Account number to verify." },
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code." }
+      },
+      "required": ["account_number", "bank_code"]
+    }
+  ]
+}

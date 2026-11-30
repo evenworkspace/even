@@ -1,0 +1,180 @@
+{
+  "id": "smile-identity",
+  "name": "Smile Identity",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.usesmileid.com",
+  "docs": "https://docs.usesmileid.com/",
+  "use_case": "Submit biometric KYC verification with Smile Identity and check verification status.",
+  "domain": "usesmileid.com",
+  "aliases": ["kyc", "biometric", "identity", "africa", "idv"],
+  "key_guide": {
+    "url": "https://portal.usesmileid.com/developer",
+    "steps": [
+      "Log into the Smile Identity portal.",
+      "Go to Developer Tools and open API Keys.",
+      "Copy your partner_id and api_key. The api_key is used for HMAC signing the token request."
+    ],
+    "key_hint": "partner_id + api_key (HMAC-signed)"
+  },
+  "connect_prompt": "Connect Smile Identity to Even: call connect_begin(\"smile-identity\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SMILE_IDENTITY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "get_partner_config" },
+  "tools": [
+    {
+      "name": "verify_biometric_kyc",
+      "description": "Submit biometric KYC verification combining a selfie with an ID document and liveness check.",
+      "method": "POST",
+      "path": "/v3/biometric_kyc",
+      "body": "json",
+      "params": {
+        "partner_id": { "type": "string", "in": "body", "description": "Your Smile Identity partner id." },
+        "user_id": { "type": "string", "in": "body", "description": "A unique identifier for the user in your system." },
+        "image_type": { "type": "string", "in": "body", "description": "id_image, selfie_image, or both." }
+      },
+      "required": ["partner_id", "user_id"]
+    },
+    {
+      "name": "verify_document",
+      "description": "Submit document verification to validate a government ID document.",
+      "method": "POST",
+      "path": "/v3/document_verification",
+      "body": "json",
+      "params": {
+        "partner_id": { "type": "string", "in": "body", "description": "Your Smile Identity partner id." },
+        "user_id": { "type": "string", "in": "body", "description": "A unique identifier for the user." },
+        "country": { "type": "string", "in": "body", "description": "ISO 3166-1 alpha-2 country code." },
+        "id_type": { "type": "string", "in": "body", "description": "passport, national_id, drivers_license, voter_id." }
+      },
+      "required": ["partner_id", "user_id", "country", "id_type"]
+    },
+    {
+      "name": "verify_enhanced_kyc",
+      "description": "Enhanced KYC with additional ID authority database checks beyond document images.",
+      "method": "POST",
+      "path": "/v3/enhanced_kyc",
+      "body": "json",
+      "params": {
+        "partner_id": { "type": "string", "in": "body", "description": "Your Smile Identity partner id." },
+        "user_id": { "type": "string", "in": "body", "description": "A unique identifier for the user." },
+        "country": { "type": "string", "in": "body", "description": "ISO 3166-1 alpha-2 country code." }
+      },
+      "required": ["partner_id", "user_id", "country"]
+    },
+    {
+      "name": "get_verification_status",
+      "description": "Check the result status of a verification by job id.",
+      "method": "GET",
+      "path": "/v3/status/{job_id}",
+      "params": {
+        "job_id": { "type": "string", "in": "path", "description": "The job id returned when the verification was submitted." }
+      },
+      "required": ["job_id"]
+    },
+    {
+      "name": "list_supported_id_types",
+      "description": "List the supported ID types available for a given country.",
+      "method": "GET",
+      "path": "/v3/services/supported_id_types",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "ISO 3166-1 alpha-2 country code." }
+      },
+      "required": ["country"]
+    },
+    {
+      "name": "verify_bvn",
+      "description": "Verify a Bank Verification Number (BVN) for identity validation.",
+      "method": "POST",
+      "path": "/v3/bvn_verification",
+      "body": "json",
+      "params": {
+        "partner_id": { "type": "string", "in": "body", "description": "Your Smile Identity partner id." },
+        "user_id": { "type": "string", "in": "body", "description": "A unique identifier for the user." },
+        "bvn": { "type": "string", "in": "body", "description": "The BVN to verify." }
+      },
+      "required": ["partner_id", "user_id", "bvn"]
+    },
+    {
+      "name": "verify_business",
+      "description": "Verify a business entity with registration details.",
+      "method": "POST",
+      "path": "/v3/business_verification",
+      "body": "json",
+      "params": {
+        "partner_id": { "type": "string", "in": "body", "description": "Your Smile Identity partner id." },
+        "user_id": { "type": "string", "in": "body", "description": "A unique identifier for the business." },
+        "country": { "type": "string", "in": "body", "description": "ISO 3166-1 alpha-2 country code." },
+        "business_id": { "type": "string", "in": "body", "description": "Business registration number." }
+      },
+      "required": ["partner_id", "user_id", "country"]
+    },
+    {
+      "name": "get_partner_config",
+      "description": "Get your partner configuration.",
+      "method": "GET",
+      "path": "/v3/partner_config",
+      "params": {}
+    },
+    {
+      "name": "update_partner_config",
+      "description": "Update your partner configuration.",
+      "method": "POST",
+      "path": "/v3/partner_config",
+      "body": "json",
+      "params": {
+        "partner_config": { "type": "object", "in": "body", "description": "Partner configuration object." }
+      },
+      "required": ["partner_config"]
+    },
+    {
+      "name": "upload_image",
+      "description": "Upload an image for use in verifications.",
+      "method": "POST",
+      "path": "/v3/image/upload",
+      "body": "json",
+      "params": {
+        "file_name": { "type": "string", "in": "body", "description": "Image file name." },
+        "image_data": { "type": "string", "in": "body", "description": "Base64-encoded image data." }
+      },
+      "required": ["file_name", "image_data"]
+    },
+    {
+      "name": "list_jobs",
+      "description": "List jobs for a partner, filtered by partner_id.",
+      "method": "GET",
+      "path": "/v3/jobs",
+      "params": {
+        "partner_id": { "type": "string", "in": "query", "description": "Your Smile Identity partner id." }
+      },
+      "required": ["partner_id"]
+    },
+    {
+      "name": "get_job_details",
+      "description": "Get details of a specific job by job ID.",
+      "method": "GET",
+      "path": "/v3/jobs/{job_id}",
+      "params": {
+        "job_id": { "type": "string", "in": "path", "description": "The job ID to retrieve." }
+      },
+      "required": ["job_id"]
+    },
+    {
+      "name": "update_callback_url",
+      "description": "Update the callback URL for receiving verification results.",
+      "method": "POST",
+      "path": "/v3/callback_url",
+      "body": "json",
+      "params": {
+        "callback_url": { "type": "string", "in": "body", "description": "The callback URL to receive verification results." },
+        "partner_id": { "type": "string", "in": "body", "description": "Your Smile Identity partner id." }
+      },
+      "required": ["callback_url", "partner_id"]
+    }
+  ]
+}

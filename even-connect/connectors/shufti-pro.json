@@ -1,0 +1,62 @@
+{
+  "id": "shufti-pro",
+  "name": "Shufti Pro",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.shuftipro.com",
+  "docs": "https://developers.shuftipro.com/",
+  "use_case": "Initiate KYC verification with Shufti Pro and poll the verification status.",
+  "domain": "shuftipro.com",
+  "aliases": ["kyc", "verification", "identity", "idv", "aml", "kyb"],
+  "key_guide": {
+    "url": "https://backoffice.shuftipro.com/",
+    "steps": [
+      "Log into the Shufti Pro backoffice.",
+      "Go to Profile and open API Keys.",
+      "Copy the Client ID and Secret Key."
+    ],
+    "key_hint": "Client ID and Secret Key"
+  },
+  "auth": {
+    "kind": "basic",
+    "secret": "SHUFTI_SECRET_KEY",
+    "username_label": "Shufti Pro Client ID"
+  },
+  "connect_prompt": "Connect Shufti Pro to Even: call connect_begin(\"shufti-pro\") on the even-connect MCP and walk me through it.",
+  "tools": [
+    {
+      "name": "create_verification",
+      "description": "Initiate a verification request. Supports document, face, address, consent, KYB, and AML services. Returns a verification_url.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your unique reference for this verification." },
+        "country": { "type": "string", "in": "body", "description": "2-letter country code." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "get_verification_status",
+      "description": "Poll the verification status by reference. Use as a fallback if webhooks are missed.",
+      "method": "POST",
+      "path": "/status",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your unique reference for the verification." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "delete_verification",
+      "description": "Delete a verification request by reference.",
+      "method": "POST",
+      "path": "/delete",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your unique reference for the verification." }
+      },
+      "required": ["reference"]
+    }
+  ]
+}

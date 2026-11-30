@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://even.dev/schemas/connect/connector.schema.json",
+  "title": "Even Connect connector manifest",
+  "description": "A declarative SaaS connection: auth recipe plus a curated set of endpoints exposed to agents as MCP tools named <id>_<tool>. Executed by even-connect/runtime/even-connect.mjs on the user's device; credentials never leave the machine.",
+  "type": "object",
+  "required": ["id", "name", "version", "base_url", "auth", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$",
+      "description": "Connector id; prefixes every tool name."
+    },
+    "name": { "type": "string", "description": "Human name shown in the catalog and tool descriptions." },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "category": { "type": "string" },
+    "base_url": {
+      "type": "string",
+      "description": "https origin (plus optional path prefix) every tool path is appended to. Tool arguments can never change the origin. With base_url_secret set, this is a placeholder shown in docs; only the vaulted instance URL is callable."
+    },
+    "base_url_secret": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{2,64}$",
+      "description": "For per-instance services (Jira, Zendesk, Matomo): the vault name holding the user's own https base URL, collected by the connect flow."
+    },
+    "base_url_hint": {
+      "type": "string",
+      "description": "Placeholder shown in the connect flow's instance-URL field, e.g. \"https://your-site.atlassian.net\"."
+    },
+    "docs": { "type": "string" },
+    "use_case": {
+      "type": "string",
+      "description": "One concrete, service-specific scenario an agent can carry out through this connector (a real multi-step task, not marketing). Shown on the per-service page and used verbatim as the page's SEO meta description, so keep it ~110-170 chars."
+    },
+    "logo": {
+      "type": "string",
+      "pattern": "^[a-z0-9.-]{1,40}$",
+      "description": "Simple Icons slug for the brand mark (e.g. \"stripe\"), rendered from cdn.simpleicons.org on the catalog and per-service pages. Falls back to the domain favicon, then a monogram."
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+      "description": "The brand's public domain (e.g. \"stripe.com\"), used for the favicon logo fallback and shown in the catalog."
+    },
+    "aliases": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Extra search terms for connect_search, e.g. [\"cdn\", \"dns\"] on Cloudflare."
+    },
+    "key_guide": {
+      "type": "object",
+      "description": "Powers the zero-friction connect flow: where the key lives and how to mint one.",
+      "additionalProperties": false,
+      "properties": {
+        "url": { "type": "string", "description": "The service's API-key page; Even opens it in the browser." },
+        "steps": { "type": "array", "items": { "type": "string" }, "description": "Human steps the agent narrates." },
+        "key_hint": { "type": "string", "description": "Expected key shape, e.g. \"sk_live_...\"." }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "description": "Cheapest read-only call proving a fresh key works.",
+      "additionalProperties": false,
+      "required": ["tool"],
+      "properties": {
+        "tool": { "type": "string", "description": "A tool name from this manifest." },
+        "arguments": { "type": "object", "description": "Arguments for the verify call, if any." }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "description": "Optional: how to name a connected account. A read-only GET tool whose response carries the account's identity (an email, a display name). Even runs it after connecting and labels the account with the first non-empty string found at `path`.",
+      "additionalProperties": false,
+      "required": ["tool", "path"],
+      "properties": {
+        "tool": { "type": "string", "description": "A GET tool name from this manifest." },
+        "path": {
+          "description": "Dot path into the JSON response (array indexes as numbers), or a list of fallback paths tried in order.",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          ]
+        },
+        "arguments": { "type": "object", "description": "Arguments for the identity call, if any." }
+      }
+    },
+    "connect_params": {
+      "type": "array",
+      "description": "Connect-time collection of non-secret tenant fields (account IDs, workspace IDs, subdomains). Stored alongside secrets in the vault but not masked. Auto-injected into tool args; agent can override.",
+      "items": {
+        "type": "object",
+        "required": ["name", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,60}$", "description": "Matches the tool param name this field fills." },
+          "label": { "type": "string", "description": "Field label in the connect flow dialog." },
+          "hint": { "type": "string", "description": "Placeholder/help text, e.g. 'dash.cloudflare.com, right sidebar'." },
+          "required": { "type": "boolean", "default": true, "description": "When true (default), connection is incomplete without this value. Set false for optional fields like org slug." }
+        }
+      }
+    },
+    "connect_prompt": {
+      "type": "string",
+      "description": "Copyable prompt shown in the catalog; pasting it into any agent inside Even starts the connect flow."
+    },
+    "oauth": {
+      "type": "object",
+      "description": "OAuth config for an oauth2 service (auth.kind must be \"oauth2\"). `authorize_url` + `token_url` are what enable the preferred bring-your-own-app path: with them plus the user's own client id on-device, the whole flow runs device-to-provider and no broker is involved. Without them the service can ONLY connect through a broker, so omitting them makes the connector unusable on a broker-less install.",
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "type": "string", "description": "Human provider name, e.g. \"Google\"." },
+        "scopes_note": { "type": "string", "description": "What access the default scopes grant, shown to the user." },
+        "setup_note": { "type": "string", "description": "What the user registers (their own OAuth app) before this connects." },
+        "authorize_url": { "type": "string", "description": "The provider's authorization endpoint. With this + the user's client_id on-device, the flow runs device-to-provider with no broker." },
+        "token_url": { "type": "string", "description": "The provider's token endpoint (code exchange + refresh)." },
+        "scopes": { "type": "string", "description": "Scopes requested at consent, in the provider's own delimiter: a single space for most, commas for some (Strava, Zoho, Withings). It is sent url-encoded as one `scope` parameter." },
+        "token_auth_style": { "enum": ["body", "basic"], "description": "How the token endpoint wants client credentials: form body (default) or HTTP Basic." },
+        "authorize_params": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Extra query parameters appended to the authorize URL. Needed by providers that only issue a refresh token when asked, e.g. Reddit `duration=permanent` or Zoho `access_type=offline`. Values must be strings; anything else is ignored. Google connectors get access_type=offline & prompt=consent by default, and setting access_type here overrides that."
+        }
+      }
+    },
+    "headers": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Extra headers sent on every call."
+    },
+    "auth": {
+      "type": "object",
+      "required": ["kind", "secret"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "signed" } } },
+          "then": { "required": ["signer"] }
+        }
+      ],
+      "properties": {
+        "kind": {
+          "enum": ["api_key", "oauth2", "basic", "multi", "signed"],
+          "description": "oauth2: vault holds the access token under `secret` (refresh under `<secret>_REFRESH`). basic: HTTP basic auth, username under `<secret>_USER`, password/token under `secret`. multi: several named credentials in `credentials` (Trello key+token, Datadog API+app key, Pushover token+user). signed: request-level signing via a named signer function in the runtime."
+        },
+        "username_label": {
+          "type": "string",
+          "description": "basic only: what the username field IS for this service, shown in the connect flow (\"Atlassian account email\", \"Account SID\")."
+        },
+        "key_label": {
+          "type": "string",
+          "description": "Optional label for the single-secret field in the connect flow (default \"API key\")."
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{2,64}$",
+          "description": "Primary vault secret name (the password for basic, the token for oauth2). For multi it must match one credentials[].secret. Manifests never contain credential material."
+        },
+        "in": {
+          "enum": ["header", "query", "path", "body"],
+          "default": "header",
+          "description": "path: the secret interpolates into every tool path at `{path_token}` (Telegram /bot{token}/...). body: injected into the form-encoded or JSON body at the `body` key."
+        },
+        "header": { "type": "string", "default": "Authorization" },
+        "query": { "type": "string", "description": "Query param name when in=query." },
+        "path_token": { "type": "string", "description": "Placeholder name in tool paths when in=path, e.g. \"token\" for /bot{token}/..." },
+        "body": { "type": "string", "description": "Body key name when in=body, e.g. \"api_key\"." },
+        "format": { "type": "string", "default": "{secret}", "description": "Rendered value; {secret} interpolates." },
+        "signer": {
+          "type": "string",
+          "description": "Name of the runtime signer function (required when kind=\"signed\"). Must match an exported function in even-connect/runtime/signers.mjs."
+        },
+        "credentials": {
+          "type": "array",
+          "description": "multi only: two or more named credentials.",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["secret", "label", "in"],
+            "additionalProperties": false,
+            "properties": {
+              "secret": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,64}$" },
+              "label": { "type": "string", "description": "Field label in the connect flow." },
+              "in": { "enum": ["header", "query", "path", "body"] },
+              "header": { "type": "string" },
+              "query": { "type": "string" },
+              "path_token": { "type": "string" },
+              "body": { "type": "string", "description": "Body key name when in=body." },
+              "format": { "type": "string", "default": "{secret}" }
+            }
+          }
+        }
+      }
+    },
+    "triggers": {
+      "type": "array",
+      "description": "Device-side polling triggers: a cheap GET whose cursor value changing means 'something happened'. Events land in the local event log (connect_events tool). Polled only while the service is connected.",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "path", "interval_seconds", "cursor"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_]{0,60}$" },
+          "description": { "type": "string" },
+          "method": { "enum": ["GET"], "default": "GET" },
+          "path": { "type": "string", "pattern": "^/" },
+          "params": { "type": "object", "description": "Fixed query params for the poll call." },
+          "interval_seconds": { "type": "integer", "minimum": 60 },
+          "cursor": {
+            "type": "object",
+            "required": ["path"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "type": "string", "description": "Dot path into the response JSON whose value changing signals an event, e.g. \"0.id\" or \"data.0.id\"." }
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "method", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_]{0,60}$" },
+          "description": {
+            "type": "string",
+            "description": "Written for agents: what it does, what the key params mean, any sharp edge."
+          },
+          "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+          "path": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "Appended to base_url. {param} slots fill from params with in=path."
+          },
+          "body": { "enum": ["json", "form"], "default": "json" },
+          "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+          "params": {
+            "type": "object",
+            "description": "JSON-schema properties plus an `in` routing key.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": { "type": "string" },
+                "description": { "type": "string" },
+                "in": { "enum": ["query", "path", "body"] }
+              }
+            }
+          },
+          "required": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

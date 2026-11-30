@@ -1,0 +1,129 @@
+{
+  "id": "openaq",
+  "name": "OpenAQ",
+  "version": "0.1.0",
+  "category": "environment",
+  "base_url": "https://api.openaq.org",
+  "docs": "https://docs.openaq.org",
+  "use_case": "OpenAQ queries air quality monitoring locations, retrieves pollution measurements, and lists measured parameters.",
+  "domain": "openaq.org",
+  "aliases": ["open-aq", "open air quality", "air pollution", "environmental data"],
+  "key_guide": {
+    "url": "https://explore.openaq.org/settings",
+    "steps": [
+      "Sign up for an OpenAQ account.",
+      "Go to Settings to find your API key.",
+      "Send it in the X-API-Key header."
+    ],
+    "key_hint": "your-openaq-api-key"
+  },
+  "verify": { "tool": "get_parameters" },
+  "connect_prompt": "Connect OpenAQ to Even: call connect_begin(\"openaq\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENAQ_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_parameters",
+      "description": "List all measured parameters (PM2.5, O3, NO2, etc.) with metadata.",
+      "method": "GET",
+      "path": "/v3/parameters",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_locations",
+      "description": "Search air quality monitoring locations with optional geospatial and parameter filters.",
+      "method": "GET",
+      "path": "/v3/locations",
+      "params": {
+        "coordinates": { "type": "string", "in": "query", "description": "lat,lng for proximity search." },
+        "radius": { "type": "integer", "in": "query", "description": "Radius in meters (max 25000)." },
+        "parameters_id": { "type": "integer", "in": "query", "description": "Filter by parameter ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_location",
+      "description": "Get details for a specific monitoring location by ID.",
+      "method": "GET",
+      "path": "/v3/locations/{locations_id}",
+      "params": {
+        "locations_id": { "type": "integer", "in": "path", "description": "Location ID." }
+      },
+      "required": ["locations_id"]
+    },
+    {
+      "name": "get_measurements",
+      "description": "Get measurements for a specific sensor with date range filtering.",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}/measurements",
+      "params": {
+        "sensors_id": { "type": "integer", "in": "path", "description": "Sensor ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "datetime_from": { "type": "string", "in": "query", "description": "Start date (ISO 8601)." },
+        "datetime_to": { "type": "string", "in": "query", "description": "End date (ISO 8601)." }
+      },
+      "required": ["sensors_id"]
+    },
+    {
+      "name": "get_sensor",
+      "description": "Get details of a specific sensor by its id.",
+      "method": "GET",
+      "path": "/v3/sensors/{sensors_id}",
+      "params": {
+        "sensors_id": { "type": "integer", "in": "path", "description": "Sensor ID." }
+      },
+      "required": ["sensors_id"]
+    },
+    {
+      "name": "get_providers",
+      "description": "List all air quality data providers.",
+      "method": "GET",
+      "path": "/v3/providers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_countries",
+      "description": "List all countries with monitoring data.",
+      "method": "GET",
+      "path": "/v3/countries",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_cities",
+      "description": "List all cities with monitoring data.",
+      "method": "GET",
+      "path": "/v3/cities",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_latest",
+      "description": "Get the latest measurements across all locations with optional filters.",
+      "method": "GET",
+      "path": "/v3/latest",
+      "params": {
+        "coordinates": { "type": "string", "in": "query", "description": "lat,lng for proximity." },
+        "radius": { "type": "integer", "in": "query", "description": "Radius in meters." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    }
+  ]
+}

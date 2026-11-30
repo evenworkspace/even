@@ -1,0 +1,127 @@
+{
+  "id": "blockcypher",
+  "name": "BlockCypher",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://api.blockcypher.com",
+  "docs": "https://www.blockcypher.com/dev/ethereum/",
+  "use_case": "Check an Ethereum address balance and retrieve its complete transaction history.",
+  "domain": "blockcypher.com",
+  "aliases": ["block-cypher", "blockchain explorer", "blockchain api", "bitcoin api"],
+  "key_guide": {
+    "url": "https://accounts.blockcypher.com/",
+    "steps": [
+      "Register for a free BlockCypher account.",
+      "Get your API token from the dashboard.",
+      "Append ?token=YOUR_TOKEN to requests (optional for read-only GET)."
+    ],
+    "key_hint": "your-blockcypher-token"
+  },
+  "verify": { "tool": "blockchain_info" },
+  "connect_prompt": "Connect BlockCypher to Even: call connect_begin(\"blockcypher\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BLOCKCYPHER_TOKEN",
+    "in": "query",
+    "query": "token"
+  },
+  "tools": [
+    {
+      "name": "blockchain_info",
+      "description": "Get general blockchain info for Ethereum mainnet, including height, chain, hash, and gas price.",
+      "method": "GET",
+      "path": "/v1/eth/main",
+      "params": {}
+    },
+    {
+      "name": "address_balance",
+      "description": "Get the confirmed and unconfirmed balance for an address (faster than full address).",
+      "method": "GET",
+      "path": "/v1/eth/main/addrs/{address}/balance",
+      "params": {
+        "address": { "type": "string", "in": "path", "description": "Ethereum address, e.g. 0xde0B295669a9FD93d5F28D9Ec85E40f4cb697BAe." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "address_full",
+      "description": "Get full address details including all transactions, final and unconfirmed balances.",
+      "method": "GET",
+      "path": "/v1/eth/main/addrs/{address}",
+      "params": {
+        "address": { "type": "string", "in": "path", "description": "Ethereum address." },
+        "before": { "type": "integer", "in": "query", "description": "Only show transactions before this block height." },
+        "after": { "type": "integer", "in": "query", "description": "Only show transactions after this block height." },
+        "limit": { "type": "integer", "in": "query", "description": "Max transactions to return." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get details of a specific transaction by hash.",
+      "method": "GET",
+      "path": "/v1/eth/main/txs/{hash}",
+      "params": {
+        "hash": { "type": "string", "in": "path", "description": "Transaction hash, e.g. 0x... ." },
+        "include_hex": { "type": "boolean", "in": "query", "description": "Include raw hex (default false)." }
+      },
+      "required": ["hash"]
+    },
+    {
+      "name": "get_block",
+      "description": "Get block details by hash or height.",
+      "method": "GET",
+      "path": "/v1/eth/main/blocks/{hash_or_height}",
+      "params": {
+        "hash_or_height": { "type": "string", "in": "path", "description": "Block hash or block number." }
+      },
+      "required": ["hash_or_height"]
+    },
+    {
+      "name": "create_transaction",
+      "description": "Create a new transaction skeleton to be signed. Returns the unsigned transaction with inputs/outputs.",
+      "method": "POST",
+      "path": "/v1/eth/main/txs/new",
+      "body": "json",
+      "params": {
+        "inputs": { "type": "array", "in": "body", "description": "Array of input objects with addresses and value." },
+        "outputs": { "type": "array", "in": "body", "description": "Array of output objects with addresses and value." }
+      },
+      "required": ["inputs", "outputs"]
+    },
+    {
+      "name": "send_transaction",
+      "description": "Submit a signed transaction to the network. Requires the signed hex.",
+      "method": "POST",
+      "path": "/v1/eth/main/txs/send",
+      "body": "json",
+      "params": {
+        "tx": { "type": "string", "in": "body", "description": "Signed transaction hex." }
+      },
+      "required": ["tx"]
+    },
+    {
+      "name": "get_gas_estimate",
+      "description": "Estimate gas cost for a transaction.",
+      "method": "POST",
+      "path": "/v1/eth/main/txs/gas",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient address." },
+        "value": { "type": "integer", "in": "body", "description": "Value in wei." }
+      },
+      "required": ["to"]
+    },
+    {
+      "name": "decode_transaction",
+      "description": "Decode a raw transaction hex into a readable transaction object.",
+      "method": "POST",
+      "path": "/v1/eth/main/txs/decode",
+      "body": "json",
+      "params": {
+        "tx": { "type": "string", "in": "body", "description": "Raw transaction hex to decode." }
+      },
+      "required": ["tx"]
+    }
+  ]
+}

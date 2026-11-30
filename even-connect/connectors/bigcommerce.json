@@ -1,0 +1,131 @@
+{
+  "id": "bigcommerce",
+  "name": "BigCommerce",
+  "version": "0.1.0",
+  "category": "commerce",
+  "base_url": "https://api.bigcommerce.com/stores/{store_hash}/v3",
+  "base_url_secret": "BIGCOMMERCE_URL",
+  "base_url_hint": "https://api.bigcommerce.com/stores/YOUR_STORE_HASH/v3",
+  "docs": "https://docs.bigcommerce.com/developer/api-reference",
+  "use_case": "Retrieve your product catalog from BigCommerce, fetch recent orders, and check category hierarchies for your storefront.",
+  "domain": "bigcommerce.com",
+  "aliases": ["bigcommerce", "big", "commerce", "ecommerce", "shop", "store", "catalog"],
+  "key_guide": {
+    "url": "https://login.bigcommerce.com/app/settings/api-accounts",
+    "steps": [
+      "Go to Settings > API Accounts and click Create API Account.",
+      "Select the scopes you need (Products, Orders, Customers).",
+      "Copy the client id and access token. Also note your store hash from the URL.",
+      "Enter your full base URL, for example https://api.bigcommerce.com/stores/abc123/v3."
+    ],
+    "key_hint": "X-Auth-Token (access token)"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect BigCommerce to Even: call connect_begin(\"bigcommerce\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BIGCOMMERCE_ACCESS_TOKEN",
+    "in": "header",
+    "header": "X-Auth-Token"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products with optional filtering and pagination.",
+      "method": "GET",
+      "path": "/catalog/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "include_fields": { "type": "string", "in": "query", "description": "Comma-separated fields to include in response." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by id.",
+      "method": "GET",
+      "path": "/catalog/products/{product_id}",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product id." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders with optional filtering and pagination.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "min_date_created": { "type": "string", "in": "query", "description": "Filter by minimum creation date (ISO 8601)." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by id.",
+      "method": "GET",
+      "path": "/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "list_product_categories",
+      "description": "List all product categories.",
+      "method": "GET",
+      "path": "/catalog/categories",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product. `name`, `price`, `type`, and `weight` are required core fields.",
+      "method": "POST",
+      "path": "/catalog/products",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "type": { "type": "string", "in": "body", "description": "physical, digital, or giftcertificate." },
+        "price": { "type": "number", "in": "body", "description": "Product price." },
+        "weight": { "type": "number", "in": "body", "description": "Product weight." },
+        "categories": { "type": "array", "in": "body", "description": "Array of category IDs." }
+      },
+      "required": ["name", "type", "price", "weight"]
+    },
+    {
+      "name": "get_product_variants",
+      "description": "List variants for a product (options like size, color with SKU and price adjustments).",
+      "method": "GET",
+      "path": "/catalog/products/{product_id}/variants",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product id." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List store customers with optional search and pagination.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "email": { "type": "string", "in": "query", "description": "Filter by email address." }
+      }
+    },
+    {
+      "name": "get_category",
+      "description": "Get a single product category by id.",
+      "method": "GET",
+      "path": "/catalog/categories/{category_id}",
+      "params": {
+        "category_id": { "type": "integer", "in": "path", "description": "Category id." }
+      },
+      "required": ["category_id"]
+    }
+  ]
+}

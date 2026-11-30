@@ -1,0 +1,68 @@
+{
+  "id": "emailable",
+  "name": "Emailable",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.emailable.com",
+  "docs": "https://emailable.com/docs/api/",
+  "use_case": "Verify individual email addresses or batch verify contact lists, check remaining credits, and monitor email deliverability.",
+  "domain": "emailable.com",
+  "aliases": ["email verification", "email validation", "email hygiene", "deliverability", "bounce"],
+  "key_guide": {
+    "url": "https://app.emailable.com/api-keys",
+    "steps": [
+      "Log into your Emailable account and go to API Keys.",
+      "Copy your API key.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "credits" },
+  "connect_prompt": "Connect Emailable to Even: call connect_begin(\"emailable\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EMAILABLE_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "credits",
+      "description": "Check your remaining Emailable credits.",
+      "method": "GET",
+      "path": "/v1/account",
+      "params": {}
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify a single email address. Returns deliverable, undeliverable, risky, or unknown status with detailed quality scores.",
+      "method": "GET",
+      "path": "/v1/verify",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "batch_verify",
+      "description": "Submit a batch of up to 50000 emails for verification by providing an array of email addresses.",
+      "method": "POST",
+      "path": "/v1/batch",
+      "body": "json",
+      "params": {
+        "emails": { "type": "array", "in": "body", "description": "Array of email addresses to verify." }
+      },
+      "required": ["emails"]
+    },
+    {
+      "name": "get_batch_status",
+      "description": "Get the status and results of a batch verification by batch ID.",
+      "method": "GET",
+      "path": "/v1/batch/{batch_id}",
+      "params": {
+        "batch_id": { "type": "string", "in": "path", "description": "The batch ID." }
+      },
+      "required": ["batch_id"]
+    }
+  ]
+}

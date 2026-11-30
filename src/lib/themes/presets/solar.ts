@@ -1,0 +1,55 @@
+import type { Theme } from "../types";
+
+// Precision low-contrast palette with paper-cream light and deep teal-navy dark.
+// Reproduces the balanced color values only; no affiliation implied.
+export const solar: Theme = {
+  id: "solar",
+  name: "Solar",
+  group: "editor",
+  author: "Inspired by Solarized",
+  description: "Balanced, low-glare palette inspired by Solarized. Paper cream and deep teal-navy.",
+  radius: "0.375rem",
+  fonts: {
+    sans: '"Source Sans 3", ui-sans-serif, system-ui, -apple-system, sans-serif',
+    mono: '"Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace',
+  },
+  fontImport:
+    "https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;700&display=swap",
+  icons: { set: "lucide", strokeWidth: 1.8 },
+  light: {
+    background: "#fdf6e3", foreground: "#657b83",
+    card: "#fffdf6", "card-foreground": "#586e75",
+    popover: "#fffdf6", "popover-foreground": "#586e75",
+    primary: "#268bd2", "primary-foreground": "#fdf6e3",
+    secondary: "#eee8d5", "secondary-foreground": "#586e75",
+    muted: "#eee8d5", "muted-foreground": "#93a1a1",
+    accent: "#e3ddc9", "accent-foreground": "#586e75",
+    destructive: "#dc322f", "destructive-foreground": "#fdf6e3",
+    border: "#dcd5c0", input: "#dcd5c0", ring: "#268bd2",
+    success: "#859900", "success-foreground": "#fdf6e3",
+    warning: "#b58900", "warning-foreground": "#fdf6e3",
+    info: "#268bd2", "info-foreground": "#fdf6e3",
+    sidebar: "#eee8d5", "sidebar-foreground": "#586e75",
+    "sidebar-primary": "#268bd2", "sidebar-primary-foreground": "#fdf6e3",
+    "sidebar-accent": "#e3ddc9", "sidebar-accent-foreground": "#586e75",
+    "sidebar-border": "#dcd5c0", "sidebar-ring": "#268bd2",
+  },
+  dark: {
+    background: "#002b36", foreground: "#839496",
+    card: "#073642", "card-foreground": "#93a1a1",
+    popover: "#073642", "popover-foreground": "#93a1a1",
+    primary: "#268bd2", "primary-foreground": "#fdf6e3",
+    secondary: "#073642", "secondary-foreground": "#93a1a1",
+    muted: "#073642", "muted-foreground": "#657b83",
+    accent: "#094352", "accent-foreground": "#93a1a1",
+    destructive: "#dc322f", "destructive-foreground": "#fdf6e3",
+    border: "#0d4c5c", input: "#073642", ring: "#268bd2",
+    success: "#859900", "success-foreground": "#002b36",
+    warning: "#b58900", "warning-foreground": "#002b36",
+    info: "#268bd2", "info-foreground": "#fdf6e3",
+    sidebar: "#00212b", "sidebar-foreground": "#839496",
+    "sidebar-primary": "#268bd2", "sidebar-primary-foreground": "#fdf6e3",
+    "sidebar-accent": "#094352", "sidebar-accent-foreground": "#93a1a1",
+    "sidebar-border": "#073642", "sidebar-ring": "#268bd2",
+  },
+};

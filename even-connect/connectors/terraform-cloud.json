@@ -1,0 +1,178 @@
+{
+  "id": "terraform-cloud",
+  "name": "Terraform Cloud",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://app.terraform.io",
+  "docs": "https://developer.hashicorp.com/terraform/cloud-docs/api-docs",
+  "use_case": "List workspaces in organization, retrieve workspace details, and fetch terraform runs with status.",
+  "domain": "terraform.io",
+  "aliases": ["terraform", "iac", "infrastructure", "hcp", "hashicorp"],
+  "connect_params": [
+    {
+      "name": "organization",
+      "label": "Terraform Cloud Organization Name",
+      "hint": "app.terraform.io URL, the org name from the path"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://app.terraform.io/app/settings/tokens",
+    "steps": [
+      "Log in to Terraform Cloud and go to User Settings > Tokens.",
+      "Click 'Create an API token', name it, and copy the token.",
+      "Paste the token."
+    ],
+    "key_hint": "terraform-... (API token)"
+  },
+  "verify": { "tool": "current_user" },
+  "connect_prompt": "Connect Terraform Cloud to Even: call connect_begin(\"terraform-cloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TERRAFORM_CLOUD_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Content-Type": "application/vnd.api+json"
+  },
+  "tools": [
+    {
+      "name": "current_user",
+      "description": "Check the token: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/v2/account/details",
+      "params": {}
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List workspaces in an organization.",
+      "method": "GET",
+      "path": "/api/v2/organizations/{organization}/workspaces",
+      "params": {
+        "organization": { "type": "string", "in": "path", "description": "Organization name." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["organization"]
+    },
+    {
+      "name": "get_workspace",
+      "description": "Get details of a specific workspace by name.",
+      "method": "GET",
+      "path": "/api/v2/organizations/{organization}/workspaces/{workspace}",
+      "params": {
+        "organization": { "type": "string", "in": "path", "description": "Organization name." },
+        "workspace": { "type": "string", "in": "path", "description": "Workspace name." }
+      },
+      "required": ["organization", "workspace"]
+    },
+    {
+      "name": "list_runs",
+      "description": "List runs in a workspace.",
+      "method": "GET",
+      "path": "/api/v2/workspaces/{workspace_id}/runs",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "get_run",
+      "description": "Get details of a specific run by ID.",
+      "method": "GET",
+      "path": "/api/v2/runs/{run_id}",
+      "params": {
+        "run_id": { "type": "string", "in": "path", "description": "Run ID." }
+      },
+      "required": ["run_id"]
+    },
+    {
+      "name": "list_orgs",
+      "description": "List organizations the user belongs to.",
+      "method": "GET",
+      "path": "/api/v2/organizations",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "create_run",
+      "description": "Create a new run in a workspace. `workspace_id` is required; `message` is an optional run message. Returns the run id and status.",
+      "method": "POST",
+      "path": "/api/v2/runs",
+      "body": "json",
+      "params": {
+        "data": { "type": "object", "in": "body", "description": "{\"attributes\":{\"message\":\"Triggered from API\"},\"relationships\":{\"workspace\":{\"data\":{\"type\":\"workspaces\",\"id\":\"ws-...\"}}}}." }
+      },
+      "required": ["data"]
+    },
+    {
+      "name": "apply_run",
+      "description": "Apply a run that is in the 'planned and finished' state. Required before changes take effect.",
+      "method": "POST",
+      "path": "/api/v2/runs/{run_id}/actions/apply",
+      "params": {
+        "run_id": { "type": "string", "in": "path", "description": "Run ID." },
+        "comment": { "type": "string", "in": "body", "description": "Optional comment." }
+      },
+      "required": ["run_id"]
+    },
+    {
+      "name": "discard_run",
+      "description": "Discard a run that is in the pending or planned state. Removes the run from the queue.",
+      "method": "POST",
+      "path": "/api/v2/runs/{run_id}/actions/discard",
+      "params": {
+        "run_id": { "type": "string", "in": "path", "description": "Run ID." },
+        "comment": { "type": "string", "in": "body", "description": "Optional comment." }
+      },
+      "required": ["run_id"]
+    },
+    {
+      "name": "cancel_run",
+      "description": "Cancel a run that is in progress.",
+      "method": "POST",
+      "path": "/api/v2/runs/{run_id}/actions/cancel",
+      "params": {
+        "run_id": { "type": "string", "in": "path", "description": "Run ID." },
+        "comment": { "type": "string", "in": "body", "description": "Optional comment." }
+      },
+      "required": ["run_id"]
+    },
+    {
+      "name": "get_run_plan",
+      "description": "Get the plan output for a run, including resource changes, additions, and destructions.",
+      "method": "GET",
+      "path": "/api/v2/runs/{run_id}/plan",
+      "params": {
+        "run_id": { "type": "string", "in": "path", "description": "Run ID." }
+      },
+      "required": ["run_id"]
+    },
+    {
+      "name": "list_workspace_vars",
+      "description": "List all variables for a workspace (terraform and environment variables).",
+      "method": "GET",
+      "path": "/api/v2/workspaces/{workspace_id}/vars",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace ID." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of a specific organization by name.",
+      "method": "GET",
+      "path": "/api/v2/organizations/{organization_name}",
+      "params": {
+        "organization_name": { "type": "string", "in": "path", "description": "Organization name." }
+      },
+      "required": ["organization_name"]
+    }
+  ]
+}

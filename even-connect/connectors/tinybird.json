@@ -1,0 +1,164 @@
+{
+  "id": "tinybird",
+  "name": "Tinybird",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://api.tinybird.co",
+  "docs": "https://www.tinybird.co/docs/api",
+  "use_case": "Query real-time analytics pipelines in Tinybird, execute data transformations, and retrieve ClickHouse datasets.",
+  "domain": "tinybird.co",
+  "aliases": ["analytics", "clickhouse", "real-time", "data pipeline", "serverless clickhouse"],
+  "key_guide": {
+    "url": "https://ui.tinybird.co/tokens",
+    "steps": [
+      "Log in to Tinybird Console, go to Tokens from the sidebar.",
+      "Click 'Create Token', set scopes (DATA_READ, DATA_WRITE, etc.), and copy the token.",
+      "Paste the token."
+    ],
+    "key_hint": "p.eyJ... (JWT bearer token)"
+  },
+  "verify": { "tool": "list_pipes" },
+  "connect_prompt": "Connect Tinybird to Even: call connect_begin(\"tinybird\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TINYBIRD_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_pipes",
+      "description": "List all pipes (data transformation pipelines) in the workspace.",
+      "method": "GET",
+      "path": "/v0/pipes",
+      "params": {}
+    },
+    {
+      "name": "get_pipe",
+      "description": "Get details of a specific pipe by name.",
+      "method": "GET",
+      "path": "/v0/pipes/{pipe_name}",
+      "params": {
+        "pipe_name": { "type": "string", "in": "path", "description": "Pipe name." }
+      },
+      "required": ["pipe_name"]
+    },
+    {
+      "name": "get_pipe_data",
+      "description": "Execute a pipe and get its result data. Use params for SQL parameters.",
+      "method": "GET",
+      "path": "/v0/pipes/{pipe_name}.json",
+      "params": {
+        "pipe_name": { "type": "string", "in": "path", "description": "Pipe name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max rows to return." }
+      },
+      "required": ["pipe_name"]
+    },
+    {
+      "name": "list_datasources",
+      "description": "List all datasources in the workspace.",
+      "method": "GET",
+      "path": "/v0/datasources",
+      "params": {}
+    },
+    {
+      "name": "get_datasource",
+      "description": "Get details and schema of a specific datasource.",
+      "method": "GET",
+      "path": "/v0/datasources/{datasource_name}",
+      "params": {
+        "datasource_name": { "type": "string", "in": "path", "description": "Datasource name." }
+      },
+      "required": ["datasource_name"]
+    },
+    {
+      "name": "get_datasource_data",
+      "description": "Get data from a datasource in JSON format.",
+      "method": "GET",
+      "path": "/v0/datasources/{datasource_name}.json",
+      "params": {
+        "datasource_name": { "type": "string", "in": "path", "description": "Datasource name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max rows to return." }
+      },
+      "required": ["datasource_name"]
+    },
+    {
+      "name": "append_datasource",
+      "description": "Append data to a datasource via CSV upload.",
+      "method": "POST",
+      "path": "/v0/datasources/{datasource_name}",
+      "body": "form",
+      "params": {
+        "datasource_name": { "type": "string", "in": "path", "description": "Datasource name." },
+        "csv": { "type": "string", "in": "body", "description": "CSV data to append." },
+        "format": { "type": "string", "in": "query", "description": "Set to csv." }
+      },
+      "required": ["datasource_name"]
+    },
+    {
+      "name": "create_datasource",
+      "description": "Create a new datasource with schema definition.",
+      "method": "POST",
+      "path": "/v0/datasources",
+      "body": "form",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Datasource name." },
+        "schema": { "type": "string", "in": "body", "description": "ClickHouse schema, e.g. timestamp DateTime, event String." }
+      },
+      "required": ["name", "schema"]
+    },
+    {
+      "name": "delete_datasource",
+      "description": "Delete a datasource by name.",
+      "method": "DELETE",
+      "path": "/v0/datasources/{datasource_name}",
+      "params": {
+        "datasource_name": { "type": "string", "in": "path", "description": "Datasource name." }
+      },
+      "required": ["datasource_name"]
+    },
+    {
+      "name": "execute_pipe_sql",
+      "description": "Execute a SQL query directly against a pipe.",
+      "method": "GET",
+      "path": "/v0/pipes/{pipe_name}/sql",
+      "params": {
+        "pipe_name": { "type": "string", "in": "path", "description": "Pipe name." },
+        "q": { "type": "string", "in": "query", "description": "SQL query string to execute." }
+      },
+      "required": ["pipe_name", "q"]
+    },
+    {
+      "name": "create_pipe",
+      "description": "Create a new pipe (data transformation pipeline).",
+      "method": "POST",
+      "path": "/v0/pipes",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Pipe name." },
+        "sql": { "type": "string", "in": "body", "description": "SQL query for the pipe." }
+      },
+      "required": ["name", "sql"]
+    },
+    {
+      "name": "list_tokens",
+      "description": "List all API tokens in the workspace.",
+      "method": "GET",
+      "path": "/v0/tokens",
+      "params": {}
+    },
+    {
+      "name": "create_token",
+      "description": "Create a new API token with specified scopes.",
+      "method": "POST",
+      "path": "/v0/tokens",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Token name." },
+        "scopes": { "type": "array", "in": "body", "description": "Scope strings, e.g. [\"DATA_READ\", \"DATA_WRITE\"]." }
+      },
+      "required": ["name", "scopes"]
+    }
+  ]
+}

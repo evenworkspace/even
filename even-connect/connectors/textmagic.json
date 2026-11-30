@@ -1,0 +1,133 @@
+{
+  "id": "textmagic",
+  "name": "TextMagic",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://rest.textmagic.com",
+  "docs": "https://docs.textmagic.com/api-reference",
+  "use_case": "Send SMS messages with TextMagic, check account balance and message status, and send templated text campaigns.",
+  "domain": "textmagic.com",
+  "aliases": ["sms", "messaging", "text", "notifications", "bulk sms"],
+  "key_guide": {
+    "url": "https://my.textmagic.com/online/api-keys",
+    "steps": [
+      "Log into TextMagic and go to Settings > API Keys.",
+      "Copy your API Key and API Secret.",
+      "The username is the API Key; the password is the API Secret."
+    ],
+    "key_hint": "API Key + API Secret"
+  },
+  "verify": { "tool": "get_account" },
+  "connect_prompt": "Connect TextMagic to Even: call connect_begin(\"textmagic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "TEXTMAGIC_API_SECRET",
+    "username_label": "API Key (username)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get your TextMagic account details and current balance.",
+      "method": "GET",
+      "path": "/api/v2/user",
+      "params": {}
+    },
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message. Supports custom sender ID, scheduling, and template-based messages.",
+      "method": "POST",
+      "path": "/api/v2/messages",
+      "body": "json",
+      "params": {
+        "phones": { "type": "string", "in": "body", "description": "Recipient phone number(s), comma-separated." },
+        "text": { "type": "string", "in": "body", "description": "Message text." },
+        "from": { "type": "string", "in": "body", "description": "Custom sender ID or phone number." }
+      },
+      "required": ["phones", "text"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List sent messages with pagination and date filtering.",
+      "method": "GET",
+      "path": "/api/v2/messages",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Messages per page (default 10)." }
+      }
+    },
+    {
+      "name": "get_message_status",
+      "description": "Get the delivery status of a specific message by message ID.",
+      "method": "GET",
+      "path": "/api/v2/messages/{message_id}",
+      "params": {
+        "message_id": { "type": "string", "in": "path", "description": "Message ID." }
+      },
+      "required": ["message_id"]
+    },
+    {
+      "name": "send_template",
+      "description": "Send a message using a predefined template. Replace template variables with actual values.",
+      "method": "POST",
+      "path": "/api/v2/messages/template",
+      "body": "json",
+      "params": {
+        "template_id": { "type": "integer", "in": "body", "description": "Template ID." },
+        "phones": { "type": "string", "in": "body", "description": "Recipient phone number(s)." }
+      },
+      "required": ["template_id", "phones"]
+    },
+    {
+      "name": "list_templates",
+      "description": "List available message templates.",
+      "method": "GET",
+      "path": "/api/v2/templates",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Templates per page." }
+      }
+    },
+    {
+      "name": "list_lists",
+      "description": "List contact lists.",
+      "method": "GET",
+      "path": "/api/v2/lists",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Lists per page." }
+      }
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new contact list by name.",
+      "method": "POST",
+      "path": "/api/v2/lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_unsubscribers",
+      "description": "List unsubscribed phone numbers.",
+      "method": "GET",
+      "path": "/api/v2/unsubscribers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "list_replies",
+      "description": "List received replies (inbound messages).",
+      "method": "GET",
+      "path": "/api/v2/replies",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Replies per page." }
+      }
+    }
+  ]
+}

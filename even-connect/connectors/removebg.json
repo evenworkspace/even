@@ -1,0 +1,58 @@
+{
+  "id": "removebg",
+  "name": "remove.bg",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.remove.bg",
+  "docs": "https://www.remove.bg/api",
+  "use_case": "Check remove.bg account credits and process images to remove their backgrounds.",
+  "domain": "remove.bg",
+  "aliases": ["image", "background removal", "cutout", "photo"],
+  "key_guide": {
+    "url": "https://www.remove.bg/dashboard#api-key",
+    "steps": ["Open the dashboard and go to the API key section.", "Copy your API key."],
+    "key_hint": "remove.bg API key"
+  },
+  "verify": { "tool": "account" },
+  "connect_prompt": "Connect remove.bg to Even: call connect_begin(\"removebg\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REMOVEBG_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "account",
+      "description": "Check the key: returns remaining credits.",
+      "method": "GET",
+      "path": "/v1.0/account",
+      "params": {}
+    },
+    {
+      "name": "remove_background",
+      "description": "Remove the background from an image at a URL. Returns the processed image.",
+      "method": "POST",
+      "path": "/v1.0/removebg",
+      "body": "json",
+      "params": {
+        "image_url": { "type": "string", "in": "body", "description": "Public URL of the source image." },
+        "size": { "type": "string", "in": "body", "description": "auto, preview, or full." }
+      },
+      "required": ["image_url"]
+    },
+    {
+      "name": "remove_background_from_file",
+      "description": "Remove the background from an uploaded image file. Send image_file_b64 with the base64-encoded file data.",
+      "method": "POST",
+      "path": "/v1.0/removebg",
+      "body": "json",
+      "params": {
+        "image_file_b64": { "type": "string", "in": "body", "description": "Base64-encoded image data." },
+        "size": { "type": "string", "in": "body", "description": "auto, preview, or full." }
+      },
+      "required": ["image_file_b64"]
+    }
+  ]
+}

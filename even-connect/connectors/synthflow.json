@@ -1,0 +1,133 @@
+{
+  "id": "synthflow",
+  "name": "Synthflow",
+  "version": "0.1.0",
+  "category": "voice-ai",
+  "base_url": "https://api.synthflow.ai",
+  "docs": "https://docs.synthflow.ai/api-reference",
+  "use_case": "Synthflow lists voice AI agents, initiates phone calls with agents, retrieves call transcripts and analysis.",
+  "domain": "synthflow.ai",
+  "aliases": ["voice ai", "phone calls", "voice assistant", "conversational ai", "call automation"],
+  "key_guide": {
+    "url": "https://app.synthflow.ai/settings/api",
+    "steps": [
+      "Log in to the Synthflow Dashboard.",
+      "Go to Settings > API to find your API token.",
+      "Copy the token and enter it as the Bearer token."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": { "tool": "list_agents" },
+  "connect_prompt": "Connect Synthflow to Even: call connect_begin(\"synthflow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SYNTHFLOW_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_agents",
+      "description": "List all configured voice agents in the account.",
+      "method": "GET",
+      "path": "/v1/agents",
+      "params": {}
+    },
+    {
+      "name": "create_agent",
+      "description": "Create a new voice agent with configuration.",
+      "method": "POST",
+      "path": "/v1/agents",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Agent name." },
+        "voice_id": { "type": "string", "in": "body", "description": "Voice ID." },
+        "prompt": { "type": "string", "in": "body", "description": "System prompt and instructions." },
+        "language": { "type": "string", "in": "body", "description": "Agent language code." }
+      },
+      "required": ["name", "voice_id"]
+    },
+    {
+      "name": "list_calls",
+      "description": "List all calls with their status, duration, and cost.",
+      "method": "GET",
+      "path": "/v1/calls",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_call",
+      "description": "Get detailed call information including transcript and analysis.",
+      "method": "GET",
+      "path": "/v1/calls/{call_id}",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "initiate_call",
+      "description": "Initiate an outbound phone call using an agent.",
+      "method": "POST",
+      "path": "/v1/calls/initiate",
+      "body": "json",
+      "params": {
+        "agent_id": { "type": "string", "in": "body", "description": "Agent ID." },
+        "to_number": { "type": "string", "in": "body", "description": "Destination phone number." },
+        "from_number": { "type": "string", "in": "body", "description": "Caller phone number." }
+      },
+      "required": ["agent_id", "to_number", "from_number"]
+    },
+    {
+      "name": "get_agent",
+      "description": "Get details of a specific voice agent by id.",
+      "method": "GET",
+      "path": "/v1/agents/{agent_id}",
+      "params": {
+        "agent_id": { "type": "string", "in": "path", "description": "Agent ID." }
+      },
+      "required": ["agent_id"]
+    },
+    {
+      "name": "update_agent",
+      "description": "Update an existing voice agent's configuration.",
+      "method": "PATCH",
+      "path": "/v1/agents/{agent_id}",
+      "body": "json",
+      "params": {
+        "agent_id": { "type": "string", "in": "path", "description": "Agent ID." },
+        "name": { "type": "string", "in": "body", "description": "Updated name." },
+        "voice_id": { "type": "string", "in": "body", "description": "Updated voice ID." },
+        "prompt": { "type": "string", "in": "body", "description": "Updated instructions." }
+      },
+      "required": ["agent_id"]
+    },
+    {
+      "name": "delete_agent",
+      "description": "Delete a voice agent by id.",
+      "method": "DELETE",
+      "path": "/v1/agents/{agent_id}",
+      "params": {
+        "agent_id": { "type": "string", "in": "path", "description": "Agent ID to delete." }
+      },
+      "required": ["agent_id"]
+    },
+    {
+      "name": "list_voice_libraries",
+      "description": "List available voices in the voice library.",
+      "method": "GET",
+      "path": "/v1/voices",
+      "params": {}
+    },
+    {
+      "name": "list_numbers",
+      "description": "List phone numbers configured on the account.",
+      "method": "GET",
+      "path": "/v1/phone-numbers",
+      "params": {}
+    }
+  ]
+}

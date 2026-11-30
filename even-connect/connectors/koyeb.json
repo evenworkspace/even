@@ -1,0 +1,128 @@
+{
+  "id": "koyeb",
+  "name": "Koyeb",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://app.koyeb.com",
+  "docs": "https://www.koyeb.com/docs/reference/api",
+  "use_case": "List your Koyeb apps and services, check deployment status, and monitor your serverless application health.",
+  "domain": "koyeb.com",
+  "aliases": ["serverless", "containers", "deploy", "edge", "global"],
+  "key_guide": {
+    "url": "https://app.koyeb.com/account/api",
+    "steps": [
+      "Go to Koyeb Dashboard > Account Settings > API.",
+      "Click 'Create API Token', name it (e.g. even-connect).",
+      "Copy the token immediately, it is shown once."
+    ],
+    "key_hint": "Bearer token (uuid format)"
+  },
+  "verify": { "tool": "list_apps" },
+  "connect_prompt": "Connect Koyeb to Even: call connect_begin(\"koyeb\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KOYEB_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_apps",
+      "description": "List all apps on the Koyeb account.",
+      "method": "GET",
+      "path": "/v1/apps",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "get_app",
+      "description": "Get details of a specific app by id.",
+      "method": "GET",
+      "path": "/v1/apps/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "App id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_services",
+      "description": "List services for an app.",
+      "method": "GET",
+      "path": "/v1/services",
+      "params": {
+        "app_id": { "type": "string", "in": "query", "description": "Filter by app id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "list_deployments",
+      "description": "List deployments for a service.",
+      "method": "GET",
+      "path": "/v1/deployments",
+      "params": {
+        "service_id": { "type": "string", "in": "query", "description": "Service id to filter on." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_deployment",
+      "description": "Get a deployment by id to check its status (DEPLOYING, HEALTHY, UNHEALTHY).",
+      "method": "GET",
+      "path": "/v1/deployments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Deployment id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_app",
+      "description": "Create a new app. `name` is required; it becomes part of the default subdomain.",
+      "method": "POST",
+      "path": "/v1/apps",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "App name (alphanumeric and hyphens)." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_app",
+      "description": "Delete an app and all its services. Irreversible.",
+      "method": "DELETE",
+      "path": "/v1/apps/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "App id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_service",
+      "description": "Get details of a single service by id, including its configuration and status.",
+      "method": "GET",
+      "path": "/v1/services/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_regions",
+      "description": "List available deployment regions and their current capacity.",
+      "method": "GET",
+      "path": "/v1/regions",
+      "params": {}
+    },
+    {
+      "name": "list_domains",
+      "description": "List custom domains configured on the account.",
+      "method": "GET",
+      "path": "/v1/domains",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    }
+  ]
+}

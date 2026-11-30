@@ -1,0 +1,256 @@
+{
+  "id": "api-football",
+  "name": "API-Football",
+  "version": "0.1.0",
+  "category": "sports",
+  "base_url": "https://v3.football.api-sports.io",
+  "docs": "https://www.api-football.com/documentation-v3",
+  "use_case": "Search for upcoming league fixtures, retrieve team standings, and check live match details across multiple competitions.",
+  "domain": "api-sports.io",
+  "aliases": ["api-sports", "api-sports-football", "football stats", "soccer api"],
+  "key_guide": {
+    "url": "https://dashboard.api-football.com/register",
+    "steps": [
+      "Register for a free account at dashboard.api-football.com.",
+      "Free tier: 100 requests/day.",
+      "Copy your API key from the dashboard.",
+      "Send it in the x-apisports-key header."
+    ],
+    "key_hint": "your-api-football-key"
+  },
+  "verify": { "tool": "get_status" },
+  "connect_prompt": "Connect API-Football to Even: call connect_begin(\"api-football\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "API_FOOTBALL_KEY",
+    "in": "header",
+    "header": "x-apisports-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_status",
+      "description": "Check API status, rate limits, and subscription plan details.",
+      "method": "GET",
+      "path": "/v3/status",
+      "params": {}
+    },
+    {
+      "name": "get_leagues",
+      "description": "Get available leagues with optional filters for country, season, and name.",
+      "method": "GET",
+      "path": "/v3/leagues",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "League ID." },
+        "name": { "type": "string", "in": "query", "description": "League name." },
+        "country": { "type": "string", "in": "query", "description": "Country name, e.g. England." },
+        "season": { "type": "integer", "in": "query", "description": "Season year, e.g. 2025." },
+        "code": { "type": "string", "in": "query", "description": "Country code, e.g. GB." }
+      }
+    },
+    {
+      "name": "get_fixtures",
+      "description": "Search fixtures by league, team, date, or live status. Supports many filters.",
+      "method": "GET",
+      "path": "/v3/fixtures",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "Fixture ID." },
+        "live": { "type": "string", "in": "query", "description": "Set to all for currently live fixtures." },
+        "date": { "type": "string", "in": "query", "description": "Date filter (YYYY-MM-DD)." },
+        "league": { "type": "integer", "in": "query", "description": "League ID." },
+        "season": { "type": "integer", "in": "query", "description": "Season year." },
+        "team": { "type": "integer", "in": "query", "description": "Team ID." },
+        "status": { "type": "string", "in": "query", "description": "NS, FT, LIVE, etc." },
+        "from": { "type": "string", "in": "query", "description": "Start date range." },
+        "to": { "type": "string", "in": "query", "description": "End date range." }
+      }
+    },
+    {
+      "name": "get_standings",
+      "description": "Get league standings for a specific league and season.",
+      "method": "GET",
+      "path": "/v3/standings",
+      "params": {
+        "league": { "type": "integer", "in": "query", "description": "League ID (required)." },
+        "season": { "type": "integer", "in": "query", "description": "Season year (required)." }
+      },
+      "required": ["league", "season"]
+    },
+    {
+      "name": "get_teams",
+      "description": "Get team information by ID, name, league, or country.",
+      "method": "GET",
+      "path": "/v3/teams",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "Team ID." },
+        "name": { "type": "string", "in": "query", "description": "Team name." },
+        "league": { "type": "integer", "in": "query", "description": "League ID." },
+        "season": { "type": "integer", "in": "query", "description": "Season year." },
+        "country": { "type": "string", "in": "query", "description": "Country name." }
+      }
+    },
+    {
+      "name": "get_players",
+      "description": "Get players by team and season, or search by name.",
+      "method": "GET",
+      "path": "/v3/players",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "Player ID." },
+        "team": { "type": "integer", "in": "query", "description": "Team ID." },
+        "league": { "type": "integer", "in": "query", "description": "League ID." },
+        "season": { "type": "integer", "in": "query", "description": "Season year." },
+        "search": { "type": "string", "in": "query", "description": "Player name search." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_teams_statistics",
+      "description": "Get team statistics for a specific league and season.",
+      "method": "GET",
+      "path": "/v3/teams/statistics",
+      "params": {
+        "team": { "type": "integer", "in": "query", "description": "Team ID (required)." },
+        "league": { "type": "integer", "in": "query", "description": "League ID (required)." },
+        "season": { "type": "integer", "in": "query", "description": "Season year (required)." },
+        "date": { "type": "string", "in": "query", "description": "Date YYYY-MM-DD." }
+      },
+      "required": ["team", "league", "season"]
+    },
+    {
+      "name": "get_venues",
+      "description": "Get venues by name, city, country, or search term.",
+      "method": "GET",
+      "path": "/v3/venues",
+      "params": {
+        "id": { "type": "integer", "in": "query", "description": "Venue ID." },
+        "name": { "type": "string", "in": "query", "description": "Venue name." },
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "country": { "type": "string", "in": "query", "description": "Country name." },
+        "search": { "type": "string", "in": "query", "description": "Search term." }
+      }
+    },
+    {
+      "name": "get_coaches",
+      "description": "Get coaches by team, league, and season.",
+      "method": "GET",
+      "path": "/v3/coaches",
+      "params": {
+        "team": { "type": "integer", "in": "query", "description": "Team ID." },
+        "league": { "type": "integer", "in": "query", "description": "League ID." },
+        "season": { "type": "integer", "in": "query", "description": "Season year." },
+        "search": { "type": "string", "in": "query", "description": "Coach name search." }
+      }
+    },
+    {
+      "name": "get_transfers",
+      "description": "Get transfers by player or team.",
+      "method": "GET",
+      "path": "/v3/transfers",
+      "params": {
+        "player": { "type": "integer", "in": "query", "description": "Player ID." },
+        "team": { "type": "integer", "in": "query", "description": "Team ID." },
+        "league": { "type": "integer", "in": "query", "description": "League ID." },
+        "season": { "type": "integer", "in": "query", "description": "Season year." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_sidelined",
+      "description": "Get sidelined (injuries/suspensions) for a player or team.",
+      "method": "GET",
+      "path": "/v3/sidelined",
+      "params": {
+        "player": { "type": "integer", "in": "query", "description": "Player ID." },
+        "team": { "type": "integer", "in": "query", "description": "Team ID." }
+      }
+    },
+    {
+      "name": "get_injuries",
+      "description": "Get current player injuries by league, team, or fixture.",
+      "method": "GET",
+      "path": "/v3/injuries",
+      "params": {
+        "league": { "type": "integer", "in": "query", "description": "League ID." },
+        "season": { "type": "integer", "in": "query", "description": "Season year." },
+        "fixture": { "type": "integer", "in": "query", "description": "Fixture ID." },
+        "team": { "type": "integer", "in": "query", "description": "Team ID." }
+      }
+    },
+    {
+      "name": "get_predictions",
+      "description": "Get match predictions for a fixture.",
+      "method": "GET",
+      "path": "/v3/predictions",
+      "params": {
+        "fixture": { "type": "integer", "in": "query", "description": "Fixture ID (required)." }
+      },
+      "required": ["fixture"]
+    },
+    {
+      "name": "get_topscorers",
+      "description": "Get top scorers for a specific league and season.",
+      "method": "GET",
+      "path": "/v3/players/topscorers",
+      "params": {
+        "league": { "type": "integer", "in": "query", "description": "League ID (required)." },
+        "season": { "type": "integer", "in": "query", "description": "Season year (required)." }
+      },
+      "required": ["league", "season"]
+    },
+    {
+      "name": "get_topassists",
+      "description": "Get top assists for a specific league and season.",
+      "method": "GET",
+      "path": "/v3/players/topassists",
+      "params": {
+        "league": { "type": "integer", "in": "query", "description": "League ID (required)." },
+        "season": { "type": "integer", "in": "query", "description": "Season year (required)." }
+      },
+      "required": ["league", "season"]
+    },
+    {
+      "name": "get_fixtures_head_to_head",
+      "description": "Get head-to-head fixtures between two teams.",
+      "method": "GET",
+      "path": "/v3/fixtures/headtohead",
+      "params": {
+        "h2h": { "type": "string", "in": "query", "description": "Team IDs separated by a hyphen, e.g. 33-34." },
+        "last": { "type": "integer", "in": "query", "description": "Number of last matches to show." },
+        "season": { "type": "integer", "in": "query", "description": "Season year." },
+        "league": { "type": "integer", "in": "query", "description": "League ID." }
+      },
+      "required": ["h2h"]
+    },
+    {
+      "name": "get_fixtures_statistics",
+      "description": "Get statistics for a specific fixture.",
+      "method": "GET",
+      "path": "/v3/fixtures/statistics",
+      "params": {
+        "fixture": { "type": "integer", "in": "query", "description": "Fixture ID (required)." }
+      },
+      "required": ["fixture"]
+    },
+    {
+      "name": "get_fixtures_events",
+      "description": "Get events (goals, cards, substitutions) for a fixture.",
+      "method": "GET",
+      "path": "/v3/fixtures/events",
+      "params": {
+        "fixture": { "type": "integer", "in": "query", "description": "Fixture ID (required)." },
+        "team": { "type": "integer", "in": "query", "description": "Team ID." }
+      },
+      "required": ["fixture"]
+    },
+    {
+      "name": "get_fixtures_lineups",
+      "description": "Get lineups for a specific fixture.",
+      "method": "GET",
+      "path": "/v3/fixtures/lineups",
+      "params": {
+        "fixture": { "type": "integer", "in": "query", "description": "Fixture ID (required)." }
+      },
+      "required": ["fixture"]
+    }
+  ]
+}

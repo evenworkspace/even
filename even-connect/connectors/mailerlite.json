@@ -1,0 +1,145 @@
+{
+  "id": "mailerlite",
+  "name": "MailerLite",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://connect.mailerlite.com",
+  "docs": "https://developers.mailerlite.com/docs",
+  "use_case": "List MailerLite subscribers and campaigns, create new subscriber records with custom fields, and manage audience groups.",
+  "domain": "mailerlite.com",
+  "aliases": ["email", "newsletter", "subscribers", "campaigns", "marketing"],
+  "key_guide": {
+    "url": "https://dashboard.mailerlite.com/integrations/api",
+    "steps": ["Open Integrations, then API.", "Generate a token and copy it."],
+    "key_hint": "long JWT-style token"
+  },
+  "verify": { "tool": "list_subscribers" },
+  "connect_prompt": "Connect MailerLite to Even: call connect_begin(\"mailerlite\") on the even-connect MCP and walk me through it.",
+  "headers": { "Accept": "application/json" },
+  "auth": {
+    "kind": "api_key",
+    "secret": "MAILERLITE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers.",
+      "method": "GET",
+      "path": "/api/subscribers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max subscribers (max 100)." }
+      }
+    },
+    {
+      "name": "create_subscriber",
+      "description": "Create or update a subscriber.",
+      "method": "POST",
+      "path": "/api/subscribers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Subscriber email." },
+        "fields": { "type": "object", "in": "body", "description": "Custom fields, e.g. {\"name\": \"Ada\"}." },
+        "groups": { "type": "array", "in": "body", "description": "Group ids to add the subscriber to." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "list_campaigns",
+      "description": "List campaigns.",
+      "method": "GET",
+      "path": "/api/campaigns",
+      "params": {
+        "filter[status]": { "type": "string", "in": "query", "description": "draft, sent, or ready." }
+      }
+    },
+    {
+      "name": "get_subscriber",
+      "description": "Get a single subscriber by id or by email address.",
+      "method": "GET",
+      "path": "/api/subscribers/{subscriber_id}",
+      "params": {
+        "subscriber_id": { "type": "string", "in": "path", "description": "Subscriber id, or the email address." }
+      },
+      "required": ["subscriber_id"]
+    },
+    {
+      "name": "delete_subscriber",
+      "description": "Permanently delete a subscriber by id.",
+      "method": "DELETE",
+      "path": "/api/subscribers/{subscriber_id}",
+      "params": {
+        "subscriber_id": { "type": "string", "in": "path", "description": "Subscriber id to delete." }
+      },
+      "required": ["subscriber_id"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List subscriber groups.",
+      "method": "GET",
+      "path": "/api/groups",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max groups (default 25)." },
+        "filter[name]": { "type": "string", "in": "query", "description": "Filter by group name." }
+      }
+    },
+    {
+      "name": "create_group",
+      "description": "Create a new subscriber group.",
+      "method": "POST",
+      "path": "/api/groups",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Group name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get a single campaign by id, including its stats and status.",
+      "method": "GET",
+      "path": "/api/campaigns/{campaign_id}",
+      "params": {
+        "campaign_id": { "type": "string", "in": "path", "description": "Campaign id." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "list_segments",
+      "description": "List segments (dynamic subscriber filters).",
+      "method": "GET",
+      "path": "/api/segments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max segments (default 25)." }
+      }
+    },
+    {
+      "name": "update_subscriber",
+      "description": "Update a subscriber's fields, name, or group memberships by id.",
+      "method": "PUT",
+      "path": "/api/subscribers/{subscriber_id}",
+      "body": "json",
+      "params": {
+        "subscriber_id": { "type": "string", "in": "path", "description": "Subscriber id." },
+        "fields": { "type": "object", "in": "body", "description": "Custom fields, e.g. {\"name\": \"Ada\"}." }
+      },
+      "required": ["subscriber_id"]
+    },
+    {
+      "name": "create_campaign",
+      "description": "Create a new email campaign with subject, content, and lists.",
+      "method": "POST",
+      "path": "/api/campaigns",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Campaign name." },
+        "subject": { "type": "string", "in": "body", "description": "Email subject line." },
+        "content": { "type": "string", "in": "body", "description": "Content in HTML or JSON (depends on type)." },
+        "type": { "type": "string", "in": "body", "description": "regular or plaintext." }
+      },
+      "required": ["name", "subject"]
+    }
+  ]
+}

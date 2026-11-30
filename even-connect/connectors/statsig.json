@@ -1,0 +1,115 @@
+{
+  "id": "statsig",
+  "name": "Statsig",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://console.statsig.com",
+  "docs": "https://docs.statsig.com/rest-api/",
+  "use_case": "List Statsig feature gates and experiments to manage feature rollouts and A/B tests.",
+  "domain": "statsig.com",
+  "aliases": ["feature flags", "experimentation", "a/b testing", "gate", "dynamic config"],
+  "key_guide": {
+    "url": "https://console.statsig.com/api_keys",
+    "steps": [
+      "Log in to Statsig Console, go to Settings > API Keys.",
+      "Click 'Generate Key', choose type (console or server), and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "Statsig API key"
+  },
+  "verify": { "tool": "list_gates" },
+  "connect_prompt": "Connect Statsig to Even: call connect_begin(\"statsig\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STATSIG_API_KEY",
+    "in": "header",
+    "header": "statsig-api-key"
+  },
+  "tools": [
+    {
+      "name": "list_gates",
+      "description": "Check the token: list all feature gates in the project.",
+      "method": "GET",
+      "path": "/api/v1/gates",
+      "params": {}
+    },
+    {
+      "name": "get_gate",
+      "description": "Get details for a specific feature gate by name.",
+      "method": "GET",
+      "path": "/api/v1/gates/{gate_name}",
+      "params": {
+        "gate_name": { "type": "string", "in": "path", "description": "Gate name." }
+      },
+      "required": ["gate_name"]
+    },
+    {
+      "name": "list_experiments",
+      "description": "List all experiments in the project.",
+      "method": "GET",
+      "path": "/api/v1/experiments",
+      "params": {}
+    },
+    {
+      "name": "get_experiment",
+      "description": "Get details for a specific experiment by name.",
+      "method": "GET",
+      "path": "/api/v1/experiments/{experiment_name}",
+      "params": {
+        "experiment_name": { "type": "string", "in": "path", "description": "Experiment name." }
+      },
+      "required": ["experiment_name"]
+    },
+    {
+      "name": "list_dynamic_configs",
+      "description": "List all dynamic configs in the project.",
+      "method": "GET",
+      "path": "/api/v1/dynamic_configs",
+      "params": {}
+    },
+    {
+      "name": "create_gate",
+      "description": "Create a new feature gate.",
+      "method": "POST",
+      "path": "/api/v1/gates",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Gate name." },
+        "description": { "type": "string", "in": "body", "description": "Gate description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_gate",
+      "description": "Update a feature gate's rules or description.",
+      "method": "PUT",
+      "path": "/api/v1/gates/{gate_name}",
+      "body": "json",
+      "params": {
+        "gate_name": { "type": "string", "in": "path", "description": "Gate name to update." },
+        "description": { "type": "string", "in": "body", "description": "New description." },
+        "rules": { "type": "array", "in": "body", "description": "Updated rules array." }
+      },
+      "required": ["gate_name"]
+    },
+    {
+      "name": "create_experiment",
+      "description": "Create a new A/B experiment.",
+      "method": "POST",
+      "path": "/api/v1/experiments",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Experiment name." },
+        "description": { "type": "string", "in": "body", "description": "Experiment description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_metrics",
+      "description": "List all metrics in the project.",
+      "method": "GET",
+      "path": "/api/v1/metrics",
+      "params": {}
+    }
+  ]
+}

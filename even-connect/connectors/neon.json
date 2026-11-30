@@ -1,0 +1,160 @@
+{
+  "id": "neon",
+  "name": "Neon",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://console.neon.tech",
+  "docs": "https://api-docs.neon.tech/reference/getting-started",
+  "use_case": "List Neon projects and branches, create new database branches for development.",
+  "domain": "neon.tech",
+  "aliases": ["postgres", "serverless", "database", "sql", "neon db"],
+  "key_guide": {
+    "url": "https://console.neon.tech/app/settings/api-keys",
+    "steps": [
+      "Log in to Neon Console, go to Settings > Developer Settings.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "neon_... (API key)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Neon to Even: call connect_begin(\"neon\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NEON_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects in your Neon account.",
+      "method": "GET",
+      "path": "/api/v2/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by ID.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_branches",
+      "description": "List all branches in a project.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_id}/branches",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_endpoints",
+      "description": "List compute endpoints for a project.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_id}/endpoints",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_branch",
+      "description": "Create a new branch from a parent branch or a specific point.",
+      "method": "POST",
+      "path": "/api/v2/projects/{project_id}/branches",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "endpoints": { "type": "array", "in": "body", "description": "Compute endpoints configuration." },
+        "branch": { "type": "object", "in": "body", "description": "Branch spec: { parent_id, name }." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_connection_uri",
+      "description": "Get the PostgreSQL connection URI for a branch endpoint.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_id}/branches/{branch_id}/endpoints/{endpoint_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "branch_id": { "type": "string", "in": "path", "description": "Branch ID." },
+        "endpoint_id": { "type": "string", "in": "path", "description": "Endpoint ID." },
+        "database_name": { "type": "string", "in": "query", "description": "Database name (default: neon)." }
+      },
+      "required": ["project_id", "branch_id", "endpoint_id"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new Neon project with the specified Postgres version and region.",
+      "method": "POST",
+      "path": "/api/v2/projects",
+      "body": "json",
+      "params": {
+        "project": { "type": "object", "in": "body", "description": "Project spec: { name, pg_version, region_id }." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "delete_project",
+      "description": "Delete a Neon project and all its data.",
+      "method": "DELETE",
+      "path": "/api/v2/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID to delete." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_databases",
+      "description": "List databases in a branch.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_id}/branches/{branch_id}/databases",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "branch_id": { "type": "string", "in": "path", "description": "Branch ID." }
+      },
+      "required": ["project_id", "branch_id"]
+    },
+    {
+      "name": "create_database",
+      "description": "Create a new database in a branch.",
+      "method": "POST",
+      "path": "/api/v2/projects/{project_id}/branches/{branch_id}/databases",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "branch_id": { "type": "string", "in": "path", "description": "Branch ID." },
+        "database": { "type": "object", "in": "body", "description": "Database spec: { name, owner_name }." }
+      },
+      "required": ["project_id", "branch_id", "database"]
+    },
+    {
+      "name": "get_branch",
+      "description": "Get details of a single branch by ID, including compute resources and state.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_id}/branches/{branch_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "branch_id": { "type": "string", "in": "path", "description": "Branch ID." }
+      },
+      "required": ["project_id", "branch_id"]
+    },
+    {
+      "name": "get_project_usage",
+      "description": "Get project-level usage metrics including compute time and storage.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_id}/usage",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    }
+  ]
+}

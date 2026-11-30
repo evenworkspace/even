@@ -1,0 +1,165 @@
+{
+  "id": "resemble-ai",
+  "name": "Resemble AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://app.resemble.ai/api/v2",
+  "docs": "https://docs.resemble.ai",
+  "use_case": "Resemble AI generates speech from text with voice cloning, lists available voices, and manages synthesis projects.",
+  "domain": "resemble.ai",
+  "aliases": ["tts", "text to speech", "voice cloning", "audio", "voice"],
+  "key_guide": {
+    "url": "https://app.resemble.ai/settings/api-keys",
+    "steps": [
+      "Sign in to Resemble AI.",
+      "Go to Settings > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "res_..."
+  },
+  "verify": { "tool": "list_voices" },
+  "connect_prompt": "Connect Resemble AI to Even: call connect_begin(\"resemble-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RESEMBLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "synthesize_speech",
+      "description": "Synthesize speech from text using a cloned or stock voice. `text` is the content. `voice_uuid` selects the voice.",
+      "method": "POST",
+      "path": "/projects/{project_uuid}/clips",
+      "body": "json",
+      "params": {
+        "project_uuid": { "type": "string", "in": "path", "description": "Project uuid." },
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "voice_uuid": { "type": "string", "in": "body", "description": "Voice uuid for synthesis." }
+      },
+      "required": ["project_uuid", "text", "voice_uuid"]
+    },
+    {
+      "name": "list_voices",
+      "description": "List available voices.",
+      "method": "GET",
+      "path": "/voices",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List available projects.",
+      "method": "GET",
+      "path": "/projects",
+      "params": {}
+    },
+    {
+      "name": "create_project",
+      "description": "Create a project to group synthesized clips. `name` is the project name; `description` is optional.",
+      "method": "POST",
+      "path": "/projects",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "description": { "type": "string", "in": "body", "description": "Optional project description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_clips",
+      "description": "List the audio clips in a project.",
+      "method": "GET",
+      "path": "/projects/{project_uuid}/clips",
+      "params": {
+        "project_uuid": { "type": "string", "in": "path", "description": "Project uuid." }
+      },
+      "required": ["project_uuid"]
+    },
+    {
+      "name": "get_clip",
+      "description": "Get a single clip (including its audio URL, once ready) by uuid within a project.",
+      "method": "GET",
+      "path": "/projects/{project_uuid}/clips/{clip_uuid}",
+      "params": {
+        "project_uuid": { "type": "string", "in": "path", "description": "Project uuid." },
+        "clip_uuid": { "type": "string", "in": "path", "description": "Clip uuid." }
+      },
+      "required": ["project_uuid", "clip_uuid"]
+    },
+    {
+      "name": "get_voice",
+      "description": "Get details for a single voice by uuid.",
+      "method": "GET",
+      "path": "/voices/{voice_uuid}",
+      "params": {
+        "voice_uuid": { "type": "string", "in": "path", "description": "Voice uuid." }
+      },
+      "required": ["voice_uuid"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details for a single project by uuid.",
+      "method": "GET",
+      "path": "/projects/{project_uuid}",
+      "params": {
+        "project_uuid": { "type": "string", "in": "path", "description": "Project uuid." }
+      },
+      "required": ["project_uuid"]
+    },
+    {
+      "name": "update_project",
+      "description": "Update a project's name or description.",
+      "method": "PUT",
+      "path": "/projects/{project_uuid}",
+      "body": "json",
+      "params": {
+        "project_uuid": { "type": "string", "in": "path", "description": "Project uuid." },
+        "name": { "type": "string", "in": "body", "description": "Updated name." },
+        "description": { "type": "string", "in": "body", "description": "Updated description." }
+      },
+      "required": ["project_uuid"]
+    },
+    {
+      "name": "delete_project",
+      "description": "Delete a project and all its clips.",
+      "method": "DELETE",
+      "path": "/projects/{project_uuid}",
+      "params": {
+        "project_uuid": { "type": "string", "in": "path", "description": "Project uuid to delete." }
+      },
+      "required": ["project_uuid"]
+    },
+    {
+      "name": "delete_clip",
+      "description": "Delete a specific audio clip from a project.",
+      "method": "DELETE",
+      "path": "/projects/{project_uuid}/clips/{clip_uuid}",
+      "params": {
+        "project_uuid": { "type": "string", "in": "path", "description": "Project uuid." },
+        "clip_uuid": { "type": "string", "in": "path", "description": "Clip uuid." }
+      },
+      "required": ["project_uuid", "clip_uuid"]
+    },
+    {
+      "name": "create_voice",
+      "description": "Create a cloned voice from an audio file or URL.",
+      "method": "POST",
+      "path": "/voices",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Voice name." },
+        "url": { "type": "string", "in": "body", "description": "URL to an audio sample for cloning." },
+        "consent": { "type": "boolean", "in": "body", "description": "Confirm consent for voice cloning." }
+      },
+      "required": ["name", "url", "consent"]
+    },
+    {
+      "name": "list_recordings",
+      "description": "List all voice recordings (for voice cloning).",
+      "method": "GET",
+      "path": "/recordings",
+      "params": {}
+    }
+  ]
+}

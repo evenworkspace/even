@@ -1,0 +1,90 @@
+{
+  "id": "higgsfield",
+  "name": "Higgsfield",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://platform.higgsfield.ai",
+  "domain": "higgsfield.ai",
+  "docs": "https://cloud.higgsfield.ai",
+  "use_case": "Create AI media with Higgsfield: generate a Soul image or a DoP image-to-video clip from a text prompt, then poll the request status until it finishes.",
+  "aliases": ["ai video", "image to video", "text to image", "soul", "dop", "generative", "video"],
+  "key_guide": {
+    "url": "https://cloud.higgsfield.ai",
+    "steps": [
+      "Open the Higgsfield Cloud console and create an API key (you get a Key ID and a Key Secret).",
+      "Join them with a colon as KEY_ID:KEY_SECRET.",
+      "Paste that combined value into Even."
+    ],
+    "key_hint": "KEY_ID:KEY_SECRET"
+  },
+  "connect_prompt": "Connect Higgsfield to Even: call connect_begin(\"higgsfield\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "key_label": "Key ID and secret joined as KEY_ID:KEY_SECRET",
+    "secret": "HIGGSFIELD_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Key {secret}"
+  },
+  "tools": [
+    {
+      "name": "text2image_soul",
+      "description": "Generate an image from a text prompt with Higgsfield Soul. Returns a request with an id; poll get_request_status until it is completed.",
+      "method": "POST",
+      "path": "/v1/text2image/soul",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text describing the image to generate." },
+        "style_id": { "type": "string", "in": "body", "description": "Optional Soul style id (see get_soul_styles)." },
+        "reference_image_urls": { "type": "array", "in": "body", "description": "Optional reference image URLs for Soul mode." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "Output aspect ratio, e.g. \"16:9\"." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "image2video_dop",
+      "description": "Animate an image into a video with Higgsfield DoP (Director of Photography). Returns a request id to poll.",
+      "method": "POST",
+      "path": "/v1/image2video/dop",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text describing the motion / shot." },
+        "image_url": { "type": "string", "in": "body", "description": "URL of the source image to animate." },
+        "motion_id": { "type": "string", "in": "body", "description": "Optional camera motion id (see get_motions)." }
+      },
+      "required": ["prompt", "image_url"]
+    },
+    {
+      "name": "speak_higgsfield",
+      "description": "Generate speech audio from text with Higgsfield Speak. Returns a request id to poll.",
+      "method": "POST",
+      "path": "/v1/speak/higgsfield",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "The text to speak." },
+        "voice_id": { "type": "string", "in": "body", "description": "Optional voice id." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "get_request_status",
+      "description": "Get the status and result of a generation request. Poll until status is \"completed\" (other states: queued, in_progress, nsfw, failed).",
+      "method": "GET",
+      "path": "/requests/{request_id}/status",
+      "params": {
+        "request_id": { "type": "string", "in": "path", "description": "The id returned by a generate call." }
+      },
+      "required": ["request_id"]
+    },
+    {
+      "name": "cancel_request",
+      "description": "Cancel an in-progress generation request.",
+      "method": "GET",
+      "path": "/requests/{request_id}/cancel",
+      "params": {
+        "request_id": { "type": "string", "in": "path", "description": "The id returned by a generate call." }
+      },
+      "required": ["request_id"]
+    }
+  ]
+}

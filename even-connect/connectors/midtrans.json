@@ -1,0 +1,94 @@
+{
+  "id": "midtrans",
+  "name": "Midtrans",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.midtrans.com",
+  "docs": "https://docs.midtrans.com/",
+  "use_case": "Create payment tokens in Midtrans, retrieve transaction status, and process refunds or approvals for Southeast Asian payments.",
+  "domain": "midtrans.com",
+  "aliases": ["payments", "indonesia", "southeast-asia", "gateway", "snap"],
+  "key_guide": {
+    "url": "https://dashboard.midtrans.com/settings/config_info",
+    "steps": [
+      "Log into the Midtrans dashboard and go to Settings > Configuration.",
+      "Copy your Server Key.",
+      "Use the server key as the username in basic auth. The password is left empty."
+    ],
+    "key_hint": "SB-Mid-server-... or Mid-server-..."
+  },
+  "verify": { "tool": "get_transaction_status" },
+  "connect_prompt": "Connect Midtrans to Even: call connect_begin(\"midtrans\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MIDTRANS_SERVER_KEY",
+    "username_label": "Server Key (used as username, password is empty)"
+  },
+  "tools": [
+    {
+      "name": "get_transaction_status",
+      "description": "Get the full transaction status by the order ID you provided when creating it.",
+      "method": "GET",
+      "path": "/v2/{order_id}/status",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "Your order/transaction ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "cancel_transaction",
+      "description": "Cancel a pending transaction by order ID.",
+      "method": "POST",
+      "path": "/v2/{order_id}/cancel",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to cancel." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "refund_transaction",
+      "description": "Refund a transaction by order ID with the refund amount and reason.",
+      "method": "POST",
+      "path": "/v2/{order_id}/refund",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to refund." },
+        "refund_amount": { "type": "number", "in": "body", "description": "Refund amount." },
+        "reason": { "type": "string", "in": "body", "description": "Refund reason." }
+      },
+      "required": ["order_id", "refund_amount", "reason"]
+    },
+    {
+      "name": "approve_transaction",
+      "description": "Approve a transaction that is in the challenge state.",
+      "method": "POST",
+      "path": "/v2/{order_id}/approve",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to approve." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "charge_core_api",
+      "description": "Charge a transaction directly (no Snap page). `payment_type` is the payment method, e.g. credit_card, gopay, bank_transfer.",
+      "method": "POST",
+      "path": "/v2/charge",
+      "body": "json",
+      "params": {
+        "payment_type": { "type": "string", "in": "body", "description": "Payment method: credit_card, gopay, bank_transfer, etc." },
+        "transaction_details": { "type": "object", "in": "body", "description": "{\"order_id\": \"...\", \"gross_amount\": 10000}." }
+      },
+      "required": ["payment_type", "transaction_details"]
+    },
+    {
+      "name": "capture_transaction",
+      "description": "Capture a pre-authorized transaction by order ID.",
+      "method": "POST",
+      "path": "/v2/{order_id}/capture",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to capture." }
+      },
+      "required": ["order_id"]
+    }
+  ]
+}

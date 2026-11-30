@@ -1,0 +1,145 @@
+{
+  "id": "particle",
+  "name": "Particle",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://api.particle.io",
+  "docs": "https://docs.particle.io/reference/cloud-apis/api/",
+  "use_case": "Particle lists IoT devices, retrieves device status, calls firmware functions, and reads device variables.",
+  "domain": "particle.io",
+  "aliases": ["iot", "hardware", "mesh", "photon", "argon", "boron", "electron"],
+  "key_guide": {
+    "url": "https://console.particle.io/",
+    "steps": [
+      "Log into the Particle Console.",
+      "Generate an access token via the CLI: particle token create.",
+      "Or use the OAuth flow: POST /oauth/token with your account credentials."
+    ],
+    "key_hint": "OAuth access token"
+  },
+  "connect_prompt": "Connect Particle to Even: call connect_begin(\"particle\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PARTICLE_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_devices" },
+  "tools": [
+    {
+      "name": "list_devices",
+      "description": "List all devices claimed to the authenticated user. Returns device id, name, online status, and platform.",
+      "method": "GET",
+      "path": "/v1/devices",
+      "params": {}
+    },
+    {
+      "name": "get_device",
+      "description": "Get details of a specific device by id.",
+      "method": "GET",
+      "path": "/v1/devices/{device_id}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id (24-character hex)." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "call_device_function",
+      "description": "Call a firmware-exposed function on a device and get the return value.",
+      "method": "POST",
+      "path": "/v1/devices/{device_id}/{function_name}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "function_name": { "type": "string", "in": "path", "description": "The function name registered in firmware." },
+        "arg": { "type": "string", "in": "body", "description": "Argument to pass to the function (string)." }
+      },
+      "required": ["device_id", "function_name"]
+    },
+    {
+      "name": "get_device_variable",
+      "description": "Get the current value of a firmware-exposed variable on a device.",
+      "method": "GET",
+      "path": "/v1/devices/{device_id}/{variable_name}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "variable_name": { "type": "string", "in": "path", "description": "The variable name registered in firmware." }
+      },
+      "required": ["device_id", "variable_name"]
+    },
+    {
+      "name": "publish_event",
+      "description": "Publish a device event to the Particle cloud. Other devices and integrations can subscribe to it.",
+      "method": "POST",
+      "path": "/v1/devices/{device_id}/events",
+      "body": "json",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "name": { "type": "string", "in": "body", "description": "Event name." },
+        "data": { "type": "string", "in": "body", "description": "Event data string." }
+      },
+      "required": ["device_id", "name"]
+    },
+    {
+      "name": "claim_device",
+      "description": "Claim a device to the authenticated account.",
+      "method": "POST",
+      "path": "/v1/devices",
+      "body": "form",
+      "params": {
+        "id": { "type": "string", "in": "body", "description": "Device ID to claim, or all for ID from serial." },
+        "request_transfer": { "type": "boolean", "in": "body", "description": "Request transfer from current owner." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "remove_device",
+      "description": "Remove a claimed device from the account.",
+      "method": "DELETE",
+      "path": "/v1/devices/{device_id}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "list_events",
+      "description": "List events filtered by name.",
+      "method": "GET",
+      "path": "/v1/events/{event_name}",
+      "params": {
+        "event_name": { "type": "string", "in": "path", "description": "Event name to filter, or omit for all." },
+        "since": { "type": "string", "in": "query", "description": "Timestamp to start from." }
+      }
+    },
+    {
+      "name": "get_build_targets",
+      "description": "List available build targets (platforms and versions).",
+      "method": "GET",
+      "path": "/v1/build_targets",
+      "params": {}
+    },
+    {
+      "name": "signal_device",
+      "description": "Start or stop signaling a device (LED blinking).",
+      "method": "PUT",
+      "path": "/v1/devices/{device_id}",
+      "body": "json",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "signal": { "type": "boolean", "in": "body", "description": "True to start signaling, false to stop." }
+      },
+      "required": ["device_id", "signal"]
+    },
+    {
+      "name": "get_device_diagnostics",
+      "description": "Get diagnostic information for a device.",
+      "method": "GET",
+      "path": "/v1/diagnostics/{device_id}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["device_id"]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "id": "confluence",
+  "name": "Confluence",
+  "version": "0.1.0",
+  "category": "docs",
+  "base_url": "https://your-site.atlassian.net",
+  "base_url_secret": "CONFLUENCE_SITE_URL",
+  "base_url_hint": "https://your-site.atlassian.net",
+  "docs": "https://developer.atlassian.com/cloud/confluence/rest/v2/",
+  "use_case": "Confluence lists wiki spaces, retrieves page content, and creates new documentation pages in your knowledge base.",
+  "domain": "atlassian.com",
+  "aliases": ["wiki", "docs", "atlassian", "pages", "spaces"],
+  "key_guide": {
+    "url": "https://id.atlassian.com/manage-profile/security/api-tokens",
+    "steps": [
+      "Click 'Create API token', name it, and copy it (the same token works for Jira and Confluence).",
+      "Your instance URL is your Atlassian site, e.g. https://your-site.atlassian.net.",
+      "The username is the Atlassian account email that owns the token."
+    ],
+    "key_hint": "Atlassian API token"
+  },
+  "verify": { "tool": "current_user" },
+  "connect_prompt": "Connect Confluence to Even: call connect_begin(\"confluence\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CONFLUENCE_API_TOKEN",
+    "username_label": "Atlassian account email",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "current_user",
+      "description": "Check the credentials: returns the current user.",
+      "method": "GET",
+      "path": "/wiki/rest/api/user/current",
+      "params": {}
+    },
+    {
+      "name": "list_spaces",
+      "description": "List spaces the user can see.",
+      "method": "GET",
+      "path": "/wiki/api/v2/spaces",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max spaces (default 25)." }
+      }
+    },
+    {
+      "name": "get_page",
+      "description": "Fetch a page by id, with its body.",
+      "method": "GET",
+      "path": "/wiki/api/v2/pages/{page_id}",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page id." },
+        "body-format": { "type": "string", "in": "query", "description": "storage or atlas_doc_format." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "create_page",
+      "description": "Create a page in a space. `body` uses the storage format representation.",
+      "method": "POST",
+      "path": "/wiki/api/v2/pages",
+      "body": "json",
+      "params": {
+        "spaceId": { "type": "string", "in": "body", "description": "Space id (from list_spaces)." },
+        "title": { "type": "string", "in": "body", "description": "Page title." },
+        "body": { "type": "object", "in": "body", "description": "{\"representation\":\"storage\",\"value\":\"<p>...</p>\"}." }
+      },
+      "required": ["spaceId", "title", "body"]
+    },
+    {
+      "name": "list_pages",
+      "description": "List pages in a space. Use `spaceKey` to filter by the space key. Returns paged results with page body preview.",
+      "method": "GET",
+      "path": "/wiki/api/v2/pages",
+      "params": {
+        "spaceKey": { "type": "string", "in": "query", "description": "Space key to list pages in." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 25)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." },
+        "sort": { "type": "string", "in": "query", "description": "-modified-date or modified-date." }
+      },
+      "required": ["spaceKey"]
+    },
+    {
+      "name": "update_page",
+      "description": "Update an existing page. Provide the `id` and new `title`, `body`, or `spaceId`. The body uses storage format.",
+      "method": "PUT",
+      "path": "/wiki/api/v2/pages/{page_id}",
+      "body": "json",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page id." },
+        "title": { "type": "string", "in": "body", "description": "New page title." },
+        "body": { "type": "object", "in": "body", "description": "{\"representation\":\"storage\",\"value\":\"<p>updated content</p>\"}." },
+        "spaceId": { "type": "string", "in": "body", "description": "Space id to move the page to." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "delete_page",
+      "description": "Delete a page by id. Irreversible.",
+      "method": "DELETE",
+      "path": "/wiki/api/v2/pages/{page_id}",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page id." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "get_space",
+      "description": "Get details of a specific space by its key.",
+      "method": "GET",
+      "path": "/wiki/api/v2/spaces/{space_key}",
+      "params": {
+        "space_key": { "type": "string", "in": "path", "description": "Space key, e.g. DEV or MARKETING." }
+      },
+      "required": ["space_key"]
+    },
+    {
+      "name": "create_space",
+      "description": "Create a new Confluence space. `key` is a short unique identifier; `name` is the display name.",
+      "method": "POST",
+      "path": "/wiki/api/v2/spaces",
+      "body": "json",
+      "params": {
+        "key": { "type": "string", "in": "body", "description": "Space key, e.g. ENG." },
+        "name": { "type": "string", "in": "body", "description": "Space display name." },
+        "description": { "type": "object", "in": "body", "description": "{\"plain\":{\"value\":\"Engineering space\"}}." }
+      },
+      "required": ["key", "name"]
+    },
+    {
+      "name": "list_page_versions",
+      "description": "List version history for a page.",
+      "method": "GET",
+      "path": "/wiki/api/v2/pages/{page_id}/versions",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 25)." }
+      },
+      "required": ["page_id"]
+    }
+  ]
+}

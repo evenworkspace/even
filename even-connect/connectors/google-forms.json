@@ -1,0 +1,222 @@
+{
+  "id": "google-forms",
+  "name": "Google Forms",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://forms.googleapis.com",
+  "docs": "https://developers.google.com/forms/api/reference/rest",
+  "use_case": "Create Google Forms surveys, retrieve form responses, and batch update form questions for data collection.",
+  "domain": "google.com",
+  "aliases": [
+    "surveys",
+    "quizzes",
+    "forms",
+    "google"
+  ],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Read and manage your Google Forms and responses.",
+    "setup_note": "Bring your own Google OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/forms.body https://www.googleapis.com/auth/forms.responses.readonly https://www.googleapis.com/auth/drive.file",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Google Forms to Even: call connect_begin(\"google-forms\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GOOGLE_FORMS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_form",
+    "arguments": {
+      "form_id": "placeholder"
+    }
+  },
+  "tools": [
+    {
+      "name": "get_form",
+      "description": "Fetch a form's metadata, settings, and item list by form id. The form id is from the form URL.",
+      "method": "GET",
+      "path": "/v1/forms/{form_id}",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Form id (from the form URL)."
+        }
+      },
+      "required": [
+        "form_id"
+      ]
+    },
+    {
+      "name": "create_form",
+      "description": "Create a new Google Form. Provide an info object with title and documentTitle. Optionally include a list of items (questions). Returns the form id.",
+      "method": "POST",
+      "path": "/v1/forms",
+      "body": "json",
+      "params": {
+        "info": {
+          "type": "object",
+          "in": "body",
+          "description": "Form info: {\"title\": \"My Form\", \"documentTitle\": \"My Form\"}."
+        }
+      },
+      "required": [
+        "info"
+      ]
+    },
+    {
+      "name": "list_responses",
+      "description": "List all responses to a form. Each response contains answer data.",
+      "method": "GET",
+      "path": "/v1/forms/{form_id}/responses",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Form id."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max responses per page."
+        }
+      },
+      "required": [
+        "form_id"
+      ]
+    },
+    {
+      "name": "get_response",
+      "description": "Get a specific response to a form by response id.",
+      "method": "GET",
+      "path": "/v1/forms/{form_id}/responses/{response_id}",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Form id."
+        },
+        "response_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Response id from list_responses."
+        }
+      },
+      "required": [
+        "form_id",
+        "response_id"
+      ]
+    },
+    {
+      "name": "batch_update_form",
+      "description": "Update a form by applying requests (create, move, delete items, update settings). Example: [{\"createItem\": {\"item\": {\"title\": \"Your name?\", \"questionItem\": {\"question\": {\"required\": true, \"textQuestion\": {\"paragraph\": false}}}}}}].",
+      "method": "POST",
+      "path": "/v1/forms/{form_id}:batchUpdate",
+      "body": "json",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Form id."
+        },
+        "requests": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of update requests."
+        }
+      },
+      "required": [
+        "form_id",
+        "requests"
+      ]
+    },
+    {
+      "name": "list_forms",
+      "description": "List all forms owned by or accessible to the user.",
+      "method": "GET",
+      "path": "/v1/forms",
+      "params": {
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max forms per page."
+        }
+      }
+    },
+    {
+      "name": "create_watch",
+      "description": "Create a watch on a form to receive notifications when responses are submitted.",
+      "method": "POST",
+      "path": "/v1/forms/{form_id}/watches",
+      "body": "json",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Form id."
+        },
+        "watch": {
+          "type": "object",
+          "in": "body",
+          "description": "Watch configuration with eventType and target."
+        }
+      },
+      "required": [
+        "form_id",
+        "watch"
+      ]
+    },
+    {
+      "name": "list_watches",
+      "description": "List all watches configured on a form.",
+      "method": "GET",
+      "path": "/v1/forms/{form_id}/watches",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Form id."
+        }
+      },
+      "required": [
+        "form_id"
+      ]
+    },
+    {
+      "name": "delete_watch",
+      "description": "Delete a watch by its id from a form.",
+      "method": "DELETE",
+      "path": "/v1/forms/{form_id}/watches/{watch_id}",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Form id."
+        },
+        "watch_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Watch id."
+        }
+      },
+      "required": [
+        "form_id",
+        "watch_id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "id": "strava",
+  "name": "Strava",
+  "version": "0.1.0",
+  "category": "fitness",
+  "base_url": "https://www.strava.com",
+  "docs": "https://developers.strava.com/docs/reference",
+  "use_case": "Strava lists athlete activities, retrieves activity details with splits, and fetches career statistics.",
+  "domain": "strava.com",
+  "aliases": [
+    "fitness",
+    "running",
+    "cycling",
+    "activities",
+    "athlete"
+  ],
+  "oauth": {
+    "provider": "Strava",
+    "scopes_note": "Read and write your Strava activities, profile, and stats.",
+    "setup_note": "Bring your own Strava OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Scopes are comma-delimited. approval_prompt=force guarantees newly added scopes are granted.",
+    "authorize_url": "https://www.strava.com/oauth/authorize",
+    "token_url": "https://www.strava.com/oauth/token",
+    "scopes": "read,activity:read,activity:write,profile:read_all",
+    "token_auth_style": "body",
+    "authorize_params": {
+      "approval_prompt": "force"
+    }
+  },
+  "key_guide": {
+    "url": "https://www.strava.com/settings/api",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Strava's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Strava app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Strava to Even: call connect_begin(\"strava\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "STRAVA_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_authenticated_athlete"
+  },
+  "tools": [
+    {
+      "name": "get_authenticated_athlete",
+      "description": "Check the connection: returns the authenticated athlete profile (id, name, stats, location).",
+      "method": "GET",
+      "path": "/api/v3/athlete",
+      "params": {}
+    },
+    {
+      "name": "list_athlete_activities",
+      "description": "List the authenticated athlete's activities. Use `before` and `after` as epoch timestamps to filter by date range.",
+      "method": "GET",
+      "path": "/api/v3/athlete/activities",
+      "params": {
+        "before": {
+          "type": "integer",
+          "in": "query",
+          "description": "Epoch timestamp to filter activities before this time."
+        },
+        "after": {
+          "type": "integer",
+          "in": "query",
+          "description": "Epoch timestamp to filter activities after this time."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number (default 1)."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (default 30, max 200)."
+        }
+      }
+    },
+    {
+      "name": "get_activity",
+      "description": "Get details of a specific activity by id. Returns splits, laps, gear, and segment efforts.",
+      "method": "GET",
+      "path": "/api/v3/activities/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Activity id."
+        },
+        "include_all_efforts": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include all segment efforts."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_athlete_stats",
+      "description": "Get the authenticated athlete's stats (recent, year-to-date, all-time totals for distance, time, elevation).",
+      "method": "GET",
+      "path": "/api/v3/athletes/{id}/stats",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Athlete id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_athlete_clubs",
+      "description": "List the clubs the authenticated athlete is a member of.",
+      "method": "GET",
+      "path": "/api/v3/athlete/clubs",
+      "params": {}
+    },
+    {
+      "name": "create_activity",
+      "description": "Create a manual activity entry. `name`, `type`, `start_date_local`, and `elapsed_time` are required.",
+      "method": "POST",
+      "path": "/api/v3/activities",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Activity name."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "Run, Ride, Swim, Workout, Hike, Walk, etc."
+        },
+        "start_date_local": {
+          "type": "string",
+          "in": "body",
+          "description": "ISO 8601 local start time."
+        },
+        "elapsed_time": {
+          "type": "integer",
+          "in": "body",
+          "description": "Duration in seconds."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Activity description."
+        },
+        "distance": {
+          "type": "number",
+          "in": "body",
+          "description": "Distance in meters."
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "start_date_local",
+        "elapsed_time"
+      ]
+    },
+    {
+      "name": "list_athlete_routes",
+      "description": "List the authenticated athlete's routes.",
+      "method": "GET",
+      "path": "/api/v3/athletes/{id}/routes",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Athlete id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_gear",
+      "description": "Get details of a piece of equipment (bike, shoes) by its id.",
+      "method": "GET",
+      "path": "/api/v3/gear/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Gear id (bike or shoe id)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

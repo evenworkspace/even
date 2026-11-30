@@ -1,0 +1,130 @@
+{
+  "id": "telegram",
+  "name": "Telegram",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.telegram.org",
+  "docs": "https://core.telegram.org/bots/api",
+  "use_case": "Send messages and photos to Telegram chats and forward messages between groups.",
+  "domain": "telegram.org",
+  "aliases": ["bot", "message", "chat", "notify"],
+  "key_guide": {
+    "url": "https://t.me/BotFather",
+    "steps": [
+      "Open a chat with @BotFather in Telegram.",
+      "Send /newbot and follow the prompts to name your bot.",
+      "BotFather replies with the bot token; copy it.",
+      "To message a chat, the bot must be a member (add it to the group or start a DM)."
+    ],
+    "key_hint": "123456:ABC-DEF... (digits, colon, base64)"
+  },
+  "verify": { "tool": "get_me" },
+  "connect_prompt": "Connect Telegram to Even: call connect_begin(\"telegram\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TELEGRAM_BOT_TOKEN",
+    "in": "path",
+    "path_token": "token"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the token: returns the bot's identity.",
+      "method": "GET",
+      "path": "/bot{token}/getMe",
+      "params": {}
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message to a chat. `chat_id` is a numeric id or @channelusername the bot can post to.",
+      "method": "POST",
+      "path": "/bot{token}/sendMessage",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Numeric chat id or @channelusername." },
+        "text": { "type": "string", "in": "body", "description": "Message text." },
+        "parse_mode": { "type": "string", "in": "body", "description": "MarkdownV2 or HTML." }
+      },
+      "required": ["chat_id", "text"]
+    },
+    {
+      "name": "get_updates",
+      "description": "Fetch recent updates (incoming messages) via long polling. Do not use alongside a webhook.",
+      "method": "GET",
+      "path": "/bot{token}/getUpdates",
+      "params": {
+        "offset": { "type": "integer", "in": "query", "description": "First update id to return; use last seen + 1." },
+        "limit": { "type": "integer", "in": "query", "description": "Max updates (1-100)." }
+      }
+    },
+    {
+      "name": "send_photo",
+      "description": "Send a photo to a chat. `photo` is a public URL or an existing Telegram file_id.",
+      "method": "POST",
+      "path": "/bot{token}/sendPhoto",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Numeric chat id or @channelusername." },
+        "photo": { "type": "string", "in": "body", "description": "Public image URL or a Telegram file_id." },
+        "caption": { "type": "string", "in": "body", "description": "Optional caption." },
+        "parse_mode": { "type": "string", "in": "body", "description": "MarkdownV2 or HTML (applies to the caption)." }
+      },
+      "required": ["chat_id", "photo"]
+    },
+    {
+      "name": "send_document",
+      "description": "Send a general file to a chat. `document` is a public URL or an existing Telegram file_id.",
+      "method": "POST",
+      "path": "/bot{token}/sendDocument",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Numeric chat id or @channelusername." },
+        "document": { "type": "string", "in": "body", "description": "Public file URL or a Telegram file_id." },
+        "caption": { "type": "string", "in": "body", "description": "Optional caption." }
+      },
+      "required": ["chat_id", "document"]
+    },
+    {
+      "name": "get_chat",
+      "description": "Get up-to-date information about a chat (title, type, description, member counts).",
+      "method": "GET",
+      "path": "/bot{token}/getChat",
+      "params": {
+        "chat_id": { "type": "string", "in": "query", "description": "Numeric chat id or @channelusername." }
+      },
+      "required": ["chat_id"]
+    },
+    {
+      "name": "forward_message",
+      "description": "Forward a message from one chat to another. `from_chat_id` is the source; `message_id` is the message to forward.",
+      "method": "POST",
+      "path": "/bot{token}/forwardMessage",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Destination chat id or @channelusername." },
+        "from_chat_id": { "type": "string", "in": "body", "description": "Source chat id or @channelusername." },
+        "message_id": { "type": "integer", "in": "body", "description": "Id of the message to forward." }
+      },
+      "required": ["chat_id", "from_chat_id", "message_id"]
+    },
+    {
+      "name": "delete_message",
+      "description": "Delete a message the bot can delete (its own, or any in a group where it is admin).",
+      "method": "POST",
+      "path": "/bot{token}/deleteMessage",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Chat id or @channelusername." },
+        "message_id": { "type": "integer", "in": "body", "description": "Id of the message to delete." }
+      },
+      "required": ["chat_id", "message_id"]
+    },
+    {
+      "name": "get_webhook_info",
+      "description": "Get the current webhook status (url, pending update count, last error). An empty url means the bot uses long polling.",
+      "method": "GET",
+      "path": "/bot{token}/getWebhookInfo",
+      "params": {}
+    }
+  ]
+}

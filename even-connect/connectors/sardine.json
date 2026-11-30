@@ -1,0 +1,178 @@
+{
+  "id": "sardine",
+  "name": "Sardine",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.sardine.ai/v1",
+  "docs": "https://docs.sardine.ai/home",
+  "use_case": "Create customers for KYC in Sardine and score transactions for fraud risk.",
+  "domain": "sardine.ai",
+  "aliases": ["fraud", "kyc", "aml", "compliance", "risk", "scoring"],
+  "key_guide": {
+    "url": "https://dashboard.sardine.ai/settings",
+    "steps": [
+      "Log into the Sardine dashboard.",
+      "Go to Settings and open API Credentials.",
+      "Copy the client_id and secret_key."
+    ],
+    "key_hint": "client_id:secret_key"
+  },
+  "auth": {
+    "kind": "basic",
+    "secret": "SARDINE_SECRET_KEY",
+    "username_label": "Sardine client_id"
+  },
+  "connect_prompt": "Connect Sardine to Even: call connect_begin(\"sardine\") on the even-connect MCP and walk me through it.",
+  "verify": { "tool": "list_customers" },
+  "tools": [
+    {
+      "name": "create_customer",
+      "description": "Submit customer onboarding data for KYC and identity verification.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "external_id": { "type": "string", "in": "body", "description": "Your unique identifier for this customer." },
+        "name": { "type": "string", "in": "body", "description": "Full name of the customer." },
+        "email": { "type": "string", "in": "body", "description": "Email address." }
+      },
+      "required": ["external_id", "name"]
+    },
+    {
+      "name": "submit_feedback",
+      "description": "Submit a transaction or payment for fraud scoring. Returns a risk assessment.",
+      "method": "POST",
+      "path": "/feedbacks",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Customer identifier." },
+        "amount": { "type": "number", "in": "body", "description": "Transaction amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code (USD, EUR, etc.)." }
+      },
+      "required": ["customer_id", "amount", "currency"]
+    },
+    {
+      "name": "submit_identity",
+      "description": "Submit full identity verification with document images for KYC review.",
+      "method": "POST",
+      "path": "/identity",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Customer identifier." },
+        "document_type": { "type": "string", "in": "body", "description": "passport, drivers_license, national_id." }
+      },
+      "required": ["customer_id", "document_type"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get customer details and verification status by customer id.",
+      "method": "GET",
+      "path": "/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer identifier." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List all customers with pagination.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_feedback",
+      "description": "Get a specific transaction/feedback fraud score result by id.",
+      "method": "GET",
+      "path": "/feedbacks/{feedback_id}",
+      "params": {
+        "feedback_id": { "type": "string", "in": "path", "description": "Feedback identifier." }
+      },
+      "required": ["feedback_id"]
+    },
+    {
+      "name": "list_feedbacks",
+      "description": "List all submitted feedbacks/transactions for fraud scoring.",
+      "method": "GET",
+      "path": "/feedbacks",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_alerts",
+      "description": "List fraud and compliance alerts.",
+      "method": "GET",
+      "path": "/alerts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_sessions",
+      "description": "List device intelligence sessions.",
+      "method": "GET",
+      "path": "/sessions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_session",
+      "description": "Get a device intelligence session by ID.",
+      "method": "GET",
+      "path": "/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session identifier." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "submit_event",
+      "description": "Submit a user event for real-time risk analysis.",
+      "method": "POST",
+      "path": "/events",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Customer identifier." },
+        "event_type": { "type": "string", "in": "body", "description": "Event type, e.g. login, transfer, account_update." }
+      },
+      "required": ["customer_id", "event_type"]
+    },
+    {
+      "name": "list_cases",
+      "description": "List investigation cases.",
+      "method": "GET",
+      "path": "/cases",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_decisions",
+      "description": "List risk decisions with optional filtering.",
+      "method": "GET",
+      "path": "/decisions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_rules",
+      "description": "List fraud detection rules.",
+      "method": "GET",
+      "path": "/rules",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." }
+      }
+    }
+  ]
+}

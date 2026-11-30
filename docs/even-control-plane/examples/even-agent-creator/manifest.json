@@ -1,0 +1,124 @@
+{
+  "schema_version": "1",
+  "canonicalization_version": "1",
+  "package_id": "even/agent-creator",
+  "publisher_id": "even",
+  "version": "1.4.0",
+  "name": "Agent Creator",
+  "description": "Scaffolds a new Even Agent package (manifest.json + SKILL.md with deny-by-default capabilities) from a description, validates it with Even's canonicalizer, and hands it off to sign/install. Works under Claude Code, Codex, and OpenCode.",
+  "compatibility": {
+    "claude_code": true,
+    "codex": true,
+    "opencode": true
+  },
+  "components": [
+    {
+      "component_id": "agent-creator",
+      "kind": "skill",
+      "ref": "even-skill://agent-creator",
+      "version": "1.4.0",
+      "digest": "sha256:47d255f89a9e509fc9e414c2fbfd569abdf7fcdd4b5143c97bb1b1d12aa7ee35",
+      "artifact_kind": "file",
+      "media_type": "text/markdown"
+    }
+  ],
+  "capabilities": {
+    "shell": {
+      "level": "none"
+    },
+    "filesystem": {
+      "ops": [
+        "read",
+        "write",
+        "create"
+      ],
+      "scopes": [
+        "worktree"
+      ]
+    },
+    "mcp": [
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_skill_list",
+        "action_class": "read",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_skill_read",
+        "action_class": "read",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_skill_create",
+        "action_class": "write",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_skill_edit",
+        "action_class": "write",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_mcp_list",
+        "action_class": "read",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_mcp_add",
+        "action_class": "write",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_agent_parse_manifest",
+        "action_class": "read",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_agent_canonical_digest",
+        "action_class": "read",
+        "data_classes": [
+          "internal"
+        ]
+      },
+      {
+        "component_id": "agent-creator",
+        "server_id": "even",
+        "method": "even_agent_package",
+        "action_class": "write",
+        "data_classes": [
+          "internal"
+        ]
+      }
+    ]
+  },
+  "declared_risk": "medium"
+}

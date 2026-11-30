@@ -1,0 +1,110 @@
+{
+  "id": "twist",
+  "name": "Twist",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.twist.com",
+  "docs": "https://developer.twist.com/v3/",
+  "use_case": "List conversations and channels, retrieve messages from a conversation, and send a message to a team.",
+  "domain": "twist.com",
+  "aliases": ["messaging", "team chat", "channels", "conversations", "doist"],
+  "key_guide": {
+    "url": "https://developer.twist.com/v3/",
+    "steps": [
+      "Login via the API at /api/v3/users/login with your email and password to receive a user token.",
+      "Or generate a personal API token from your Twist account settings.",
+      "Pass the token in the Authorization header as Bearer {token}."
+    ],
+    "key_hint": "User token or API token"
+  },
+  "verify": {
+    "tool": "get_session_user"
+  },
+  "connect_prompt": "Connect Twist to Even: call connect_begin(\"twist\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TWIST_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_session_user",
+      "description": "Check the credentials: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/v3/users/get_session_user",
+      "params": {}
+    },
+    {
+      "name": "list_conversations",
+      "description": "List conversations the user has access to.",
+      "method": "GET",
+      "path": "/api/v3/conversations",
+      "params": {}
+    },
+    {
+      "name": "get_conversation_messages",
+      "description": "Get messages in a conversation.",
+      "method": "GET",
+      "path": "/api/v3/conversations/{conversation_id}/messages",
+      "params": {
+        "conversation_id": { "type": "integer", "in": "path", "description": "The conversation id." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "post_message",
+      "description": "Send a message to a conversation.",
+      "method": "POST",
+      "path": "/api/v3/conversations/{conversation_id}/messages",
+      "body": "json",
+      "params": {
+        "conversation_id": { "type": "integer", "in": "path", "description": "The conversation id." },
+        "content": { "type": "string", "in": "body", "description": "Message content." }
+      },
+      "required": ["conversation_id", "content"]
+    },
+    {
+      "name": "list_channels",
+      "description": "List channels in a workspace.",
+      "method": "GET",
+      "path": "/api/v3/channels",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "query", "description": "Workspace id." }
+      }
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get a single conversation by id.",
+      "method": "GET",
+      "path": "/api/v3/conversations/{conversation_id}",
+      "params": {
+        "conversation_id": { "type": "integer", "in": "path", "description": "The conversation id." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "get_channel",
+      "description": "Get a single channel by id.",
+      "method": "GET",
+      "path": "/api/v3/channels/{channel_id}",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "The channel id." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "post_channel_message",
+      "description": "Send a message to a channel.",
+      "method": "POST",
+      "path": "/api/v3/channels/{channel_id}/messages",
+      "body": "json",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "The channel id." },
+        "content": { "type": "string", "in": "body", "description": "Message content." }
+      },
+      "required": ["channel_id", "content"]
+    }
+  ]
+}

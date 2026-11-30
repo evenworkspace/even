@@ -1,0 +1,164 @@
+{
+  "id": "culqi",
+  "name": "Culqi",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.culqi.com",
+  "docs": "https://docs.culqi.com/",
+  "use_case": "Create and track Culqi payment charges, then process refunds for failed transactions.",
+  "domain": "culqi.com",
+  "aliases": ["payments", "peru", "latin-america", "checkout", "gateway"],
+  "key_guide": {
+    "url": "https://www.culqi.com/panel/",
+    "steps": [
+      "Log into your Culqi panel and go to API Keys.",
+      "Copy your Secret Key.",
+      "Use it as a Bearer token. Test keys are available in the panel."
+    ],
+    "key_hint": "sk_live_... or sk_test_..."
+  },
+  "verify": { "tool": "list_charges" },
+  "connect_prompt": "Connect Culqi to Even: call connect_begin(\"culqi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CULQI_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_charges",
+      "description": "List charges, newest first.",
+      "method": "GET",
+      "path": "/v2/charges",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max charges to return (1-100)." }
+      }
+    },
+    {
+      "name": "create_charge",
+      "description": "Create a new charge. Amount is in the currency's smallest unit (cents for PEN).",
+      "method": "POST",
+      "path": "/v2/charges",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in cents." },
+        "currency_code": { "type": "string", "in": "body", "description": "Currency code, e.g. PEN." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "source_id": { "type": "string", "in": "body", "description": "Token ID or card ID." }
+      },
+      "required": ["amount", "currency_code", "email", "source_id"]
+    },
+    {
+      "name": "get_charge",
+      "description": "Get the details of a specific charge by ID.",
+      "method": "GET",
+      "path": "/v2/charges/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The charge ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "capture_charge",
+      "description": "Capture a previously authorized charge.",
+      "method": "POST",
+      "path": "/v2/charges/{id}/capture",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The charge ID to capture." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "refund_charge",
+      "description": "Refund a charge by its ID.",
+      "method": "POST",
+      "path": "/v2/charges/{id}/refund",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The charge ID to refund." },
+        "reason": { "type": "string", "in": "body", "description": "Refund reason." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers in the account.",
+      "method": "GET",
+      "path": "/v2/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/v2/customers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "first_name": { "type": "string", "in": "body", "description": "Customer first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Customer last name." },
+        "phone": { "type": "string", "in": "body", "description": "Customer phone." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a customer by their id.",
+      "method": "GET",
+      "path": "/v2/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_card",
+      "description": "Create a card for a customer from a token.",
+      "method": "POST",
+      "path": "/v2/cards",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Customer id to attach the card to." },
+        "token": { "type": "string", "in": "body", "description": "Card token from js." }
+      },
+      "required": ["customer_id", "token"]
+    },
+    {
+      "name": "list_plans",
+      "description": "List subscription plans.",
+      "method": "GET",
+      "path": "/v2/plans",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "create_plan",
+      "description": "Create a new subscription plan.",
+      "method": "POST",
+      "path": "/v2/plans",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Plan name." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount in cents." },
+        "currency_code": { "type": "string", "in": "body", "description": "PEN or USD." },
+        "interval": { "type": "string", "in": "body", "description": "Billing interval: day, week, month, year." },
+        "interval_count": { "type": "integer", "in": "body", "description": "Number of intervals between charges." }
+      },
+      "required": ["name", "amount", "currency_code", "interval"]
+    },
+    {
+      "name": "get_plan",
+      "description": "Get a plan by its id.",
+      "method": "GET",
+      "path": "/v2/plans/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Plan id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

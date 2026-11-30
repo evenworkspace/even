@@ -1,0 +1,181 @@
+{
+  "id": "zulip",
+  "name": "Zulip",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://your-org.zulipchat.com",
+  "base_url_secret": "ZULIP_URL",
+  "base_url_hint": "https://your-org.zulipchat.com",
+  "docs": "https://zulip.com/api/",
+  "use_case": "Zulip lists chat streams and messages with pagination, sends messages to streams, and retrieves user directory.",
+  "domain": "zulip.com",
+  "aliases": ["chat", "messaging", "streams", "team chat", "channels"],
+  "key_guide": {
+    "url": "https://zulip.com/api/api-keys",
+    "steps": [
+      "Log in to your Zulip server and go to Settings > Personal > API key.",
+      "Click Manage your API key, enter your password, and click Get API key.",
+      "Copy the API key. Your email is the basic auth username; the API key is the password.",
+      "Your server URL is https://your-org.zulipchat.com."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "get_users"
+  },
+  "connect_prompt": "Connect Zulip to Even: call connect_begin(\"zulip\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "ZULIP_API_KEY",
+    "username_label": "Zulip account email",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_users",
+      "description": "List all users in the organization.",
+      "method": "GET",
+      "path": "/api/v1/users",
+      "params": {}
+    },
+    {
+      "name": "get_streams",
+      "description": "List all streams (channels) in the organization.",
+      "method": "GET",
+      "path": "/api/v1/streams",
+      "params": {}
+    },
+    {
+      "name": "get_messages",
+      "description": "Fetch messages, newest first. Use anchor and num_before/num_after for pagination.",
+      "method": "GET",
+      "path": "/api/v1/messages",
+      "params": {
+        "anchor": { "type": "string", "in": "query", "description": "Message id to anchor, 'newest', or 'oldest'." },
+        "num_before": { "type": "integer", "in": "query", "description": "Messages before anchor (default 0)." },
+        "num_after": { "type": "integer", "in": "query", "description": "Messages after anchor (default 0)." },
+        "narrow": { "type": "string", "in": "query", "description": "JSON array of filter objects, e.g. [{\"operator\":\"stream\",\"operand\":\"general\"}]." }
+      }
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message to a stream or a direct conversation.",
+      "method": "POST",
+      "path": "/api/v1/messages",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "stream or private." },
+        "to": { "type": "string", "in": "body", "description": "Stream name, or comma-separated user ids for private." },
+        "content": { "type": "string", "in": "body", "description": "Message content in markdown." },
+        "subject": { "type": "string", "in": "body", "description": "Topic name (for stream messages)." }
+      },
+      "required": ["type", "to", "content"]
+    },
+    {
+      "name": "get_user_by_email",
+      "description": "Get a user by their email address.",
+      "method": "GET",
+      "path": "/api/v1/users/{email}",
+      "params": {
+        "email": { "type": "string", "in": "path", "description": "User email address." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "create_stream",
+      "description": "Create a new stream (channel) in the organization.",
+      "method": "POST",
+      "path": "/api/v1/streams",
+      "body": "json",
+      "params": {
+        "subscriptions": { "type": "string", "in": "body", "description": "JSON string of stream objects, e.g. [{\"name\": \"my-stream\"}]." },
+        "invite_only": { "type": "boolean", "in": "body", "description": "Whether the stream is invite-only." }
+      },
+      "required": ["subscriptions"]
+    },
+    {
+      "name": "get_subscriptions",
+      "description": "Get the list of streams the current user is subscribed to.",
+      "method": "GET",
+      "path": "/api/v1/users/me/subscriptions",
+      "params": {}
+    },
+    {
+      "name": "add_subscription",
+      "description": "Subscribe the current user to one or more streams.",
+      "method": "POST",
+      "path": "/api/v1/users/me/subscriptions",
+      "body": "json",
+      "params": {
+        "subscriptions": { "type": "string", "in": "body", "description": "JSON string of stream objects, e.g. [{\"name\": \"general\"}]." }
+      },
+      "required": ["subscriptions"]
+    },
+    {
+      "name": "remove_subscription",
+      "description": "Unsubscribe the current user from one or more streams.",
+      "method": "DELETE",
+      "path": "/api/v1/users/me/subscriptions",
+      "body": "json",
+      "params": {
+        "subscriptions": { "type": "string", "in": "body", "description": "JSON string of stream names, e.g. [\"general\", \"random\"]." }
+      },
+      "required": ["subscriptions"]
+    },
+    {
+      "name": "list_user_groups",
+      "description": "List all user groups in the organization.",
+      "method": "GET",
+      "path": "/api/v1/user_groups",
+      "params": {}
+    },
+    {
+      "name": "create_user_group",
+      "description": "Create a new user group with a name, description, and initial members.",
+      "method": "POST",
+      "path": "/api/v1/user_groups",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Group name." },
+        "description": { "type": "string", "in": "body", "description": "Group description." },
+        "members": { "type": "array", "in": "body", "description": "Array of user ids to include." }
+      },
+      "required": ["name", "description", "members"]
+    },
+    {
+      "name": "update_message",
+      "description": "Edit the content of a message you sent. Only new content is needed; the rest stays as is.",
+      "method": "PATCH",
+      "path": "/api/v1/messages/{message_id}",
+      "body": "json",
+      "params": {
+        "message_id": { "type": "integer", "in": "path", "description": "Message id to edit." },
+        "content": { "type": "string", "in": "body", "description": "New markdown content." }
+      },
+      "required": ["message_id", "content"]
+    },
+    {
+      "name": "delete_message",
+      "description": "Delete a message by its id. Only your own messages can be deleted.",
+      "method": "DELETE",
+      "path": "/api/v1/messages/{message_id}",
+      "params": {
+        "message_id": { "type": "integer", "in": "path", "description": "Message id to delete." }
+      },
+      "required": ["message_id"]
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user in the organization with email, display name, and password.",
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "User email address." },
+        "full_name": { "type": "string", "in": "body", "description": "User display name." },
+        "password": { "type": "string", "in": "body", "description": "User password." }
+      },
+      "required": ["email", "full_name", "password"]
+    }
+  ]
+}

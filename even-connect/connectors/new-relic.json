@@ -1,0 +1,145 @@
+{
+  "id": "new-relic",
+  "name": "New Relic",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.newrelic.com",
+  "docs": "https://docs.newrelic.com/docs/apis/rest-api-v2/",
+  "use_case": "New Relic lists monitored applications, retrieves deployment history, and queries performance telemetry with NRQL insights.",
+  "domain": "newrelic.com",
+  "aliases": ["apm", "observability", "monitoring", "telemetry", "performance"],
+  "connect_params": [
+    {
+      "name": "account_id",
+      "label": "New Relic Account ID",
+      "hint": "account.newrelic.com > Account Settings (a 7-digit number)"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://one.newrelic.com/admin-portal/api-keys/home",
+    "steps": [
+      "Log in to New Relic, go to Admin > API Keys.",
+      "Click 'Create API Key', choose INGEST or USER type, and copy the key.",
+      "Paste the key (starts with NRAK_)."
+    ],
+    "key_hint": "NRAK_... (New Relic API key)"
+  },
+  "verify": { "tool": "list_applications" },
+  "connect_prompt": "Connect New Relic to Even: call connect_begin(\"new-relic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NEW_RELIC_API_KEY",
+    "in": "header",
+    "header": "Api-Key"
+  },
+  "tools": [
+    {
+      "name": "list_applications",
+      "description": "Check the token: list APM applications in the account.",
+      "method": "GET",
+      "path": "/v2/applications.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_application",
+      "description": "Get details of a specific APM application by id.",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}.json",
+      "params": {
+        "application_id": { "type": "integer", "in": "path", "description": "Application ID." }
+      },
+      "required": ["application_id"]
+    },
+    {
+      "name": "get_application_deployments",
+      "description": "List deployments for an APM application.",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/deployments.json",
+      "params": {
+        "application_id": { "type": "integer", "in": "path", "description": "Application ID." }
+      },
+      "required": ["application_id"]
+    },
+    {
+      "name": "list_alerts",
+      "description": "List alert violations.",
+      "method": "GET",
+      "path": "/v2/alerts_violations.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "only_open": { "type": "boolean", "in": "query", "description": "Filter to open violations." }
+      }
+    },
+    {
+      "name": "nrql_query",
+      "description": "Run a NRQL query to get insight data.",
+      "method": "GET",
+      "path": "/v1/accounts/{account_id}/query",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "Account ID." },
+        "nrql": { "type": "string", "in": "query", "description": "NRQL query string." }
+      },
+      "required": ["account_id", "nrql"]
+    },
+    {
+      "name": "record_deployment",
+      "description": "Record a deployment for an APM application. `revision` and `changelog` describe the release.",
+      "method": "POST",
+      "path": "/v2/applications/{application_id}/deployments.json",
+      "body": "json",
+      "params": {
+        "application_id": { "type": "integer", "in": "path", "description": "Application ID." },
+        "deployment": { "type": "object", "in": "body", "description": "{\"revision\":\"v1.2.3\",\"changelog\":\"Fixed login bug\",\"description\":\"Release notes\"}." }
+      },
+      "required": ["application_id", "deployment"]
+    },
+    {
+      "name": "list_instances",
+      "description": "List application instances (individual server/process instances) for an APM application.",
+      "method": "GET",
+      "path": "/v2/applications/{application_id}/instances.json",
+      "params": {
+        "application_id": { "type": "integer", "in": "path", "description": "Application ID." }
+      },
+      "required": ["application_id"]
+    },
+    {
+      "name": "list_alert_policies",
+      "description": "List alert policies with optional filter.",
+      "method": "GET",
+      "path": "/v2/alerts_policies.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "filter": { "type": "string", "in": "query", "description": "Filter by name." }
+      }
+    },
+    {
+      "name": "list_alert_channels",
+      "description": "List alert notification channels (email, Slack, PagerDuty, etc.).",
+      "method": "GET",
+      "path": "/v2/alerts_channels.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_key_transactions",
+      "description": "List key transactions for the account.",
+      "method": "GET",
+      "path": "/v2/key_transactions.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_accounts",
+      "description": "List accounts accessible with the API key.",
+      "method": "GET",
+      "path": "/v1/accounts",
+      "params": {}
+    }
+  ]
+}

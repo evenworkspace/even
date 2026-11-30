@@ -1,0 +1,164 @@
+{
+  "id": "vapi",
+  "name": "Vapi",
+  "version": "0.1.0",
+  "category": "voice-ai",
+  "base_url": "https://api.vapi.ai",
+  "docs": "https://docs.vapi.ai/api-reference",
+  "use_case": "List voice assistants in Vapi, create outbound phone calls, and retrieve call transcripts and details.",
+  "domain": "vapi.ai",
+  "aliases": ["voice ai", "phone calls", "voice assistant", "telephony", "call agent"],
+  "key_guide": {
+    "url": "https://app.vapi.ai/settings/api-keys",
+    "steps": [
+      "Log in to the Vapi Dashboard.",
+      "Go to Settings > API Keys and click Create API Key.",
+      "Copy the API key and enter it as the Bearer token."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_assistants" },
+  "connect_prompt": "Connect Vapi to Even: call connect_begin(\"vapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VAPI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_assistants",
+      "description": "List all configured voice assistants.",
+      "method": "GET",
+      "path": "/assistant",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "create_assistant",
+      "description": "Create a new voice assistant with a system prompt and voice settings.",
+      "method": "POST",
+      "path": "/assistant",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Assistant name." },
+        "model": { "type": "object", "in": "body", "description": "Model configuration (provider, model, messages)." },
+        "voice": { "type": "object", "in": "body", "description": "Voice provider and settings." },
+        "firstMessage": { "type": "string", "in": "body", "description": "First message the assistant says." },
+        "serverMessages": { "type": "array", "in": "body", "description": "Server messages to enable." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_calls",
+      "description": "List recent phone calls with their status and duration.",
+      "method": "GET",
+      "path": "/call",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "assistantId": { "type": "string", "in": "query", "description": "Filter by assistant ID." }
+      }
+    },
+    {
+      "name": "create_call",
+      "description": "Create and initiate a new phone call to a number.",
+      "method": "POST",
+      "path": "/call",
+      "body": "json",
+      "params": {
+        "phoneNumberId": { "type": "string", "in": "body", "description": "Phone number ID to call from." },
+        "assistantId": { "type": "string", "in": "body", "description": "Assistant ID to use." },
+        "customer": { "type": "object", "in": "body", "description": "Customer information with number." }
+      },
+      "required": ["phoneNumberId", "assistantId", "customer"]
+    },
+    {
+      "name": "get_call",
+      "description": "Get detailed information and transcript for a specific call.",
+      "method": "GET",
+      "path": "/call/{call_id}",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "get_assistant",
+      "description": "Get a single assistant by its id.",
+      "method": "GET",
+      "path": "/assistant/{assistant_id}",
+      "params": {
+        "assistant_id": { "type": "string", "in": "path", "description": "Assistant id." }
+      },
+      "required": ["assistant_id"]
+    },
+    {
+      "name": "update_assistant",
+      "description": "Update an existing assistant's configuration.",
+      "method": "PATCH",
+      "path": "/assistant/{assistant_id}",
+      "body": "json",
+      "params": {
+        "assistant_id": { "type": "string", "in": "path", "description": "Assistant id." },
+        "name": { "type": "string", "in": "body", "description": "Updated name." },
+        "model": { "type": "object", "in": "body", "description": "Updated model config." },
+        "voice": { "type": "object", "in": "body", "description": "Updated voice settings." }
+      },
+      "required": ["assistant_id"]
+    },
+    {
+      "name": "delete_assistant",
+      "description": "Delete an assistant by its id.",
+      "method": "DELETE",
+      "path": "/assistant/{assistant_id}",
+      "params": {
+        "assistant_id": { "type": "string", "in": "path", "description": "Assistant id to delete." }
+      },
+      "required": ["assistant_id"]
+    },
+    {
+      "name": "list_phone_numbers",
+      "description": "List all configured phone numbers.",
+      "method": "GET",
+      "path": "/phone-number",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "create_phone_number",
+      "description": "Buy or import a phone number to use with assistants.",
+      "method": "POST",
+      "path": "/phone-number",
+      "body": "json",
+      "params": {
+        "provider": { "type": "string", "in": "body", "description": "Telephony provider." },
+        "number": { "type": "string", "in": "body", "description": "Phone number (E.164)." }
+      },
+      "required": ["provider", "number"]
+    },
+    {
+      "name": "update_call",
+      "description": "Update an ongoing call (e.g. end it, transfer).",
+      "method": "PATCH",
+      "path": "/call/{call_id}",
+      "body": "json",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID." },
+        "status": { "type": "string", "in": "body", "description": "New status, e.g. ended." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "list_blocks",
+      "description": "List all blocks (reusable workflow steps) in the account.",
+      "method": "GET",
+      "path": "/block",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    }
+  ]
+}

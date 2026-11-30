@@ -1,0 +1,139 @@
+{
+  "id": "replicate",
+  "name": "Replicate",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.replicate.com/v1",
+  "docs": "https://replicate.com/docs",
+  "use_case": "Search machine learning models on Replicate, run predictions, and retrieve model output status asynchronously.",
+  "domain": "replicate.com",
+  "aliases": ["llm", "image", "models", "inference", "ml"],
+  "key_guide": {
+    "url": "https://replicate.com/account/api-tokens",
+    "steps": [
+      "Sign in to Replicate and go to the API Tokens page.",
+      "Copy your API token (or create a new one)."
+    ],
+    "key_hint": "r8_... (starts with r8_)"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Replicate to Even: call connect_begin(\"replicate\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REPLICATE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_prediction",
+      "description": "Run a model with given inputs. `model` is the model version string (e.g. meta/meta-llama-3-70b-internal or stability-ai/stable-diffusion). `input` is a model-specific object of parameters.",
+      "method": "POST",
+      "path": "/predictions",
+      "body": "json",
+      "params": {
+        "version": { "type": "string", "in": "body", "description": "Model version hash or identifier." },
+        "input": { "type": "object", "in": "body", "description": "Model-specific input parameters." }
+      },
+      "required": ["version", "input"]
+    },
+    {
+      "name": "get_prediction",
+      "description": "Get a prediction's status and output by id.",
+      "method": "GET",
+      "path": "/predictions/{prediction_id}",
+      "params": {
+        "prediction_id": { "type": "string", "in": "path", "description": "Prediction id from create_prediction." }
+      },
+      "required": ["prediction_id"]
+    },
+    {
+      "name": "list_models",
+      "description": "Search for public models by name or description.",
+      "method": "GET",
+      "path": "/models",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search term." }
+      }
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model by owner and name.",
+      "method": "GET",
+      "path": "/models/{owner}/{name}",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Model owner, e.g. stability-ai." },
+        "name": { "type": "string", "in": "path", "description": "Model name, e.g. stable-diffusion." }
+      },
+      "required": ["owner", "name"]
+    },
+    {
+      "name": "list_predictions",
+      "description": "List predictions with pagination.",
+      "method": "GET",
+      "path": "/predictions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max predictions to return." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor from a previous response." }
+      }
+    },
+    {
+      "name": "cancel_prediction",
+      "description": "Cancel a running prediction by id.",
+      "method": "POST",
+      "path": "/predictions/{prediction_id}/cancel",
+      "params": {
+        "prediction_id": { "type": "string", "in": "path", "description": "Prediction id to cancel." }
+      },
+      "required": ["prediction_id"]
+    },
+    {
+      "name": "list_collections",
+      "description": "List curated model collections on Replicate.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {}
+    },
+    {
+      "name": "get_collection",
+      "description": "Get a specific model collection by collection id/slug.",
+      "method": "GET",
+      "path": "/collections/{collection_slug}",
+      "params": {
+        "collection_slug": { "type": "string", "in": "path", "description": "Collection slug, e.g. super-resolution." }
+      },
+      "required": ["collection_slug"]
+    },
+    {
+      "name": "list_model_versions",
+      "description": "List all versions of a specific model.",
+      "method": "GET",
+      "path": "/models/{owner}/{name}/versions",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Model owner." },
+        "name": { "type": "string", "in": "path", "description": "Model name." }
+      },
+      "required": ["owner", "name"]
+    },
+    {
+      "name": "get_model_version",
+      "description": "Get details of a specific model version.",
+      "method": "GET",
+      "path": "/models/{owner}/{name}/versions/{version_id}",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "Model owner." },
+        "name": { "type": "string", "in": "path", "description": "Model name." },
+        "version_id": { "type": "string", "in": "path", "description": "Version hash." }
+      },
+      "required": ["owner", "name", "version_id"]
+    },
+    {
+      "name": "get_account_info",
+      "description": "Get the authenticated user's account info.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    }
+  ]
+}

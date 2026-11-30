@@ -1,0 +1,113 @@
+{
+  "id": "bitly",
+  "name": "Bitly",
+  "version": "0.1.0",
+  "category": "marketing",
+  "base_url": "https://api-ssl.bitly.com",
+  "docs": "https://dev.bitly.com/api-reference",
+  "use_case": "Shorten multiple URLs for a marketing campaign, track click counts across countries, and organize links with tags.",
+  "domain": "bitly.com",
+  "aliases": ["links", "short links", "url shortener", "analytics"],
+  "key_guide": {
+    "url": "https://app.bitly.com/settings/api/",
+    "steps": ["Open Settings, then API.", "Generate an access token and copy it."],
+    "key_hint": "access token"
+  },
+  "verify": { "tool": "user" },
+  "connect_prompt": "Connect Bitly to Even: call connect_begin(\"bitly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BITLY_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "user",
+      "description": "Check the token: returns the authenticated user and default group.",
+      "method": "GET",
+      "path": "/v4/user",
+      "params": {}
+    },
+    {
+      "name": "shorten",
+      "description": "Shorten a long URL.",
+      "method": "POST",
+      "path": "/v4/shorten",
+      "body": "json",
+      "params": {
+        "long_url": { "type": "string", "in": "body", "description": "The URL to shorten." },
+        "domain": { "type": "string", "in": "body", "description": "Short domain (defaults to bit.ly)." }
+      },
+      "required": ["long_url"]
+    },
+    {
+      "name": "list_bitlinks",
+      "description": "List short links in a group.",
+      "method": "GET",
+      "path": "/v4/groups/{group_guid}/bitlinks",
+      "params": {
+        "group_guid": { "type": "string", "in": "path", "description": "Group guid (from the user endpoint)." }
+      },
+      "required": ["group_guid"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List the groups (workspaces) the token can access. Group guids are needed by other Bitly endpoints.",
+      "method": "GET",
+      "path": "/v4/groups",
+      "params": {
+        "organization_guid": { "type": "string", "in": "query", "description": "Optional organization guid to filter by." }
+      }
+    },
+    {
+      "name": "get_bitlink",
+      "description": "Get one short link's details. `bitlink` is the shortened id without scheme, e.g. bit.ly/2xY3abc.",
+      "method": "GET",
+      "path": "/v4/bitlinks/{bitlink}",
+      "params": {
+        "bitlink": { "type": "string", "in": "path", "description": "Short link id, e.g. bit.ly/2xY3abc." }
+      },
+      "required": ["bitlink"]
+    },
+    {
+      "name": "update_bitlink",
+      "description": "Update a short link's title, tags, or archived state. `bitlink` is e.g. bit.ly/2xY3abc.",
+      "method": "PATCH",
+      "path": "/v4/bitlinks/{bitlink}",
+      "body": "json",
+      "params": {
+        "bitlink": { "type": "string", "in": "path", "description": "Short link id, e.g. bit.ly/2xY3abc." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "tags": { "type": "array", "in": "body", "description": "Array of tag strings." },
+        "archived": { "type": "boolean", "in": "body", "description": "Archive or unarchive the link." }
+      },
+      "required": ["bitlink"]
+    },
+    {
+      "name": "get_clicks_summary",
+      "description": "Total click count for a short link over a window. `unit` (day/hour/month) times `units` sets the range; units=-1 means all time.",
+      "method": "GET",
+      "path": "/v4/bitlinks/{bitlink}/clicks/summary",
+      "params": {
+        "bitlink": { "type": "string", "in": "path", "description": "Short link id, e.g. bit.ly/2xY3abc." },
+        "unit": { "type": "string", "in": "query", "description": "minute, hour, day, week, or month." },
+        "units": { "type": "integer", "in": "query", "description": "Number of units back from now (-1 for all time)." }
+      },
+      "required": ["bitlink"]
+    },
+    {
+      "name": "get_clicks_by_country",
+      "description": "Click counts grouped by country for a short link.",
+      "method": "GET",
+      "path": "/v4/bitlinks/{bitlink}/countries",
+      "params": {
+        "bitlink": { "type": "string", "in": "path", "description": "Short link id, e.g. bit.ly/2xY3abc." },
+        "unit": { "type": "string", "in": "query", "description": "minute, hour, day, week, or month." },
+        "units": { "type": "integer", "in": "query", "description": "Number of units back from now (-1 for all time)." }
+      },
+      "required": ["bitlink"]
+    }
+  ]
+}

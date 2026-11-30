@@ -1,0 +1,114 @@
+{
+  "id": "greenhouse",
+  "name": "Greenhouse",
+  "version": "0.1.0",
+  "category": "hr",
+  "base_url": "https://harvest.greenhouse.io",
+  "docs": "https://developers.greenhouse.io/harvest.html",
+  "use_case": "List candidates, applications, and jobs from Greenhouse recruiting pipeline.",
+  "domain": "greenhouse.io",
+  "aliases": ["ats", "recruiting", "hiring", "candidates", "jobs"],
+  "key_guide": {
+    "url": "https://app.greenhouse.io/configure/dev_center/api_credentials",
+    "steps": [
+      "Log into Greenhouse and go to Configure > Dev Center > API Credential Management.",
+      "Create a new Harvest API key, select the needed endpoints, and copy the key.",
+      "Paste the key into Even's connect flow."
+    ],
+    "key_hint": "Harvest API key (used as basic auth username)"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Greenhouse to Even: call connect_begin(\"greenhouse\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "GREENHOUSE_API_KEY",
+    "username_label": "API key (used as username, leave password blank)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_candidates",
+      "description": "List candidates with optional filters for created or updated after a date.",
+      "method": "GET",
+      "path": "/v1/candidates",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 50, max 500)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "created_after": { "type": "string", "in": "query", "description": "Filter by ISO 8601 date created after." }
+      }
+    },
+    {
+      "name": "list_applications",
+      "description": "List applications with optional filters.",
+      "method": "GET",
+      "path": "/v1/applications",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 50, max 500)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "job_id": { "type": "integer", "in": "query", "description": "Filter by job id." }
+      }
+    },
+    {
+      "name": "list_jobs",
+      "description": "List jobs (open and closed positions).",
+      "method": "GET",
+      "path": "/v1/jobs",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 50, max 500)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List users with admin and hiring team details.",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 50, max 500)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." }
+      }
+    },
+    {
+      "name": "get_candidate",
+      "description": "Get a single candidate by id with full profile details.",
+      "method": "GET",
+      "path": "/v1/candidates/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Candidate id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_candidate",
+      "description": "Create a candidate record. `first_name` and `last_name` are required. Optionally set `email`, `phone`, and `resume` URL.",
+      "method": "POST",
+      "path": "/v1/candidates",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Candidate first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Candidate last name." },
+        "email": { "type": "string", "in": "body", "description": "Candidate email." },
+        "phone": { "type": "string", "in": "body", "description": "Candidate phone number." }
+      },
+      "required": ["first_name", "last_name"]
+    },
+    {
+      "name": "list_departments",
+      "description": "List departments in the organization.",
+      "method": "GET",
+      "path": "/v1/departments",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 50, max 500)." }
+      }
+    },
+    {
+      "name": "list_offices",
+      "description": "List offices (physical locations) in the organization.",
+      "method": "GET",
+      "path": "/v1/offices",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 50, max 500)." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "id": "keycloak",
+  "name": "Keycloak",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://your-keycloak-instance.com",
+  "base_url_secret": "KEYCLOAK_URL",
+  "base_url_hint": "https://auth.your-org.com (your Keycloak server)",
+  "docs": "https://www.keycloak.org/docs-api/latest/rest-api/",
+  "use_case": "List Keycloak realms and users, retrieve client applications, and audit admin events across your authentication system.",
+  "domain": "keycloak.org",
+  "aliases": ["identity", "sso", "iam", "authentication", "oidc", "saml"],
+  "key_guide": {
+    "url": "https://www.keycloak.org/docs/latest/server_admin/#_admin",
+    "steps": [
+      "Log into your Keycloak admin console as an admin user.",
+      "Create a client, generate a client secret, and note the realm name.",
+      "Enter your Keycloak server URL. Use admin username + password or client ID + secret."
+    ],
+    "key_hint": "Client ID + Client Secret or admin credentials"
+  },
+  "verify": { "tool": "list_realms" },
+  "connect_prompt": "Connect Keycloak to Even: call connect_begin(\"keycloak\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "KEYCLOAK_PASSWORD",
+    "username_label": "Keycloak admin username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_realms",
+      "description": "Check the token: list all realms on the Keycloak server.",
+      "method": "GET",
+      "path": "/admin/realms",
+      "params": {}
+    },
+    {
+      "name": "get_realm",
+      "description": "Get details of a specific realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." }
+      },
+      "required": ["realm"]
+    },
+    {
+      "name": "list_users",
+      "description": "List users in a realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/users",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "first": { "type": "integer", "in": "query", "description": "Offset." },
+        "max": { "type": "integer", "in": "query", "description": "Max results." },
+        "search": { "type": "string", "in": "query", "description": "Search string." }
+      },
+      "required": ["realm"]
+    },
+    {
+      "name": "list_clients",
+      "description": "List clients (applications) in a realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/clients",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." }
+      },
+      "required": ["realm"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List groups in a realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/groups",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "first": { "type": "integer", "in": "query", "description": "Offset." },
+        "max": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["realm"]
+    },
+    {
+      "name": "get_events",
+      "description": "Get admin events for a realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/admin-events",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." }
+      },
+      "required": ["realm"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get details of a specific user by their id in a realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/users/{user_id}",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." }
+      },
+      "required": ["realm", "user_id"]
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user in a realm with username, email, and optional credentials.",
+      "method": "POST",
+      "path": "/admin/realms/{realm}/users",
+      "body": "json",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "username": { "type": "string", "in": "body", "description": "Username." },
+        "email": { "type": "string", "in": "body", "description": "Email address." },
+        "enabled": { "type": "boolean", "in": "body", "description": "Whether the user is enabled." },
+        "emailVerified": { "type": "boolean", "in": "body", "description": "Whether email is verified." }
+      },
+      "required": ["realm", "username"]
+    },
+    {
+      "name": "update_user",
+      "description": "Update a user's attributes in a realm. Send only the fields to change.",
+      "method": "PUT",
+      "path": "/admin/realms/{realm}/users/{user_id}",
+      "body": "json",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "email": { "type": "string", "in": "body", "description": "New email." },
+        "enabled": { "type": "boolean", "in": "body", "description": "Enable or disable user." }
+      },
+      "required": ["realm", "user_id"]
+    },
+    {
+      "name": "delete_user",
+      "description": "Permanently delete a user from a realm by their id.",
+      "method": "DELETE",
+      "path": "/admin/realms/{realm}/users/{user_id}",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." }
+      },
+      "required": ["realm", "user_id"]
+    },
+    {
+      "name": "get_client",
+      "description": "Get details of a specific client (application) in a realm by its id.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/clients/{client_id}",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "client_id": { "type": "string", "in": "path", "description": "Client id (uuid, not clientId)." }
+      },
+      "required": ["realm", "client_id"]
+    },
+    {
+      "name": "create_client",
+      "description": "Create a new client (application) in a realm.",
+      "method": "POST",
+      "path": "/admin/realms/{realm}/clients",
+      "body": "json",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "clientId": { "type": "string", "in": "body", "description": "Client identifier." },
+        "name": { "type": "string", "in": "body", "description": "Client display name." },
+        "protocol": { "type": "string", "in": "body", "description": "openid-connect or saml." }
+      },
+      "required": ["realm", "clientId"]
+    },
+    {
+      "name": "get_group",
+      "description": "Get details of a specific group by its id in a realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/groups/{group_id}",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "group_id": { "type": "string", "in": "path", "description": "Group id." }
+      },
+      "required": ["realm", "group_id"]
+    },
+    {
+      "name": "create_group",
+      "description": "Create a new group in a realm with a name.",
+      "method": "POST",
+      "path": "/admin/realms/{realm}/groups",
+      "body": "json",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." },
+        "name": { "type": "string", "in": "body", "description": "Group name." }
+      },
+      "required": ["realm", "name"]
+    },
+    {
+      "name": "list_roles",
+      "description": "List all roles (realm-level) in a realm.",
+      "method": "GET",
+      "path": "/admin/realms/{realm}/roles",
+      "params": {
+        "realm": { "type": "string", "in": "path", "description": "Realm name." }
+      },
+      "required": ["realm"]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "id": "nhost",
+  "name": "Nhost",
+  "version": "0.1.0",
+  "category": "backend",
+  "base_url": "https://{subdomain}.auth.{region}.nhost.run",
+  "base_url_secret": "NHOST_AUTH_URL",
+  "base_url_hint": "https://your-project.auth.your-region.nhost.run",
+  "docs": "https://docs.nhost.io/reference",
+  "use_case": "Sign in with personal access tokens, create user accounts with passwords, and generate additional authentication tokens.",
+  "domain": "nhost.io",
+  "aliases": ["backend", "auth", "postgres", "hasura", "baas", "firebase alternative"],
+  "key_guide": {
+    "url": "https://app.nhost.io/account",
+    "steps": [
+      "Log in to the Nhost Dashboard. Go to Account > Personal Access Tokens.",
+      "Click 'Create Personal Access Token', name it, set an expiry, and copy it.",
+      "Your Auth URL is https://{subdomain}.auth.{region}.nhost.run - find it in Project Settings."
+    ],
+    "key_hint": "Personal Access Token (PAT, UUID format)"
+  },
+  "connect_prompt": "Connect Nhost to Even: call connect_begin(\"nhost\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NHOST_PAT",
+    "key_label": "Personal Access Token",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "sign_in_pat",
+      "description": "Sign in using a Personal Access Token (PAT) to get a session JWT. The PAT goes in the request body; this is used to verify the PAT works.",
+      "method": "POST",
+      "path": "/v1/signin/pat",
+      "body": "json",
+      "params": {
+        "personalAccessToken": { "type": "string", "in": "body", "description": "Personal Access Token (UUID format)." }
+      },
+      "required": ["personalAccessToken"]
+    },
+    {
+      "name": "sign_up",
+      "description": "Register a new user account with email and password.",
+      "method": "POST",
+      "path": "/v1/signup",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "User email address." },
+        "password": { "type": "string", "in": "body", "description": "User password." },
+        "options": { "type": "object", "in": "body", "description": "Optional: displayName, redirectTo, locale, metadata, allowedRoles, defaultRole." }
+      },
+      "required": ["email", "password"]
+    },
+    {
+      "name": "sign_in_email",
+      "description": "Sign in with email and password. Returns a session JWT and refresh token.",
+      "method": "POST",
+      "path": "/v1/signin/email-password",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "User email." },
+        "password": { "type": "string", "in": "body", "description": "User password." }
+      },
+      "required": ["email", "password"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get the currently authenticated user's profile. Requires a session JWT from sign_in_pat or sign_in_email.",
+      "method": "GET",
+      "path": "/v1/user",
+      "params": {}
+    },
+    {
+      "name": "create_pat",
+      "description": "Create a new Personal Access Token with an expiry date and optional metadata. Requires elevated permissions (elevated JWT session).",
+      "method": "POST",
+      "path": "/v1/pat",
+      "body": "json",
+      "params": {
+        "expiresAt": { "type": "string", "in": "body", "description": "Expiration date in ISO 8601 format, e.g. 2026-12-31T23:59:59Z." },
+        "metadata": { "type": "object", "in": "body", "description": "Optional metadata, e.g. {\"name\": \"my-pat\"}." }
+      },
+      "required": ["expiresAt"]
+    },
+    {
+      "name": "sign_out",
+      "description": "Sign out the current session, invalidating the session JWT.",
+      "method": "POST",
+      "path": "/v1/signout",
+      "body": "json",
+      "params": {
+        "refreshToken": { "type": "string", "in": "body", "description": "The refresh token to invalidate." }
+      }
+    },
+    {
+      "name": "change_password",
+      "description": "Change the password for the currently authenticated user.",
+      "method": "POST",
+      "path": "/v1/change-password",
+      "body": "json",
+      "params": {
+        "newPassword": { "type": "string", "in": "body", "description": "New password." }
+      },
+      "required": ["newPassword"]
+    },
+    {
+      "name": "send_verification_email",
+      "description": "Send an email verification link to a user's email address.",
+      "method": "POST",
+      "path": "/v1/send-verification-email",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Email to send verification to." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "update_user_profile",
+      "description": "Update the currently authenticated user's profile metadata. Send only the fields to change.",
+      "method": "PUT",
+      "path": "/v1/user",
+      "body": "json",
+      "params": {
+        "displayName": { "type": "string", "in": "body", "description": "User display name." },
+        "metadata": { "type": "object", "in": "body", "description": "Custom metadata object." }
+      }
+    },
+    {
+      "name": "list_pats",
+      "description": "List all Personal Access Tokens for the authenticated user.",
+      "method": "GET",
+      "path": "/v1/pat",
+      "params": {}
+    },
+    {
+      "name": "delete_pat",
+      "description": "Delete a Personal Access Token by its id.",
+      "method": "DELETE",
+      "path": "/v1/pat/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "PAT id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

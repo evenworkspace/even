@@ -1,0 +1,128 @@
+{
+  "id": "serpapi",
+  "name": "SerpAPI",
+  "version": "0.1.0",
+  "category": "search",
+  "base_url": "https://serpapi.com",
+  "docs": "https://serpapi.com/search-api",
+  "use_case": "Search Google for results, query Google News and Maps, and retrieve academic papers.",
+  "domain": "serpapi.com",
+  "aliases": ["search", "google", "seo", "scraping", "web"],
+  "key_guide": {
+    "url": "https://serpapi.com/manage-api-key",
+    "steps": [
+      "Sign in to SerpAPI and go to the API Key page.",
+      "Copy your existing API key or generate a new one."
+    ],
+    "key_hint": "40-char hex string"
+  },
+  "verify": { "tool": "search" },
+  "connect_prompt": "Connect SerpAPI to Even: call connect_begin(\"serpapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SERPAPI_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search Google and return organic results, ads, and knowledge graph. `q` is the search query. `location` optionally sets the geographic context.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "location": { "type": "string", "in": "query", "description": "Geographic location, e.g. Austin, Texas." },
+        "hl": { "type": "string", "in": "query", "description": "Language (en, fr, de, etc., default en)." },
+        "num": { "type": "integer", "in": "query", "description": "Results per page (1-100)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "google_images",
+      "description": "Search Google Images.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "tbm": { "type": "string", "in": "query", "description": "Must be 'isch' for image search." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "google_news",
+      "description": "Search Google News.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "tbm": { "type": "string", "in": "query", "description": "Must be 'nws' for news search." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "google_maps",
+      "description": "Search Google Maps for places. `q` is the query; `ll` optionally sets the map center as @lat,lng,zoom.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "engine": { "type": "string", "in": "query", "description": "Must be 'google_maps'." },
+        "q": { "type": "string", "in": "query", "description": "Place or business query." },
+        "ll": { "type": "string", "in": "query", "description": "Map center, e.g. @40.71,-74.00,14z." }
+      },
+      "required": ["engine", "q"]
+    },
+    {
+      "name": "google_scholar",
+      "description": "Search Google Scholar for academic papers.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "engine": { "type": "string", "in": "query", "description": "Must be 'google_scholar'." },
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "num": { "type": "integer", "in": "query", "description": "Results per page (1-20)." }
+      },
+      "required": ["engine", "q"]
+    },
+    {
+      "name": "google_shopping",
+      "description": "Search Google Shopping for products.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "engine": { "type": "string", "in": "query", "description": "Must be 'google_shopping'." },
+        "q": { "type": "string", "in": "query", "description": "Product query." },
+        "location": { "type": "string", "in": "query", "description": "Geographic location." }
+      },
+      "required": ["engine", "q"]
+    },
+    {
+      "name": "account",
+      "description": "Account info: plan, total searches, searches used this month, and remaining quota.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "locations",
+      "description": "Look up canonical location strings usable as the `location` param. `q` filters by name.",
+      "method": "GET",
+      "path": "/locations.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location name prefix, e.g. Austin." },
+        "limit": { "type": "integer", "in": "query", "description": "Max locations to return." }
+      }
+    },
+    {
+      "name": "get_search",
+      "description": "Fetch a past search's full JSON from the Search Archive by its search id (returned as search_metadata.id on any search).",
+      "method": "GET",
+      "path": "/searches/{search_id}.json",
+      "params": {
+        "search_id": { "type": "string", "in": "path", "description": "The archived search id." }
+      },
+      "required": ["search_id"]
+    }
+  ]
+}

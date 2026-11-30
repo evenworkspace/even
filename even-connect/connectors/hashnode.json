@@ -1,0 +1,85 @@
+{
+  "id": "hashnode",
+  "name": "Hashnode",
+  "version": "0.1.0",
+  "category": "cms",
+  "base_url": "https://gql.hashnode.com",
+  "docs": "https://apidocs.hashnode.com/",
+  "use_case": "Retrieve your Hashnode user profile and list all your publications with their content via GraphQL.",
+  "domain": "hashnode.com",
+  "aliases": ["blog", "developer blog", "publishing", "graphql"],
+  "key_guide": {
+    "url": "https://hashnode.com/settings/developer",
+    "steps": ["Open Settings, then Developer.", "Generate a Personal Access Token and copy it."],
+    "key_hint": "personal access token"
+  },
+  "connect_prompt": "Connect Hashnode to Even: call connect_begin(\"hashnode\") on the even-connect MCP and walk me through it.",
+  "headers": { "Content-Type": "application/json" },
+  "auth": {
+    "kind": "api_key",
+    "secret": "HASHNODE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "graphql",
+      "description": "Run a Hashnode GraphQL query or mutation. Hashnode is GraphQL-only. Example query: { me { username publications(first: 5) { edges { node { title id } } } } }.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL document." },
+        "variables": { "type": "object", "in": "body", "description": "GraphQL variables, if used." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "me",
+      "description": "Return the authenticated user (a canned query for the common check).",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default me query unless customizing.", "default": "{ me { id username name } }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "publish_post",
+      "description": "Publish a new post to a publication via GraphQL mutation. Pass `variables` with input.publicationId, input.title, input.contentMarkdown.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default publish mutation unless customizing.", "default": "mutation PublishPost($input: PublishPostInput!) { publishPost(input: $input) { post { id title url } } }" },
+        "variables": { "type": "object", "in": "body", "description": "e.g. {\"input\": {\"publicationId\": \"...\", \"title\": \"My Post\", \"contentMarkdown\": \"# Hello\"}}." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "create_draft",
+      "description": "Create a draft post for a publication via GraphQL mutation.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default draft mutation unless customizing.", "default": "mutation CreateDraft($input: CreateDraftInput!) { createDraft(input: $input) { draft { id title } } }" },
+        "variables": { "type": "object", "in": "body", "description": "e.g. {\"input\": {\"publicationId\": \"...\", \"title\": \"Draft title\", \"contentMarkdown\": \"# Draft\"}}." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "list_publications",
+      "description": "Return the current user's publications (a canned GraphQL query).",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default publications query unless customizing.", "default": "{ me { publications(first:10) { edges { node { id title url } } } } }" }
+      },
+      "required": ["query"]
+    }
+  ]
+}

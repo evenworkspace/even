@@ -1,0 +1,139 @@
+{
+  "id": "football-data-org",
+  "name": "Football-Data.org",
+  "version": "0.1.0",
+  "category": "sports",
+  "base_url": "https://api.football-data.org/v4",
+  "docs": "https://docs.football-data.org",
+  "use_case": "Fetch football league standings, retrieve match schedules, and look up top scorers for your sports analytics.",
+  "domain": "football-data.org",
+  "aliases": ["football-data", "football-data-org", "soccer api", "football standings"],
+  "key_guide": {
+    "url": "https://www.football-data.org/client/register",
+    "steps": [
+      "Register for a free account at football-data.org.",
+      "Free tier: 10 requests/min, access to ~7 major competitions.",
+      "Copy your API key from the dashboard.",
+      "Send it in the X-Auth-Token header."
+    ],
+    "key_hint": "your-football-data-token"
+  },
+  "verify": { "tool": "get_competitions" },
+  "connect_prompt": "Connect Football-Data.org to Even: call connect_begin(\"football-data-org\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FOOTBALL_DATA_API_KEY",
+    "in": "header",
+    "header": "X-Auth-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_competitions",
+      "description": "List all available competitions and leagues with metadata (area, season, current matchday).",
+      "method": "GET",
+      "path": "/competitions",
+      "params": {
+        "areas": { "type": "string", "in": "query", "description": "Filter by area ID, e.g. 2072 for England." }
+      }
+    },
+    {
+      "name": "get_standings",
+      "description": "Get the current league standings for a competition by its code.",
+      "method": "GET",
+      "path": "/competitions/{code}/standings",
+      "params": {
+        "code": { "type": "string", "in": "path", "description": "Competition code, e.g. PL, SA, BL1, PD, CL." },
+        "matchday": { "type": "integer", "in": "query", "description": "Filter by matchday number." }
+      },
+      "required": ["code"]
+    },
+    {
+      "name": "get_matches",
+      "description": "Get all matches for a competition with date and status filters.",
+      "method": "GET",
+      "path": "/competitions/{code}/matches",
+      "params": {
+        "code": { "type": "string", "in": "path", "description": "Competition code, e.g. PL." },
+        "dateFrom": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "dateTo": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "status": { "type": "string", "in": "query", "description": "SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, etc." },
+        "matchday": { "type": "integer", "in": "query", "description": "Filter by matchday." }
+      },
+      "required": ["code"]
+    },
+    {
+      "name": "get_team_matches",
+      "description": "Get a team's match schedule and results by team ID.",
+      "method": "GET",
+      "path": "/teams/{id}/matches",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Team ID (use get_competitions or get_matches to discover)." },
+        "status": { "type": "string", "in": "query", "description": "FINISHED, SCHEDULED, etc." },
+        "dateFrom": { "type": "string", "in": "query", "description": "Start date." },
+        "dateTo": { "type": "string", "in": "query", "description": "End date." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_scorers",
+      "description": "Get the top scorers for a competition.",
+      "method": "GET",
+      "path": "/competitions/{code}/scorers",
+      "params": {
+        "code": { "type": "string", "in": "path", "description": "Competition code." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of top scorers (default 10)." }
+      },
+      "required": ["code"]
+    },
+    {
+      "name": "get_competition",
+      "description": "Get a single competition by its code.",
+      "method": "GET",
+      "path": "/competitions/{code}",
+      "params": {
+        "code": { "type": "string", "in": "path", "description": "Competition code, e.g. PL." }
+      },
+      "required": ["code"]
+    },
+    {
+      "name": "get_team",
+      "description": "Get a single team by its ID.",
+      "method": "GET",
+      "path": "/teams/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Team ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_areas",
+      "description": "List all areas (countries/regions) in the API.",
+      "method": "GET",
+      "path": "/areas",
+      "params": {}
+    },
+    {
+      "name": "get_person",
+      "description": "Get a person (player or coach) by their ID.",
+      "method": "GET",
+      "path": "/persons/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Person ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_competition_teams",
+      "description": "List all teams participating in a competition.",
+      "method": "GET",
+      "path": "/competitions/{code}/teams",
+      "params": {
+        "code": { "type": "string", "in": "path", "description": "Competition code." },
+        "season": { "type": "integer", "in": "query", "description": "Year of the season, e.g. 2024." }
+      },
+      "required": ["code"]
+    }
+  ]
+}

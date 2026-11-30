@@ -1,0 +1,84 @@
+{
+  "id": "here",
+  "name": "HERE Maps",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://geocode.search.hereapi.com",
+  "docs": "https://developer.here.com/documentation",
+  "use_case": "Geocode addresses to coordinates, reverse geocode locations, and search for places nearby.",
+  "domain": "hereapi.com",
+  "aliases": ["maps", "geocoding", "navigation", "location", "traffic"],
+  "key_guide": {
+    "url": "https://developer.here.com/projects",
+    "steps": [
+      "Log into the HERE Developer portal and open your project.",
+      "Go to the REST APIs tab and copy your API key.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "geocode", "arguments": { "q": "Nairobi" } },
+  "connect_prompt": "Connect HERE Maps to Even: call connect_begin(\"here\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HERE_API_KEY",
+    "in": "query",
+    "query": "apiKey"
+  },
+  "tools": [
+    {
+      "name": "geocode",
+      "description": "Forward geocode a location query. Returns coordinates and address details for the matched location.",
+      "method": "GET",
+      "path": "/v1/geocode",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location query, e.g. Nairobi, Kenya." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode coordinates into an address with street, city, and country details.",
+      "method": "GET",
+      "path": "/v1/geocode",
+      "params": {
+        "at": { "type": "string", "in": "query", "description": "Coordinates, e.g. 52.5306,13.3832." }
+      },
+      "required": ["at"]
+    },
+    {
+      "name": "discover",
+      "description": "Search for places, businesses, and points of interest near a location by text query.",
+      "method": "GET",
+      "path": "/v1/discover",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query, e.g. coffee shop." },
+        "at": { "type": "string", "in": "query", "description": "Center coordinates, e.g. 52.5306,13.3832." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["q", "at"]
+    },
+    {
+      "name": "lookup",
+      "description": "Look up a place by its HERE place ID. Returns full details including name, address, and coordinates.",
+      "method": "GET",
+      "path": "/v1/lookup",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Place ID from a geocode or discover result." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "autocomplete",
+      "description": "Autocomplete a location query as the user types. Returns suggested place names and addresses.",
+      "method": "GET",
+      "path": "/v1/autocomplete",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Partial location query." },
+        "limit": { "type": "integer", "in": "query", "description": "Max suggestions." }
+      },
+      "required": ["q"]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "id": "weatherstack",
+  "name": "WeatherStack",
+  "version": "0.1.0",
+  "category": "environment",
+  "base_url": "https://api.weatherstack.com",
+  "docs": "https://weatherstack.com/documentation",
+  "use_case": "Get current weather for a location and retrieve historical weather data.",
+  "domain": "weatherstack.com",
+  "aliases": ["weather-stack", "weatherstack-api", "current weather", "weather data"],
+  "key_guide": {
+    "url": "https://weatherstack.com/quickstart",
+    "steps": [
+      "Sign up for a free WeatherStack account.",
+      "Free tier: HTTP only, 1000 requests/month.",
+      "Get your access key from the dashboard.",
+      "Pass as ?access_key=YOUR_KEY on every request."
+    ],
+    "key_hint": "your-weatherstack-access-key"
+  },
+  "verify": { "tool": "get_current_weather", "arguments": { "query": "London" } },
+  "connect_prompt": "Connect WeatherStack to Even: call connect_begin(\"weatherstack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WEATHERSTACK_ACCESS_KEY",
+    "in": "query",
+    "query": "access_key"
+  },
+  "tools": [
+    {
+      "name": "get_current_weather",
+      "description": "Get current weather for a location by city name, lat/lon, or ZIP code.",
+      "method": "GET",
+      "path": "/current",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "City name, lat,lon, or ZIP, e.g. London or 40.71,-74.01." },
+        "units": { "type": "string", "in": "query", "description": "m for metric, s for scientific, f for Fahrenheit (default m)." },
+        "language": { "type": "string", "in": "query", "description": "Language code, e.g. en, fr, de." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_historical_weather",
+      "description": "Get historical weather data for a location back to 2008.",
+      "method": "GET",
+      "path": "/historical",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Location query." },
+        "historical_date": { "type": "string", "in": "query", "description": "Single date YYYY-MM-DD." },
+        "hourly": { "type": "integer", "in": "query", "description": "Set to 1 for hourly data." },
+        "units": { "type": "string", "in": "query", "description": "m, s, or f." }
+      },
+      "required": ["query", "historical_date"]
+    },
+    {
+      "name": "get_forecast",
+      "description": "Get weather forecast for up to 14 days.",
+      "method": "GET",
+      "path": "/forecast",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Location query." },
+        "forecast_days": { "type": "integer", "in": "query", "description": "Days to forecast (1-14)." },
+        "hourly": { "type": "integer", "in": "query", "description": "Set to 1 for hourly data." },
+        "units": { "type": "string", "in": "query", "description": "m, s, or f." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "autocomplete",
+      "description": "Search and autocomplete location names.",
+      "method": "GET",
+      "path": "/autocomplete",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Partial location name to search." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_timezone",
+      "description": "Get timezone data for a location.",
+      "method": "GET",
+      "path": "/timezone",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Location query." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_astronomy",
+      "description": "Get astronomy data (sunrise, sunset, moon phase) for a location.",
+      "method": "GET",
+      "path": "/astronomy",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Location query." },
+        "date": { "type": "string", "in": "query", "description": "Date YYYY-MM-DD." }
+      },
+      "required": ["query"]
+    }
+  ]
+}

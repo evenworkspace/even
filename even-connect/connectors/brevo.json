@@ -1,0 +1,163 @@
+{
+  "id": "brevo",
+  "name": "Brevo",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.brevo.com/v3",
+  "docs": "https://developers.brevo.com/reference",
+  "use_case": "List contacts from multiple email marketing lists, send transactional emails, and retrieve sent campaign history.",
+  "domain": "brevo.com",
+  "aliases": ["brevo", "sendinblue", "email", "transactional", "marketing", "campaign"],
+  "key_guide": {
+    "url": "https://app.brevo.com/settings/keys/api",
+    "steps": [
+      "Open Settings, then API Keys.",
+      "Click Generate a new API key, name it, and copy it (shown only once).",
+      "Paste the key."
+    ],
+    "key_hint": "xkeysib-... (API key starting with xkeysib-)"
+  },
+  "verify": { "tool": "get_account" },
+  "connect_prompt": "Connect Brevo to Even: call connect_begin(\"brevo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BREVO_API_KEY",
+    "in": "header",
+    "header": "api-key"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Check the credentials: returns account information and plan details.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "list_contacts",
+      "description": "List all contacts, with optional list and segment filters.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Number of contacts per page (default 50, max 1000)." },
+        "offset": { "type": "integer", "in": "query", "description": "Index of first contact to return." },
+        "listIds": { "type": "string", "in": "query", "description": "Comma-separated list ids to filter by." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact.",
+      "method": "POST",
+      "path": "/contacts",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Contact email address (required)." },
+        "listIds": { "type": "array", "in": "body", "description": "Array of list ids to add the contact to." },
+        "attributes": { "type": "object", "in": "body", "description": "Contact attributes like {\"FIRSTNAME\": \"John\", \"LASTNAME\": \"Doe\"}." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "send_transactional_email",
+      "description": "Send a transactional email. Use `templateId` to send a template or provide `subject` and `htmlContent` for a custom email.",
+      "method": "POST",
+      "path": "/smtp/email",
+      "body": "json",
+      "params": {
+        "to": { "type": "array", "in": "body", "description": "Recipients: [{\"email\": \"a@b.com\", \"name\": \"Alice\"}]." },
+        "subject": { "type": "string", "in": "body", "description": "Email subject line." },
+        "htmlContent": { "type": "string", "in": "body", "description": "HTML body." },
+        "templateId": { "type": "integer", "in": "body", "description": "Use a saved template instead of htmlContent." },
+        "sender": { "type": "object", "in": "body", "description": "{\"name\": \"Sender\", \"email\": \"sender@example.com\"}." }
+      },
+      "required": ["to"]
+    },
+    {
+      "name": "list_email_campaigns",
+      "description": "List all email campaigns.",
+      "method": "GET",
+      "path": "/emailCampaigns",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Number of campaigns per page (default 50)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: draft, sent, archive, queued, suspended, in_process." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get details of a contact by email or id.",
+      "method": "GET",
+      "path": "/contacts/{identifier}",
+      "params": {
+        "identifier": { "type": "string", "in": "path", "description": "Contact email or id." }
+      },
+      "required": ["identifier"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update a contact's attributes and list membership.",
+      "method": "PUT",
+      "path": "/contacts/{identifier}",
+      "body": "json",
+      "params": {
+        "identifier": { "type": "string", "in": "path", "description": "Contact email or id." },
+        "attributes": { "type": "object", "in": "body", "description": "Contact attributes to update." },
+        "listIds": { "type": "array", "in": "body", "description": "Replace list membership with these list ids." }
+      },
+      "required": ["identifier"]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Delete a contact by email or id.",
+      "method": "DELETE",
+      "path": "/contacts/{identifier}",
+      "params": {
+        "identifier": { "type": "string", "in": "path", "description": "Contact email or id." }
+      },
+      "required": ["identifier"]
+    },
+    {
+      "name": "create_contact_list",
+      "description": "Create a new contact list.",
+      "method": "POST",
+      "path": "/contacts/lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name (required)." },
+        "folderId": { "type": "integer", "in": "body", "description": "Folder id to place the list in." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_contact_list",
+      "description": "Get list details along with the number of contacts.",
+      "method": "GET",
+      "path": "/contacts/lists/{list_id}",
+      "params": {
+        "list_id": { "type": "integer", "in": "path", "description": "List id." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "get_smtp_report",
+      "description": "Get aggregated SMTP statistics for a date range.",
+      "method": "GET",
+      "path": "/smtp/statistics/aggregatedReport",
+      "params": {
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      }
+    },
+    {
+      "name": "list_smtp_events",
+      "description": "List transactional email events (sent, delivered, opened, bounced, etc.).",
+      "method": "GET",
+      "path": "/smtp/statistics/events",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Number of events per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Index of first event." },
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      }
+    }
+  ]
+}

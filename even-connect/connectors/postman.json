@@ -1,0 +1,63 @@
+{
+  "id": "postman",
+  "name": "Postman",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.getpostman.com",
+  "docs": "https://learning.postman.com/reference/postman-api/",
+  "aliases": ["api-client", "collections", "workspaces", "testing", "mock-servers"],
+  "key_guide": {
+    "url": "https://web.postman.co/settings/me/api-keys",
+    "steps": [
+      "Open Postman Account Settings > API keys.",
+      "Click 'Generate API key', name it, and choose a scope (read-only is safest for read queries).",
+      "Copy the API key."
+    ],
+    "key_hint": "PMAK-... (starts with PMAK)"
+  },
+  "verify": { "tool": "get_me" },
+  "connect_prompt": "Connect Postman to Even: call connect_begin(\"postman\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POSTMAN_API_KEY",
+    "in": "header",
+    "header": "X-API-Key"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Get the authenticated user profile and API usage limits.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections in the workspace.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {}
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List all workspaces the user has access to.",
+      "method": "GET",
+      "path": "/workspaces",
+      "params": {}
+    },
+    {
+      "name": "list_environments",
+      "description": "List all environments (variable sets).",
+      "method": "GET",
+      "path": "/environments",
+      "params": {}
+    },
+    {
+      "name": "list_mock_servers",
+      "description": "List all mock servers.",
+      "method": "GET",
+      "path": "/mock-servers",
+      "params": {}
+    }
+  ]
+}

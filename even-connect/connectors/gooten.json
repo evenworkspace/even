@@ -1,0 +1,141 @@
+{
+  "id": "gooten",
+  "name": "Gooten",
+  "version": "0.1.0",
+  "category": "print-on-demand",
+  "base_url": "https://api.gooten.com/v2",
+  "docs": "https://www.gooten.com/api/docs",
+  "use_case": "List printable products from Gooten, create print orders with recipient details, and get shipping cost quotations.",
+  "domain": "gooten.com",
+  "aliases": ["print on demand", "fulfillment", "custom printing", "merchandise", "drop shipping"],
+  "key_guide": {
+    "url": "https://www.gooten.com",
+    "steps": [
+      "Log in to your Gooten account and navigate to Developer settings.",
+      "Generate an API key from the Developer settings page.",
+      "Copy the API key and store it securely."
+    ],
+    "key_hint": "Gooten API key"
+  },
+  "verify": { "tool": "list_products", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Gooten to Even: call connect_begin(\"gooten\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOOTEN_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List all printable products available in your catalog.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of items to skip for pagination." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Submit a new print order with items and shipping details.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of order items with sku, quantity, and recipient info." },
+        "shipping_address": { "type": "object", "in": "body", "description": "Shipping address object with name, line1, city, postalCode, country." },
+        "partner_order_reference_id": { "type": "string", "in": "body", "description": "Your internal order reference ID." }
+      },
+      "required": ["items", "shipping_address"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get the status and details of an existing order by ID.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_currencies",
+      "description": "List supported currencies and their exchange rates.",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {}
+    },
+    {
+      "name": "list_countries",
+      "description": "List countries available for shipping and their details.",
+      "method": "GET",
+      "path": "/countries",
+      "params": {}
+    },
+    {
+      "name": "get_product_detail",
+      "description": "Get detailed information about a specific product.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_shipping_rates",
+      "description": "Get shipping rate estimates for a set of items to a destination country.",
+      "method": "POST",
+      "path": "/shipping/batch",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of items with sku and quantity." },
+        "destination_country_code": { "type": "string", "in": "body", "description": "ISO 3166-1 alpha-2 country code." },
+        "destination_postal_code": { "type": "string", "in": "body", "description": "Destination postal code." }
+      },
+      "required": ["items", "destination_country_code"]
+    },
+    {
+      "name": "get_product_variants",
+      "description": "List all variants for a specific product, including sizes and colors.",
+      "method": "GET",
+      "path": "/products/{id}/variants",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_account_info",
+      "description": "Get account details and current balance.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "create_price_estimate",
+      "description": "Get a price estimate for items without creating an order.",
+      "method": "POST",
+      "path": "/price/estimate",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of items with sku, quantity, and price." },
+        "shipping_address": { "type": "object", "in": "body", "description": "Shipping address object." },
+        "country_code": { "type": "string", "in": "body", "description": "Destination country." }
+      },
+      "required": ["items", "shipping_address"]
+    },
+    {
+      "name": "list_templates",
+      "description": "List available product templates with default prices for each.",
+      "method": "GET",
+      "path": "/producttemplates",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of items to skip." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "id": "ticketmaster",
+  "name": "Ticketmaster",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://app.ticketmaster.com",
+  "docs": "https://developer.ticketmaster.com/products-and-docs/apis/getting-started/",
+  "use_case": "Search events by location and date on Ticketmaster and fetch event details.",
+  "domain": "ticketmaster.com",
+  "aliases": ["ticketmaster-api", "tm discovery", "events api", "live events"],
+  "key_guide": {
+    "url": "https://developer-acct.ticketmaster.com/user/login",
+    "steps": [
+      "Register for a Ticketmaster Developer account.",
+      "Create a new application.",
+      "Copy your API key.",
+      "Pass as ?apikey=YOUR_KEY on every request."
+    ],
+    "key_hint": "your-ticketmaster-api-key"
+  },
+  "verify": { "tool": "search_events", "arguments": { "size": "1" } },
+  "connect_prompt": "Connect Ticketmaster to Even: call connect_begin(\"ticketmaster\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TICKETMASTER_API_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "search_events",
+      "description": "Find events with filters for keyword, location, date range, genre, and more.",
+      "method": "GET",
+      "path": "/discovery/v2/events.json",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Search keyword." },
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "countryCode": { "type": "string", "in": "query", "description": "Two-letter country code." },
+        "classificationName": { "type": "string", "in": "query", "description": "music, sports, arts, etc." },
+        "startDateTime": { "type": "string", "in": "query", "description": "ISO 8601 start date." },
+        "endDateTime": { "type": "string", "in": "query", "description": "ISO 8601 end date." },
+        "size": { "type": "integer", "in": "query", "description": "Results per page (default 20)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "event_details",
+      "description": "Get detailed information for a specific event by ID.",
+      "method": "GET",
+      "path": "/discovery/v2/events/{id}.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Event ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search_attractions",
+      "description": "Search attractions (artists, sports teams, theater productions).",
+      "method": "GET",
+      "path": "/discovery/v2/attractions.json",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Search keyword." },
+        "classificationName": { "type": "string", "in": "query", "description": "music, sports, etc." },
+        "countryCode": { "type": "string", "in": "query", "description": "Country code." },
+        "size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "search_venues",
+      "description": "Search venues by keyword, city, or state.",
+      "method": "GET",
+      "path": "/discovery/v2/venues.json",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Venue name or keyword." },
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "stateCode": { "type": "string", "in": "query", "description": "State code, e.g. CA." },
+        "countryCode": { "type": "string", "in": "query", "description": "Country code." },
+        "size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "event_images",
+      "description": "Get images for a specific event by event ID.",
+      "method": "GET",
+      "path": "/discovery/v2/events/{id}/images.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Event ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_attraction",
+      "description": "Get detailed information for a specific attraction by ID.",
+      "method": "GET",
+      "path": "/discovery/v2/attractions/{id}.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Attraction ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_venue",
+      "description": "Get detailed information for a specific venue by ID.",
+      "method": "GET",
+      "path": "/discovery/v2/venues/{id}.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Venue ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_classifications",
+      "description": "Get classification categories (genres, segments, subgenres).",
+      "method": "GET",
+      "path": "/discovery/v2/classifications.json",
+      "params": {
+        "size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_attraction_events",
+      "description": "Get events for a specific attraction by ID.",
+      "method": "GET",
+      "path": "/discovery/v2/attractions/{id}/events.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Attraction ID." },
+        "size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_venue_events",
+      "description": "Get events for a specific venue by ID.",
+      "method": "GET",
+      "path": "/discovery/v2/venues/{id}/events.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Venue ID." },
+        "size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "suggest_events",
+      "description": "Autocomplete/suggest events, attractions, or venues by keyword.",
+      "method": "GET",
+      "path": "/discovery/v2/suggest",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Search keyword." },
+        "size": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    }
+  ]
+}

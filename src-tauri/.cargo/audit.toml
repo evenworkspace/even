@@ -1,0 +1,4 @@
+# Accepted advisories. None at the moment: the zip 4 advisories accepted on
+# 2026-10-22 were fixed by moving to tauri-plugin-updater 2.14 (zip 9).
+[advisories]
+ignore = []

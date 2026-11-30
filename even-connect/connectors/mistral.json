@@ -1,0 +1,112 @@
+{
+  "id": "mistral",
+  "name": "Mistral AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.mistral.ai/v1",
+  "docs": "https://docs.mistral.ai/api",
+  "use_case": "Chat with Mistral models and generate text embeddings for vector search.",
+  "domain": "mistral.ai",
+  "aliases": ["llm", "chat", "ai", "inference", "le chat"],
+  "key_guide": {
+    "url": "https://console.mistral.ai/api-keys",
+    "steps": [
+      "Sign in to Mistral AI Console.",
+      "Go to the API Keys section and click 'Create new key'.",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "A1b2C3d4E5... (alphanumeric)"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Mistral AI to Even: call connect_begin(\"mistral\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MISTRAL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `model` is one of: mistral-large-latest, mistral-small-latest, open-mistral-nemo. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model name: mistral-large-latest, mistral-small-latest, open-mistral-nemo." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models with descriptions.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "embed",
+      "description": "Generate embeddings for input text. `model` can be mistral-embed. `input` is a string or array of strings.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model: mistral-embed." },
+        "input": { "type": "string", "in": "body", "description": "Text to embed, or JSON array of strings." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "get_model",
+      "description": "For an AI agent: retrieve metadata for one model by id (capabilities, context length).",
+      "method": "GET",
+      "path": "/models/{model_id}",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id from list_models, e.g. mistral-large-latest." }
+      },
+      "required": ["model_id"]
+    },
+    {
+      "name": "fim_completion",
+      "description": "For an AI agent: fill-in-the-middle code completion (Codestral). `prompt` is the code before the cursor, `suffix` the code after; the model fills the gap. Use a code model, e.g. codestral-latest.",
+      "method": "POST",
+      "path": "/fim/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Code model, e.g. codestral-latest." },
+        "prompt": { "type": "string", "in": "body", "description": "Code before the cursor." },
+        "suffix": { "type": "string", "in": "body", "description": "Optional code after the cursor." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens to generate." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "moderation",
+      "description": "For an AI agent: classify text against safety categories (hate, violence, self-harm, etc.). `input` is a string or array of strings. Use model mistral-moderation-latest.",
+      "method": "POST",
+      "path": "/moderations",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "mistral-moderation-latest." },
+        "input": { "type": "string", "in": "body", "description": "Text to moderate, or a JSON array of strings." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "ocr",
+      "description": "For an AI agent: extract text/markdown from a document or image with Mistral OCR. `document` is an object like {\"type\": \"document_url\", \"document_url\": \"https://...\"}. Use model mistral-ocr-latest.",
+      "method": "POST",
+      "path": "/ocr",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "mistral-ocr-latest." },
+        "document": { "type": "object", "in": "body", "description": "{\"type\": \"document_url\", \"document_url\": \"https://...\"} or an image_url object." }
+      },
+      "required": ["model", "document"]
+    }
+  ]
+}

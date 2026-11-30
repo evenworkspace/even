@@ -1,0 +1,169 @@
+{
+  "id": "maplerad",
+  "name": "Maplerad",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.maplerad.com",
+  "docs": "https://docs.maplerad.com/",
+  "use_case": "Enroll a customer in Maplerad and create a virtual account for receiving payments.",
+  "domain": "maplerad.com",
+  "aliases": ["payments", "africa", "gateway", "virtual-accounts", "payouts"],
+  "key_guide": {
+    "url": "https://dashboard.maplerad.com/settings/api-keys",
+    "steps": [
+      "Log into the Maplerad dashboard and go to Settings > API Keys.",
+      "Copy your Bearer Secret Key.",
+      "Paste the secret key."
+    ],
+    "key_hint": "Bearer Secret Key"
+  },
+  "verify": { "tool": "ping" },
+  "connect_prompt": "Connect Maplerad to Even: call connect_begin(\"maplerad\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MAPLERAD_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Simple health check to verify connectivity. Returns a confirmation message.",
+      "method": "GET",
+      "path": "/ping",
+      "params": {}
+    },
+    {
+      "name": "get_wallets",
+      "description": "List all wallet balances across supported currencies.",
+      "method": "GET",
+      "path": "/v1/wallets",
+      "params": {}
+    },
+    {
+      "name": "enroll_customer",
+      "description": "Create a new customer with name, email, and country.",
+      "method": "POST",
+      "path": "/v1/customers",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Customer first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Customer last name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "country": { "type": "string", "in": "body", "description": "ISO country code, e.g. NG." }
+      },
+      "required": ["first_name", "last_name", "email", "country"]
+    },
+    {
+      "name": "create_transfer",
+      "description": "Send a local transfer (NGN, mobile money, etc.) to a bank account or mobile wallet.",
+      "method": "POST",
+      "path": "/v1/transfers",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Transfer amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "bank": { "type": "string", "in": "body", "description": "Destination bank code." },
+        "account_number": { "type": "string", "in": "body", "description": "Destination account number." },
+        "account_name": { "type": "string", "in": "body", "description": "Destination account name." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique transfer reference." }
+      },
+      "required": ["amount", "currency", "bank", "account_number", "account_name", "reference"]
+    },
+    {
+      "name": "create_virtual_account",
+      "description": "Create a static virtual bank account for receiving payments from a customer.",
+      "method": "POST",
+      "path": "/v1/virtual-accounts",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Customer ID from enroll_customer." },
+        "preferred_bank": { "type": "string", "in": "body", "description": "Preferred bank code (optional)." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List all customers with optional pagination.",
+      "method": "GET",
+      "path": "/v1/customers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id.",
+      "method": "GET",
+      "path": "/v1/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List all transactions across wallets.",
+      "method": "GET",
+      "path": "/v1/transactions",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." },
+        "currency": { "type": "string", "in": "query", "description": "Filter by currency." }
+      }
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get details of a single transaction by id.",
+      "method": "GET",
+      "path": "/v1/transactions/{transaction_id}",
+      "params": {
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction ID." }
+      },
+      "required": ["transaction_id"]
+    },
+    {
+      "name": "list_transfers",
+      "description": "List all transfers with optional pagination.",
+      "method": "GET",
+      "path": "/v1/transfers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_transfer",
+      "description": "Get details of a single transfer.",
+      "method": "GET",
+      "path": "/v1/transfers/{transfer_id}",
+      "params": {
+        "transfer_id": { "type": "string", "in": "path", "description": "Transfer ID." }
+      },
+      "required": ["transfer_id"]
+    },
+    {
+      "name": "get_exchange_rates",
+      "description": "Get current exchange rates for supported currency pairs.",
+      "method": "GET",
+      "path": "/v1/exchange-rates",
+      "params": {
+        "base_currency": { "type": "string", "in": "query", "description": "Base currency code, e.g. USD." },
+        "target_currency": { "type": "string", "in": "query", "description": "Target currency code, e.g. NGN." }
+      },
+      "required": ["base_currency"]
+    },
+    {
+      "name": "list_banks",
+      "description": "List supported banks for a country code.",
+      "method": "GET",
+      "path": "/v1/banks",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "ISO country code, e.g. NG." }
+      },
+      "required": ["country"]
+    }
+  ]
+}

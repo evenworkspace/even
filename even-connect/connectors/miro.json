@@ -1,0 +1,152 @@
+{
+  "id": "miro",
+  "name": "Miro",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.miro.com",
+  "docs": "https://developers.miro.com/reference",
+  "use_case": "Create a new collaborative whiteboard, add sticky notes to a board, and list all boards with their metadata.",
+  "domain": "miro.com",
+  "aliases": [
+    "whiteboard",
+    "collaboration",
+    "boards",
+    "diagrams"
+  ],
+  "oauth": {
+    "provider": "Miro",
+    "scopes_note": "Read and manage your Miro boards, items, and team data.",
+    "setup_note": "Bring your own Miro OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI.",
+    "authorize_url": "https://miro.com/oauth/authorize/",
+    "token_url": "https://api.miro.com/v1/oauth/token",
+    "scopes": "boards:read boards:write identity:read",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://developers.miro.com/docs/rest-api-reference-guide",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Miro's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Miro app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Miro to Even: call connect_begin(\"miro\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "MIRO_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the connection: returns the authenticated Miro user profile (id, name, email).",
+      "method": "GET",
+      "path": "/v1/oauth-token",
+      "params": {}
+    },
+    {
+      "name": "list_boards",
+      "description": "List boards available to the authenticated user. Use `sort` to order by modified or title.",
+      "method": "GET",
+      "path": "/v2/boards",
+      "params": {
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order: modified, title, or default."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (max 50)."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      }
+    },
+    {
+      "name": "get_board",
+      "description": "Get a board by id: its name, description, owner, team, sharing policy, and modification times.",
+      "method": "GET",
+      "path": "/v2/boards/{board_id}",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board id."
+        }
+      },
+      "required": [
+        "board_id"
+      ]
+    },
+    {
+      "name": "create_board",
+      "description": "Create a new Miro board. `name` is required. Optionally set `description` and `sharing_policy.type` (private, team, public).",
+      "method": "POST",
+      "path": "/v2/boards",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Board name."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Board description."
+        },
+        "sharing_policy": {
+          "type": "object",
+          "in": "body",
+          "description": "Sharing policy object with type field."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "create_sticky_note",
+      "description": "Create a sticky note on a board. `data.content` is the text. Optionally set `style.fillColor` (e.g. light_yellow) and position.",
+      "method": "POST",
+      "path": "/v2/boards/{board_id}/sticky_notes",
+      "body": "json",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board id."
+        },
+        "data": {
+          "type": "object",
+          "in": "body",
+          "description": "Object with content field, e.g. {\"content\": \"Note text\"}."
+        },
+        "style": {
+          "type": "object",
+          "in": "body",
+          "description": "Style object with fillColor, textAlign, etc."
+        },
+        "position": {
+          "type": "object",
+          "in": "body",
+          "description": "Position object with x and y coordinates."
+        }
+      },
+      "required": [
+        "board_id",
+        "data"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "doppler",
+  "name": "Doppler",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.doppler.com",
+  "docs": "https://docs.doppler.com/reference/api",
+  "use_case": "Retrieve Doppler secrets for different environments and list configuration changes.",
+  "domain": "doppler.com",
+  "aliases": ["secrets", "env vars", "configuration", "environment variables", "secret management"],
+  "key_guide": {
+    "url": "https://dashboard.doppler.com/settings/api/service-tokens",
+    "steps": [
+      "Log in to Doppler Dashboard, go to Settings > Service Tokens.",
+      "Click 'Create Service Token', name it, assign scopes, and copy the token.",
+      "Paste the token (starts with Dp_sk_...)."
+    ],
+    "key_hint": "Dp_sk_... (service token)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Doppler to Even: call connect_begin(\"doppler\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DOPPLER_SERVICE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "Check the token: list all projects in the workplace.",
+      "method": "GET",
+      "path": "/v3/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by name.",
+      "method": "GET",
+      "path": "/v3/projects/{project}",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "list_configs",
+      "description": "List environments/configs for a project.",
+      "method": "GET",
+      "path": "/v3/projects/{project}/configs",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "get_secrets",
+      "description": "Get all secrets for a project config. Returns key-value pairs.",
+      "method": "GET",
+      "path": "/v3/configs/config/secrets",
+      "params": {
+        "project": { "type": "string", "in": "query", "description": "Project name." },
+        "config": { "type": "string", "in": "query", "description": "Config/environment name." }
+      },
+      "required": ["project", "config"]
+    },
+    {
+      "name": "list_activities",
+      "description": "List recent audit activities for a project config.",
+      "method": "GET",
+      "path": "/v3/activities",
+      "params": {
+        "project": { "type": "string", "in": "query", "description": "Project name." },
+        "config": { "type": "string", "in": "query", "description": "Config/environment name." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project.",
+      "method": "POST",
+      "path": "/v3/projects",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "description": { "type": "string", "in": "body", "description": "Optional project description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_config",
+      "description": "Create a new config/environment in a project.",
+      "method": "POST",
+      "path": "/v3/projects/{project}/configs",
+      "body": "json",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "name": { "type": "string", "in": "body", "description": "Config name, e.g. dev, staging, production." },
+        "environment": { "type": "string", "in": "body", "description": "Optional environment slug to link." }
+      },
+      "required": ["project", "name"]
+    },
+    {
+      "name": "delete_config",
+      "description": "Delete a config/environment from a project.",
+      "method": "DELETE",
+      "path": "/v3/projects/{project}/configs/{config}",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "config": { "type": "string", "in": "path", "description": "Config name to delete." }
+      },
+      "required": ["project", "config"]
+    },
+    {
+      "name": "update_secrets",
+      "description": "Update secrets for a config. Supply an object of key-value pairs to set.",
+      "method": "PUT",
+      "path": "/v3/configs/config/secrets",
+      "body": "json",
+      "params": {
+        "project": { "type": "string", "in": "query", "description": "Project name." },
+        "config": { "type": "string", "in": "query", "description": "Config/environment name." },
+        "secrets": { "type": "object", "in": "body", "description": "Object with key-value pairs to upsert." }
+      },
+      "required": ["project", "config", "secrets"]
+    }
+  ]
+}

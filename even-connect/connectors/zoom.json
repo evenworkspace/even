@@ -1,0 +1,245 @@
+{
+  "id": "zoom",
+  "name": "Zoom",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.zoom.us",
+  "docs": "https://developers.zoom.us/docs/api/rest/reference/zoom-api/methods",
+  "use_case": "List upcoming Zoom meetings, create new scheduled meetings, and retrieve cloud recordings for a date range.",
+  "domain": "zoom.us",
+  "aliases": [
+    "video conferencing",
+    "meetings",
+    "webinar",
+    "video calls"
+  ],
+  "oauth": {
+    "provider": "Zoom",
+    "scopes_note": "Manage your Zoom meetings, users, and recordings.",
+    "setup_note": "WILL NOT CONNECT through Even's loopback callback: Zoom rejects http loopback redirect URIs (it rewrites http redirect URIs to https and then fails the match). The endpoints below are correct and ready if Even gains an https callback, but registering http://127.0.0.1:<even-bridge-port>/connect/callback will fail today. The token endpoint requires HTTP Basic client auth.",
+    "authorize_url": "https://zoom.us/oauth/authorize",
+    "token_url": "https://zoom.us/oauth/token",
+    "scopes": "user:read:user meeting:read:meeting meeting:write:meeting webinar:read:webinar cloud_recording:read:list_recording_files",
+    "token_auth_style": "basic"
+  },
+  "key_guide": {
+    "url": "https://marketplace.zoom.us/develop/create",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Zoom's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Zoom app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Zoom to Even: call connect_begin(\"zoom\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "ZOOM_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the connection: returns the authenticated Zoom user profile.",
+      "method": "GET",
+      "path": "/v2/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_meetings",
+      "description": "List upcoming meetings for the authenticated user. Use type \"scheduled\" for future meetings or \"previous\" for past ones.",
+      "method": "GET",
+      "path": "/v2/users/me/meetings",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "scheduled, live, or upcoming. Default scheduled."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (max 300)."
+        }
+      }
+    },
+    {
+      "name": "create_meeting",
+      "description": "Create a new Zoom meeting. `topic` is the meeting title. `type` is 2 for scheduled or 1 for instant.",
+      "method": "POST",
+      "path": "/v2/users/me/meetings",
+      "body": "json",
+      "params": {
+        "topic": {
+          "type": "string",
+          "in": "body",
+          "description": "Meeting topic."
+        },
+        "type": {
+          "type": "integer",
+          "in": "body",
+          "description": "1=instant, 2=scheduled, 3=recurring with no fixed time, 8=recurring with fixed time."
+        },
+        "start_time": {
+          "type": "string",
+          "in": "body",
+          "description": "RFC 3339 start time for scheduled meetings."
+        },
+        "duration": {
+          "type": "integer",
+          "in": "body",
+          "description": "Meeting duration in minutes."
+        },
+        "timezone": {
+          "type": "string",
+          "in": "body",
+          "description": "Timezone for start_time, e.g. America/New_York."
+        },
+        "settings": {
+          "type": "object",
+          "in": "body",
+          "description": "Meeting settings object (host_video, participant_video, etc.)."
+        }
+      },
+      "required": [
+        "topic"
+      ]
+    },
+    {
+      "name": "list_recordings",
+      "description": "List cloud recordings for a user. Use `from` and `to` as YYYY-MM-DD date strings to scope the range.",
+      "method": "GET",
+      "path": "/v2/users/me/recordings",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date YYYY-MM-DD."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date YYYY-MM-DD."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (max 300)."
+        }
+      }
+    },
+    {
+      "name": "get_meeting",
+      "description": "Get details of a specific meeting by its id.",
+      "method": "GET",
+      "path": "/v2/meetings/{meeting_id}",
+      "params": {
+        "meeting_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Meeting ID."
+        }
+      },
+      "required": [
+        "meeting_id"
+      ]
+    },
+    {
+      "name": "delete_meeting",
+      "description": "Delete a meeting by its id.",
+      "method": "DELETE",
+      "path": "/v2/meetings/{meeting_id}",
+      "params": {
+        "meeting_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Meeting ID to delete."
+        },
+        "schedule_for_reminder": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Notify the host (default false)."
+        }
+      },
+      "required": [
+        "meeting_id"
+      ]
+    },
+    {
+      "name": "update_meeting",
+      "description": "Update a meeting's topic, schedule, or settings by meeting id.",
+      "method": "PATCH",
+      "path": "/v2/meetings/{meeting_id}",
+      "body": "json",
+      "params": {
+        "meeting_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Meeting ID to update."
+        },
+        "topic": {
+          "type": "string",
+          "in": "body",
+          "description": "New meeting topic."
+        },
+        "start_time": {
+          "type": "string",
+          "in": "body",
+          "description": "RFC 3339 start time."
+        },
+        "duration": {
+          "type": "integer",
+          "in": "body",
+          "description": "Duration in minutes."
+        }
+      },
+      "required": [
+        "meeting_id"
+      ]
+    },
+    {
+      "name": "list_webinars",
+      "description": "List upcoming webinars for the authenticated user.",
+      "method": "GET",
+      "path": "/v2/users/me/webinars",
+      "params": {
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (max 300)."
+        }
+      }
+    },
+    {
+      "name": "create_webinar",
+      "description": "Create a new webinar. `topic` is the title.",
+      "method": "POST",
+      "path": "/v2/users/me/webinars",
+      "body": "json",
+      "params": {
+        "topic": {
+          "type": "string",
+          "in": "body",
+          "description": "Webinar topic."
+        },
+        "start_time": {
+          "type": "string",
+          "in": "body",
+          "description": "RFC 3339 start time."
+        },
+        "duration": {
+          "type": "integer",
+          "in": "body",
+          "description": "Duration in minutes."
+        }
+      },
+      "required": [
+        "topic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "id": "hashicorp-vault",
+  "name": "HashiCorp Vault",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://your-vault-instance.com",
+  "base_url_secret": "VAULT_URL",
+  "base_url_hint": "https://vault.your-org.com (your Vault server URL)",
+  "docs": "https://developer.hashicorp.com/vault/api-docs",
+  "use_case": "Vault lists secret engines and stored secrets, reads sensitive values securely, and retrieves access control policies.",
+  "domain": "hashicorp.com",
+  "aliases": ["vault", "secrets", "encryption", "secret management", "hashicorp"],
+  "key_guide": {
+    "url": "https://developer.hashicorp.com/vault/docs/commands/token/create",
+    "steps": [
+      "Log into Vault UI or CLI with an authenticated user.",
+      "Create a token with appropriate policy: vault token create -policy=admin.",
+      "Enter your Vault server URL. Paste the token."
+    ],
+    "key_hint": "hvs. ... (Vault token)"
+  },
+  "verify": { "tool": "health" },
+  "connect_prompt": "Connect HashiCorp Vault to Even: call connect_begin(\"hashicorp-vault\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VAULT_TOKEN",
+    "in": "header",
+    "header": "X-Vault-Token"
+  },
+  "tools": [
+    {
+      "name": "health",
+      "description": "Check the connection: returns Vault server health and seal status.",
+      "method": "GET",
+      "path": "/v1/sys/health",
+      "params": {}
+    },
+    {
+      "name": "list_secret_engines",
+      "description": "List mounted secret engines on the Vault server.",
+      "method": "GET",
+      "path": "/v1/sys/mounts",
+      "params": {}
+    },
+    {
+      "name": "list_secrets",
+      "description": "List secret keys at a path (KV engine). Trailing / enumerates sub-paths.",
+      "method": "GET",
+      "path": "/v1/{path}",
+      "params": {
+        "path": { "type": "string", "in": "path", "description": "Secret path, e.g. secret/data/myapp." },
+        "list": { "type": "boolean", "in": "query", "description": "Set to true to list keys." }
+      },
+      "required": ["path"]
+    },
+    {
+      "name": "read_secret",
+      "description": "Read a secret at a specific path (KV v2 returns wrapped in data).",
+      "method": "GET",
+      "path": "/v1/{path}",
+      "params": {
+        "path": { "type": "string", "in": "path", "description": "Full path, e.g. secret/data/myapp/prod." }
+      },
+      "required": ["path"]
+    },
+    {
+      "name": "list_policies",
+      "description": "List all ACL policies configured on the Vault server.",
+      "method": "GET",
+      "path": "/v1/sys/policies/acl",
+      "params": {}
+    },
+    {
+      "name": "get_policy",
+      "description": "Get the rules for a specific ACL policy.",
+      "method": "GET",
+      "path": "/v1/sys/policies/acl/{name}",
+      "params": {
+        "name": { "type": "string", "in": "path", "description": "Policy name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "write_secret",
+      "description": "Write or update a secret at a specific path (KV v2). The path includes secret engine mount and data path.",
+      "method": "POST",
+      "path": "/v1/{path}",
+      "body": "json",
+      "params": {
+        "path": { "type": "string", "in": "path", "description": "Full path, e.g. secret/data/myapp/prod." },
+        "data": { "type": "object", "in": "body", "description": "Secret key-value data to store." }
+      },
+      "required": ["path", "data"]
+    },
+    {
+      "name": "delete_secret",
+      "description": "Delete a secret (KV v2) at a specific path. Destructive; use with care.",
+      "method": "DELETE",
+      "path": "/v1/{path}",
+      "params": {
+        "path": { "type": "string", "in": "path", "description": "Full path, e.g. secret/data/myapp/prod." }
+      },
+      "required": ["path"]
+    },
+    {
+      "name": "list_auth_methods",
+      "description": "List enabled auth methods on the Vault server.",
+      "method": "GET",
+      "path": "/v1/sys/auth",
+      "params": {}
+    },
+    {
+      "name": "create_token",
+      "description": "Create a new Vault token with an optional policy, ttl, and metadata.",
+      "method": "POST",
+      "path": "/v1/auth/token/create",
+      "body": "json",
+      "params": {
+        "policies": { "type": "array", "in": "body", "description": "Array of policy names." },
+        "ttl": { "type": "string", "in": "body", "description": "Token TTL, e.g. 24h." },
+        "metadata": { "type": "object", "in": "body", "description": "Arbitrary metadata." }
+      }
+    },
+    {
+      "name": "lookup_token",
+      "description": "Look up information about a Vault token, including policies and ttl.",
+      "method": "GET",
+      "path": "/v1/auth/token/lookup-self",
+      "params": {}
+    },
+    {
+      "name": "list_audit_devices",
+      "description": "List enabled audit devices on the Vault server.",
+      "method": "GET",
+      "path": "/v1/sys/audit",
+      "params": {}
+    },
+    {
+      "name": "seal_status",
+      "description": "Get the seal status of the Vault server, including sealed vs unsealed state.",
+      "method": "GET",
+      "path": "/v1/sys/seal-status",
+      "params": {}
+    },
+    {
+      "name": "create_policy",
+      "description": "Create or update an ACL policy with HCL rules.",
+      "method": "POST",
+      "path": "/v1/sys/policies/acl/{name}",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "path", "description": "Policy name." },
+        "policy": { "type": "string", "in": "body", "description": "Policy rules in HCL format." }
+      },
+      "required": ["name", "policy"]
+    }
+  ]
+}

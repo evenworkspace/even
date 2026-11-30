@@ -1,0 +1,160 @@
+{
+  "id": "cockroachdb",
+  "name": "CockroachDB (Cockroach Labs)",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://cockroachlabs.cloud",
+  "docs": "https://www.cockroachlabs.com/docs/api/cloud/v1.html",
+  "use_case": "CockroachDB lists your cloud clusters, retrieves cluster details, lists databases within clusters, and generates connection strings.",
+  "domain": "cockroachlabs.cloud",
+  "aliases": ["cockroach", "crdb", "postgres", "sql", "distributed sql"],
+  "key_guide": {
+    "url": "https://cockroachlabs.cloud/api-keys",
+    "steps": [
+      "Log in to CockroachDB Cloud Console.",
+      "Go to Console > API Keys and click 'Create API Key'.",
+      "Copy the generated key and paste it."
+    ],
+    "key_hint": "API key (CockroachDB Cloud)"
+  },
+  "verify": { "tool": "list_clusters" },
+  "connect_prompt": "Connect CockroachDB to Even: call connect_begin(\"cockroachdb\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COCKROACHDB_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_clusters",
+      "description": "List all CockroachDB Cloud clusters.",
+      "method": "GET",
+      "path": "/api/v1/clusters",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_cluster",
+      "description": "Get details for a specific cluster by id.",
+      "method": "GET",
+      "path": "/api/v1/clusters/{cluster_id}",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." }
+      },
+      "required": ["cluster_id"]
+    },
+    {
+      "name": "list_connection_strings",
+      "description": "List connection strings for a cluster.",
+      "method": "GET",
+      "path": "/api/v1/clusters/{cluster_id}/connection-strings",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." },
+        "database": { "type": "string", "in": "query", "description": "Database name (default: defaultdb)." },
+        "user": { "type": "string", "in": "query", "description": "SQL username." }
+      },
+      "required": ["cluster_id"]
+    },
+    {
+      "name": "list_databases",
+      "description": "List SQL databases in a cluster.",
+      "method": "GET",
+      "path": "/api/v1/clusters/{cluster_id}/databases",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." }
+      },
+      "required": ["cluster_id"]
+    },
+    {
+      "name": "create_cluster",
+      "description": "Create a new CockroachDB Cloud cluster.",
+      "method": "POST",
+      "path": "/api/v1/clusters",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Cluster name." },
+        "cloud_provider": { "type": "string", "in": "body", "description": "gcp or aws." },
+        "regions": { "type": "array", "in": "body", "description": "Region objects [{name: us-east1}]." },
+        "plan": { "type": "string", "in": "body", "description": "Serverless or dedicated." }
+      },
+      "required": ["name", "cloud_provider", "regions", "plan"]
+    },
+    {
+      "name": "delete_cluster",
+      "description": "Delete a CockroachDB Cloud cluster by id.",
+      "method": "DELETE",
+      "path": "/api/v1/clusters/{cluster_id}",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." }
+      },
+      "required": ["cluster_id"]
+    },
+    {
+      "name": "update_cluster",
+      "description": "Update cluster name or other attributes.",
+      "method": "PATCH",
+      "path": "/api/v1/clusters/{cluster_id}",
+      "body": "json",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." },
+        "name": { "type": "string", "in": "body", "description": "New cluster name." }
+      },
+      "required": ["cluster_id"]
+    },
+    {
+      "name": "list_backups",
+      "description": "List backups for a cluster.",
+      "method": "GET",
+      "path": "/api/v1/clusters/{cluster_id}/backups",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["cluster_id"]
+    },
+    {
+      "name": "get_backup",
+      "description": "Get details of a specific backup.",
+      "method": "GET",
+      "path": "/api/v1/clusters/{cluster_id}/backups/{backup_id}",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." },
+        "backup_id": { "type": "string", "in": "path", "description": "Backup ID." }
+      },
+      "required": ["cluster_id", "backup_id"]
+    },
+    {
+      "name": "list_sql_users",
+      "description": "List SQL users for a cluster.",
+      "method": "GET",
+      "path": "/api/v1/clusters/{cluster_id}/sql-users",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." }
+      },
+      "required": ["cluster_id"]
+    },
+    {
+      "name": "create_sql_user",
+      "description": "Create a SQL user for a cluster.",
+      "method": "POST",
+      "path": "/api/v1/clusters/{cluster_id}/sql-users",
+      "body": "json",
+      "params": {
+        "cluster_id": { "type": "string", "in": "path", "description": "Cluster ID." },
+        "name": { "type": "string", "in": "body", "description": "SQL username." }
+      },
+      "required": ["cluster_id", "name"]
+    },
+    {
+      "name": "list_cluster_versions",
+      "description": "List available CockroachDB versions for new clusters.",
+      "method": "GET",
+      "path": "/api/v1/cluster-versions",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "id": "planetscale",
+  "name": "PlanetScale",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://api.planetscale.com",
+  "docs": "https://planetscale.com/docs/api",
+  "use_case": "List all PlanetScale databases and check pending deploy requests for schema changes.",
+  "domain": "planetscale.com",
+  "aliases": ["mysql", "database", "serverless", "branching", "vitess"],
+  "connect_params": [
+    {
+      "name": "org",
+      "label": "PlanetScale Organization Name",
+      "hint": "app.planetscale.com URL, the org slug (e.g. my-org)"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://planetscale.com/settings/api-keys",
+    "steps": [
+      "Log in to PlanetScale, go to Settings > API Keys.",
+      "Click 'Create API Key', name it, select scopes, and copy the key.",
+      "Paste the key (starts with pscale_)."
+    ],
+    "key_hint": "pscale_... (service token)"
+  },
+  "verify": { "tool": "list_organizations" },
+  "connect_prompt": "Connect PlanetScale to Even: call connect_begin(\"planetscale\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PLANETSCALE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_organizations",
+      "description": "Check the token: list organizations the token can access.",
+      "method": "GET",
+      "path": "/v1/organizations",
+      "params": {}
+    },
+    {
+      "name": "list_databases",
+      "description": "List databases in an organization.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["org"]
+    },
+    {
+      "name": "get_database",
+      "description": "Get details of a specific database.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases/{database}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "list_branches",
+      "description": "List branches in a database.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases/{database}/branches",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "list_deploy_requests",
+      "description": "List deploy requests for a database.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases/{database}/deploy-requests",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "get_database_password",
+      "description": "Get a database password (connection string) for a branch.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases/{database}/branches/{branch}/passwords",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." },
+        "branch": { "type": "string", "in": "path", "description": "Branch name." }
+      },
+      "required": ["org", "database", "branch"]
+    },
+    {
+      "name": "create_database",
+      "description": "Create a new database in an organization.",
+      "method": "POST",
+      "path": "/v1/organizations/{org}/databases",
+      "body": "json",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "name": { "type": "string", "in": "body", "description": "Database name." },
+        "region": { "type": "string", "in": "body", "description": "Region slug." },
+        "plan": { "type": "string", "in": "body", "description": "Plan size, e.g. ps-scaling-5." }
+      },
+      "required": ["org", "name", "region"]
+    },
+    {
+      "name": "delete_database",
+      "description": "Delete a database from an organization.",
+      "method": "DELETE",
+      "path": "/v1/organizations/{org}/databases/{database}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "create_branch",
+      "description": "Create a new branch in a database.",
+      "method": "POST",
+      "path": "/v1/organizations/{org}/databases/{database}/branches",
+      "body": "json",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." },
+        "name": { "type": "string", "in": "body", "description": "Branch name." },
+        "parent_branch": { "type": "string", "in": "body", "description": "Name of the branch to fork from." },
+        "region": { "type": "string", "in": "body", "description": "Region slug." }
+      },
+      "required": ["org", "database", "name"]
+    },
+    {
+      "name": "delete_branch",
+      "description": "Delete a branch from a database.",
+      "method": "DELETE",
+      "path": "/v1/organizations/{org}/databases/{database}/branches/{branch}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." },
+        "branch": { "type": "string", "in": "path", "description": "Branch name." }
+      },
+      "required": ["org", "database", "branch"]
+    },
+    {
+      "name": "create_deploy_request",
+      "description": "Create a deploy request to merge a branch into another.",
+      "method": "POST",
+      "path": "/v1/organizations/{org}/databases/{database}/deploy-requests",
+      "body": "json",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." },
+        "into_branch": { "type": "string", "in": "body", "description": "Target branch name." },
+        "from_branch": { "type": "string", "in": "body", "description": "Source branch name." }
+      },
+      "required": ["org", "database", "into_branch", "from_branch"]
+    },
+    {
+      "name": "get_deploy_request",
+      "description": "Get details of a specific deploy request.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases/{database}/deploy-requests/{deploy_request_id}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization name." },
+        "database": { "type": "string", "in": "path", "description": "Database name." },
+        "deploy_request_id": { "type": "string", "in": "path", "description": "Deploy request id." }
+      },
+      "required": ["org", "database", "deploy_request_id"]
+    }
+  ]
+}

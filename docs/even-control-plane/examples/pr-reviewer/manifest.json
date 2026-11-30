@@ -1,0 +1,64 @@
+{
+  "schema_version": "1",
+  "canonicalization_version": "1",
+  "package_id": "even/pr-reviewer",
+  "publisher_id": "even",
+  "version": "1.0.0",
+  "name": "PR Reviewer",
+  "description": "Reviews a GitHub pull request through Even's GitHub integration: reads the PR, diff, status, and existing comments, assesses correctness/security/tests, and posts one structured review. Review-only (never merges). Works under Claude Code, Codex, and OpenCode.",
+  "compatibility": {
+    "claude_code": true,
+    "codex": true,
+    "opencode": true
+  },
+  "components": [
+    {
+      "component_id": "pr-review",
+      "kind": "skill",
+      "ref": "even-skill://pr-review",
+      "version": "1.0.0",
+      "digest": "sha256:a79115bbef3fd961dea02f1a562f23e6d0dd444c6b3c3388b6c24cd412be378e",
+      "artifact_kind": "file",
+      "media_type": "text/markdown"
+    }
+  ],
+  "capabilities": {
+    "shell": {
+      "level": "none"
+    },
+    "scm_remote": {
+      "ops": ["read_metadata", "read_code", "comment"],
+      "provider": "github",
+      "protected_branches": false
+    },
+    "mcp": [
+      { "component_id": "pr-review", "server_id": "github", "method": "get_pull_request", "action_class": "read", "data_classes": ["source_code"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "get_pull_request_files", "action_class": "read", "data_classes": ["source_code"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "get_pull_request_comments", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "get_pull_request_reviews", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "get_pull_request_status", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "list_pull_requests", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "get_file_contents", "action_class": "read", "data_classes": ["source_code"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "search_code", "action_class": "read", "data_classes": ["source_code"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "create_pull_request_review", "action_class": "write", "data_classes": ["source_code"] },
+      { "component_id": "pr-review", "server_id": "github", "method": "add_issue_comment", "action_class": "write", "data_classes": ["internal"] },
+      { "component_id": "pr-review", "server_id": "even", "method": "even_github_accounts", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "pr-review", "server_id": "even", "method": "even_github_switch_account", "action_class": "write", "data_classes": ["internal"] }
+    ],
+    "browser": {
+      "actions": ["view", "navigate"],
+      "origins": ["https://github.com"]
+    },
+    "network_egress": [
+      {
+        "consumer_component_id": "pr-review",
+        "protocol": "https",
+        "host": "api.github.com",
+        "port": 443,
+        "purpose": "read PR metadata, diff, and post a review via the GitHub API",
+        "data_classes": ["source_code"]
+      }
+    ]
+  },
+  "declared_risk": "medium"
+}

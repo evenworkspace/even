@@ -1,0 +1,155 @@
+{
+  "id": "livechat",
+  "name": "LiveChat",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://api.livechatinc.com",
+  "docs": "https://platform.text.com/docs/messaging/agent-chat-api/v3.5",
+  "use_case": "List recent chats and customers from LiveChat, retrieve full chat history, and monitor your support ticket volume.",
+  "domain": "livechatinc.com",
+  "aliases": ["chat", "support", "text platform", "messaging", "agents"],
+  "key_guide": {
+    "url": "https://console.text.com/settings/authorization/personal-access-tokens",
+    "steps": [
+      "Open the Text Developer Console and go to Settings > Authorization > Personal Access Tokens.",
+      "Click Create token and select the scopes your integration needs (e.g. chats--all:ro, customers--all:ro).",
+      "Copy the Personal Access Token and your Account ID after creation.",
+      "The token uses Basic auth with Account ID as username and PAT as password."
+    ],
+    "key_hint": "Personal Access Token"
+  },
+  "verify": {
+    "tool": "list_license_properties"
+  },
+  "connect_prompt": "Connect LiveChat to Even: call connect_begin(\"livechat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "LIVECHAT_TOKEN",
+    "username_label": "Account ID (from the Developer Console)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_license_properties",
+      "description": "Check the credentials: returns license property definitions (GET, no params needed).",
+      "method": "GET",
+      "path": "/v3.5/configuration/action/list_license_properties",
+      "params": {}
+    },
+    {
+      "name": "get_license_info",
+      "description": "Check the credentials: returns license configuration details.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/get_license_info",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "list_chats",
+      "description": "List recent chats across all groups.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/list_chats",
+      "body": "json",
+      "params": {
+        "limit": { "type": "integer", "in": "body", "description": "Max chats (default 25)." },
+        "sort_order": { "type": "string", "in": "body", "description": "asc or desc (default desc)." }
+      }
+    },
+    {
+      "name": "get_chat",
+      "description": "Get a single chat by its id, including all threads and events.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/get_chat",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "The chat id." }
+      },
+      "required": ["chat_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers who have interacted with the license.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/list_customers",
+      "body": "json",
+      "params": {
+        "limit": { "type": "integer", "in": "body", "description": "Max customers (default 25)." },
+        "sort_order": { "type": "string", "in": "body", "description": "asc or desc." }
+      }
+    },
+    {
+      "name": "list_agents",
+      "description": "List all LiveChat agents (users) in the license.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/list_agents",
+      "body": "json",
+      "params": {
+        "limit": { "type": "integer", "in": "body", "description": "Max agents (default 25)." },
+        "sort_order": { "type": "string", "in": "body", "description": "asc or desc." }
+      }
+    },
+    {
+      "name": "send_chat_message",
+      "description": "Send a message on behalf of an agent in a chat.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/send_message",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "The chat id." },
+        "message": { "type": "object", "in": "body", "description": "Object with type and text fields, e.g. {\"type\": \"message\", \"text\": \"Hello\"}." }
+      },
+      "required": ["chat_id", "message"]
+    },
+    {
+      "name": "follow_chat",
+      "description": "Start following a chat to receive its events.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/follow_chat",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Chat id to follow." }
+      },
+      "required": ["chat_id"]
+    },
+    {
+      "name": "unfollow_chat",
+      "description": "Stop following a chat.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/unfollow_chat",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Chat id to unfollow." }
+      },
+      "required": ["chat_id"]
+    },
+    {
+      "name": "list_threads",
+      "description": "List threads in a chat.",
+      "method": "POST",
+      "path": "/v3.5/agent/action/list_threads",
+      "body": "json",
+      "params": {
+        "chat_id": { "type": "string", "in": "body", "description": "Chat id." },
+        "limit": { "type": "integer", "in": "body", "description": "Max threads (default 25)." },
+        "sort_order": { "type": "string", "in": "body", "description": "asc or desc." }
+      },
+      "required": ["chat_id"]
+    },
+    {
+      "name": "list_group_properties",
+      "description": "List properties defined for groups in the configuration.",
+      "method": "POST",
+      "path": "/v3.5/configuration/action/list_group_properties",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "list_bot_properties",
+      "description": "List properties defined for bots in the configuration.",
+      "method": "POST",
+      "path": "/v3.5/configuration/action/list_bot_properties",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

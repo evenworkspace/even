@@ -1,0 +1,145 @@
+{
+  "id": "plane",
+  "name": "Plane",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://api.plane.so",
+  "docs": "https://developers.plane.so/api-reference/introduction",
+  "use_case": "List projects in Plane workspace and create issues with assigned team members.",
+  "domain": "plane.so",
+  "aliases": ["issues", "projects", "pm", "sprints", "cycles"],
+  "key_guide": {
+    "url": "https://app.plane.so/settings/api-tokens",
+    "steps": [
+      "Log in to your Plane workspace.",
+      "Navigate to Settings -> API Tokens.",
+      "Click Generate New Token, give it a name, and optionally set an expiration.",
+      "Copy the generated token (it starts with pk_)."
+    ],
+    "key_hint": "pk_..."
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Plane to Even: call connect_begin(\"plane\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PLANE_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the token: returns the authenticated user's profile.",
+      "method": "GET",
+      "path": "/api/v1/users/me/",
+      "params": {}
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List workspaces the user is a member of.",
+      "method": "GET",
+      "path": "/api/v1/users/me/workspaces/",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects in a workspace.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "create_issue",
+      "description": "Create a new issue in a project.",
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}/issues/",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "name": { "type": "string", "in": "body", "description": "Issue title." },
+        "description": { "type": "string", "in": "body", "description": "Issue description." },
+        "state": { "type": "string", "in": "body", "description": "State id." },
+        "assignees": { "type": "array", "in": "body", "description": "Array of user ids to assign." }
+      },
+      "required": ["workspace_id", "project_id", "name"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by ID with its details and settings.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}/",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["workspace_id", "project_id"]
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues in a project with optional filters for state, priority, and assignee.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}/issues/",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "state": { "type": "string", "in": "query", "description": "Filter by state group: backlogs, unstarted, started, completed, cancelled." }
+      },
+      "required": ["workspace_id", "project_id"]
+    },
+    {
+      "name": "get_issue",
+      "description": "Get a single issue by ID with full details including comments and subtasks.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}/issues/{issue_id}/",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "issue_id": { "type": "string", "in": "path", "description": "The issue id." }
+      },
+      "required": ["workspace_id", "project_id", "issue_id"]
+    },
+    {
+      "name": "update_issue",
+      "description": "Update an issue's name, description, state, priority, or assignees.",
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}/issues/{issue_id}/",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "issue_id": { "type": "string", "in": "path", "description": "The issue id." },
+        "name": { "type": "string", "in": "body", "description": "New issue title." },
+        "state": { "type": "string", "in": "body", "description": "New state id." }
+      },
+      "required": ["workspace_id", "project_id", "issue_id"]
+    },
+    {
+      "name": "list_cycles",
+      "description": "List cycles (sprints) in a project with their durations and status.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}/cycles/",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["workspace_id", "project_id"]
+    },
+    {
+      "name": "list_states",
+      "description": "List workflow states available in a project.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspace_id}/projects/{project_id}/states/",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "The workspace slug or id." },
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["workspace_id", "project_id"]
+    }
+  ]
+}

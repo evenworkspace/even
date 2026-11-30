@@ -1,0 +1,165 @@
+{
+  "id": "appsignal",
+  "name": "AppSignal",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://appsignal.com/api",
+  "docs": "https://docs.appsignal.com/api/",
+  "use_case": "Retrieve error traces and response time metrics from AppSignal to diagnose performance issues in production.",
+  "domain": "appsignal.com",
+  "aliases": ["apm", "monitoring", "performance", "metrics", "tracing"],
+  "key_guide": {
+    "url": "https://appsignal.com/users/edit",
+    "steps": [
+      "Log into AppSignal and open your user settings.",
+      "Scroll to 'Personal API tokens' and generate a new token.",
+      "Copy the token; it needs at least read access to the apps you want to query."
+    ],
+    "key_hint": "Personal API token"
+  },
+  "verify": { "tool": "auth_check" },
+  "connect_prompt": "Connect AppSignal to Even: call connect_begin(\"appsignal\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APPSIGNAL_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "auth_check",
+      "description": "Verify the API token. Returns the authenticated user id.",
+      "method": "GET",
+      "path": "/v2/auth",
+      "params": {}
+    },
+    {
+      "name": "list_metric_names",
+      "description": "List all metric names available for an app.",
+      "method": "GET",
+      "path": "/v2/metrics/names/{site_id}",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "App id (numeric, from the URL of your app dashboard)." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "query_metric_timeseries",
+      "description": "Query metric data as a timeseries for graphing.",
+      "method": "POST",
+      "path": "/v2/metrics/timeseries",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "body", "description": "App id." },
+        "metric": { "type": "string", "in": "body", "description": "Metric name, e.g. response_time." },
+        "from": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["site_id", "metric"]
+    },
+    {
+      "name": "list_error_traces",
+      "description": "List error traces with filtering.",
+      "method": "POST",
+      "path": "/v2/tracing/traces/errors",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "body", "description": "App id." },
+        "from": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["site_id", "from", "to"]
+    },
+    {
+      "name": "search_logs",
+      "description": "Search app logs.",
+      "method": "POST",
+      "path": "/v2/logs/lines",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "body", "description": "App id." },
+        "query": { "type": "string", "in": "body", "description": "Log search query." },
+        "from": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["site_id", "query"]
+    },
+    {
+      "name": "list_apps",
+      "description": "List all apps in the AppSignal account.",
+      "method": "GET",
+      "path": "/v2/apps",
+      "params": {}
+    },
+    {
+      "name": "get_app",
+      "description": "Get details of a specific app by site id.",
+      "method": "GET",
+      "path": "/v2/apps/{site_id}",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "App id (numeric)." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_app_dashboard",
+      "description": "Get the dashboard data for an app.",
+      "method": "GET",
+      "path": "/v2/apps/{site_id}/dashboard",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "App id (numeric)." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "list_spans",
+      "description": "Search and list tracing spans with filters.",
+      "method": "POST",
+      "path": "/v2/tracing/spans",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "body", "description": "App id." },
+        "from": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_span",
+      "description": "Get details of a specific span by span id.",
+      "method": "GET",
+      "path": "/v2/tracing/spans/{span_id}",
+      "params": {
+        "span_id": { "type": "string", "in": "path", "description": "Span ID." }
+      },
+      "required": ["span_id"]
+    },
+    {
+      "name": "list_anomalies",
+      "description": "Detect anomaly patterns in metrics.",
+      "method": "POST",
+      "path": "/v2/anomaly/patterns",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "body", "description": "App id." },
+        "from": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["site_id", "from", "to"]
+    },
+    {
+      "name": "list_samples",
+      "description": "List sample traces for an app.",
+      "method": "POST",
+      "path": "/v2/samples",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "body", "description": "App id." },
+        "from": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["site_id"]
+    }
+  ]
+}

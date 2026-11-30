@@ -1,0 +1,176 @@
+{
+  "id": "gocardless",
+  "name": "GoCardless",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.gocardless.com",
+  "docs": "https://developer.gocardless.com/api-reference",
+  "use_case": "GoCardless lists customers and payments, retrieves direct debit mandates, and manages recurring subscription schedules.",
+  "domain": "gocardless.com",
+  "aliases": ["payments", "direct debit", "recurring", "bank", "subscriptions"],
+  "key_guide": {
+    "url": "https://manage.gocardless.com/developers/access-tokens",
+    "steps": [
+      "Open Developers, then Create, then Access token.",
+      "Copy the token. Sandbox? Change base_url to https://api-sandbox.gocardless.com."
+    ],
+    "key_hint": "live_... or sandbox_..."
+  },
+  "verify": { "tool": "list_customers" },
+  "connect_prompt": "Connect GoCardless to Even: call connect_begin(\"gocardless\") on the even-connect MCP and walk me through it.",
+  "headers": { "GoCardless-Version": "2015-07-06" },
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOCARDLESS_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List customers.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers (max 500)." }
+      }
+    },
+    {
+      "name": "list_payments",
+      "description": "List payments.",
+      "method": "GET",
+      "path": "/payments",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "pending_submission, submitted, confirmed, paid_out, failed, ..." }
+      }
+    },
+    {
+      "name": "list_mandates",
+      "description": "List mandates (customer authorizations to collect).",
+      "method": "GET",
+      "path": "/mandates",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "pending_customer_approval, active, cancelled, ..." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get one customer by id.",
+      "method": "GET",
+      "path": "/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id, e.g. CU123." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_payment",
+      "description": "Get one payment by id, including status and amount.",
+      "method": "GET",
+      "path": "/payments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Payment id, e.g. PM123." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_mandate",
+      "description": "Get one mandate by id.",
+      "method": "GET",
+      "path": "/mandates/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Mandate id, e.g. MD123." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions (recurring payment schedules).",
+      "method": "GET",
+      "path": "/subscriptions",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "pending_customer_approval, active, finished, cancelled, ..." }
+      }
+    },
+    {
+      "name": "list_payouts",
+      "description": "List payouts (money paid out to your bank account).",
+      "method": "GET",
+      "path": "/payouts",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "pending, paid, or bounced." }
+      }
+    },
+    {
+      "name": "list_events",
+      "description": "List events (the audit/webhook log). Filter by resource_type or action to narrow the feed.",
+      "method": "GET",
+      "path": "/events",
+      "params": {
+        "resource_type": { "type": "string", "in": "query", "description": "payments, mandates, subscriptions, payouts, ..." },
+        "action": { "type": "string", "in": "query", "description": "Event action, e.g. paid_out, failed." }
+      }
+    },
+    {
+      "name": "create_payment",
+      "description": "Create a new payment from a mandate. `amount` is in the currency's smallest unit (e.g. pence, cents).",
+      "method": "POST",
+      "path": "/payments",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in smallest currency unit." },
+        "currency": { "type": "string", "in": "body", "description": "ISO 4217 currency code, e.g. GBP." },
+        "links.mandate": { "type": "string", "in": "body", "description": "Mandate ID to collect from." }
+      },
+      "required": ["amount", "currency", "links.mandate"]
+    },
+    {
+      "name": "create_mandate",
+      "description": "Create a new mandate (customer authorization to collect payments).",
+      "method": "POST",
+      "path": "/mandates",
+      "body": "json",
+      "params": {
+        "links.customer_bank_account": { "type": "string", "in": "body", "description": "Customer bank account ID." },
+        "currency": { "type": "string", "in": "body", "description": "ISO 4217 currency code." }
+      },
+      "required": ["links.customer_bank_account", "currency"]
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a recurring subscription from a mandate. Charges the `amount` on the `interval` schedule.",
+      "method": "POST",
+      "path": "/subscriptions",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in smallest currency unit." },
+        "currency": { "type": "string", "in": "body", "description": "ISO 4217 currency code." },
+        "interval": { "type": "integer", "in": "body", "description": "Number of `interval_unit` between charges." },
+        "interval_unit": { "type": "string", "in": "body", "description": "day, week, month, or year." },
+        "links.mandate": { "type": "string", "in": "body", "description": "Mandate ID." }
+      },
+      "required": ["amount", "currency", "interval", "links.mandate"]
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by id.",
+      "method": "GET",
+      "path": "/subscriptions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_payout",
+      "description": "Get a single payout by id.",
+      "method": "GET",
+      "path": "/payouts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Payout id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

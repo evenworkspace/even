@@ -1,0 +1,182 @@
+{
+  "id": "mighty-networks",
+  "name": "Mighty Networks",
+  "version": "0.1.0",
+  "category": "community",
+  "base_url": "https://api.mn.co",
+  "docs": "https://docs.mightynetworks.com/admin-api",
+  "use_case": "Mighty Networks lists community members and discussion spaces, retrieves posts from spaces, and creates new content for members.",
+  "domain": "mn.co",
+  "aliases": ["community", "network", "spaces", "members", "courses"],
+  "key_guide": {
+    "url": "https://docs.mightynetworks.com/authentication",
+    "steps": [
+      "Log in to your Mighty Network as an admin.",
+      "Go to Admin > Settings > API Keys.",
+      "Click Generate New API Key, name it, set permissions, and copy the token."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": { "tool": "list_network_members" },
+  "connect_prompt": "Connect Mighty Networks to Even: call connect_begin(\"mighty-networks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MIGHTY_NETWORKS_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "User-Agent": "EvenConnect/1.0"
+  },
+  "tools": [
+    {
+      "name": "list_network_members",
+      "description": "List members in the network with their roles and profile data.",
+      "method": "GET",
+      "path": "/admin/v1/networks/{network_id}/members",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id from the admin URL." },
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 25, max 100)." }
+      },
+      "required": ["network_id"]
+    },
+    {
+      "name": "get_member",
+      "description": "Get a single member by their id.",
+      "method": "GET",
+      "path": "/admin/v1/networks/{network_id}/members/{member_id}",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "member_id": { "type": "string", "in": "path", "description": "Member id." }
+      },
+      "required": ["network_id", "member_id"]
+    },
+    {
+      "name": "list_spaces",
+      "description": "List all spaces in the network.",
+      "method": "GET",
+      "path": "/admin/v1/networks/{network_id}/spaces",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["network_id"]
+    },
+    {
+      "name": "list_posts",
+      "description": "List posts in a specific space.",
+      "method": "GET",
+      "path": "/admin/v1/networks/{network_id}/spaces/{space_id}/posts",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "space_id": { "type": "string", "in": "path", "description": "Space id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["network_id", "space_id"]
+    },
+    {
+      "name": "create_post",
+      "description": "Create a new post in a space.",
+      "method": "POST",
+      "path": "/admin/v1/networks/{network_id}/spaces/{space_id}/posts",
+      "body": "json",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "space_id": { "type": "string", "in": "path", "description": "Space id to post in." },
+        "body": { "type": "string", "in": "body", "description": "Post content text." },
+        "title": { "type": "string", "in": "body", "description": "Optional post title." }
+      },
+      "required": ["network_id", "space_id", "body"]
+    },
+    {
+      "name": "get_network",
+      "description": "Get the network details by network id.",
+      "method": "GET",
+      "path": "/admin/v1/networks/{network_id}",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id from the admin URL." }
+      },
+      "required": ["network_id"]
+    },
+    {
+      "name": "get_space",
+      "description": "Get a single space by its id within a network.",
+      "method": "GET",
+      "path": "/admin/v1/networks/{network_id}/spaces/{space_id}",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "space_id": { "type": "string", "in": "path", "description": "Space id." }
+      },
+      "required": ["network_id", "space_id"]
+    },
+    {
+      "name": "create_space",
+      "description": "Create a new space in the network.",
+      "method": "POST",
+      "path": "/admin/v1/networks/{network_id}/spaces",
+      "body": "json",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "name": { "type": "string", "in": "body", "description": "Space name." },
+        "description": { "type": "string", "in": "body", "description": "Space description." }
+      },
+      "required": ["network_id", "name"]
+    },
+    {
+      "name": "update_space",
+      "description": "Update a space's name or description.",
+      "method": "PATCH",
+      "path": "/admin/v1/networks/{network_id}/spaces/{space_id}",
+      "body": "json",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "space_id": { "type": "string", "in": "path", "description": "Space id." },
+        "name": { "type": "string", "in": "body", "description": "New space name." },
+        "description": { "type": "string", "in": "body", "description": "New space description." }
+      },
+      "required": ["network_id", "space_id"]
+    },
+    {
+      "name": "get_post",
+      "description": "Get a single post by its id within a space.",
+      "method": "GET",
+      "path": "/admin/v1/networks/{network_id}/spaces/{space_id}/posts/{post_id}",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "space_id": { "type": "string", "in": "path", "description": "Space id." },
+        "post_id": { "type": "string", "in": "path", "description": "Post id." }
+      },
+      "required": ["network_id", "space_id", "post_id"]
+    },
+    {
+      "name": "update_post",
+      "description": "Update a post's title or body content.",
+      "method": "PATCH",
+      "path": "/admin/v1/networks/{network_id}/spaces/{space_id}/posts/{post_id}",
+      "body": "json",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "space_id": { "type": "string", "in": "path", "description": "Space id." },
+        "post_id": { "type": "string", "in": "path", "description": "Post id." },
+        "body": { "type": "string", "in": "body", "description": "New post content text." },
+        "title": { "type": "string", "in": "body", "description": "New post title." }
+      },
+      "required": ["network_id", "space_id", "post_id"]
+    },
+    {
+      "name": "delete_post",
+      "description": "Delete a post by its id within a space.",
+      "method": "DELETE",
+      "path": "/admin/v1/networks/{network_id}/spaces/{space_id}/posts/{post_id}",
+      "params": {
+        "network_id": { "type": "string", "in": "path", "description": "Your network id." },
+        "space_id": { "type": "string", "in": "path", "description": "Space id." },
+        "post_id": { "type": "string", "in": "path", "description": "Post id." }
+      },
+      "required": ["network_id", "space_id", "post_id"]
+    }
+  ]
+}

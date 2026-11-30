@@ -1,0 +1,132 @@
+{
+  "id": "checkout-com",
+  "name": "Checkout.com",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.checkout.com",
+  "docs": "https://www.checkout.com/docs/api-reference",
+  "use_case": "Request payments via Checkout.com, capture them immediately, and process refunds.",
+  "domain": "checkout.com",
+  "aliases": ["payments", "checkout", "credit card", "acquiring", "merchant"],
+  "key_guide": {
+    "url": "https://dashboard.checkout.com/settings/api-keys",
+    "steps": [
+      "Log into the Checkout.com dashboard and go to Settings > API Keys.",
+      "Copy the secret key (starts with sk_).",
+      "For sandbox testing use test keys from the Test API Keys tab."
+    ],
+    "key_hint": "sk_... (secret key)"
+  },
+  "verify": { "tool": "list_payment_sources" },
+  "connect_prompt": "Connect Checkout.com to Even: call connect_begin(\"checkout-com\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CHECKOUT_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "request_payment",
+      "description": "Create a payment and optionally capture it. Send source, amount, currency, and reference.",
+      "method": "POST",
+      "path": "/payments",
+      "body": "json",
+      "params": {
+        "source_type": { "type": "string", "in": "body", "description": "Source type, e.g. token, card, id." },
+        "source_token": { "type": "string", "in": "body", "description": "Payment source token or card token." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount in minor units, e.g. 1000 for 10.00." },
+        "currency": { "type": "string", "in": "body", "description": "Three-letter ISO currency code, e.g. USD." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique payment reference." },
+        "capture": { "type": "boolean", "in": "body", "description": "Whether to capture immediately. Default true." }
+      },
+      "required": ["source_type", "amount", "currency", "reference"]
+    },
+    {
+      "name": "get_payment_details",
+      "description": "Fetch payment details by payment ID.",
+      "method": "GET",
+      "path": "/payments/{payment_id}",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "The payment ID." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "capture_payment",
+      "description": "Capture a pending payment by payment ID.",
+      "method": "POST",
+      "path": "/payments/{payment_id}/captures",
+      "body": "json",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "The payment ID to capture." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "refund_payment",
+      "description": "Refund a fully or partially captured payment by payment ID.",
+      "method": "POST",
+      "path": "/payments/{payment_id}/refunds",
+      "body": "json",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "The payment ID to refund." },
+        "amount": { "type": "integer", "in": "body", "description": "Refund amount in minor units. Omit for full refund." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "list_payment_sources",
+      "description": "List payment sources (instruments) associated with a customer.",
+      "method": "GET",
+      "path": "/instruments",
+      "params": {
+        "customer_id": { "type": "string", "in": "query", "description": "Filter by customer ID." }
+      }
+    },
+    {
+      "name": "void_payment",
+      "description": "Void a payment that has not yet been captured. Only allowed for uncaptured payments.",
+      "method": "POST",
+      "path": "/payments/{payment_id}/voids",
+      "body": "json",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "The payment ID to void." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "get_payment_actions",
+      "description": "List all actions (authorization, capture, refund, void) on a payment.",
+      "method": "GET",
+      "path": "/payments/{payment_id}/actions",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "The payment ID." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer. Must provide email and optional name/phone.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "name": { "type": "string", "in": "body", "description": "Customer name." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a customer's details and saved instruments by customer id.",
+      "method": "GET",
+      "path": "/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["customer_id"]
+    }
+  ]
+}

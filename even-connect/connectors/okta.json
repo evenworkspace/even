@@ -1,0 +1,158 @@
+{
+  "id": "okta",
+  "name": "Okta",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://your-org.okta.com",
+  "base_url_secret": "OKTA_DOMAIN",
+  "base_url_hint": "https://your-org.okta.com (your Okta org URL)",
+  "docs": "https://developer.okta.com/docs/api/",
+  "use_case": "List active users and groups in Okta, then retrieve system logs for a date range.",
+  "domain": "okta.com",
+  "aliases": ["identity", "sso", "auth", "iam", "oidc", "saml"],
+  "key_guide": {
+    "url": "https://your-org.okta.com/admin/access/api-tokens",
+    "steps": [
+      "Log in to your Okta org as an admin.",
+      "Go to Security > API > Tokens, click 'Create Token', name it, and copy the token.",
+      "Enter your Okta org URL (e.g. https://your-org.okta.com). Paste the token."
+    ],
+    "key_hint": "Okta API token (SSWS ...)"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Okta to Even: call connect_begin(\"okta\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OKTA_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "SSWS {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_users",
+      "description": "Check the token: list users in the Okta org.",
+      "method": "GET",
+      "path": "/api/v1/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max users (default 200)." },
+        "filter": { "type": "string", "in": "query", "description": "Okta expression filter, e.g. status eq \"ACTIVE\"." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get details for a specific user by id or login email.",
+      "method": "GET",
+      "path": "/api/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID or login email." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List all groups in the org.",
+      "method": "GET",
+      "path": "/api/v1/groups",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max groups (default 200)." },
+        "q": { "type": "string", "in": "query", "description": "Search query." }
+      }
+    },
+    {
+      "name": "list_applications",
+      "description": "List all applications in the org.",
+      "method": "GET",
+      "path": "/api/v1/apps",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "filter": { "type": "string", "in": "query", "description": "Filter expression." }
+      }
+    },
+    {
+      "name": "get_logs",
+      "description": "Get system log events. Use filter to narrow by event type.",
+      "method": "GET",
+      "path": "/api/v1/logs",
+      "params": {
+        "since": { "type": "string", "in": "query", "description": "ISO8601 start time." },
+        "until": { "type": "string", "in": "query", "description": "ISO8601 end time." },
+        "filter": { "type": "string", "in": "query", "description": "Filter expression." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 1000)." }
+      }
+    },
+    {
+      "name": "list_factors",
+      "description": "List all security question factors for a user (MFA enrollment).",
+      "method": "GET",
+      "path": "/api/v1/users/{user_id}/factors",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "get_group",
+      "description": "Get details for a specific group by its id.",
+      "method": "GET",
+      "path": "/api/v1/groups/{group_id}",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Group ID." }
+      },
+      "required": ["group_id"]
+    },
+    {
+      "name": "list_group_members",
+      "description": "List members of a specific group.",
+      "method": "GET",
+      "path": "/api/v1/groups/{group_id}/users",
+      "params": {
+        "group_id": { "type": "string", "in": "path", "description": "Group ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 200)." }
+      },
+      "required": ["group_id"]
+    },
+    {
+      "name": "get_application",
+      "description": "Get details for a specific application by id.",
+      "method": "GET",
+      "path": "/api/v1/apps/{app_id}",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "Application ID." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user in Okta. `profile` includes firstName, lastName, email, and login.",
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": "json",
+      "params": {
+        "profile": { "type": "object", "in": "body", "description": "{\"firstName\":\"John\",\"lastName\":\"Doe\",\"email\":\"john@example.com\",\"login\":\"john@example.com\"}." }
+      },
+      "required": ["profile"]
+    },
+    {
+      "name": "deactivate_user",
+      "description": "Deactivate a user by id. Deactivated users cannot log in.",
+      "method": "POST",
+      "path": "/api/v1/users/{user_id}/lifecycle/deactivate",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "activate_user",
+      "description": "Activate a deactivated user by id. Triggers a password reset email if sendEmail is true.",
+      "method": "POST",
+      "path": "/api/v1/users/{user_id}/lifecycle/activate",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." },
+        "sendEmail": { "type": "boolean", "in": "query", "description": "Send password reset email (default false)." }
+      },
+      "required": ["user_id"]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "workable",
+  "name": "Workable",
+  "version": "0.1.0",
+  "category": "hr",
+  "base_url": "https://your-subdomain.workable.com",
+  "base_url_secret": "WORKABLE_URL",
+  "base_url_hint": "https://your-subdomain.workable.com",
+  "docs": "https://workable.readme.io/",
+  "use_case": "List open jobs in Workable and retrieve candidates for a specific position.",
+  "domain": "workable.com",
+  "aliases": ["ats", "recruiting", "jobs", "candidates", "hiring"],
+  "key_guide": {
+    "url": "https://help.workable.com/hc/en-us/articles/360000570918-Generating-API-access-tokens",
+    "steps": [
+      "Log into Workable and go to Settings > API.",
+      "Click 'Generate Token', select scopes, and copy the access token.",
+      "Your instance URL is https://YOUR_SUBDOMAIN.workable.com."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": { "tool": "list_members" },
+  "connect_prompt": "Connect Workable to Even: call connect_begin(\"workable\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WORKABLE_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_candidates",
+      "description": "List candidates for a specific job, with optional email and stage filters.",
+      "method": "GET",
+      "path": "/spi/v3/candidates",
+      "params": {
+        "shortcode": { "type": "string", "in": "query", "description": "Job shortcode to filter candidates by job." },
+        "email": { "type": "string", "in": "query", "description": "Filter by candidate email." },
+        "stage": { "type": "string", "in": "query", "description": "Filter by stage slug." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (max 100, default 50)." }
+      }
+    },
+    {
+      "name": "list_jobs",
+      "description": "List all jobs (open and closed) with pagination.",
+      "method": "GET",
+      "path": "/spi/v3/jobs",
+      "params": {
+        "state": { "type": "string", "in": "query", "description": "Filter: published, draft, closed, or archived." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (max 100)." }
+      }
+    },
+    {
+      "name": "get_job",
+      "description": "Get a single job's full details by its shortcode.",
+      "method": "GET",
+      "path": "/spi/v3/jobs/{shortcode}",
+      "params": {
+        "shortcode": { "type": "string", "in": "path", "description": "The job shortcode (e.g. ABC123)." }
+      },
+      "required": ["shortcode"]
+    },
+    {
+      "name": "list_members",
+      "description": "List all account members (users).",
+      "method": "GET",
+      "path": "/spi/v3/members",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (max 100)." }
+      }
+    },
+    {
+      "name": "create_candidate",
+      "description": "Create a new candidate in the applicant tracking system. `name` and `email` are required. Optionally attach to a job via shortcode.",
+      "method": "POST",
+      "path": "/spi/v3/candidates",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Candidate name." },
+        "email": { "type": "string", "in": "body", "description": "Candidate email." },
+        "shortcode": { "type": "string", "in": "body", "description": "Job shortcode to associate candidate with." },
+        "headline": { "type": "string", "in": "body", "description": "Candidate title/headline." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "get_candidate",
+      "description": "Get a single candidate's full details by id.",
+      "method": "GET",
+      "path": "/spi/v3/candidates/{candidate_id}",
+      "params": {
+        "candidate_id": { "type": "string", "in": "path", "description": "Candidate ID." }
+      },
+      "required": ["candidate_id"]
+    },
+    {
+      "name": "list_stages",
+      "description": "List all pipeline stages in the recruitment process.",
+      "method": "GET",
+      "path": "/spi/v3/stages",
+      "params": {}
+    },
+    {
+      "name": "list_job_stages",
+      "description": "List the recruitment stages for a specific job.",
+      "method": "GET",
+      "path": "/spi/v3/jobs/{shortcode}/stages",
+      "params": {
+        "shortcode": { "type": "string", "in": "path", "description": "Job shortcode." }
+      },
+      "required": ["shortcode"]
+    },
+    {
+      "name": "list_events",
+      "description": "List recruitment events (applications, interviews, offers) with optional date range.",
+      "method": "GET",
+      "path": "/spi/v3/events",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "Event type: application, interview, offer, etc." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (max 100)." },
+        "since": { "type": "string", "in": "query", "description": "ISO timestamp lower bound." }
+      }
+    }
+  ]
+}

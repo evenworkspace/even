@@ -1,0 +1,125 @@
+{
+  "id": "vultr",
+  "name": "Vultr",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.vultr.com/v2",
+  "docs": "https://www.vultr.com/api",
+  "use_case": "List cloud instances across all regions, retrieve detailed instance information, and check available plans.",
+  "domain": "vultr.com",
+  "aliases": ["hosting", "servers", "cloud", "infra", "vps"],
+  "key_guide": {
+    "url": "https://my.vultr.com/settings/#settingsapi",
+    "steps": [
+      "Go to Vultr Account > API.",
+      "Click 'Enable API' if not already enabled.",
+      "Copy your personal access token."
+    ],
+    "key_hint": "40-char hex token"
+  },
+  "verify": { "tool": "list_instances" },
+  "connect_prompt": "Connect Vultr to Even: call connect_begin(\"vultr\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VULTR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_instances",
+      "description": "List instances (VPS).",
+      "method": "GET",
+      "path": "/instances",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-500)." }
+      }
+    },
+    {
+      "name": "get_instance",
+      "description": "Get a single instance by id.",
+      "method": "GET",
+      "path": "/instances/{instance_id}",
+      "params": {
+        "instance_id": { "type": "string", "in": "path", "description": "Instance id (uuid)." }
+      },
+      "required": ["instance_id"]
+    },
+    {
+      "name": "list_regions",
+      "description": "List available regions.",
+      "method": "GET",
+      "path": "/regions",
+      "params": {}
+    },
+    {
+      "name": "list_plans",
+      "description": "List available plans (pricing tiers).",
+      "method": "GET",
+      "path": "/plans",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "vc2, vdc, vhf, vhp (default all)." }
+      }
+    },
+    {
+      "name": "create_instance",
+      "description": "Create a new VPS instance. Requires region, plan, and OS image.",
+      "method": "POST",
+      "path": "/instances",
+      "body": "json",
+      "params": {
+        "region": { "type": "string", "in": "body", "description": "Region id (from list_regions)." },
+        "plan": { "type": "string", "in": "body", "description": "Plan id (from list_plans)." },
+        "os_id": { "type": "integer", "in": "body", "description": "OS image id." },
+        "label": { "type": "string", "in": "body", "description": "Friendly label for the instance." }
+      },
+      "required": ["region", "plan", "os_id"]
+    },
+    {
+      "name": "delete_instance",
+      "description": "Permanently delete a VPS instance by id.",
+      "method": "DELETE",
+      "path": "/instances/{instance_id}",
+      "params": {
+        "instance_id": { "type": "string", "in": "path", "description": "Instance id to delete." }
+      },
+      "required": ["instance_id"]
+    },
+    {
+      "name": "reboot_instance",
+      "description": "Reboot a VPS instance by id.",
+      "method": "POST",
+      "path": "/instances/{instance_id}/reboot",
+      "params": {
+        "instance_id": { "type": "string", "in": "path", "description": "Instance id to reboot." }
+      },
+      "required": ["instance_id"]
+    },
+    {
+      "name": "list_ssh_keys",
+      "description": "List SSH keys on the account.",
+      "method": "GET",
+      "path": "/ssh-keys",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-500)." }
+      }
+    },
+    {
+      "name": "list_snapshots",
+      "description": "List snapshots on the account.",
+      "method": "GET",
+      "path": "/snapshots",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-500)." }
+      }
+    },
+    {
+      "name": "list_os_images",
+      "description": "List available operating system images.",
+      "method": "GET",
+      "path": "/os",
+      "params": {}
+    }
+  ]
+}

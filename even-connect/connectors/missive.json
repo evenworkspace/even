@@ -1,0 +1,120 @@
+{
+  "id": "missive",
+  "name": "Missive",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://public.missiveapp.com",
+  "docs": "https://missiveapp.com/docs/developers/rest-api",
+  "use_case": "List team inbox conversations by label, retrieve full message threads, and browse team contacts and labels.",
+  "domain": "missiveapp.com",
+  "aliases": ["team inbox", "email", "conversations", "shared inbox"],
+  "key_guide": {
+    "url": "https://missiveapp.com/settings/api",
+    "steps": [
+      "Go to Missive preferences and click the API tab.",
+      "Click 'Create a new API token'.",
+      "Copy the token (it starts with missive_pat-)."
+    ],
+    "key_hint": "missive_pat-..."
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Missive to Even: call connect_begin(\"missive\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MISSIVE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the token: returns the authenticated user's profile.",
+      "method": "GET",
+      "path": "/v1/me",
+      "params": {}
+    },
+    {
+      "name": "list_conversations",
+      "description": "List conversations in the team inbox. Use filters to narrow results.",
+      "method": "GET",
+      "path": "/v1/conversations",
+      "params": {
+        "filter": { "type": "string", "in": "query", "description": "Filter by label or type, e.g. label:inbox." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get one conversation by id, including its messages.",
+      "method": "GET",
+      "path": "/v1/conversations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The conversation id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts shared across the organization.",
+      "method": "GET",
+      "path": "/v1/contacts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "list_labels",
+      "description": "List labels (tags) used in the workspace.",
+      "method": "GET",
+      "path": "/v1/labels",
+      "params": {}
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message to a conversation by conversation id.",
+      "method": "POST",
+      "path": "/v1/conversations/{id}/messages",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The conversation id." },
+        "body": { "type": "string", "in": "body", "description": "Message body text." },
+        "subject": { "type": "string", "in": "body", "description": "Optional subject line." }
+      },
+      "required": ["id", "body"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams in the organization.",
+      "method": "GET",
+      "path": "/v1/teams",
+      "params": {}
+    },
+    {
+      "name": "create_conversation",
+      "description": "Create a new conversation from scratch (not from an email).",
+      "method": "POST",
+      "path": "/v1/conversations",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Conversation subject." },
+        "type": { "type": "string", "in": "body", "description": "email, chat, sms, or note." }
+      },
+      "required": ["subject"]
+    },
+    {
+      "name": "add_contact",
+      "description": "Add a new contact to the shared address book.",
+      "method": "POST",
+      "path": "/v1/contacts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Contact name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

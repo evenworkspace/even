@@ -1,0 +1,73 @@
+{
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.deepseek.com",
+  "docs": "https://platform.deepseek.com/api-docs",
+  "use_case": "Generate responses using DeepSeek models and list available reasoning models.",
+  "domain": "deepseek.com",
+  "aliases": ["llm", "chat", "ai", "inference", "r1"],
+  "key_guide": {
+    "url": "https://platform.deepseek.com/api_keys",
+    "steps": [
+      "Sign in to the DeepSeek platform.",
+      "Go to the API Keys section.",
+      "Click 'Create API key' and copy the key."
+    ],
+    "key_hint": "sk-... (starts with sk)"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect DeepSeek to Even: call connect_begin(\"deepseek\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEPSEEK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `model` is deepseek-chat or deepseek-reasoner (R1). `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "deepseek-chat or deepseek-reasoner." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "get_balance",
+      "description": "Check the account balance remaining.",
+      "method": "GET",
+      "path": "/user/balance",
+      "params": {}
+    },
+    {
+      "name": "fim_completion",
+      "description": "Beta fill-in-the-middle (FIM) text completion. `prompt` is the prefix and `suffix` is the optional text after the gap; the model fills the middle. `model` is deepseek-chat.",
+      "method": "POST",
+      "path": "/beta/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. deepseek-chat." },
+        "prompt": { "type": "string", "in": "body", "description": "Text before the gap to complete." },
+        "suffix": { "type": "string", "in": "body", "description": "Optional text after the gap (fill-in-the-middle)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens to generate." }
+      },
+      "required": ["model", "prompt"]
+    }
+  ]
+}

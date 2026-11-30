@@ -1,0 +1,51 @@
+{
+  "id": "veriphone",
+  "name": "Veriphone",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.veriphone.io",
+  "docs": "https://veriphone.io/docs",
+  "use_case": "Validate phone numbers and get carrier information via Veriphone, retrieve geographic location and line type.",
+  "domain": "veriphone.io",
+  "aliases": ["phone validation", "phone lookup", "carrier lookup", "phone number"],
+  "key_guide": {
+    "url": "https://veriphone.io/dashboard",
+    "steps": [
+      "Sign in at veriphone.io and go to your Dashboard.",
+      "Copy your API key.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "validate_phone", "arguments": { "phone": "14158586273" } },
+  "connect_prompt": "Connect Veriphone to Even: call connect_begin(\"veriphone\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VERIPHONE_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "validate_phone",
+      "description": "Validate a phone number and get carrier, location, line type, and international format.",
+      "method": "GET",
+      "path": "/v1/verify",
+      "params": {
+        "phone": { "type": "string", "in": "query", "description": "Phone number to validate." },
+        "default_country": { "type": "string", "in": "query", "description": "Default ISO country code if not detected." }
+      },
+      "required": ["phone"]
+    },
+    {
+      "name": "example_number",
+      "description": "Get an example (fake but correctly formatted) phone number for a country and line type. Useful for building test fixtures.",
+      "method": "GET",
+      "path": "/v1/example",
+      "params": {
+        "country_code": { "type": "string", "in": "query", "description": "ISO 2-letter country code, e.g. GB." },
+        "phone_type": { "type": "string", "in": "query", "description": "fixed_line, mobile, premium_rate, toll_free, ..." }
+      }
+    }
+  ]
+}

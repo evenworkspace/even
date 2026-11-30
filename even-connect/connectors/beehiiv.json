@@ -1,0 +1,132 @@
+{
+  "id": "beehiiv",
+  "name": "Beehiiv",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.beehiiv.com/v2",
+  "docs": "https://developers.beehiiv.com/reference",
+  "use_case": "Subscribe new email addresses to Beehiiv publications and track subscriber growth over time.",
+  "domain": "beehiiv.com",
+  "aliases": ["newsletter", "email", "marketing", "subscribers", "publishing"],
+  "key_guide": {
+    "url": "https://app.beehiiv.com/settings/api",
+    "steps": [
+      "Go to Beehiiv > Settings > API Keys.",
+      "Click 'Generate API Key', name it (e.g. even-connect).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "sk_... (Beehiiv API key)"
+  },
+  "verify": { "tool": "list_publications" },
+  "connect_prompt": "Connect Beehiiv to Even: call connect_begin(\"beehiiv\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BEEHIIV_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_publications",
+      "description": "List publications the key can access.",
+      "method": "GET",
+      "path": "/publications",
+      "params": {}
+    },
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers for a publication.",
+      "method": "GET",
+      "path": "/publications/{publication_id}/subscriptions",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id from list_publications." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      },
+      "required": ["publication_id"]
+    },
+    {
+      "name": "create_subscriber",
+      "description": "Subscribe a new email to a publication.",
+      "method": "POST",
+      "path": "/publications/{publication_id}/subscriptions",
+      "body": "json",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id." },
+        "email": { "type": "string", "in": "body", "description": "Subscriber email address." },
+        "name": { "type": "string", "in": "body", "description": "Subscriber name." }
+      },
+      "required": ["publication_id", "email"]
+    },
+    {
+      "name": "list_posts",
+      "description": "List posts (emails) for a publication, newest first.",
+      "method": "GET",
+      "path": "/publications/{publication_id}/posts",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id." }
+      },
+      "required": ["publication_id"]
+    },
+    {
+      "name": "get_post",
+      "description": "Get details of a single post by id.",
+      "method": "GET",
+      "path": "/publications/{publication_id}/posts/{post_id}",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id from list_publications." },
+        "post_id": { "type": "string", "in": "path", "description": "Post id from list_posts." }
+      },
+      "required": ["publication_id", "post_id"]
+    },
+    {
+      "name": "create_post",
+      "description": "Create a new post (email draft).",
+      "method": "POST",
+      "path": "/publications/{publication_id}/posts",
+      "body": "json",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id." },
+        "title": { "type": "string", "in": "body", "description": "Post title." },
+        "content": { "type": "string", "in": "body", "description": "Post content in JSON format." },
+        "audience_id": { "type": "string", "in": "body", "description": "Target audience/segment id." }
+      },
+      "required": ["publication_id", "title"]
+    },
+    {
+      "name": "get_subscriber",
+      "description": "Get a single subscriber by id within a publication.",
+      "method": "GET",
+      "path": "/publications/{publication_id}/subscriptions/{subscription_id}",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id." },
+        "subscription_id": { "type": "string", "in": "path", "description": "Subscriber id from list_subscribers." }
+      },
+      "required": ["publication_id", "subscription_id"]
+    },
+    {
+      "name": "update_subscriber",
+      "description": "Update a subscriber's email, name, or custom fields.",
+      "method": "PUT",
+      "path": "/publications/{publication_id}/subscriptions/{subscription_id}",
+      "body": "json",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id." },
+        "subscription_id": { "type": "string", "in": "path", "description": "Subscriber id." },
+        "email": { "type": "string", "in": "body", "description": "New email address." },
+        "name": { "type": "string", "in": "body", "description": "New subscriber name." }
+      },
+      "required": ["publication_id", "subscription_id"]
+    },
+    {
+      "name": "list_segments",
+      "description": "List audience segments for a publication.",
+      "method": "GET",
+      "path": "/publications/{publication_id}/segments",
+      "params": {
+        "publication_id": { "type": "string", "in": "path", "description": "Publication id." }
+      },
+      "required": ["publication_id"]
+    }
+  ]
+}

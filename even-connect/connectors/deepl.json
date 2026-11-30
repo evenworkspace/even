@@ -1,0 +1,170 @@
+{
+  "id": "deepl",
+  "name": "DeepL",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api-free.deepl.com",
+  "docs": "https://developers.deepl.com/docs",
+  "use_case": "Translate customer feedback into German and improve the text clarity using DeepL Write.",
+  "domain": "deepl.com",
+  "aliases": ["translation", "translate", "languages", "localization"],
+  "key_guide": {
+    "url": "https://www.deepl.com/your-account/keys",
+    "steps": [
+      "Open your account and copy the Authentication Key.",
+      "Free keys end in :fx and use api-free.deepl.com. Pro keys use api.deepl.com (edit base_url)."
+    ],
+    "key_hint": "...:fx (free) or a Pro key"
+  },
+  "verify": { "tool": "usage" },
+  "connect_prompt": "Connect DeepL to Even: call connect_begin(\"deepl\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEPL_AUTH_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "DeepL-Auth-Key {secret}"
+  },
+  "tools": [
+    {
+      "name": "usage",
+      "description": "Check the key: returns character usage and limit.",
+      "method": "GET",
+      "path": "/v2/usage",
+      "params": {}
+    },
+    {
+      "name": "translate",
+      "description": "Translate text. `target_lang` is required, e.g. EN, DE, FR, ES.",
+      "method": "POST",
+      "path": "/v2/translate",
+      "body": "json",
+      "params": {
+        "text": { "type": "array", "in": "body", "description": "Array of strings to translate." },
+        "target_lang": { "type": "string", "in": "body", "description": "Target language code, e.g. EN-US, DE." },
+        "source_lang": { "type": "string", "in": "body", "description": "Optional source language code." }
+      },
+      "required": ["text", "target_lang"]
+    },
+    {
+      "name": "list_languages",
+      "description": "List supported languages.",
+      "method": "GET",
+      "path": "/v2/languages",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "source or target." }
+      }
+    },
+    {
+      "name": "rephrase_text",
+      "description": "For an AI agent: DeepL Write. Improve or rephrase text (grammar, clarity, wording) WITHOUT translating. `text` is an array of strings. Optionally set writing_style OR tone (not both).",
+      "method": "POST",
+      "path": "/v2/rewrite",
+      "body": "json",
+      "params": {
+        "text": { "type": "array", "in": "body", "description": "Array of strings to rephrase." },
+        "target_lang": { "type": "string", "in": "body", "description": "Optional variant to write in, e.g. EN-GB, DE." },
+        "writing_style": { "type": "string", "in": "body", "description": "Optional: business, academic, casual, simple (mutually exclusive with tone)." },
+        "tone": { "type": "string", "in": "body", "description": "Optional: enthusiastic, friendly, confident, diplomatic (mutually exclusive with writing_style)." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "list_glossaries",
+      "description": "For an AI agent: list your translation glossaries with ids, language pairs, and entry counts.",
+      "method": "GET",
+      "path": "/v2/glossaries",
+      "params": {}
+    },
+    {
+      "name": "create_glossary",
+      "description": "For an AI agent: create a glossary of term overrides used during translation. `entries_format` is 'tsv' (source<TAB>target per line) or 'csv'. source_lang/target_lang are e.g. EN, DE.",
+      "method": "POST",
+      "path": "/v2/glossaries",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Human-readable glossary name." },
+        "source_lang": { "type": "string", "in": "body", "description": "Source language code, e.g. EN." },
+        "target_lang": { "type": "string", "in": "body", "description": "Target language code, e.g. DE." },
+        "entries": { "type": "string", "in": "body", "description": "Term pairs, e.g. \"hello\\thallo\" per line for tsv." },
+        "entries_format": { "type": "string", "in": "body", "description": "tsv or csv." }
+      },
+      "required": ["name", "source_lang", "target_lang", "entries", "entries_format"]
+    },
+    {
+      "name": "get_glossary",
+      "description": "For an AI agent: fetch one glossary's metadata by id.",
+      "method": "GET",
+      "path": "/v2/glossaries/{glossary_id}",
+      "params": {
+        "glossary_id": { "type": "string", "in": "path", "description": "Glossary id (UUID)." }
+      },
+      "required": ["glossary_id"]
+    },
+    {
+      "name": "delete_glossary",
+      "description": "For an AI agent: delete a glossary by id. Irreversible.",
+      "method": "DELETE",
+      "path": "/v2/glossaries/{glossary_id}",
+      "params": {
+        "glossary_id": { "type": "string", "in": "path", "description": "Glossary id (UUID)." }
+      },
+      "required": ["glossary_id"]
+    },
+    {
+      "name": "list_glossary_language_pairs",
+      "description": "For an AI agent: list the source/target language pairs that support glossaries.",
+      "method": "GET",
+      "path": "/v2/glossary-language-pairs",
+      "params": {}
+    },
+    {
+      "name": "get_glossary_entries",
+      "description": "For an AI agent: fetch all term pairs from a glossary by id. Returns the entries in TSV format.",
+      "method": "GET",
+      "path": "/v2/glossaries/{glossary_id}/entries",
+      "params": {
+        "glossary_id": { "type": "string", "in": "path", "description": "Glossary id (UUID)." }
+      },
+      "required": ["glossary_id"]
+    },
+    {
+      "name": "translate_document",
+      "description": "Upload a document for translation. Use `get_document_status` to poll for completion and download. `file` is the document content as base64 or a public URL.",
+      "method": "POST",
+      "path": "/v2/document",
+      "body": "json",
+      "params": {
+        "target_lang": { "type": "string", "in": "body", "description": "Target language code, e.g. EN-US, DE." },
+        "file": { "type": "string", "in": "body", "description": "Document content (base64-encoded)." },
+        "filename": { "type": "string", "in": "body", "description": "Original filename (e.g. report.docx)." },
+        "source_lang": { "type": "string", "in": "body", "description": "Optional source language code." }
+      },
+      "required": ["target_lang", "file", "filename"]
+    },
+    {
+      "name": "get_document_status",
+      "description": "Check the translation status of a document. Returns status (queued/translating/done) and estimated completion time.",
+      "method": "POST",
+      "path": "/v2/document/{document_id}",
+      "body": "json",
+      "params": {
+        "document_id": { "type": "string", "in": "path", "description": "Document id returned from translate_document." },
+        "document_key": { "type": "string", "in": "body", "description": "Document key returned from translate_document." }
+      },
+      "required": ["document_id", "document_key"]
+    },
+    {
+      "name": "download_document",
+      "description": "Download the translated document after translation completes. Returns the translated file content.",
+      "method": "POST",
+      "path": "/v2/document/{document_id}/result",
+      "body": "json",
+      "params": {
+        "document_id": { "type": "string", "in": "path", "description": "Document id returned from translate_document." },
+        "document_key": { "type": "string", "in": "body", "description": "Document key returned from translate_document." }
+      },
+      "required": ["document_id", "document_key"]
+    }
+  ]
+}

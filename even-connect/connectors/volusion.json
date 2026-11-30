@@ -1,0 +1,153 @@
+{
+  "id": "volusion",
+  "name": "Volusion",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://your-store.volusion.com",
+  "base_url_secret": "VOLUSION_URL",
+  "base_url_hint": "https://your-store.volusion.com",
+  "docs": "https://developers.volusion.com",
+  "use_case": "List products by category or search, retrieve orders with status filters, and check inventory stock levels.",
+  "domain": "volusion.com",
+  "aliases": ["ecommerce", "store", "online store", "inventory", "catalog"],
+  "key_guide": {
+    "url": "https://developers.volusion.com/api-reference/",
+    "steps": [
+      "Log into your Volusion admin dashboard.",
+      "Go to Settings > Developer > API Keys and create a new API key.",
+      "Select the permissions you need (products, orders, customers, inventory) and copy the key.",
+      "Also enter your store URL (e.g. https://mystore.volusion.com)."
+    ],
+    "key_hint": "API access token"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect Volusion to Even: call connect_begin(\"volusion\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VOLUSION_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products with optional category, search, and pagination filters.",
+      "method": "GET",
+      "path": "/api/v1/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "search": { "type": "string", "in": "query", "description": "Search by product name or SKU." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders with optional status filter, date range, and pagination.",
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Filter by order status." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by its ID with line items, payments, and fulfillment details.",
+      "method": "GET",
+      "path": "/api/v1/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by ID.",
+      "method": "GET",
+      "path": "/api/v1/products/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product.",
+      "method": "POST",
+      "path": "/api/v1/products",
+      "body": "json",
+      "params": {
+        "productName": { "type": "string", "in": "body", "description": "Product name." },
+        "productCode": { "type": "string", "in": "body", "description": "SKU." },
+        "price": { "type": "number", "in": "body", "description": "Product price." },
+        "categories": { "type": "array", "in": "body", "description": "Array of category IDs." },
+        "stockCount": { "type": "integer", "in": "body", "description": "Stock count." },
+        "shortDescription": { "type": "string", "in": "body", "description": "Short description." },
+        "longDescription": { "type": "string", "in": "body", "description": "Long description." }
+      },
+      "required": ["productName", "price"]
+    },
+    {
+      "name": "update_product",
+      "description": "Update an existing product by ID.",
+      "method": "PUT",
+      "path": "/api/v1/products/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Product ID." },
+        "productName": { "type": "string", "in": "body", "description": "Product name." },
+        "price": { "type": "number", "in": "body", "description": "Product price." },
+        "stockCount": { "type": "integer", "in": "body", "description": "Stock count." },
+        "shortDescription": { "type": "string", "in": "body", "description": "Short description." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID.",
+      "method": "GET",
+      "path": "/api/v1/customers/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/api/v1/customers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "firstName": { "type": "string", "in": "body", "description": "First name." },
+        "lastName": { "type": "string", "in": "body", "description": "Last name." },
+        "phone": { "type": "string", "in": "body", "description": "Phone number." }
+      },
+      "required": ["email", "firstName", "lastName"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional email filter, search, and pagination.",
+      "method": "GET",
+      "path": "/api/v1/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "email": { "type": "string", "in": "query", "description": "Filter by customer email." }
+      }
+    },
+    {
+      "name": "get_inventory",
+      "description": "Get inventory levels and stock counts for all products.",
+      "method": "GET",
+      "path": "/api/v1/inventory",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    }
+  ]
+}

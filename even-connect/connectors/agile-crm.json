@@ -1,0 +1,160 @@
+{
+  "id": "agile-crm",
+  "name": "Agile CRM",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://your-domain.agilecrm.com",
+  "base_url_secret": "AGILE_CRM_URL",
+  "base_url_hint": "https://your-domain.agilecrm.com",
+  "docs": "https://github.com/agilecrm/rest-api",
+  "use_case": "List all contacts and active sales opportunities in Agile CRM, then create follow-up tasks for each opportunity's owner.",
+  "domain": "agilecrm.com",
+  "aliases": ["crm", "contacts", "deals", "sales", "marketing"],
+  "key_guide": {
+    "url": "https://www.agilecrm.com/",
+    "steps": [
+      "Log into Agile CRM and go to Admin Settings > API & Analytics.",
+      "Copy the 'REST API Key' displayed on the page.",
+      "Your instance URL is https://YOUR_DOMAIN.agilecrm.com. The email used to log in is required as the username."
+    ],
+    "key_hint": "REST API Key"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect Agile CRM to Even: call connect_begin(\"agile-crm\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "AGILE_CRM_API_KEY",
+    "username_label": "Account email address",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List contacts ordered by creation date, with cursor-based pagination.",
+      "method": "GET",
+      "path": "/dev/api/contacts",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor from previous response." }
+      }
+    },
+    {
+      "name": "list_deals",
+      "description": "List deals (opportunities) in the pipeline.",
+      "method": "GET",
+      "path": "/dev/api/opportunity",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor from previous response." }
+      }
+    },
+    {
+      "name": "list_companies",
+      "description": "List companies in the CRM.",
+      "method": "POST",
+      "path": "/dev/api/contacts/companies/list",
+      "body": "form",
+      "params": {
+        "page_size": { "type": "integer", "in": "body", "description": "Results per page." },
+        "cursor": { "type": "string", "in": "body", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks with optional filters.",
+      "method": "GET",
+      "path": "/dev/api/tasks",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." },
+        "type": { "type": "string", "in": "query", "description": "Filter by type." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by its id.",
+      "method": "GET",
+      "path": "/dev/api/contacts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact with properties like first_name, last_name, email, and company.",
+      "method": "POST",
+      "path": "/dev/api/contacts",
+      "body": "json",
+      "params": {
+        "properties": { "type": "array", "in": "body", "description": "Array of {name, value} pairs, e.g. [{\"name\": \"first_name\", \"value\": \"John\"}]." }
+      },
+      "required": ["properties"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Partially update a contact by id. Send only the properties to change.",
+      "method": "PUT",
+      "path": "/dev/api/contacts/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact id." },
+        "properties": { "type": "array", "in": "body", "description": "Array of {name, value} pairs to update." }
+      },
+      "required": ["id", "properties"]
+    },
+    {
+      "name": "create_deal",
+      "description": "Create a new deal (opportunity) with a name, expected value, and contact id.",
+      "method": "POST",
+      "path": "/dev/api/opportunity",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Deal name." },
+        "expected_value": { "type": "number", "in": "body", "description": "Expected deal value." },
+        "contact_ids": { "type": "array", "in": "body", "description": "Array of contact ids." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_deal",
+      "description": "Update deal fields like name, expected_value, or milestone by id.",
+      "method": "PUT",
+      "path": "/dev/api/opportunity/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Deal id." },
+        "name": { "type": "string", "in": "body", "description": "Deal name." },
+        "expected_value": { "type": "number", "in": "body", "description": "Expected deal value." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task and optionally link it to a contact or deal.",
+      "method": "POST",
+      "path": "/dev/api/tasks",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Task subject." },
+        "status": { "type": "string", "in": "body", "description": "NOT_STARTED, IN_PROGRESS, COMPLETED." },
+        "priority": { "type": "string", "in": "body", "description": "HIGH, NORMAL, LOW." },
+        "type": { "type": "string", "in": "body", "description": "CALL, EMAIL, FOLLOW_UP, MEETING, MILESTONE, TODO." },
+        "contact_ids": { "type": "array", "in": "body", "description": "Contact id(s) and/or deal id(s) to link." }
+      },
+      "required": ["subject"]
+    },
+    {
+      "name": "add_note",
+      "description": "Add a note to a contact or deal with text content.",
+      "method": "POST",
+      "path": "/dev/api/notes",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Note subject." },
+        "description": { "type": "string", "in": "body", "description": "Note body text." },
+        "contact_ids": { "type": "array", "in": "body", "description": "Array of contact ids to attach the note to." }
+      },
+      "required": ["subject", "description"]
+    }
+  ]
+}

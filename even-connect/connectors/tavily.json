@@ -1,0 +1,81 @@
+{
+  "id": "tavily",
+  "name": "Tavily",
+  "version": "0.1.0",
+  "category": "search",
+  "base_url": "https://api.tavily.com",
+  "docs": "https://docs.tavily.com/docs",
+  "use_case": "Search the web for current information with summarized results, extract content from a specific URL.",
+  "domain": "tavily.com",
+  "aliases": ["search", "web", "research", "ai-search", "knowledge"],
+  "key_guide": {
+    "url": "https://app.tavily.com/home",
+    "steps": [
+      "Sign in to Tavily and go to your dashboard.",
+      "Copy the API key shown there."
+    ],
+    "key_hint": "tvly-..."
+  },
+  "connect_prompt": "Connect Tavily to Even: call connect_begin(\"tavily\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TAVILY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search the web for information. Returns summarized results with sources. `query` is the search term.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Search query." },
+        "search_depth": { "type": "string", "in": "body", "description": "basic or advanced (default basic)." },
+        "include_answer": { "type": "boolean", "in": "body", "description": "Include a summarized answer (default true)." },
+        "max_results": { "type": "integer", "in": "body", "description": "Max results (1-20, default 5)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "extract",
+      "description": "Extract content from a specific URL. Returns clean markdown content.",
+      "method": "POST",
+      "path": "/extract",
+      "body": "json",
+      "params": {
+        "urls": { "type": "string", "in": "body", "description": "Comma-separated list of URLs to extract." }
+      },
+      "required": ["urls"]
+    },
+    {
+      "name": "crawl",
+      "description": "Crawl a site starting from a URL, following links and returning page content. `url` is the root; `instructions` guides what to look for in natural language; `max_depth` bounds link-following.",
+      "method": "POST",
+      "path": "/crawl",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Root URL to crawl." },
+        "instructions": { "type": "string", "in": "body", "description": "Natural-language guidance for what to crawl." },
+        "max_depth": { "type": "integer", "in": "body", "description": "How many link-hops deep to follow." },
+        "limit": { "type": "integer", "in": "body", "description": "Max pages to process." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "map",
+      "description": "Map a site's structure from a URL: returns the discovered links without page content (faster and cheaper than crawl).",
+      "method": "POST",
+      "path": "/map",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Root URL to map." },
+        "max_depth": { "type": "integer", "in": "body", "description": "How many link-hops deep to follow." },
+        "limit": { "type": "integer", "in": "body", "description": "Max links to return." }
+      },
+      "required": ["url"]
+    }
+  ]
+}

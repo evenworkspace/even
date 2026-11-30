@@ -1,0 +1,171 @@
+{
+  "id": "cashfree",
+  "name": "Cashfree",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.cashfree.com",
+  "docs": "https://docs.cashfree.com/reference",
+  "use_case": "Create payment orders in Cashfree, process customer transactions, retrieve payment details, and initiate refunds.",
+  "domain": "cashfree.com",
+  "aliases": ["payments", "india", "gateway", "checkout", "merchant"],
+  "key_guide": {
+    "url": "https://merchant.cashfree.com/account/api-keys",
+    "steps": [
+      "Log into the Cashfree merchant dashboard and go to Settings > API Keys.",
+      "Copy the Client ID and Client Secret.",
+      "Provide the Client ID and Client Secret in the connection form."
+    ],
+    "key_hint": "Client ID + Client Secret"
+  },
+  "verify": { "tool": "list_orders" },
+  "connect_prompt": "Connect Cashfree to Even: call connect_begin(\"cashfree\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "CASHFREE_CLIENT_SECRET",
+    "credentials": [
+      { "secret": "CASHFREE_CLIENT_ID", "label": "Client ID", "in": "header", "header": "x-client-id" },
+      { "secret": "CASHFREE_CLIENT_SECRET", "label": "Client Secret", "in": "header", "header": "x-client-secret" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List orders with optional status filtering and pagination.",
+      "method": "GET",
+      "path": "/pg/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." },
+        "order_status": { "type": "string", "in": "query", "description": "Filter: ACTIVE, COMPLETED, EXPIRED." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new payment order with amount, customer details, and optional offer.",
+      "method": "POST",
+      "path": "/pg/orders",
+      "body": "json",
+      "params": {
+        "order_amount": { "type": "number", "in": "body", "description": "Order amount." },
+        "order_currency": { "type": "string", "in": "body", "description": "Currency code, e.g. INR." },
+        "order_id": { "type": "string", "in": "body", "description": "Your unique order ID." },
+        "customer_details_customer_id": { "type": "string", "in": "body", "description": "Your customer ID." },
+        "customer_details_customer_email": { "type": "string", "in": "body", "description": "Customer email." },
+        "customer_details_customer_phone": { "type": "string", "in": "body", "description": "Customer phone number." }
+      },
+      "required": ["order_amount", "order_currency", "customer_details_customer_id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get the details of a specific order by its ID.",
+      "method": "GET",
+      "path": "/pg/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "create_refund",
+      "description": "Initiate a refund for an order by order ID with the refund amount.",
+      "method": "POST",
+      "path": "/pg/orders/{order_id}/refunds",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to refund." },
+        "refund_amount": { "type": "number", "in": "body", "description": "Refund amount." },
+        "refund_id": { "type": "string", "in": "body", "description": "Your unique refund ID." }
+      },
+      "required": ["order_id", "refund_amount", "refund_id"]
+    },
+    {
+      "name": "get_payments",
+      "description": "List payments for a specific order.",
+      "method": "GET",
+      "path": "/pg/orders/{order_id}/payments",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_settlements",
+      "description": "Get settlement details for the account.",
+      "method": "GET",
+      "path": "/pg/settlements",
+      "params": {}
+    },
+    {
+      "name": "list_refunds",
+      "description": "List refunds for a specific order.",
+      "method": "GET",
+      "path": "/pg/orders/{order_id}/refunds",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_refund",
+      "description": "Get details of a specific refund.",
+      "method": "GET",
+      "path": "/pg/orders/{order_id}/refunds/{refund_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID." },
+        "refund_id": { "type": "string", "in": "path", "description": "The refund ID." }
+      },
+      "required": ["order_id", "refund_id"]
+    },
+    {
+      "name": "create_order_pay",
+      "description": "Create a payment session for an order.",
+      "method": "POST",
+      "path": "/pg/orders/pay",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "body", "description": "The order ID." },
+        "payment_method": { "type": "object", "in": "body", "description": "Payment method details." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a new subscription.",
+      "method": "POST",
+      "path": "/pg/subscriptions",
+      "body": "json",
+      "params": {
+        "subscription_id": { "type": "string", "in": "body", "description": "Your unique subscription ID." },
+        "plan_id": { "type": "string", "in": "body", "description": "Subscription plan ID." },
+        "customer_details": { "type": "object", "in": "body", "description": "Customer details object." }
+      },
+      "required": ["subscription_id", "plan_id"]
+    },
+    {
+      "name": "list_subscription_plans",
+      "description": "List all available subscription plans.",
+      "method": "GET",
+      "path": "/pg/subscription/plans",
+      "params": {}
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get details of a specific subscription.",
+      "method": "GET",
+      "path": "/pg/subscriptions/{subscription_id}",
+      "params": {
+        "subscription_id": { "type": "string", "in": "path", "description": "The subscription ID." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel an active subscription.",
+      "method": "POST",
+      "path": "/pg/subscriptions/{subscription_id}/cancel",
+      "params": {
+        "subscription_id": { "type": "string", "in": "path", "description": "The subscription ID." }
+      },
+      "required": ["subscription_id"]
+    }
+  ]
+}

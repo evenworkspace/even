@@ -1,0 +1,199 @@
+{
+  "id": "circle-so",
+  "name": "Circle",
+  "version": "0.1.0",
+  "category": "community",
+  "base_url": "https://app.circle.so",
+  "docs": "https://api.circle.so/apis/admin-api/quick-start",
+  "use_case": "List Circle community spaces and members, then create posts to engage your community.",
+  "domain": "circle.so",
+  "aliases": ["community", "members", "spaces", "groups", "discussions"],
+  "key_guide": {
+    "url": "https://app.circle.so/developer/tokens",
+    "steps": [
+      "Sign in to your Circle community as an admin.",
+      "Go to Developers > Tokens and create a new Admin V2 token.",
+      "Copy the token immediately (it is shown only once)."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": { "tool": "list_spaces" },
+  "connect_prompt": "Connect Circle to Even: call connect_begin(\"circle-so\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CIRCLE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_spaces",
+      "description": "List all spaces (groups) in the community with their metadata.",
+      "method": "GET",
+      "path": "/api/admin/v2/spaces",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 20, max 100)." }
+      }
+    },
+    {
+      "name": "list_posts",
+      "description": "List posts in a space, optionally filtered by status.",
+      "method": "GET",
+      "path": "/api/admin/v2/posts",
+      "params": {
+        "space_id": { "type": "integer", "in": "query", "description": "Filter by space id." },
+        "status": { "type": "string", "in": "query", "description": "published, draft, or archived." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 20, max 100)." }
+      }
+    },
+    {
+      "name": "list_members",
+      "description": "List community members with their roles and join dates.",
+      "method": "GET",
+      "path": "/api/admin/v2/members",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 20, max 100)." }
+      }
+    },
+    {
+      "name": "get_space",
+      "description": "Get details of a specific space by its id.",
+      "method": "GET",
+      "path": "/api/admin/v2/spaces/{space_id}",
+      "params": {
+        "space_id": { "type": "integer", "in": "path", "description": "Numeric space id." }
+      },
+      "required": ["space_id"]
+    },
+    {
+      "name": "create_post",
+      "description": "Create a new post in a space.",
+      "method": "POST",
+      "path": "/api/admin/v2/posts",
+      "body": "json",
+      "params": {
+        "space_id": { "type": "integer", "in": "body", "description": "Space id to post in." },
+        "name": { "type": "string", "in": "body", "description": "Post title." },
+        "body": { "type": "object", "in": "body", "description": "Post body content object." },
+        "status": { "type": "string", "in": "body", "description": "published or draft." }
+      },
+      "required": ["space_id", "name"]
+    },
+    {
+      "name": "get_post",
+      "description": "Get a single post by id.",
+      "method": "GET",
+      "path": "/api/admin/v2/posts/{post_id}",
+      "params": {
+        "post_id": { "type": "integer", "in": "path", "description": "Post id." }
+      },
+      "required": ["post_id"]
+    },
+    {
+      "name": "update_post",
+      "description": "Update a post's title, body, or status.",
+      "method": "PUT",
+      "path": "/api/admin/v2/posts/{post_id}",
+      "body": "json",
+      "params": {
+        "post_id": { "type": "integer", "in": "path", "description": "Post id." },
+        "name": { "type": "string", "in": "body", "description": "New title." },
+        "body": { "type": "string", "in": "body", "description": "New body content." },
+        "status": { "type": "string", "in": "body", "description": "published or draft." }
+      },
+      "required": ["post_id"]
+    },
+    {
+      "name": "delete_post",
+      "description": "Delete a post by id.",
+      "method": "DELETE",
+      "path": "/api/admin/v2/posts/{post_id}",
+      "params": {
+        "post_id": { "type": "integer", "in": "path", "description": "Post id to delete." }
+      },
+      "required": ["post_id"]
+    },
+    {
+      "name": "get_member",
+      "description": "Get a single community member by id.",
+      "method": "GET",
+      "path": "/api/admin/v2/members/{member_id}",
+      "params": {
+        "member_id": { "type": "integer", "in": "path", "description": "Member id." }
+      },
+      "required": ["member_id"]
+    },
+    {
+      "name": "create_member",
+      "description": "Add a new member to the community.",
+      "method": "POST",
+      "path": "/api/admin/v2/members",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Member email address." },
+        "name": { "type": "string", "in": "body", "description": "Member display name." },
+        "role_ids": { "type": "array", "in": "body", "description": "Array of role ids to assign." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "update_member",
+      "description": "Update a member's name, email, or role.",
+      "method": "PUT",
+      "path": "/api/admin/v2/members/{member_id}",
+      "body": "json",
+      "params": {
+        "member_id": { "type": "integer", "in": "path", "description": "Member id." },
+        "name": { "type": "string", "in": "body", "description": "New display name." }
+      },
+      "required": ["member_id"]
+    },
+    {
+      "name": "delete_member",
+      "description": "Remove a member from the community.",
+      "method": "DELETE",
+      "path": "/api/admin/v2/members/{member_id}",
+      "params": {
+        "member_id": { "type": "integer", "in": "path", "description": "Member id to remove." }
+      },
+      "required": ["member_id"]
+    },
+    {
+      "name": "list_comments",
+      "description": "List comments on a post.",
+      "method": "GET",
+      "path": "/api/admin/v2/posts/{post_id}/comments",
+      "params": {
+        "post_id": { "type": "integer", "in": "path", "description": "Post id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["post_id"]
+    },
+    {
+      "name": "create_comment",
+      "description": "Add a comment to a post.",
+      "method": "POST",
+      "path": "/api/admin/v2/posts/{post_id}/comments",
+      "body": "json",
+      "params": {
+        "post_id": { "type": "integer", "in": "path", "description": "Post id." },
+        "body": { "type": "string", "in": "body", "description": "Comment text." },
+        "user_id": { "type": "integer", "in": "body", "description": "Member user id posting the comment." }
+      },
+      "required": ["post_id", "body"]
+    },
+    {
+      "name": "list_roles",
+      "description": "List all roles in the community.",
+      "method": "GET",
+      "path": "/api/admin/v2/roles",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    }
+  ]
+}

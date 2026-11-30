@@ -1,0 +1,279 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+/* Streamdown (chat markdown renderer) builds its UI from Tailwind classes at
+ * runtime, and Tailwind v4 skips node_modules when scanning sources, so
+ * without this its code-block chrome, copy/download buttons, and table
+ * wrappers render unstyled (oversized, unpositioned). */
+@source "../node_modules/streamdown/dist/index.js";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Bundled symbols-only Nerd Font: the universal glyph fallback for the terminal
+ * and code editor. Themes pick their own mono (JetBrains Mono, IBM Plex Mono,
+ * Space Mono, ...); none ship the powerline / git / devicon glyphs that shell
+ * prompts and CLI tools emit, so this font is appended last in every mono stack
+ * and those glyphs resolve here instead of rendering as missing-glyph boxes.
+ * MIT licensed (Nerd Fonts project); see public/fonts + licenses.md. */
+@font-face {
+  font-family: "Symbols Nerd Font Mono";
+  src: url("/fonts/SymbolsNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  /* The raw symbols render ~15% taller than a typical mono font's cap height, so
+     nerd glyphs looked oversized next to terminal / editor text. size-adjust
+     scales the fallback down to match the surrounding font size. */
+  size-adjust: 85%;
+}
+
+/*
+ * even palette. Dark is the terminal-first identity (ported from the user's
+ * WezTerm config): bg #011423 · fg #CBE0F0 · green #47FF9C. Light is a cool
+ * white + navy text with a deeper green (#10b277) so the green stays legible on
+ * white. `:root` = LIGHT (default); `.dark` (set on <html> by the theme manager)
+ * overrides to DARK. The brand green stays #47ff9c on dark; #10b277 on light.
+ */
+:root {
+  --radius: 0.625rem;
+
+  /* font stacks (theme engine overrides these; see lib/themes) */
+  --ui-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ui-font-mono: "MesloLGS Nerd Font Mono", "MesloLGLDZ Nerd Font", "MesloLGL DZ Nerd Font",
+    ui-monospace, SFMono-Regular, Menlo, "Symbols Nerd Font Mono", monospace;
+  --ui-font-display: var(--ui-font-sans);
+
+  /* control (button) typography + border thickness (theme engine overrides) */
+  --control-weight: 500;
+  --control-transform: none;
+  --control-tracking: 0;
+  --border-width: 1px;
+
+  /* Brand mark color (the top-bar Even logo). Deliberately NOT part of the theme
+     token set: the theme engine only writes the palette / font / control vars,
+     never --brand, so the logo stays on-brand green on every theme. Mode-aware
+     (deeper green on light for legibility, electric green on dark). */
+  --brand: #10b277;
+
+  --background: #f6f9fb;
+  --foreground: #0b2435;
+
+  --card: #ffffff;
+  --card-foreground: #0b2435;
+  --popover: #ffffff;
+  --popover-foreground: #0b2435;
+
+  --primary: #10b277;
+  --primary-foreground: #ffffff;
+
+  --secondary: #e8eef3;
+  --secondary-foreground: #0b2435;
+
+  --muted: #eef3f7;
+  --muted-foreground: #5b748a;
+
+  --accent: #e4edf4;
+  --accent-foreground: #0b2435;
+
+  --destructive: #d92d2d;
+  --destructive-foreground: #ffffff;
+
+  --border: #d7e2ec;
+  --input: #dde7ef;
+  --ring: #10b277;
+
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+  --info: #0969da;
+  --info-foreground: #ffffff;
+
+  --sidebar: #eef2f6;
+  --sidebar-foreground: #0b2435;
+  --sidebar-primary: #10b277;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e4edf4;
+  --sidebar-accent-foreground: #0b2435;
+  --sidebar-border: #d7e2ec;
+  --sidebar-ring: #10b277;
+}
+
+.dark {
+  --brand: #47ff9c;
+
+  --background: #011423;
+  --foreground: #cbe0f0;
+
+  --card: #04243a;
+  --card-foreground: #cbe0f0;
+  --popover: #052a44;
+  --popover-foreground: #cbe0f0;
+
+  --primary: #47ff9c;
+  --primary-foreground: #011423;
+
+  --secondary: #0a2f4a;
+  --secondary-foreground: #cbe0f0;
+
+  --muted: #072438;
+  --muted-foreground: #6f93ad;
+
+  --accent: #0c3a5c;
+  --accent-foreground: #e7f3ff;
+
+  --destructive: #e52e2e;
+  --destructive-foreground: #ffffff;
+
+  --border: #103a59;
+  --input: #0e3350;
+  --ring: #47ff9c;
+
+  --success: #44ffb1;
+  --success-foreground: #011423;
+  --warning: #fbbf24;
+  --warning-foreground: #011423;
+  --info: #38bdf8;
+  --info-foreground: #011423;
+
+  --sidebar: #021a2b;
+  --sidebar-foreground: #cbe0f0;
+  --sidebar-primary: #47ff9c;
+  --sidebar-primary-foreground: #011423;
+  --sidebar-accent: #0c3a5c;
+  --sidebar-accent-foreground: #e7f3ff;
+  --sidebar-border: #103a59;
+  --sidebar-ring: #47ff9c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-sans: var(--ui-font-sans);
+  --font-mono: var(--ui-font-mono);
+  --font-display: var(--ui-font-display);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--ui-font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  /* A tiny, unobtrusive scrollbar: an 8px hit area, but a 3px transparent
+     border clipped to the padding box leaves only a 2px line of thumb showing.
+     Thickens a touch on hover so it's still easy to grab. */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    border-width: 2px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  /* The terminal's own scrollbar must not reserve/release width, or xterm's fit
+     re-measures and resizes by a column repeatedly (which redraws the prompt). */
+  .xterm-viewport {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .xterm-viewport::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+  /* The grid is cols * cellWidth wide, so up to one cell of leftover width
+     remains; left at the default (flush left) it all pools on the RIGHT and
+     reads as extra right padding — glaring under full-width TUIs (opencode).
+     Centering the screen splits the leftover across both sides, so the left
+     and right gutters match. Mouse/selection coords are measured relative to
+     the screen element itself, so centering does not skew clicks. */
+  .xterm .xterm-screen {
+    margin: 0 auto;
+  }
+}
+
+/* One-shot amber flash that draws the eye to the pending files when source
+   control is opened from the git chip, then fades out — so the rows never look
+   permanently "selected". */
+/* Drag-drop highlight: a coloured ring + subtle tint on the pane the user is
+   hovering files over, so they know where the files will land. */
+.even-drop-target {
+  box-shadow: inset 0 0 0 2px var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+
+@keyframes even-flash {
+  0% {
+    background-color: rgb(251 191 36 / 0.32);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.even-flash {
+  animation: even-flash 1.6s ease-out;
+}
+
+/* Indeterminate progress sweep (Even Computer first-boot setup). */
+@keyframes even-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}

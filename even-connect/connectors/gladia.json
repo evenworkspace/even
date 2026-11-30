@@ -1,0 +1,108 @@
+{
+  "id": "gladia",
+  "name": "Gladia",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.gladia.io/v1",
+  "docs": "https://docs.gladia.io",
+  "use_case": "Transcribe audio from URLs using Gladia and check supported languages for it.",
+  "domain": "gladia.io",
+  "aliases": ["speech to text", "transcription", "audio", "stt"],
+  "key_guide": {
+    "url": "https://app.gladia.io/api-keys",
+    "steps": [
+      "Sign in to Gladia.",
+      "Go to API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "gladia_..."
+  },
+  "verify": { "tool": "list_languages" },
+  "connect_prompt": "Connect Gladia to Even: call connect_begin(\"gladia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GLADIA_API_KEY",
+    "in": "header",
+    "header": "x-gladia-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "transcribe_audio",
+      "description": "Transcribe audio from a file URL. `audio_url` is the public URL of the audio file. `language` is the language code (e.g. en, fr).",
+      "method": "POST",
+      "path": "/audio/transcription",
+      "body": "json",
+      "params": {
+        "audio_url": { "type": "string", "in": "body", "description": "Public URL of the audio file to transcribe." },
+        "language": { "type": "string", "in": "body", "description": "Language code, e.g. en, fr, es." },
+        "diarization": { "type": "boolean", "in": "body", "description": "Enable speaker diarization." }
+      },
+      "required": ["audio_url"]
+    },
+    {
+      "name": "list_languages",
+      "description": "List supported languages for transcription.",
+      "method": "GET",
+      "path": "/audio/languages",
+      "params": {}
+    },
+    {
+      "name": "get_transcription",
+      "description": "Get the status and result of a transcription by its id.",
+      "method": "GET",
+      "path": "/audio/transcription/{transcription_id}",
+      "params": {
+        "transcription_id": { "type": "string", "in": "path", "description": "Transcription id returned by transcribe_audio." }
+      },
+      "required": ["transcription_id"]
+    },
+    {
+      "name": "list_transcriptions",
+      "description": "List recent transcriptions with optional pagination.",
+      "method": "GET",
+      "path": "/audio/transcription",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of items to skip." }
+      }
+    },
+    {
+      "name": "get_diarization",
+      "description": "Get speaker diarization segments for a completed transcription.",
+      "method": "GET",
+      "path": "/audio/transcription/{transcription_id}/diarization",
+      "params": {
+        "transcription_id": { "type": "string", "in": "path", "description": "Transcription id." }
+      },
+      "required": ["transcription_id"]
+    },
+    {
+      "name": "get_sentiment",
+      "description": "Get sentiment analysis for a completed transcription.",
+      "method": "GET",
+      "path": "/audio/transcription/{transcription_id}/sentiment",
+      "params": {
+        "transcription_id": { "type": "string", "in": "path", "description": "Transcription id." }
+      },
+      "required": ["transcription_id"]
+    },
+    {
+      "name": "get_summary",
+      "description": "Get AI-generated summary for a completed transcription.",
+      "method": "GET",
+      "path": "/audio/transcription/{transcription_id}/summary",
+      "params": {
+        "transcription_id": { "type": "string", "in": "path", "description": "Transcription id." }
+      },
+      "required": ["transcription_id"]
+    },
+    {
+      "name": "get_gladia_health",
+      "description": "Check the Gladia API health status.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    }
+  ]
+}

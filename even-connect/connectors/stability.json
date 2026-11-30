@@ -1,0 +1,189 @@
+{
+  "id": "stability",
+  "name": "Stability AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.stability.ai/v2beta",
+  "docs": "https://platform.stability.ai/docs/api-reference",
+  "use_case": "Generate images with Stability AI, edit images, upscale photos, remove backgrounds, and inpaint masked regions.",
+  "domain": "stability.ai",
+  "aliases": ["image", "generation", "stable-diffusion", "art"],
+  "key_guide": {
+    "url": "https://platform.stability.ai/account/keys",
+    "steps": [
+      "Sign in to the Stability AI platform.",
+      "Go to the API Keys section.",
+      "Click 'Create API Key', name it, and copy the key."
+    ],
+    "key_hint": "sk-... (starts with sk-)"
+  },
+  "verify": { "tool": "list_engines" },
+  "connect_prompt": "Connect Stability AI to Even: call connect_begin(\"stability\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STABILITY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt using Stable Diffusion.",
+      "method": "POST",
+      "path": "/stable-image/generate/sd3",
+      "body": "form",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text description of the image." },
+        "mode": { "type": "string", "in": "body", "description": "text-to-image or image-to-image (default text-to-image)." },
+        "model": { "type": "string", "in": "body", "description": "Model id: sd3.5-large, sd3.5-large-turbo, sd3-large, core." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "1:1, 16:9, 9:16, 4:3, 3:4 (default 1:1)." },
+        "negative_prompt": { "type": "string", "in": "body", "description": "Things to avoid in the image." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "list_engines",
+      "description": "List available engines (models) for generation.",
+      "method": "GET",
+      "path": "/engines/list",
+      "params": {}
+    },
+    {
+      "name": "upscale_image",
+      "description": "Upscale an image by 2x or 4x using the Creative Upscaler. `image` is a URL or base64-encoded image data.",
+      "method": "POST",
+      "path": "/stable-image/upscale/creative",
+      "body": "form",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Image URL or base64 data." },
+        "prompt": { "type": "string", "in": "body", "description": "Optional prompt describing the upscaled image." }
+      },
+      "required": ["image"]
+    },
+    {
+      "name": "generate_ultra",
+      "description": "Generate a high-quality image with the Stable Image Ultra model (best fidelity). Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/generate/ultra",
+      "body": "form",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text description of the image." },
+        "negative_prompt": { "type": "string", "in": "body", "description": "Things to avoid in the image." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "1:1, 16:9, 9:16, 4:3, 3:4 (default 1:1)." },
+        "output_format": { "type": "string", "in": "body", "description": "png, jpeg, or webp." },
+        "seed": { "type": "integer", "in": "body", "description": "Seed for reproducibility (0 = random)." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "generate_core",
+      "description": "Generate an image with the fast Stable Image Core model. Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/generate/core",
+      "body": "form",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text description of the image." },
+        "negative_prompt": { "type": "string", "in": "body", "description": "Things to avoid in the image." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "1:1, 16:9, 9:16, 4:3, 3:4 (default 1:1)." },
+        "style_preset": { "type": "string", "in": "body", "description": "Optional style, e.g. photographic, anime, digital-art." },
+        "output_format": { "type": "string", "in": "body", "description": "png, jpeg, or webp." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "remove_background",
+      "description": "Remove the background from an image, leaving a transparent PNG of the foreground subject. `image` is a URL or base64 image data. Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/edit/remove-background",
+      "body": "form",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Image URL or base64 data." },
+        "output_format": { "type": "string", "in": "body", "description": "png or webp (transparent)." }
+      },
+      "required": ["image"]
+    },
+    {
+      "name": "inpaint",
+      "description": "Fill or replace a masked region of an image using `prompt`. `image` is the source; `mask` marks the region to change (white = edit). Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/edit/inpaint",
+      "body": "form",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Source image URL or base64 data." },
+        "mask": { "type": "string", "in": "body", "description": "Mask image (white marks the region to edit)." },
+        "prompt": { "type": "string", "in": "body", "description": "What to paint into the masked region." },
+        "output_format": { "type": "string", "in": "body", "description": "png, jpeg, or webp." }
+      },
+      "required": ["image", "prompt"]
+    },
+    {
+      "name": "search_and_replace",
+      "description": "Replace an object in an image by describing it. `search_prompt` names the thing to find; `prompt` describes what to put in its place. Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/edit/search-and-replace",
+      "body": "form",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Source image URL or base64 data." },
+        "prompt": { "type": "string", "in": "body", "description": "What to replace the found object with." },
+        "search_prompt": { "type": "string", "in": "body", "description": "Short description of the object to find and replace." },
+        "output_format": { "type": "string", "in": "body", "description": "png, jpeg, or webp." }
+      },
+      "required": ["image", "prompt", "search_prompt"]
+    },
+    {
+      "name": "get_result",
+      "description": "Fetch the result of an async generation (e.g. Creative Upscale) by the id returned when it was queued. Returns the image when ready, or a 202 while still processing.",
+      "method": "GET",
+      "path": "/results/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Generation id from the async request." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "control_sketch",
+      "description": "Generate an image conditioned on a sketch/edge map. `image` is the source sketch; `prompt` describes the final output. Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/control/sketch",
+      "body": "form",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Sketch image URL or base64 data." },
+        "prompt": { "type": "string", "in": "body", "description": "Prompt describing the final image." },
+        "control_strength": { "type": "number", "in": "body", "description": "How closely to follow the sketch (0-1)." },
+        "output_format": { "type": "string", "in": "body", "description": "png, jpeg, or webp." }
+      },
+      "required": ["image", "prompt"]
+    },
+    {
+      "name": "erase",
+      "description": "Erase objects or areas from an image. `mask` marks the region to clear (white = erase). Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/edit/erase",
+      "body": "form",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Source image URL or base64 data." },
+        "mask": { "type": "string", "in": "body", "description": "Mask image (white marks region to erase)." },
+        "output_format": { "type": "string", "in": "body", "description": "png, jpeg, or webp." }
+      },
+      "required": ["image", "mask"]
+    },
+    {
+      "name": "outpaint",
+      "description": "Extend an image beyond its borders (outpainting). `prompt` describes the new content. Sent as multipart form.",
+      "method": "POST",
+      "path": "/stable-image/edit/outpaint",
+      "body": "form",
+      "params": {
+        "image": { "type": "string", "in": "body", "description": "Source image URL or base64 data." },
+        "prompt": { "type": "string", "in": "body", "description": "Description of the extended content." },
+        "left": { "type": "integer", "in": "body", "description": "Pixels to add on the left." },
+        "right": { "type": "integer", "in": "body", "description": "Pixels to add on the right." },
+        "up": { "type": "integer", "in": "body", "description": "Pixels to add on the top." },
+        "down": { "type": "integer", "in": "body", "description": "Pixels to add on the bottom." },
+        "output_format": { "type": "string", "in": "body", "description": "png, jpeg, or webp." }
+      },
+      "required": ["image", "prompt"]
+    }
+  ]
+}

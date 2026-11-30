@@ -1,0 +1,133 @@
+{
+  "id": "discourse",
+  "name": "Discourse",
+  "version": "0.1.0",
+  "category": "community",
+  "base_url": "https://your-discourse.com",
+  "base_url_secret": "DISCOURSE_URL",
+  "base_url_hint": "https://your-discourse.com",
+  "docs": "https://docs.discourse.org",
+  "use_case": "List forum topics in a Discourse category and create new posts with community discussions.",
+  "domain": "discourse.org",
+  "aliases": ["forum", "community", "discuss", "topics", "posts"],
+  "key_guide": {
+    "url": "https://docs.discourse.org",
+    "steps": [
+      "Go to your Discourse instance admin panel, then Settings > API.",
+      "Generate an API key and note the system username to use with it.",
+      "Enter your instance URL, API key, and the API username."
+    ],
+    "key_hint": "API key (64-char hex)"
+  },
+  "verify": { "tool": "list_categories" },
+  "connect_prompt": "Connect Discourse to Even: call connect_begin(\"discourse\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "DISCOURSE_API_KEY",
+    "credentials": [
+      {
+        "secret": "DISCOURSE_API_KEY",
+        "label": "API Key",
+        "in": "header",
+        "header": "Api-Key",
+        "format": "{secret}"
+      },
+      {
+        "secret": "DISCOURSE_API_USERNAME",
+        "label": "API Username",
+        "in": "header",
+        "header": "Api-Username",
+        "format": "{secret}"
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_categories",
+      "description": "List all forum categories with their description and position.",
+      "method": "GET",
+      "path": "/categories.json",
+      "params": {}
+    },
+    {
+      "name": "list_topics",
+      "description": "List topics from a specific category, ordered by activity.",
+      "method": "GET",
+      "path": "/c/{category_slug}/l/latest.json",
+      "params": {
+        "category_slug": { "type": "string", "in": "path", "description": "Category slug from the URL, e.g. general." }
+      },
+      "required": ["category_slug"]
+    },
+    {
+      "name": "list_latest_topics",
+      "description": "List the latest topics across all categories.",
+      "method": "GET",
+      "path": "/latest.json",
+      "params": {}
+    },
+    {
+      "name": "get_post",
+      "description": "Get a single post by its numeric id.",
+      "method": "GET",
+      "path": "/posts/{post_id}.json",
+      "params": {
+        "post_id": { "type": "integer", "in": "path", "description": "Numeric post id." }
+      },
+      "required": ["post_id"]
+    },
+    {
+      "name": "create_post",
+      "description": "Create a new topic or reply in a category.",
+      "method": "POST",
+      "path": "/posts.json",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Topic title (omit for replies)." },
+        "raw": { "type": "string", "in": "body", "description": "Raw markdown content of the post." },
+        "category": { "type": "integer", "in": "body", "description": "Category id for new topics." },
+        "topic_id": { "type": "integer", "in": "body", "description": "Topic id to reply to (omit for new topics)." }
+      },
+      "required": ["raw"]
+    },
+    {
+      "name": "get_topic",
+      "description": "Fetch a single topic by its numeric id. Returns posts, details, and metadata.",
+      "method": "GET",
+      "path": "/t/{id}.json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Numeric topic id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search",
+      "description": "Search Discourse for topics, posts, users, and categories. `q` is the search query supporting Discourse's search syntax.",
+      "method": "GET",
+      "path": "/search.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query, e.g. \"bug\" or \"tag:feature\". Supports Discourse search syntax." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "get_user",
+      "description": "Fetch a user's public profile by username.",
+      "method": "GET",
+      "path": "/u/{username}.json",
+      "params": {
+        "username": { "type": "string", "in": "path", "description": "Username, e.g. admin." }
+      },
+      "required": ["username"]
+    },
+    {
+      "name": "list_notifications",
+      "description": "List notifications for the authenticated user. `filter` can limit the type (mentioned, replied, liked, etc.).",
+      "method": "GET",
+      "path": "/notifications.json",
+      "params": {
+        "filter": { "type": "string", "in": "query", "description": "Notification type filter: mentioned, replied, liked, etc." }
+      }
+    }
+  ]
+}

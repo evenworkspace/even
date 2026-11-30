@@ -1,0 +1,87 @@
+{
+  "id": "firecrawl",
+  "name": "Firecrawl",
+  "version": "0.1.0",
+  "category": "web",
+  "base_url": "https://api.firecrawl.dev/v1",
+  "docs": "https://docs.firecrawl.dev/api-reference",
+  "use_case": "Scrape a single URL to extract markdown content, crawl an entire website, and get a sitemap of all pages.",
+  "domain": "firecrawl.dev",
+  "aliases": ["scrape", "crawl", "web", "markdown", "extraction"],
+  "key_guide": {
+    "url": "https://www.firecrawl.dev/app/api-keys",
+    "steps": [
+      "Sign in to Firecrawl and go to the API Keys page.",
+      "Copy your API key or create a new one."
+    ],
+    "key_hint": "fc-... (starts with fc-)"
+  },
+  "connect_prompt": "Connect Firecrawl to Even: call connect_begin(\"firecrawl\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FIRECRAWL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape",
+      "description": "Scrape a single URL and return clean markdown content. `url` is the page to scrape.",
+      "method": "POST",
+      "path": "/scrape",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to scrape." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "crawl",
+      "description": "Start a crawl job for a URL. Returns a job id. Use get_crawl_status to check progress.",
+      "method": "POST",
+      "path": "/crawl",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Starting URL for the crawl." },
+        "max_pages": { "type": "integer", "in": "body", "description": "Max pages to crawl (1-5000)." },
+        "include_paths": { "type": "array", "in": "body", "description": "Only crawl paths matching these patterns." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "get_crawl_status",
+      "description": "Check crawl job status and get results. `id` is the job id from crawl.",
+      "method": "GET",
+      "path": "/crawl/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Crawl job id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "map",
+      "description": "Get all URLs from a website as a sitemap-like list.",
+      "method": "POST",
+      "path": "/map",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Website URL to map." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "search",
+      "description": "Search the web using Firecrawl. Returns markdown content of search results.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Search query string." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results (default 5)." },
+        "scrape_options": { "type": "object", "in": "body", "description": "Options for scraping results." }
+      },
+      "required": ["query"]
+    }
+  ]
+}

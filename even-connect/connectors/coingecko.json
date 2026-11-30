@@ -1,0 +1,109 @@
+{
+  "id": "coingecko",
+  "name": "CoinGecko",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://api.coingecko.com/api/v3",
+  "docs": "https://www.coingecko.com/en/api/documentation",
+  "use_case": "Get current prices for multiple cryptocurrencies and list top coins by market cap.",
+  "domain": "coingecko.com",
+  "aliases": ["crypto", "prices", "coins", "market", "bitcoin"],
+  "key_guide": {
+    "url": "https://www.coingecko.com/en/developers/api-key",
+    "steps": [
+      "Sign up for a CoinGecko account (or log in).",
+      "Go to the Developers Dashboard.",
+      "Click 'Create Demo API Key' (free) or subscribe for a Pro key.",
+      "Copy the key."
+    ],
+    "key_hint": "your-demo-or-pro-api-key"
+  },
+  "verify": { "tool": "ping" },
+  "connect_prompt": "Connect CoinGecko to Even: call connect_begin(\"coingecko\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COINGECKO_API_KEY",
+    "in": "header",
+    "header": "x-cg-demo-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Health check endpoint (no auth needed for public, but included for consistency).",
+      "method": "GET",
+      "path": "/ping",
+      "params": {}
+    },
+    {
+      "name": "get_price",
+      "description": "Get current price for one or more coins. `ids` is comma-separated coin ids (e.g. bitcoin,ethereum). `vs_currencies` is comma-separated currencies (e.g. usd,eur).",
+      "method": "GET",
+      "path": "/simple/price",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated coin ids, e.g. bitcoin,ethereum." },
+        "vs_currencies": { "type": "string", "in": "query", "description": "Comma-separated currencies, e.g. usd,eur." }
+      },
+      "required": ["ids", "vs_currencies"]
+    },
+    {
+      "name": "list_coins",
+      "description": "List all supported coins with current price, market cap, and volume.",
+      "method": "GET",
+      "path": "/coins/markets",
+      "params": {
+        "vs_currency": { "type": "string", "in": "query", "description": "Currency to show prices in, e.g. usd." },
+        "order": { "type": "string", "in": "query", "description": "market_cap_desc, volume_desc, id_asc, etc." },
+        "per_page": { "type": "integer", "in": "query", "description": "1-250 (default 100)." }
+      },
+      "required": ["vs_currency"]
+    },
+    {
+      "name": "get_coin",
+      "description": "Get detailed information about a specific coin by id.",
+      "method": "GET",
+      "path": "/coins/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Coin id, e.g. bitcoin, ethereum." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "trending",
+      "description": "Get trending coins (top 15 searched in the last 24h).",
+      "method": "GET",
+      "path": "/search/trending",
+      "params": {}
+    },
+    {
+      "name": "get_coin_market_chart",
+      "description": "Get historical market data (price, market cap, volume) for a coin. `days` controls the data range (1, 7, 30, 90, 365, or max).",
+      "method": "GET",
+      "path": "/coins/{id}/market_chart",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Coin id, e.g. bitcoin." },
+        "vs_currency": { "type": "string", "in": "query", "description": "Currency to show prices in, e.g. usd." },
+        "days": { "type": "string", "in": "query", "description": "Number of days of data (1, 7, 30, 90, 365, or max)." }
+      },
+      "required": ["id", "vs_currency", "days"]
+    },
+    {
+      "name": "get_coin_history",
+      "description": "Get historical data for a coin at a specific date. Returns price, market cap, and volume at that snapshot.",
+      "method": "GET",
+      "path": "/coins/{id}/history",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Coin id, e.g. bitcoin." },
+        "date": { "type": "string", "in": "query", "description": "Date in dd-mm-yyyy format." }
+      },
+      "required": ["id", "date"]
+    },
+    {
+      "name": "get_exchange_rates",
+      "description": "Get BTC-to-currency exchange rates for all supported fiat and crypto currencies.",
+      "method": "GET",
+      "path": "/exchange_rates",
+      "params": {}
+    }
+  ]
+}

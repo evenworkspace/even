@@ -1,0 +1,192 @@
+{
+  "id": "turso",
+  "name": "Turso",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://api.turso.tech",
+  "docs": "https://docs.turso.tech/reference/api-rest",
+  "use_case": "List Turso databases and organizations, create new edge SQLite databases.",
+  "domain": "turso.tech",
+  "aliases": ["sqlite", "libsql", "edge", "database", "serverless"],
+  "connect_params": [
+    {
+      "name": "org",
+      "label": "Turso Organization Name",
+      "hint": "app.turso.dev URL, the org slug"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://console.turso.tech/api-tokens",
+    "steps": [
+      "Log in to Turso Console, then go to Settings > API Tokens.",
+      "Click 'Create Token', name it, and copy the token.",
+      "Paste the token."
+    ],
+    "key_hint": "Turso API token"
+  },
+  "verify": { "tool": "list_organizations" },
+  "connect_prompt": "Connect Turso to Even: call connect_begin(\"turso\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TURSO_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_organizations",
+      "description": "Check the token: list organizations the user belongs to.",
+      "method": "GET",
+      "path": "/v1/organizations",
+      "params": {}
+    },
+    {
+      "name": "list_databases",
+      "description": "List all databases in an organization.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org"]
+    },
+    {
+      "name": "get_database",
+      "description": "Get details of a specific database.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/databases/{database}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "database": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "create_database",
+      "description": "Create a new database.",
+      "method": "POST",
+      "path": "/v1/organizations/{org}/databases",
+      "body": "json",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "name": { "type": "string", "in": "body", "description": "Database name." },
+        "group": { "type": "string", "in": "body", "description": "Location group." },
+        "schema": { "type": "string", "in": "body", "description": "SQL schema string (optional)." }
+      },
+      "required": ["org", "name"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List location groups in an organization.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/groups",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org"]
+    },
+    {
+      "name": "get_group",
+      "description": "Get details of a specific location group.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/groups/{group}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "group": { "type": "string", "in": "path", "description": "Group name." }
+      },
+      "required": ["org", "group"]
+    },
+    {
+      "name": "delete_database",
+      "description": "Delete a database permanently.",
+      "method": "DELETE",
+      "path": "/v1/organizations/{org}/databases/{database}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "database": { "type": "string", "in": "path", "description": "Database name to delete." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "create_database_token",
+      "description": "Create an authentication token for a specific database.",
+      "method": "POST",
+      "path": "/v1/organizations/{org}/databases/{database}/auth/tokens",
+      "body": "json",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "database": { "type": "string", "in": "path", "description": "Database name." },
+        "permissions": { "type": "string", "in": "body", "description": "full-access or read-only." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "invalidate_database_tokens",
+      "description": "Invalidate all existing auth tokens for a specific database.",
+      "method": "DELETE",
+      "path": "/v1/organizations/{org}/databases/{database}/auth/tokens",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "database": { "type": "string", "in": "path", "description": "Database name." }
+      },
+      "required": ["org", "database"]
+    },
+    {
+      "name": "list_group_databases",
+      "description": "List all databases in a specific location group.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/groups/{group}/databases",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "group": { "type": "string", "in": "path", "description": "Group name." }
+      },
+      "required": ["org", "group"]
+    },
+    {
+      "name": "create_group",
+      "description": "Create a new location group.",
+      "method": "POST",
+      "path": "/v1/organizations/{org}/groups",
+      "body": "json",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "name": { "type": "string", "in": "body", "description": "Group name." },
+        "locations": { "type": "array", "in": "body", "description": "Array of location slugs." }
+      },
+      "required": ["org", "name"]
+    },
+    {
+      "name": "delete_group",
+      "description": "Delete a location group.",
+      "method": "DELETE",
+      "path": "/v1/organizations/{org}/groups/{group}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." },
+        "group": { "type": "string", "in": "path", "description": "Group name to delete." }
+      },
+      "required": ["org", "group"]
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of a specific organization.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org"]
+    },
+    {
+      "name": "list_members",
+      "description": "List members of an organization.",
+      "method": "GET",
+      "path": "/v1/organizations/{org}/members",
+      "params": {
+        "org": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org"]
+    }
+  ]
+}

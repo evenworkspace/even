@@ -1,0 +1,187 @@
+{
+  "id": "iterable",
+  "name": "Iterable",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.iterable.com/api",
+  "docs": "https://support.iterable.com/hc/en-us/categories/360002288712-Developer-and-API-Docs",
+  "use_case": "Iterable lists marketing campaigns, retrieves user profiles, tracks custom events, and sends transactional emails.",
+  "domain": "iterable.com",
+  "aliases": ["iterable", "email", "marketing", "growth", "campaign", "push", "sms"],
+  "key_guide": {
+    "url": "https://app.iterable.com/settings/apiKeys",
+    "steps": [
+      "Open Settings, then API Keys.",
+      "Click Create API Key, select Server-side type, assign required permissions.",
+      "Copy the key and paste it."
+    ],
+    "key_hint": "iterable API key"
+  },
+  "verify": { "tool": "list_campaigns" },
+  "connect_prompt": "Connect Iterable to Even: call connect_begin(\"iterable\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ITERABLE_API_KEY",
+    "in": "header",
+    "header": "Api-Key"
+  },
+  "tools": [
+    {
+      "name": "list_campaigns",
+      "description": "List all campaigns in the project.",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max campaigns to return." }
+      }
+    },
+    {
+      "name": "list_lists",
+      "description": "List all static lists in the project.",
+      "method": "GET",
+      "path": "/lists",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max lists to return." }
+      }
+    },
+    {
+      "name": "get_user_by_email",
+      "description": "Get a user profile by email address.",
+      "method": "GET",
+      "path": "/users/getByEmail",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "The user's email address." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "update_user",
+      "description": "Create or update a user. Use `dataFields` for custom attributes.",
+      "method": "POST",
+      "path": "/users/update",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "The user's email address." },
+        "dataFields": { "type": "object", "in": "body", "description": "Custom user attributes as key-value pairs." },
+        "userId": { "type": "string", "in": "body", "description": "Alternate user identifier." },
+        "preferUserId": { "type": "boolean", "in": "body", "description": "Set true to use userId as primary key." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "track_event",
+      "description": "Track a custom event for a user.",
+      "method": "POST",
+      "path": "/events/track",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "The user's email." },
+        "eventName": { "type": "string", "in": "body", "description": "Name of the custom event." },
+        "dataFields": { "type": "object", "in": "body", "description": "Event properties as key-value pairs." }
+      },
+      "required": ["email", "eventName"]
+    },
+    {
+      "name": "send_email",
+      "description": "Send a transactional email. Provide `campaignId` for a template or inline content.",
+      "method": "POST",
+      "path": "/email/target",
+      "body": "json",
+      "params": {
+        "campaignId": { "type": "integer", "in": "body", "description": "Campaign id of the email template to send." },
+        "recipientEmail": { "type": "string", "in": "body", "description": "Recipient email address." },
+        "dataFields": { "type": "object", "in": "body", "description": "Template variable substitutions." }
+      },
+      "required": ["campaignId", "recipientEmail"]
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get details of a specific campaign by id.",
+      "method": "GET",
+      "path": "/campaigns/{campaign_id}",
+      "params": {
+        "campaign_id": { "type": "integer", "in": "path", "description": "Campaign id." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "get_list",
+      "description": "Get details of a specific static list by id.",
+      "method": "GET",
+      "path": "/lists/{list_id}",
+      "params": {
+        "list_id": { "type": "integer", "in": "path", "description": "List id." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new static list.",
+      "method": "POST",
+      "path": "/lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "subscribe_user_to_list",
+      "description": "Add a user to a static list.",
+      "method": "POST",
+      "path": "/lists/{list_id}/subscribe",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "integer", "in": "path", "description": "List id." },
+        "email": { "type": "string", "in": "body", "description": "User email." }
+      },
+      "required": ["list_id", "email"]
+    },
+    {
+      "name": "list_templates",
+      "description": "List email and push templates.",
+      "method": "GET",
+      "path": "/templates",
+      "params": {
+        "templateType": { "type": "string", "in": "query", "description": "Template type: Blank, BaseEditor, SMS, Push." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "send_sms",
+      "description": "Send a transactional SMS message.",
+      "method": "POST",
+      "path": "/sms/target",
+      "body": "json",
+      "params": {
+        "campaignId": { "type": "integer", "in": "body", "description": "Campaign id of SMS template." },
+        "recipient": { "type": "string", "in": "body", "description": "Recipient phone number." },
+        "dataFields": { "type": "object", "in": "body", "description": "Template variable substitutions." }
+      },
+      "required": ["campaignId", "recipient"]
+    },
+    {
+      "name": "send_push",
+      "description": "Send a push notification to a user.",
+      "method": "POST",
+      "path": "/push/target",
+      "body": "json",
+      "params": {
+        "campaignId": { "type": "integer", "in": "body", "description": "Campaign id of push template." },
+        "recipient": { "type": "object", "in": "body", "description": "Recipient with email or userId." },
+        "dataFields": { "type": "object", "in": "body", "description": "Template variable substitutions." }
+      },
+      "required": ["campaignId", "recipient"]
+    },
+    {
+      "name": "delete_user",
+      "description": "Delete a user by email or userId.",
+      "method": "DELETE",
+      "path": "/users/byEmail/{email}",
+      "params": {
+        "email": { "type": "string", "in": "path", "description": "Email of user to delete." }
+      },
+      "required": ["email"]
+    }
+  ]
+}

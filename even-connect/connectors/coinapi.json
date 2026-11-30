@@ -1,0 +1,137 @@
+{
+  "id": "coinapi",
+  "name": "CoinAPI",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://rest.coinapi.io",
+  "docs": "https://docs.coinapi.io/products/market-data-api/docs/rest-api",
+  "use_case": "Retrieve cryptocurrency assets and their current exchange rates from CoinAPI for portfolio analysis.",
+  "domain": "coinapi.io",
+  "aliases": ["coinapi-io", "coinapi", "crypto market data", "exchange rates"],
+  "key_guide": {
+    "url": "https://www.coinapi.io/pricing",
+    "steps": [
+      "Sign up for a CoinAPI account (free tier available).",
+      "Go to the dashboard and copy your API key.",
+      "Pass it in the X-CoinAPI-Key header."
+    ],
+    "key_hint": "your-coinapi-key"
+  },
+  "verify": { "tool": "list_assets" },
+  "connect_prompt": "Connect CoinAPI to Even: call connect_begin(\"coinapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COINAPI_KEY",
+    "in": "header",
+    "header": "X-CoinAPI-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_assets",
+      "description": "List all available assets (cryptocurrencies, fiat, commodities) with their metadata.",
+      "method": "GET",
+      "path": "/v1/assets",
+      "params": {}
+    },
+    {
+      "name": "list_symbols",
+      "description": "List all available trading symbols across all exchanges with exchange and asset mappings.",
+      "method": "GET",
+      "path": "/v1/symbols",
+      "params": {
+        "filter_symbol_id": { "type": "string", "in": "query", "description": "Filter by symbol id pattern, e.g. BINANCE_SPOT_BTC_USDT." }
+      }
+    },
+    {
+      "name": "get_exchange_rate",
+      "description": "Get the current spot exchange rate between two assets as a 24-hour rolling VWAP.",
+      "method": "GET",
+      "path": "/v1/exchangerate/{asset_id_base}/{asset_id_quote}",
+      "params": {
+        "asset_id_base": { "type": "string", "in": "path", "description": "Base asset id, e.g. BTC." },
+        "asset_id_quote": { "type": "string", "in": "path", "description": "Quote asset id, e.g. USD." }
+      },
+      "required": ["asset_id_base", "asset_id_quote"]
+    },
+    {
+      "name": "get_ohlcv_latest",
+      "description": "Get the latest OHLCV (open, high, low, close, volume) periods for a symbol.",
+      "method": "GET",
+      "path": "/v1/ohlcv/{symbol_id}/latest",
+      "params": {
+        "symbol_id": { "type": "string", "in": "path", "description": "Symbol id, e.g. BINANCE_SPOT_BTC_USDT." },
+        "period_id": { "type": "string", "in": "query", "description": "Period, e.g. MINUTE_5, HOUR_1, DAY (default DAY)." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of periods (default 1)." }
+      },
+      "required": ["symbol_id"]
+    },
+    {
+      "name": "quotes_current",
+      "description": "Get current quotes (best bid, ask, last trade) for all symbols or a specific one.",
+      "method": "GET",
+      "path": "/v1/quotes/current",
+      "params": {
+        "filter_symbol_id": { "type": "string", "in": "query", "description": "Filter by symbol id prefix." }
+      }
+    },
+    {
+      "name": "get_asset",
+      "description": "Get details of a specific asset by asset id.",
+      "method": "GET",
+      "path": "/v1/assets/{asset_id}",
+      "params": {
+        "asset_id": { "type": "string", "in": "path", "description": "Asset id, e.g. BTC." }
+      },
+      "required": ["asset_id"]
+    },
+    {
+      "name": "list_exchanges",
+      "description": "List all exchanges available in CoinAPI.",
+      "method": "GET",
+      "path": "/v1/exchanges",
+      "params": {}
+    },
+    {
+      "name": "get_exchange",
+      "description": "Get details of a specific exchange.",
+      "method": "GET",
+      "path": "/v1/exchanges/{exchange_id}",
+      "params": {
+        "exchange_id": { "type": "string", "in": "path", "description": "Exchange id, e.g. BINANCE." }
+      },
+      "required": ["exchange_id"]
+    },
+    {
+      "name": "get_ohlcv_history",
+      "description": "Get historical OHLCV data for a symbol over a time period.",
+      "method": "GET",
+      "path": "/v1/ohlcv/{symbol_id}/history",
+      "params": {
+        "symbol_id": { "type": "string", "in": "path", "description": "Symbol id, e.g. BINANCE_SPOT_BTC_USDT." },
+        "period_id": { "type": "string", "in": "query", "description": "Period, e.g. MINUTE_5, HOUR_1, DAY." },
+        "time_start": { "type": "string", "in": "query", "description": "Start time, ISO 8601 format." },
+        "time_end": { "type": "string", "in": "query", "description": "End time, ISO 8601 format." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of periods to return." }
+      },
+      "required": ["symbol_id", "period_id", "time_start"]
+    },
+    {
+      "name": "get_metadata",
+      "description": "Get metadata for a specific symbol.",
+      "method": "GET",
+      "path": "/v1/symbols/{symbol_id}",
+      "params": {
+        "symbol_id": { "type": "string", "in": "path", "description": "Symbol id, e.g. BINANCE_SPOT_BTC_USDT." }
+      },
+      "required": ["symbol_id"]
+    },
+    {
+      "name": "list_indexes",
+      "description": "List all available indexes.",
+      "method": "GET",
+      "path": "/v1/indexes",
+      "params": {}
+    }
+  ]
+}

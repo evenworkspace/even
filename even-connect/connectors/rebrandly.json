@@ -1,0 +1,138 @@
+{
+  "id": "rebrandly",
+  "name": "Rebrandly",
+  "version": "0.1.0",
+  "category": "marketing",
+  "base_url": "https://api.rebrandly.com",
+  "docs": "https://developers.rebrandly.com/reference",
+  "use_case": "Create branded short links via Rebrandly with custom keywords and titles.",
+  "domain": "rebrandly.com",
+  "aliases": ["links", "short links", "branded links", "url shortener"],
+  "key_guide": {
+    "url": "https://app.rebrandly.com/account/api-keys",
+    "steps": ["Open Account, then API keys.", "Create a key and copy it."],
+    "key_hint": "32-char key"
+  },
+  "verify": { "tool": "account" },
+  "connect_prompt": "Connect Rebrandly to Even: call connect_begin(\"rebrandly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REBRANDLY_API_KEY",
+    "in": "header",
+    "header": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "account",
+      "description": "Check the key: returns the account.",
+      "method": "GET",
+      "path": "/v1/account",
+      "params": {}
+    },
+    {
+      "name": "list_links",
+      "description": "List branded short links.",
+      "method": "GET",
+      "path": "/v1/links",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max links (max 25 per page)." }
+      }
+    },
+    {
+      "name": "create_link",
+      "description": "Create a branded short link.",
+      "method": "POST",
+      "path": "/v1/links",
+      "body": "json",
+      "params": {
+        "destination": { "type": "string", "in": "body", "description": "Destination URL." },
+        "slashtag": { "type": "string", "in": "body", "description": "Optional custom keyword." },
+        "domain": { "type": "object", "in": "body", "description": "Optional {\"fullName\": \"yourbrand.link\"}." }
+      },
+      "required": ["destination"]
+    },
+    {
+      "name": "get_link",
+      "description": "Get one branded link's details by id.",
+      "method": "GET",
+      "path": "/v1/links/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Link id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_link",
+      "description": "Update a link's destination, title, or slashtag. Send only the fields to change.",
+      "method": "POST",
+      "path": "/v1/links/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Link id." },
+        "destination": { "type": "string", "in": "body", "description": "New destination URL." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "slashtag": { "type": "string", "in": "body", "description": "New custom keyword." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_link",
+      "description": "Delete a branded link by id.",
+      "method": "DELETE",
+      "path": "/v1/links/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Link id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_domains",
+      "description": "List branded domains available to the account.",
+      "method": "GET",
+      "path": "/v1/domains",
+      "params": {
+        "active": { "type": "boolean", "in": "query", "description": "Only active domains." },
+        "limit": { "type": "integer", "in": "query", "description": "Max domains (max 25 per page)." }
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List tags in the account, used to organize links.",
+      "method": "GET",
+      "path": "/v1/tags",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max tags (max 25 per page)." }
+      }
+    },
+    {
+      "name": "count_links",
+      "description": "Get count of links broken down by status (active, inactive, trash).",
+      "method": "GET",
+      "path": "/v1/links/count",
+      "params": {}
+    },
+    {
+      "name": "get_domain",
+      "description": "Get details of a specific branded domain by its id.",
+      "method": "GET",
+      "path": "/v1/domains/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Domain id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_tag",
+      "description": "Create a new tag to organize links.",
+      "method": "POST",
+      "path": "/v1/tags",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Tag name." },
+        "color": { "type": "string", "in": "body", "description": "Hex color, e.g. #ff0000." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "id": "aerodatabox",
+  "name": "AeroDataBox",
+  "version": "0.1.0",
+  "category": "aviation",
+  "base_url": "https://aerodatabox.p.rapidapi.com",
+  "docs": "https://doc.aerodatabox.com",
+  "use_case": "Find a departing flight by registration number, check local time at the arrival airport, and monitor upcoming arrivals for the next two hours.",
+  "domain": "aerodatabox.com",
+  "aliases": ["aero-data-box", "flight status", "airport flights", "fids"],
+  "key_guide": {
+    "url": "https://rapidapi.com/aedbx-aedbx/api/aerodatabox",
+    "steps": [
+      "Subscribe to AeroDataBox via RapidAPI marketplace.",
+      "Copy your X-RapidAPI-Key from the RapidAPI dashboard.",
+      "Send it in the X-RapidAPI-Key header. X-RapidAPI-Host is set automatically."
+    ],
+    "key_hint": "your-rapidapi-key"
+  },
+  "verify": { "tool": "get_airport_local_time", "arguments": { "code_type": "iata", "code": "LHR" } },
+  "connect_prompt": "Connect AeroDataBox to Even: call connect_begin(\"aerodatabox\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AERODATABOX_API_KEY",
+    "in": "header",
+    "header": "X-RapidAPI-Key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com"
+  },
+  "tools": [
+    {
+      "name": "get_airport_local_time",
+      "description": "Get the current local time at a specific airport by IATA or ICAO code.",
+      "method": "GET",
+      "path": "/airports/{code_type}/{code}/time/local",
+      "params": {
+        "code_type": { "type": "string", "in": "path", "description": "iata or icao." },
+        "code": { "type": "string", "in": "path", "description": "Airport code, e.g. LHR for Heathrow." }
+      },
+      "required": ["code_type", "code"]
+    },
+    {
+      "name": "get_flight_status",
+      "description": "Get flight status by flight number, registration, or ICAO/IATA code and date.",
+      "method": "GET",
+      "path": "/flights/{search_by}/{search_param}/{date_local}",
+      "params": {
+        "search_by": { "type": "string", "in": "path", "description": "number, reg, icao, or iata." },
+        "search_param": { "type": "string", "in": "path", "description": "Flight number, registration, or code." },
+        "date_local": { "type": "string", "in": "path", "description": "Local date in YYYY-MM-DD format." },
+        "withAircraftImage": { "type": "boolean", "in": "query", "description": "Include aircraft image." },
+        "withTracking": { "type": "boolean", "in": "query", "description": "Include tracking data." }
+      },
+      "required": ["search_by", "search_param", "date_local"]
+    },
+    {
+      "name": "get_airport_flights",
+      "description": "Get airport departures and arrivals (FIDS) within a local time range.",
+      "method": "GET",
+      "path": "/flights/airports/{code_type}/{code}/{from_local}/{to_local}",
+      "params": {
+        "code_type": { "type": "string", "in": "path", "description": "iata or icao." },
+        "code": { "type": "string", "in": "path", "description": "Airport code." },
+        "from_local": { "type": "string", "in": "path", "description": "Start time ISO 8601, e.g. 2025-07-14T06:00." },
+        "to_local": { "type": "string", "in": "path", "description": "End time ISO 8601." },
+        "direction": { "type": "string", "in": "query", "description": "Departure, Arrival, or Both (default Both)." }
+      },
+      "required": ["code_type", "code", "from_local", "to_local"]
+    },
+    {
+      "name": "get_airport_info",
+      "description": "Get airport information by IATA or ICAO code.",
+      "method": "GET",
+      "path": "/airports/{code_type}/{code}",
+      "params": {
+        "code_type": { "type": "string", "in": "path", "description": "iata or icao." },
+        "code": { "type": "string", "in": "path", "description": "Airport code." }
+      },
+      "required": ["code_type", "code"]
+    },
+    {
+      "name": "search_airports",
+      "description": "Search airports by free text query.",
+      "method": "GET",
+      "path": "/airports/search/term",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search text." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "get_airport_weather",
+      "description": "Get current weather (METAR) at an airport by IATA or ICAO code.",
+      "method": "GET",
+      "path": "/airports/{code_type}/{code}/weather",
+      "params": {
+        "code_type": { "type": "string", "in": "path", "description": "iata or icao." },
+        "code": { "type": "string", "in": "path", "description": "Airport code." }
+      },
+      "required": ["code_type", "code"]
+    },
+    {
+      "name": "get_airport_metar_taf",
+      "description": "Get METAR and TAF aviation weather reports for an airport by ICAO code.",
+      "method": "GET",
+      "path": "/weather/metar/{icao_code}",
+      "params": {
+        "icao_code": { "type": "string", "in": "path", "description": "ICAO airport code, e.g. EGLL." }
+      },
+      "required": ["icao_code"]
+    }
+  ]
+}

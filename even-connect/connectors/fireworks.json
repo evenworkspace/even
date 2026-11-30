@@ -1,0 +1,72 @@
+{
+  "id": "fireworks",
+  "name": "Fireworks AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.fireworks.ai",
+  "docs": "https://docs.fireworks.ai/api-reference/introduction",
+  "use_case": "Chat with open-source models on Fireworks and create embeddings for vector search.",
+  "domain": "fireworks.ai",
+  "aliases": ["llm", "inference", "open models", "chat", "completions"],
+  "key_guide": {
+    "url": "https://fireworks.ai/account/api-keys",
+    "steps": ["Open API keys in your account.", "Create a key and copy it."],
+    "key_hint": "fw_... key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Fireworks AI to Even: call connect_begin(\"fireworks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FIREWORKS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available models.",
+      "method": "GET",
+      "path": "/inference/v1/models",
+      "params": {}
+    },
+    {
+      "name": "chat",
+      "description": "Chat completion (OpenAI-compatible). `model` e.g. accounts/fireworks/models/llama-v3p1-70b-instruct.",
+      "method": "POST",
+      "path": "/inference/v1/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Full model path." },
+        "messages": { "type": "array", "in": "body", "description": "[{\"role\": \"user\", \"content\": \"...\"}]." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Response token cap." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "completion",
+      "description": "Text completion (OpenAI-compatible). `model` is the full model path (e.g. accounts/fireworks/models/llama-v3p1-8b-instruct); `prompt` is the input text.",
+      "method": "POST",
+      "path": "/inference/v1/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Full model path." },
+        "prompt": { "type": "string", "in": "body", "description": "Prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Response token cap." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "embedding",
+      "description": "Create embeddings (OpenAI-compatible). `model` is an embedding model path (e.g. fireworks/qwen3-embedding-8b); `input` is a string or array of strings.",
+      "method": "POST",
+      "path": "/inference/v1/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model path." },
+        "input": { "type": "string", "in": "body", "description": "Text (or array of texts) to embed." }
+      },
+      "required": ["model", "input"]
+    }
+  ]
+}

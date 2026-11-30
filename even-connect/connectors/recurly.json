@@ -1,0 +1,146 @@
+{
+  "id": "recurly",
+  "name": "Recurly",
+  "version": "0.1.0",
+  "category": "subscription-billing",
+  "base_url": "https://v3.recurly.com",
+  "docs": "https://developers.recurly.com/api-reference",
+  "use_case": "List all active subscriptions in Recurly and retrieve invoices for a specific account.",
+  "domain": "recurly.com",
+  "aliases": ["subscriptions", "billing", "saas", "recurring", "accounts"],
+  "key_guide": {
+    "url": "https://app.recurly.com/login",
+    "steps": [
+      "Log into your Recurly account.",
+      "Navigate to Integrations, then API Credentials.",
+      "Create a new API credential and copy the private token."
+    ],
+    "key_hint": "Private token (API key)"
+  },
+  "verify": { "tool": "list_accounts" },
+  "connect_prompt": "Connect Recurly to Even: call connect_begin(\"recurly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "RECURLY_API_KEY",
+    "username_label": "API key (private token)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_accounts",
+      "description": "List accounts with optional pagination.",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max accounts to return (1-200)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions with optional status and account filters.",
+      "method": "GET",
+      "path": "/subscriptions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max subscriptions to return (1-200)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." },
+        "state": { "type": "string", "in": "query", "description": "Filter: active, canceled, expired, future, live, paused." }
+      }
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices with optional date range and status filters.",
+      "method": "GET",
+      "path": "/invoices",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max invoices to return (1-200)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "get_account",
+      "description": "Get a single account by account code.",
+      "method": "GET",
+      "path": "/accounts/{account_code}",
+      "params": {
+        "account_code": { "type": "string", "in": "path", "description": "Account code (unique identifier)." }
+      },
+      "required": ["account_code"]
+    },
+    {
+      "name": "list_plans",
+      "description": "List all plans with optional pagination.",
+      "method": "GET",
+      "path": "/plans",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max plans to return (1-200)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by its id (UUID).",
+      "method": "GET",
+      "path": "/subscriptions/{subscription_id}",
+      "params": {
+        "subscription_id": { "type": "string", "in": "path", "description": "Subscription id (UUID)." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get a single invoice by its id.",
+      "method": "GET",
+      "path": "/invoices/{invoice_id}",
+      "params": {
+        "invoice_id": { "type": "string", "in": "path", "description": "Invoice id." }
+      },
+      "required": ["invoice_id"]
+    },
+    {
+      "name": "get_plan",
+      "description": "Get a single plan by its id.",
+      "method": "GET",
+      "path": "/plans/{plan_id}",
+      "params": {
+        "plan_id": { "type": "string", "in": "path", "description": "Plan id." }
+      },
+      "required": ["plan_id"]
+    },
+    {
+      "name": "create_account",
+      "description": "Create a new account. `code` is the unique account identifier; `email` and `first_name` are recommended.",
+      "method": "POST",
+      "path": "/accounts",
+      "body": "json",
+      "params": {
+        "code": { "type": "string", "in": "body", "description": "Unique account code." },
+        "email": { "type": "string", "in": "body", "description": "Account email." },
+        "first_name": { "type": "string", "in": "body", "description": "Account holder first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Account holder last name." }
+      },
+      "required": ["code"]
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel a subscription. Active subscriptions remain active until the end of the current billing period (or immediately if requested).",
+      "method": "PUT",
+      "path": "/subscriptions/{subscription_id}",
+      "body": "json",
+      "params": {
+        "subscription_id": { "type": "string", "in": "path", "description": "Subscription id." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "list_coupons",
+      "description": "List all coupons with optional pagination.",
+      "method": "GET",
+      "path": "/coupons",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max coupons to return (1-200)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    }
+  ]
+}

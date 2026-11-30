@@ -1,0 +1,52 @@
+{
+  "id": "positionstack",
+  "name": "PositionStack",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.positionstack.com",
+  "docs": "https://positionstack.com/documentation",
+  "use_case": "Forward geocode addresses and reverse geocode coordinates with PositionStack.",
+  "domain": "positionstack.com",
+  "aliases": ["geocoding", "maps", "location", "coordinates", "address"],
+  "key_guide": {
+    "url": "https://positionstack.com/dashboard",
+    "steps": [
+      "Sign in at positionstack.com and go to your Dashboard.",
+      "Copy your API access key.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API access key"
+  },
+  "verify": { "tool": "geocode", "arguments": { "query": "Nairobi" } },
+  "connect_prompt": "Connect PositionStack to Even: call connect_begin(\"positionstack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POSITIONSTACK_API_KEY",
+    "in": "query",
+    "query": "access_key"
+  },
+  "tools": [
+    {
+      "name": "geocode",
+      "description": "Forward geocode a location query into coordinates and address details.",
+      "method": "GET",
+      "path": "/v1/forward",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Location query, e.g. Nairobi, Kenya." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode coordinates into a human-readable address.",
+      "method": "GET",
+      "path": "/v1/reverse",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Coordinates, e.g. 52.5306,13.3832." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["query"]
+    }
+  ]
+}

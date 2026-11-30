@@ -1,0 +1,159 @@
+{
+  "id": "aiven",
+  "name": "Aiven",
+  "version": "0.1.0",
+  "category": "databases",
+  "base_url": "https://api.aiven.io",
+  "docs": "https://aiven.io/docs/tools/api",
+  "use_case": "List your Aiven database projects, retrieve service details, and check logs to diagnose connection or performance issues.",
+  "domain": "aiven.io",
+  "aliases": ["postgresql", "kafka", "mysql", "redis", "cloud databases"],
+  "key_guide": {
+    "url": "https://console.aiven.io/account/tokens",
+    "steps": [
+      "Log in to Aiven Console and go to Account > Authentication Tokens.",
+      "Click Generate Token, name it, and set the expiration.",
+      "Copy the token value (shown only once)."
+    ],
+    "key_hint": "aivenv1_... token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Aiven to Even: call connect_begin(\"aiven\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AIVEN_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "aivenv1 {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects in the account.",
+      "method": "GET",
+      "path": "/v1/project",
+      "params": {}
+    },
+    {
+      "name": "list_services",
+      "description": "List all services in a project (PostgreSQL, Kafka, Redis, etc.).",
+      "method": "GET",
+      "path": "/v1/project/{project}/service",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "create_service",
+      "description": "Create a new managed database or data service in a project.",
+      "method": "POST",
+      "path": "/v1/project/{project}/service",
+      "body": "json",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "service_type": { "type": "string", "in": "body", "description": "Service type: pg, kafka, mysql, redis, etc." },
+        "plan": { "type": "string", "in": "body", "description": "Service plan, e.g. hobbyist, business-8." },
+        "cloud_name": { "type": "string", "in": "body", "description": "Cloud region, e.g. google-europe-west1." }
+      },
+      "required": ["project", "service_type", "plan"]
+    },
+    {
+      "name": "get_service",
+      "description": "Get detailed information about a specific service.",
+      "method": "GET",
+      "path": "/v1/project/{project}/service/{service_name}",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "service_name": { "type": "string", "in": "path", "description": "Service name." }
+      },
+      "required": ["project", "service_name"]
+    },
+    {
+      "name": "get_service_logs",
+      "description": "Get recent logs for a specific service.",
+      "method": "GET",
+      "path": "/v1/project/{project}/service/{service_name}/logs",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "service_name": { "type": "string", "in": "path", "description": "Service name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max log entries." }
+      },
+      "required": ["project", "service_name"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details about a specific project by name.",
+      "method": "GET",
+      "path": "/v1/project/{project}",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project.",
+      "method": "POST",
+      "path": "/v1/project",
+      "body": "json",
+      "params": {
+        "project": { "type": "string", "in": "body", "description": "Project name." },
+        "card_id": { "type": "string", "in": "body", "description": "Card id for billing." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "update_service",
+      "description": "Update a service's configuration (plan, cloud, maintenance window, etc.).",
+      "method": "PUT",
+      "path": "/v1/project/{project}/service/{service_name}",
+      "body": "json",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "service_name": { "type": "string", "in": "path", "description": "Service name." },
+        "plan": { "type": "string", "in": "body", "description": "New service plan." },
+        "maintenance_dow": { "type": "string", "in": "body", "description": "Day of week for maintenance." },
+        "maintenance_time": { "type": "string", "in": "body", "description": "Time for maintenance (HH:mm)." }
+      },
+      "required": ["project", "service_name"]
+    },
+    {
+      "name": "delete_service",
+      "description": "Delete a service. The service name must include the project prefix.",
+      "method": "DELETE",
+      "path": "/v1/project/{project}/service/{service_name}",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "service_name": { "type": "string", "in": "path", "description": "Service name." }
+      },
+      "required": ["project", "service_name"]
+    },
+    {
+      "name": "list_service_types",
+      "description": "List all available service types (pg, kafka, redis, etc.) and their plans.",
+      "method": "GET",
+      "path": "/v1/service_types",
+      "params": {}
+    },
+    {
+      "name": "list_clouds",
+      "description": "List available cloud regions for service deployment.",
+      "method": "GET",
+      "path": "/v1/clouds",
+      "params": {}
+    },
+    {
+      "name": "get_service_metrics",
+      "description": "Get metrics for a service (CPU, memory, disk usage).",
+      "method": "GET",
+      "path": "/v1/project/{project}/service/{service_name}/metrics",
+      "params": {
+        "project": { "type": "string", "in": "path", "description": "Project name." },
+        "service_name": { "type": "string", "in": "path", "description": "Service name." },
+        "period": { "type": "string", "in": "query", "description": "Time period: hour, day, week, month." }
+      },
+      "required": ["project", "service_name"]
+    }
+  ]
+}

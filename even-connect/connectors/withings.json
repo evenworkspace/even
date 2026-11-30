@@ -1,0 +1,188 @@
+{
+  "id": "withings",
+  "name": "Withings",
+  "version": "0.1.0",
+  "category": "health-fitness",
+  "base_url": "https://wbsapi.withings.net",
+  "docs": "https://developer.withings.com/api-reference",
+  "use_case": "Withings retrieves body measurements and health metrics from wearable devices, accesses sleep data and activity stats.",
+  "domain": "withings.net",
+  "aliases": [
+    "health",
+    "fitness",
+    "smartwatch",
+    "scale",
+    "sleep",
+    "wearable"
+  ],
+  "oauth": {
+    "provider": "Withings",
+    "scopes_note": "Read body measures, sleep data, and activity data from Withings devices.",
+    "setup_note": "WILL NOT CONNECT through Even's loopback callback: Withings rejects http loopback redirect URIs (its policy forbids localhost and IP-address callbacks, requiring a real domain). The endpoints below are correct and ready if Even gains an https callback, but registering http://127.0.0.1:<even-bridge-port>/connect/callback will fail today. Scopes are comma-delimited and the authorization code expires in 30 seconds.",
+    "authorize_url": "https://account.withings.com/oauth2_user/authorize2",
+    "token_url": "https://wbsapi.withings.net/v2/oauth2",
+    "scopes": "user.info,user.metrics,user.activity,user.sleepevents",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://developer.withings.com/dashboard/",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Withings page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Withings app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Withings to Even: call connect_begin(\"withings\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "WITHINGS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_measures",
+      "description": "Get body measures from Withings devices including weight, fat percentage, muscle mass, and bone mass.",
+      "method": "GET",
+      "path": "/measure?action=getmeas",
+      "params": {
+        "meastype": {
+          "type": "integer",
+          "in": "query",
+          "description": "Measure type filter: 1=weight, 4=height, 6=bone mass, 8=fat ratio, 9=muscle mass."
+        },
+        "category": {
+          "type": "integer",
+          "in": "query",
+          "description": "1=real measurements, 2=user objectives."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page."
+        }
+      }
+    },
+    {
+      "name": "get_sleep_data",
+      "description": "Get sleep summary data for a date range. Returns sleep duration, cycles, and wake times.",
+      "method": "GET",
+      "path": "/sleep?action=get",
+      "params": {
+        "startdate": {
+          "type": "integer",
+          "in": "query",
+          "description": "Start timestamp in epoch seconds."
+        },
+        "enddate": {
+          "type": "integer",
+          "in": "query",
+          "description": "End timestamp in epoch seconds."
+        }
+      },
+      "required": [
+        "startdate",
+        "enddate"
+      ]
+    },
+    {
+      "name": "get_activity",
+      "description": "Get activity data for a specific date. Returns steps, calories, distance, elevation.",
+      "method": "GET",
+      "path": "/measure?action=getactivity",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_user",
+      "description": "Get authenticated user profile and device information.",
+      "method": "GET",
+      "path": "/v2/user",
+      "params": {
+        "action": {
+          "type": "string",
+          "in": "query",
+          "description": "getdevice for device info, getinfo for user profile."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    {
+      "name": "get_workouts",
+      "description": "Get workout/activity list for a date range. Returns activity type, duration, calories, and distance.",
+      "method": "GET",
+      "path": "/measure?action=getworkouts",
+      "params": {
+        "startdateymd": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date in YYYY-MM-DD."
+        },
+        "enddateymd": {
+          "type": "string",
+          "in": "query",
+          "description": "End date in YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "startdateymd",
+        "enddateymd"
+      ]
+    },
+    {
+      "name": "get_heart_measurement",
+      "description": "Get heart rate measurements for a date range.",
+      "method": "GET",
+      "path": "/v2/heart?action=get",
+      "params": {
+        "startdate": {
+          "type": "integer",
+          "in": "query",
+          "description": "Start timestamp in epoch seconds."
+        },
+        "enddate": {
+          "type": "integer",
+          "in": "query",
+          "description": "End timestamp in epoch seconds."
+        }
+      },
+      "required": [
+        "startdate",
+        "enddate"
+      ]
+    },
+    {
+      "name": "get_sleep_summary",
+      "description": "Get summary sleep data for a date range. Returns total sleep, deep/light/rem durations and wake periods.",
+      "method": "GET",
+      "path": "/sleep?action=getsummary",
+      "params": {
+        "startdate": {
+          "type": "integer",
+          "in": "query",
+          "description": "Start timestamp in epoch seconds."
+        },
+        "enddate": {
+          "type": "integer",
+          "in": "query",
+          "description": "End timestamp in epoch seconds."
+        }
+      },
+      "required": [
+        "startdate",
+        "enddate"
+      ]
+    }
+  ]
+}

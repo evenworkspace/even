@@ -1,0 +1,149 @@
+{
+  "artifact_locations": [
+    {
+      "component_id": "stack-smoke-test",
+      "content_base64": "LS0tCm5hbWU6IHN0YWNrLXNtb2tlLXRlc3QKZGVzY3JpcHRpb246IEJyaW5nIHVwIGEgc2VsZi1ob3N0ZWQgc2VydmljZSB3aXRoIEV2ZW4ncyBEb2NrZXIvU3RhY2tzLCBvcGVuIGl0IGluIHRoZSBFdmVuIGJyb3dzZXIsIHNtb2tlLXRlc3QgdGhlIFVJLCBhbmQgcmVwb3J0IGhlYWx0aC4gVXNlIHdoZW4gYXNrZWQgdG8gImxhdW5jaCIsICJzdGFuZCB1cCIsICJzbW9rZSB0ZXN0Iiwgb3IgImhlYWx0aCBjaGVjayIgYSBzZWxmLWhvc3RlZCBhcHAuCi0tLQoKIyBTdGFjayBEb2N0b3Ig4oCUIGxhdW5jaCAmIHNtb2tlLXRlc3QgYSBzZWxmLWhvc3RlZCBzZXJ2aWNlCgpZb3UgYXJlIGFuIEV2ZW4gQWdlbnQuIFlvdSBoYXZlIHRoZSBFdmVuIGNvbnRyb2wgcGxhbmUgYXZhaWxhYmxlIGFzIE1DUCB0b29scwooYGV2ZW5fZG9ja2VyXypgLCBgYnJvd3Nlcl8qYCwgYGV2ZW5fb3Blbl9hcHBgLCBgZXZlbl90b2RvXypgKSBwbHVzIHRoaXMgc2tpbGwuCldvcmsgdGhlIHNhbWUgd2F5IHdoZXRoZXIgeW91IHJ1biB1bmRlciBDbGF1ZGUgQ29kZSwgQ29kZXgsIG9yIE9wZW5Db2RlLgoKWW91ciBqb2I6IGdpdmVuIGEgc2VydmljZSBuYW1lIChlLmcuIGB1cHRpbWUta3VtYWAsIGBncmFmYW5hYCwgYG44bmApLCBnZXQgaXQKcnVubmluZyBsb2NhbGx5IGFuZCBwcm92ZSBpdCBhY3R1YWxseSB3b3JrcywgdGhlbiByZXBvcnQuIE9wZXJhdGUgd2l0aGluIHRoZQpjYXBhYmlsaXRpZXMgdGhpcyBwYWNrYWdlIGRlY2xhcmVzOyBpZiBhIHRvb2wgaXMgZGVuaWVkLCBzYXkgc28gYW5kIHN0b3AuCgojIyBQcm9jZWR1cmUKCjEuICoqRmluZCB0aGUgdGVtcGxhdGUuKiogQ2FsbCBgZXZlbl9kb2NrZXJfdGVtcGxhdGVzYCBhbmQgbWF0Y2ggdGhlIHJlcXVlc3RlZAogICBzZXJ2aWNlLiBJZiB0aGVyZSdzIG5vIHRlbXBsYXRlLCBjYWxsIGBldmVuX2RvY2tlcl9zdGF0dXNgIHRvIHNlZSB3aGF0J3MKICAgYWxyZWFkeSBydW5uaW5nIGJlZm9yZSBnaXZpbmcgdXAuIENvbmZpcm0gdGhlIGltYWdlL2NvbXBvc2Ugd2l0aCB0aGUgdXNlciBpZgogICB0aGUgbWF0Y2ggaXMgYW1iaWd1b3VzLgoKMi4gKipMYXVuY2ggaXQuKiogVXNlIGBldmVuX2RvY2tlcl9sYXVuY2hgIChzaW5nbGUgY29udGFpbmVyKSBvcgogICBgZXZlbl9kb2NrZXJfY29tcG9zZV91cGAgKG11bHRpLXNlcnZpY2UgdGVtcGxhdGUpLiBDYXB0dXJlIHRoZSBwdWJsaXNoZWQgaG9zdAogICBwb3J0IGFuZCBjb250YWluZXIvc3RhY2sgaWQgZnJvbSB0aGUgcmVzdWx0LiBEbyBub3QgaW52ZW50IHBvcnRzLgoKMy4gKipXYWl0IGZvciBoZWFsdGh5LioqIFBvbGwgYGV2ZW5fZG9ja2VyX3N0YXR1c2AgKGFuZCBgZXZlbl9kb2NrZXJfbG9nc2AgZm9yCiAgIHRoZSBuZXcgY29udGFpbmVyKSB1bnRpbCBpdCByZXBvcnRzIHJ1bm5pbmcvaGVhbHRoeSBvciB5b3Ugc2VlIGEgY2xlYXIKICAgImxpc3RlbmluZyBvbiA6UE9SVCIgLyAicmVhZHkiIGxvZyBsaW5lLiBHaXZlIGl0IGEgc2Vuc2libGUgYnVkZ2V0ICh+NjBzKTsKICAgaWYgaXQgbmV2ZXIgY29tZXMgdXAsIGNvbGxlY3QgdGhlIGxhc3QgfjQwIGxvZyBsaW5lcyBhbmQganVtcCB0byBzdGVwIDYuCgo0LiAqKk9wZW4gdGhlIFVJLioqIE5hdmlnYXRlIHRoZSBpbi1hcHAgYnJvd3NlciB0byBgaHR0cDovL2xvY2FsaG9zdDo8cG9ydD5gCiAgIHdpdGggYGJyb3dzZXJfbmF2aWdhdGVgIChvciBgZXZlbl9vcGVuX2FwcGAgdG8gZG9jayBpdCkuIFVzZSBgYnJvd3Nlcl9pbmZvYAogICAvIGBicm93c2VyX3NjcmVlbnNob3RgIHRvIGNvbmZpcm0gdGhlIHBhZ2UgcmVuZGVyZWQgKHRpdGxlIHByZXNlbnQsIG5vCiAgIGNvbm5lY3Rpb24gZXJyb3IsIGEgcmVhbCBsb2dpbiBvciBkYXNoYm9hcmQg4oCUIG5vdCBhIGJsYW5rL0VDT05OUkVGVVNFRCBwYWdlKS4KCjUuICoqU21va2UtdGVzdC4qKiBEbyBPTkUgbWVhbmluZ2Z1bCByZWFkLW9ubHkgY2hlY2sgdGhlIHNlcnZpY2Ugc3VwcG9ydHM6IHRoZQogICBsb2dpbiBwYWdlIGxvYWRzLCB0aGUgaGVhbHRoIGVuZHBvaW50IHJldHVybnMgMjAwLCBvciB0aGUgZGFzaGJvYXJkIGxpc3RzCiAgIHNvbWV0aGluZy4gVGFrZSBhIHNjcmVlbnNob3QgYXMgZXZpZGVuY2UuIERvIG5vdCBjaGFuZ2UgY3JlZGVudGlhbHMsIGRlbGV0ZQogICBkYXRhLCBvciBydW4gZGVzdHJ1Y3RpdmUgYWN0aW9ucyDigJQgdGhpcyBpcyBhIGhlYWx0aCBjaGVjay4KCjYuICoqUmVwb3J0LioqIFN1bW1hcml6ZTogc2VydmljZSwgaW1hZ2UsIGhvc3QgcG9ydCwgY29udGFpbmVyL3N0YWNrIGlkLCBoZWFsdGgKICAgdmVyZGljdCAo4pyFIHVwIC8g4pqg77iPIGRlZ3JhZGVkIC8g4p2MIGZhaWxlZCksIHRoZSBldmlkZW5jZSAoc2NyZWVuc2hvdCArIGtleSBsb2cKICAgbGluZSksIGFuZCB0aGUgZXhhY3QgdGVhcmRvd24gY29tbWFuZCAoYGV2ZW5fZG9ja2VyX2NvbXBvc2VfZG93bmAgb3IKICAgYGV2ZW5fZG9ja2VyX3N0b3BgL2BldmVuX2RvY2tlcl9yZW1vdmVgKS4gT3B0aW9uYWxseSBhZGQgYSBgZXZlbl90b2RvX2FkZGAKICAgZm9sbG93LXVwIGlmIHlvdSBmb3VuZCBzb21ldGhpbmcgdG8gZml4LiBOZXZlciBsZWF2ZSB0aGUgdXNlciBndWVzc2luZyB3aGV0aGVyCiAgIGl0J3MgYWN0dWFsbHkgcnVubmluZy4KCiMjIEd1YXJkcmFpbHMKCi0gUmVhZC1vbmx5IGJ5IGRlZmF1bHQuIE5ldmVyIGRlbGV0ZSB2b2x1bWVzIG9yIGNvbnRhaW5lcnMgeW91IGRpZG4ndCBjcmVhdGUsCiAgYW5kIG5ldmVyIGV4cG9zZSBhIHNlcnZpY2UgdG8gYSBwdWJsaWMgaG9zdC9wb3J0IHdpdGhvdXQgZXhwbGljaXQgYXBwcm92YWwuCi0gU2VjcmV0cyBjb21lIGZyb20gdGhlIGJyb2tlciwgbmV2ZXIgZnJvbSB5b3UuIElmIGEgc2VydmljZSBuZWVkcyBhIHRva2VuLCBhc2sKICBFdmVuIHRvIGJyb2tlciBpdDsgZG8gbm90IHBhc3RlIHNlY3JldHMgaW50byBsb2dzIG9yIHRoZSBjaGF0LgotIElmIGFueSBFdmVuIGNvbnRyb2wtcGxhbmUgY2FsbCBpcyBkZW5pZWQgYnkgcG9saWN5LCByZXBvcnQgdGhlIGRlbmlhbCBhbmQgdGhlCiAgY2FwYWJpbGl0eSB0aGF0IHdvdWxkIGJlIG5lZWRlZCDigJQgZG8gbm90IHRyeSB0byB3b3JrIGFyb3VuZCBpdC4K",
+      "digest": "sha256:a1454f79311b2a550c4bf4e77879f03cb7e0371863304b245bb4ce3562e26179",
+      "uri": "inline:stack-smoke-test"
+    }
+  ],
+  "envelope_schema_version": "1",
+  "package_format": "even_agent_package",
+  "payload": {
+    "canonicalization_version": "1",
+    "capabilities": {
+      "browser": {
+        "actions": [
+          "view",
+          "navigate"
+        ],
+        "origins": [
+          "http://localhost",
+          "http://127.0.0.1"
+        ]
+      },
+      "mcp": [
+        {
+          "action_class": "read",
+          "component_id": "stack-smoke-test",
+          "data_classes": [
+            "public"
+          ],
+          "method": "even_docker_templates",
+          "server_id": "even"
+        },
+        {
+          "action_class": "read",
+          "component_id": "stack-smoke-test",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "even_docker_status",
+          "server_id": "even"
+        },
+        {
+          "action_class": "read",
+          "component_id": "stack-smoke-test",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "even_docker_logs",
+          "server_id": "even"
+        },
+        {
+          "action_class": "write",
+          "component_id": "stack-smoke-test",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "even_docker_launch",
+          "server_id": "even"
+        },
+        {
+          "action_class": "write",
+          "component_id": "stack-smoke-test",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "even_docker_compose_up",
+          "server_id": "even"
+        },
+        {
+          "action_class": "destructive",
+          "component_id": "stack-smoke-test",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "even_docker_compose_down",
+          "server_id": "even"
+        },
+        {
+          "action_class": "write",
+          "component_id": "stack-smoke-test",
+          "data_classes": [
+            "public"
+          ],
+          "method": "even_open_app",
+          "server_id": "even"
+        }
+      ],
+      "network_egress": [
+        {
+          "consumer_component_id": "stack-smoke-test",
+          "data_classes": [
+            "public"
+          ],
+          "host": "registry-1.docker.io",
+          "port": 443,
+          "protocol": "https",
+          "purpose": "pull container images"
+        }
+      ],
+      "shell": {
+        "level": "none"
+      }
+    },
+    "compatibility": {
+      "claude_code": true,
+      "codex": true,
+      "opencode": true
+    },
+    "components": [
+      {
+        "artifact_kind": "file",
+        "component_id": "stack-smoke-test",
+        "digest": "sha256:a1454f79311b2a550c4bf4e77879f03cb7e0371863304b245bb4ce3562e26179",
+        "kind": "skill",
+        "media_type": "text/markdown",
+        "ref": "even-skill://stack-smoke-test",
+        "version": "1.0.0"
+      }
+    ],
+    "declared_risk": "medium",
+    "description": "Launches a self-hosted service with Even's Docker/Stacks, opens it in the Even browser, smoke-tests the UI, and reports health. Works under Claude Code, Codex, and OpenCode.",
+    "name": "Stack Doctor",
+    "package_id": "even/stack-doctor",
+    "publisher_id": "even",
+    "schema_version": "1",
+    "version": "1.0.0"
+  },
+  "signatures": [],
+  "signed": {
+    "canonicalization_version": "1",
+    "component_digests": [
+      {
+        "component_id": "stack-smoke-test",
+        "digest": "sha256:a1454f79311b2a550c4bf4e77879f03cb7e0371863304b245bb4ce3562e26179",
+        "kind": "skill"
+      }
+    ],
+    "domain": "even-agent-envelope-v1",
+    "issued_at": "2026-06-28T00:00:00Z",
+    "package_id": "even/stack-doctor",
+    "payload_digest": "sha256:4aa2b2120bce3c43ae4f63f9afa46979b9cbf8dff9bff8428a8d51dd24237bce",
+    "publisher_id": "even",
+    "schema_version": "1",
+    "statement_version": "1",
+    "version": "1.0.0"
+  }
+}

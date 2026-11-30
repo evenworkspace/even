@@ -1,0 +1,159 @@
+{
+  "id": "cryptocompare",
+  "name": "CryptoCompare",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://min-api.cryptocompare.com",
+  "docs": "https://min-api.cryptocompare.com/documentation",
+  "use_case": "Get current crypto prices from CryptoCompare, retrieve OHLCV historical data, and fetch the latest crypto news.",
+  "domain": "cryptocompare.com",
+  "aliases": ["min-api", "ccdata", "crypto compare", "crypto data"],
+  "key_guide": {
+    "url": "https://min-api.cryptocompare.com/pricing",
+    "steps": [
+      "Sign up for a CryptoCompare account.",
+      "Go to the API Keys section in your account dashboard.",
+      "Generate an API key and copy it.",
+      "Send it in the Authorization header as Apikey YOUR_KEY."
+    ],
+    "key_hint": "your-cryptocompare-api-key"
+  },
+  "verify": { "tool": "get_price", "arguments": { "fsym": "BTC", "tsyms": "USD" } },
+  "connect_prompt": "Connect CryptoCompare to Even: call connect_begin(\"cryptocompare\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRYPTOCOMPARE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Apikey {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_price",
+      "description": "Get the current price of a cryptocurrency in any other currency. fsym is the source symbol, tsyms are the target currencies.",
+      "method": "GET",
+      "path": "/data/price",
+      "params": {
+        "fsym": { "type": "string", "in": "query", "description": "From symbol, e.g. BTC, ETH." },
+        "tsyms": { "type": "string", "in": "query", "description": "To symbols comma-separated, e.g. USD,EUR." }
+      },
+      "required": ["fsym", "tsyms"]
+    },
+    {
+      "name": "get_price_multi",
+      "description": "Get the current price of multiple cryptocurrencies simultaneously.",
+      "method": "GET",
+      "path": "/data/pricemulti",
+      "params": {
+        "fsyms": { "type": "string", "in": "query", "description": "Comma-separated from symbols, e.g. BTC,ETH,SOL." },
+        "tsyms": { "type": "string", "in": "query", "description": "Comma-separated to currencies, e.g. USD,EUR." }
+      },
+      "required": ["fsyms", "tsyms"]
+    },
+    {
+      "name": "get_historical_daily",
+      "description": "Get daily historical OHLCV price data for a cryptocurrency. Returns open, high, low, close, volume.",
+      "method": "GET",
+      "path": "/data/v2/histoday",
+      "params": {
+        "fsym": { "type": "string", "in": "query", "description": "From symbol, e.g. BTC." },
+        "tsym": { "type": "string", "in": "query", "description": "To currency, e.g. USD." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of days (default 30, max 2000)." },
+        "toTs": { "type": "integer", "in": "query", "description": "Unix timestamp to end at." }
+      },
+      "required": ["fsym", "tsym"]
+    },
+    {
+      "name": "get_top_pairs",
+      "description": "Get the top trading pairs by volume for a cryptocurrency.",
+      "method": "GET",
+      "path": "/data/top/pairs",
+      "params": {
+        "fsym": { "type": "string", "in": "query", "description": "From symbol, e.g. BTC." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of pairs (max 50)." }
+      },
+      "required": ["fsym"]
+    },
+    {
+      "name": "get_news",
+      "description": "Get the latest cryptocurrency news articles.",
+      "method": "GET",
+      "path": "/data/v2/news",
+      "params": {
+        "lang": { "type": "string", "in": "query", "description": "Language filter, e.g. EN." },
+        "categories": { "type": "string", "in": "query", "description": "Comma-separated categories." },
+        "lTs": { "type": "integer", "in": "query", "description": "Only return news before this unix timestamp." }
+      }
+    },
+    {
+      "name": "get_historical_hourly",
+      "description": "Get hourly historical OHLCV price data for a cryptocurrency.",
+      "method": "GET",
+      "path": "/data/v2/histohour",
+      "params": {
+        "fsym": { "type": "string", "in": "query", "description": "From symbol, e.g. BTC." },
+        "tsym": { "type": "string", "in": "query", "description": "To currency, e.g. USD." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of hours (default 30, max 2000)." },
+        "toTs": { "type": "integer", "in": "query", "description": "Unix timestamp to end at." }
+      },
+      "required": ["fsym", "tsym"]
+    },
+    {
+      "name": "get_historical_minutely",
+      "description": "Get minute-level historical OHLCV price data for a cryptocurrency.",
+      "method": "GET",
+      "path": "/data/v2/histominute",
+      "params": {
+        "fsym": { "type": "string", "in": "query", "description": "From symbol, e.g. BTC." },
+        "tsym": { "type": "string", "in": "query", "description": "To currency, e.g. USD." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of minutes (default 30, max 2000)." },
+        "toTs": { "type": "integer", "in": "query", "description": "Unix timestamp to end at." }
+      },
+      "required": ["fsym", "tsym"]
+    },
+    {
+      "name": "get_coin_list",
+      "description": "Get a list of all available coins with metadata.",
+      "method": "GET",
+      "path": "/data/all/coinlist",
+      "params": {
+        "summary": { "type": "boolean", "in": "query", "description": "Set true for summary data only." }
+      }
+    },
+    {
+      "name": "get_exchanges",
+      "description": "Get a list of available exchanges and their supported pairs.",
+      "method": "GET",
+      "path": "/data/exchanges",
+      "params": {}
+    },
+    {
+      "name": "get_social_stats",
+      "description": "Get social media stats for a coin (Twitter, Reddit, etc.).",
+      "method": "GET",
+      "path": "/data/social/coin/latest/{coin_id}",
+      "params": {
+        "coin_id": { "type": "integer", "in": "path", "description": "Coin id (from get_coin_list)." }
+      },
+      "required": ["coin_id"]
+    },
+    {
+      "name": "get_top_volumes",
+      "description": "Get the top volumes for a given currency pair.",
+      "method": "GET",
+      "path": "/data/top/volumes",
+      "params": {
+        "tsym": { "type": "string", "in": "query", "description": "Currency symbol, e.g. USD." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of results (max 50)." }
+      },
+      "required": ["tsym"]
+    },
+    {
+      "name": "get_rate_limits",
+      "description": "Get current rate limit status for the API key.",
+      "method": "GET",
+      "path": "/data/rate/limit",
+      "params": {}
+    }
+  ]
+}

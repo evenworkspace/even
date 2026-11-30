@@ -1,0 +1,113 @@
+{
+  "id": "dropcontact",
+  "name": "Dropcontact",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.dropcontact.com",
+  "docs": "https://www.dropcontact.com/api-docs",
+  "use_case": "Enrich company and contact data from domains, batch process multiple contacts, and track enrichment job progress.",
+  "domain": "dropcontact.com",
+  "aliases": ["data enrichment", "email finder", "leads", "prospecting", "b2b"],
+  "key_guide": {
+    "url": "https://app.dropcontact.com/api-access",
+    "steps": [
+      "Log into Dropcontact and go to API Access.",
+      "Copy your API key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "credits" },
+  "connect_prompt": "Connect Dropcontact to Even: call connect_begin(\"dropcontact\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DROPCONTACT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "credits",
+      "description": "Check your remaining Dropcontact credits.",
+      "method": "GET",
+      "path": "/credits",
+      "params": {}
+    },
+    {
+      "name": "enrich_company",
+      "description": "Get complete company data from a domain name. Returns name, siret, address, phone, email, and more.",
+      "method": "GET",
+      "path": "/company/{domain}",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Company domain, e.g. company.com." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "enrich_contact",
+      "description": "Find email and phone for a contact from their company domain, name, and optional position.",
+      "method": "POST",
+      "path": "/contact",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Contact first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Contact last name." },
+        "company": { "type": "string", "in": "body", "description": "Company domain or name." }
+      },
+      "required": ["first_name", "last_name", "company"]
+    },
+    {
+      "name": "batch_enrich",
+      "description": "Submit up to 100 contacts for batch enrichment. Returns a batch ID for tracking.",
+      "method": "POST",
+      "path": "/batch",
+      "body": "json",
+      "params": {
+        "data": { "type": "array", "in": "body", "description": "Array of contact objects with first_name, last_name, company fields." }
+      },
+      "required": ["data"]
+    },
+    {
+      "name": "get_batch_results",
+      "description": "Get the results of a completed batch enrichment.",
+      "method": "GET",
+      "path": "/batch/{batch_id}",
+      "params": {
+        "batch_id": { "type": "string", "in": "path", "description": "The batch ID." }
+      },
+      "required": ["batch_id"]
+    },
+    {
+      "name": "enrich_bulk_csv",
+      "description": "Upload a CSV file for bulk enrichment. Returns a batch ID to poll.",
+      "method": "POST",
+      "path": "/batch/csv",
+      "body": "form",
+      "params": {
+        "file": { "type": "string", "in": "body", "description": "CSV file content or URL." }
+      },
+      "required": ["file"]
+    },
+    {
+      "name": "get_batch_csv_results",
+      "description": "Download the results of a CSV batch enrichment as CSV.",
+      "method": "GET",
+      "path": "/batch/csv/{batch_id}",
+      "params": {
+        "batch_id": { "type": "string", "in": "path", "description": "Batch ID from enrich_bulk_csv." }
+      },
+      "required": ["batch_id"]
+    },
+    {
+      "name": "enrich_company_siret",
+      "description": "Get company data from a French SIRET number.",
+      "method": "GET",
+      "path": "/company/siret/{siret}",
+      "params": {
+        "siret": { "type": "string", "in": "path", "description": "French SIRET number (14 digits)." }
+      },
+      "required": ["siret"]
+    }
+  ]
+}

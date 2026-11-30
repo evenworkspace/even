@@ -1,0 +1,148 @@
+{
+  "id": "perplexity",
+  "name": "Perplexity AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.perplexity.ai",
+  "docs": "https://docs.perplexity.ai/home",
+  "use_case": "Ask Perplexity AI search questions, run web searches with ranked results, and chat with reasoning models.",
+  "domain": "perplexity.ai",
+  "aliases": ["llm", "chat", "ai", "search", "research", "sonar"],
+  "key_guide": {
+    "url": "https://www.perplexity.ai/settings/api",
+    "steps": [
+      "Sign in to Perplexity and go to the API settings page.",
+      "Click 'Generate API key' or copy an existing one.",
+      "Copy the key."
+    ],
+    "key_hint": "pplx-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Perplexity AI to Even: call connect_begin(\"perplexity\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PERPLEXITY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `model` is one of: sonar-pro, sonar, sonar-reasoning, sonar-reasoning-pro, codellama-70b. Perplexity models return grounded search results with citations.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model: sonar-pro, sonar, sonar-reasoning, sonar-reasoning-pro." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "search",
+      "description": "Perplexity Search API: run a raw web search and get ranked results (title, url, snippet) without an LLM answer. `query` is a string or array of queries.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Search query, or an array of queries." },
+        "max_results": { "type": "integer", "in": "body", "description": "Max results to return (default 10)." },
+        "max_tokens_per_page": { "type": "integer", "in": "body", "description": "Cap on extracted content per result page." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "async_chat_completion",
+      "description": "Submit a chat completion to run asynchronously (for long queries). `request` holds the standard {model, messages} payload. Returns a request id; poll get_async_chat_completion.",
+      "method": "POST",
+      "path": "/async/chat/completions",
+      "body": "json",
+      "params": {
+        "request": { "type": "object", "in": "body", "description": "The completion request, e.g. {\"model\": \"sonar\", \"messages\": [...]}." }
+      },
+      "required": ["request"]
+    },
+    {
+      "name": "list_async_chat_completions",
+      "description": "List your async chat completion requests and their statuses.",
+      "method": "GET",
+      "path": "/async/chat/completions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max requests to return." },
+        "next_token": { "type": "string", "in": "query", "description": "Pagination token from a prior page." }
+      }
+    },
+    {
+      "name": "get_async_chat_completion",
+      "description": "Fetch the status and (when finished) the result of one async chat completion by request id.",
+      "method": "GET",
+      "path": "/async/chat/completions/{request_id}",
+      "params": {
+        "request_id": { "type": "string", "in": "path", "description": "The request id from async_chat_completion." }
+      },
+      "required": ["request_id"]
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id, e.g. sonar-pro." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create an embedding vector for text input.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "input": { "type": "array", "in": "body", "description": "String or array of strings." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "cancel_async_chat",
+      "description": "Cancel a running async chat completion by request id.",
+      "method": "DELETE",
+      "path": "/async/chat/completions/{request_id}",
+      "params": {
+        "request_id": { "type": "string", "in": "path", "description": "The request id." }
+      },
+      "required": ["request_id"]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get API usage statistics for the current billing period.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    },
+    {
+      "name": "text_completion",
+      "description": "Text completion (legacy non-chat). `prompt` is the input text.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "The prompt to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in response." }
+      },
+      "required": ["model", "prompt"]
+    }
+  ]
+}

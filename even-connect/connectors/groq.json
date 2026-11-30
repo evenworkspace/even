@@ -1,0 +1,116 @@
+{
+  "id": "groq",
+  "name": "GroqCloud",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.groq.com/openai/v1",
+  "docs": "https://console.groq.com/docs",
+  "use_case": "Send a chat prompt to Groq's Mixtral model and transcribe a voice message using Whisper.",
+  "domain": "groq.com",
+  "aliases": ["llm", "chat", "ai", "inference", "mixtral", "llama"],
+  "key_guide": {
+    "url": "https://console.groq.com/keys",
+    "steps": [
+      "Sign in to the GroqCloud console and go to the API Keys page.",
+      "Click 'Create API Key', give it a name, and copy the key."
+    ],
+    "key_hint": "gsk_... (starts with gsk)"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect GroqCloud to Even: call connect_begin(\"groq\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GROQ_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `model` is one of the available Groq models (e.g. mixtral-8x7b-32768, llama3-70b-8192). `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model name, e.g. mixtral-8x7b-32768, llama3-70b-8192." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models and their context windows.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "get_model",
+      "description": "Retrieve metadata for a single model by id.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id, e.g. llama-3.3-70b-versatile." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "transcribe_audio",
+      "description": "Transcribe speech to text with Whisper. Provide `url` (a public audio URL) or upload a file; `model` is whisper-large-v3 or whisper-large-v3-turbo.",
+      "method": "POST",
+      "path": "/audio/transcriptions",
+      "body": "form",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "whisper-large-v3 or whisper-large-v3-turbo." },
+        "url": { "type": "string", "in": "body", "description": "Public URL of the audio file to transcribe." },
+        "language": { "type": "string", "in": "body", "description": "ISO-639-1 language code (optional)." },
+        "response_format": { "type": "string", "in": "body", "description": "json, text, or verbose_json." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "translate_audio",
+      "description": "Translate spoken audio into English text with Whisper. Provide `url` or upload a file.",
+      "method": "POST",
+      "path": "/audio/translations",
+      "body": "form",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "whisper-large-v3." },
+        "url": { "type": "string", "in": "body", "description": "Public URL of the audio file." },
+        "response_format": { "type": "string", "in": "body", "description": "json, text, or verbose_json." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "text_to_speech",
+      "description": "Synthesize speech from text (PlayAI TTS). Returns raw audio bytes. `voice` is a voice id like Fritz-PlayAI.",
+      "method": "POST",
+      "path": "/audio/speech",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "TTS model, e.g. playai-tts." },
+        "input": { "type": "string", "in": "body", "description": "Text to speak." },
+        "voice": { "type": "string", "in": "body", "description": "Voice id, e.g. Fritz-PlayAI." },
+        "response_format": { "type": "string", "in": "body", "description": "Audio format, e.g. wav." }
+      },
+      "required": ["model", "input", "voice"]
+    },
+    {
+      "name": "create_completion",
+      "description": "Text completion (OpenAI-compatible). `model` is the model id; `prompt` is the input text.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. mixtral-8x7b-32768." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens to generate." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." }
+      },
+      "required": ["model", "prompt"]
+    }
+  ]
+}

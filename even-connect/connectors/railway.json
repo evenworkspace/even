@@ -1,0 +1,105 @@
+{
+  "id": "railway",
+  "name": "Railway",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://backboard.railway.app/graphql/v2",
+  "docs": "https://docs.railway.app/reference/public-api",
+  "use_case": "Railway lists deployed projects and environments, retrieves deployment history, and manages project infrastructure.",
+  "domain": "railway.app",
+  "aliases": ["hosting", "deploy", "backend", "infra", "projects"],
+  "key_guide": {
+    "url": "https://railway.com/account/tokens",
+    "steps": [
+      "Go to Railway > Account > Tokens.",
+      "Click 'Generate New Token', name it (e.g. even-connect).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "rail_... (starts with rail_)"
+  },
+  "connect_prompt": "Connect Railway to Even: call connect_begin(\"railway\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RAILWAY_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects. Sends a GraphQL query to the Railway API.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get project details by id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "body", "description": "Project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_environments",
+      "description": "List environments for a project (production, staging, etc.).",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "body", "description": "Project id from list_projects." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_deployments",
+      "description": "List recent deployments for a project environment.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "body", "description": "Project id." },
+        "environment_id": { "type": "string", "in": "body", "description": "Environment id." }
+      },
+      "required": ["project_id", "environment_id"]
+    },
+    {
+      "name": "get_deployment",
+      "description": "Get details of a specific deployment by id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "deployment_id": { "type": "string", "in": "body", "description": "Deployment id." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "get_environment",
+      "description": "Get details of a specific environment by id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "environment_id": { "type": "string", "in": "body", "description": "Environment id." }
+      },
+      "required": ["environment_id"]
+    },
+    {
+      "name": "list_volumes",
+      "description": "List volumes in a project.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "body", "description": "Project id." }
+      },
+      "required": ["project_id"]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "id": "paystack",
+  "name": "Paystack",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.paystack.co",
+  "docs": "https://paystack.com/docs/api/",
+  "use_case": "Initialize payments via Paystack and verify transaction status for billing.",
+  "domain": "paystack.co",
+  "aliases": ["payments", "checkout", "transactions", "africa", "billing"],
+  "key_guide": {
+    "url": "https://dashboard.paystack.com/#/settings/developers",
+    "steps": [
+      "Open Settings, then API Keys & Webhooks.",
+      "Copy your Secret Key (use the test key while developing).",
+      "Paste the secret key."
+    ],
+    "key_hint": "sk_live_... or sk_test_..."
+  },
+  "verify": { "tool": "list_transactions" },
+  "connect_prompt": "Connect Paystack to Even: call connect_begin(\"paystack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PAYSTACK_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_transactions",
+      "description": "List transactions, newest first.",
+      "method": "GET",
+      "path": "/transaction",
+      "params": {
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." },
+        "status": { "type": "string", "in": "query", "description": "success, failed, or abandoned." }
+      }
+    },
+    {
+      "name": "verify_transaction",
+      "description": "Verify a transaction by its reference (confirms it actually succeeded).",
+      "method": "GET",
+      "path": "/transaction/verify/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The transaction reference." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "initialize_transaction",
+      "description": "Start a transaction and get a checkout URL. `amount` is in the lowest currency unit (kobo for NGN).",
+      "method": "POST",
+      "path": "/transaction/initialize",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount in kobo/cents." },
+        "currency": { "type": "string", "in": "body", "description": "NGN, GHS, ZAR, USD, KES." }
+      },
+      "required": ["email", "amount"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers.",
+      "method": "GET",
+      "path": "/customer",
+      "params": {
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by customer code or id.",
+      "method": "GET",
+      "path": "/customer/{customer_code}",
+      "params": {
+        "customer_code": { "type": "string", "in": "path", "description": "Customer code (e.g. CUS_xxx)." }
+      },
+      "required": ["customer_code"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer with email and optional name/phone.",
+      "method": "POST",
+      "path": "/customer",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email (required)." },
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." },
+        "phone": { "type": "string", "in": "body", "description": "Phone number." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "initiate_transfer",
+      "description": "Initiate a payout transfer to a pre-created transfer recipient.",
+      "method": "POST",
+      "path": "/transfer",
+      "body": "json",
+      "params": {
+        "source": { "type": "string", "in": "body", "description": "Balance source, e.g. balance." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount in lowest unit (kobo/cents)." },
+        "recipient": { "type": "string", "in": "body", "description": "Transfer recipient code." },
+        "reason": { "type": "string", "in": "body", "description": "Transfer reason/description." }
+      },
+      "required": ["source", "amount", "recipient"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the Paystack wallet balance across currencies.",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "list_banks",
+      "description": "List banks available for transfers in a country.",
+      "method": "GET",
+      "path": "/bank",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "Country code, e.g. nigeria, ghana." }
+      }
+    },
+    {
+      "name": "create_transfer_recipient",
+      "description": "Create a transfer recipient (destination bank account) for payouts.",
+      "method": "POST",
+      "path": "/transferrecipient",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Recipient type, e.g. nuban." },
+        "name": { "type": "string", "in": "body", "description": "Account holder name." },
+        "account_number": { "type": "string", "in": "body", "description": "Bank account number." },
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code (from list_banks)." },
+        "currency": { "type": "string", "in": "body", "description": "Currency, e.g. NGN." }
+      },
+      "required": ["type", "name", "account_number", "bank_code", "currency"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get a single transaction by its id (not reference). Returns full details.",
+      "method": "GET",
+      "path": "/transaction/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Transaction id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

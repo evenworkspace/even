@@ -1,0 +1,169 @@
+{
+  "id": "duffel",
+  "name": "Duffel",
+  "version": "0.1.0",
+  "category": "aviation",
+  "base_url": "https://api.duffel.com",
+  "docs": "https://docs.duffel.com",
+  "use_case": "Search available flights between two cities using Duffel and compare prices and durations.",
+  "domain": "duffel.com",
+  "aliases": ["duffel-api", "duffel flights", "flight booking", "travel api"],
+  "key_guide": {
+    "url": "https://duffel.com/docs/api/overview/making-requests",
+    "steps": [
+      "Sign up for a Duffel account.",
+      "Create an access token in the Dashboard (test tokens start with duffel_test_).",
+      "Send it in the Authorization: Bearer <token> header.",
+      "Include the Duffel-Version: v2 header on all requests."
+    ],
+    "key_hint": "duffel_test_... or your-live-token"
+  },
+  "verify": { "tool": "list_airlines" },
+  "connect_prompt": "Connect Duffel to Even: call connect_begin(\"duffel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DUFFEL_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Duffel-Version": "v2"
+  },
+  "tools": [
+    {
+      "name": "list_airlines",
+      "description": "List all airlines supported by Duffel.",
+      "method": "GET",
+      "path": "/air/airlines",
+      "params": {}
+    },
+    {
+      "name": "list_aircraft",
+      "description": "List all aircraft types supported by Duffel.",
+      "method": "GET",
+      "path": "/air/aircraft",
+      "params": {}
+    },
+    {
+      "name": "create_offer_request",
+      "description": "Search for available flights by creating an offer request with origin, destination, dates, and passengers.",
+      "method": "POST",
+      "path": "/air/offer_requests",
+      "body": "json",
+      "params": {
+        "slices": { "type": "string", "in": "body", "description": "Array of { origin, destination, departure_date } objects." },
+        "passengers": { "type": "string", "in": "body", "description": "Array of { type: adult } objects." },
+        "cabin_class": { "type": "string", "in": "body", "description": "economy, premium_economy, business, or first." }
+      },
+      "required": ["slices", "passengers"]
+    },
+    {
+      "name": "list_offers",
+      "description": "List flight offers for a given offer request, optionally sorted by price or duration.",
+      "method": "GET",
+      "path": "/air/offers",
+      "params": {
+        "offer_request_id": { "type": "string", "in": "query", "description": "Offer request ID." },
+        "sort": { "type": "string", "in": "query", "description": "total_amount, total_duration, -total_amount." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." }
+      },
+      "required": ["offer_request_id"]
+    },
+    {
+      "name": "get_offer",
+      "description": "Get the complete up-to-date information for a specific offer by ID.",
+      "method": "GET",
+      "path": "/air/offers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Offer ID." },
+        "return_available_services": { "type": "boolean", "in": "query", "description": "Include ancillary services (bags, seats)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_offer_request",
+      "description": "Get details of an offer request including its associated offers.",
+      "method": "GET",
+      "path": "/air/offer_requests/{offer_request_id}",
+      "params": {
+        "offer_request_id": { "type": "string", "in": "path", "description": "Offer request ID." }
+      },
+      "required": ["offer_request_id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Book a flight by creating an order from an offer. Requires selected offer ID and passenger details.",
+      "method": "POST",
+      "path": "/air/orders",
+      "body": "json",
+      "params": {
+        "selected_offers": { "type": "array", "in": "body", "description": "Array of offer IDs to book." },
+        "passengers": { "type": "array", "in": "body", "description": "Array of passenger objects with id, title, phone, email." },
+        "payments": { "type": "array", "in": "body", "description": "Array of payment objects (for live mode)." }
+      },
+      "required": ["selected_offers", "passengers"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get details of a specific booking order by id.",
+      "method": "GET",
+      "path": "/air/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List all orders (bookings) with optional pagination.",
+      "method": "GET",
+      "path": "/air/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "create_order_change",
+      "description": "Create an order change request (e.g. to change flight dates or cancel).",
+      "method": "POST",
+      "path": "/air/order_changes",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "body", "description": "Original order id." },
+        "new_offer_ids": { "type": "array", "in": "body", "description": "Array of new offer IDs for rebooking." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "list_seat_maps",
+      "description": "List available seat maps for a given offer or order.",
+      "method": "GET",
+      "path": "/air/seat_maps",
+      "params": {
+        "offer_id": { "type": "string", "in": "query", "description": "Offer ID to get seat maps for." }
+      },
+      "required": ["offer_id"]
+    },
+    {
+      "name": "list_airports",
+      "description": "List all airports supported by Duffel with IATA codes and city info.",
+      "method": "GET",
+      "path": "/air/airports",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." }
+      }
+    },
+    {
+      "name": "get_airport",
+      "description": "Get details of a specific airport by IATA code.",
+      "method": "GET",
+      "path": "/air/airports/{iata_code}",
+      "params": {
+        "iata_code": { "type": "string", "in": "path", "description": "IATA airport code, e.g. LHR." }
+      },
+      "required": ["iata_code"]
+    }
+  ]
+}

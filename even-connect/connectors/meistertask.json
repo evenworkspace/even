@@ -1,0 +1,130 @@
+{
+  "id": "meistertask",
+  "name": "MeisterTask",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://www.meistertask.com",
+  "docs": "https://developers.meistertask.com/reference",
+  "use_case": "Retrieve all projects accessible to your account, list tasks in a project, and fetch task details by ID.",
+  "domain": "meistertask.com",
+  "aliases": ["tasks", "projects", "kanban", "pm"],
+  "key_guide": {
+    "url": "https://www.meistertask.com/settings/api",
+    "steps": [
+      "Log in to your MeisterTask account.",
+      "Go to your profile settings and find the API section.",
+      "Create a Personal Access Token.",
+      "Copy the token. It is passed as a Bearer token."
+    ],
+    "key_hint": "Personal Access Token"
+  },
+  "verify": {
+    "tool": "list_projects"
+  },
+  "connect_prompt": "Connect MeisterTask to Even: call connect_begin(\"meistertask\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MEISTERTASK_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "Check the credentials: returns all projects the user has access to.",
+      "method": "GET",
+      "path": "/api/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by its id.",
+      "method": "GET",
+      "path": "/api/projects/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks in a project, with optional filters.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/tasks",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: active, completed, all." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by its id.",
+      "method": "GET",
+      "path": "/api/tasks/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The task id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a new task in a project.",
+      "method": "POST",
+      "path": "/api/tasks",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Task name/title." },
+        "project_id": { "type": "string", "in": "body", "description": "The project id." },
+        "description": { "type": "string", "in": "body", "description": "Task description." },
+        "assignee_id": { "type": "string", "in": "body", "description": "Assignee user id." }
+      },
+      "required": ["name", "project_id"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update an existing task: name, description, status, assignee, etc.",
+      "method": "PUT",
+      "path": "/api/tasks/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The task id." },
+        "name": { "type": "string", "in": "body", "description": "New task name." },
+        "description": { "type": "string", "in": "body", "description": "New description." },
+        "status": { "type": "string", "in": "body", "description": "active, completed, or cancelled." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_project_labels",
+      "description": "List all labels in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/labels",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_task_comments",
+      "description": "List all comments on a task.",
+      "method": "GET",
+      "path": "/api/tasks/{task_id}/comments",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "The task id." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "list_notes",
+      "description": "List all notes in a project.",
+      "method": "GET",
+      "path": "/api/projects/{project_id}/notes",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["project_id"]
+    }
+  ]
+}

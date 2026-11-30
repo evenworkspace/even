@@ -1,0 +1,77 @@
+{
+  "id": "ambeedata",
+  "name": "Ambee Data",
+  "version": "0.1.0",
+  "category": "environment",
+  "base_url": "https://api.ambeedata.com",
+  "docs": "https://docs.ambeedata.com",
+  "use_case": "Check air quality levels for multiple cities using Ambee Data and get air quality forecasts by coordinates.",
+  "domain": "ambeedata.com",
+  "aliases": ["ambee", "ambee data", "air quality data", "environmental api"],
+  "key_guide": {
+    "url": "https://getambee.com/",
+    "steps": [
+      "Sign up for an Ambee Data account.",
+      "Get your API key from the dashboard.",
+      "Send it in the x-api-key header with Content-type: application/json."
+    ],
+    "key_hint": "your-ambee-api-key"
+  },
+  "verify": { "tool": "get_air_quality_by_lat_lng", "arguments": { "lat": "12.98", "lng": "77.57" } },
+  "connect_prompt": "Connect Ambee Data to Even: call connect_begin(\"ambeedata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AMBEE_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "Content-type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "get_air_quality_by_lat_lng",
+      "description": "Get latest air quality data by latitude and longitude.",
+      "method": "GET",
+      "path": "/latest/by-lat-lng",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lng"]
+    },
+    {
+      "name": "get_air_quality_by_city",
+      "description": "Get latest air quality data by city name.",
+      "method": "GET",
+      "path": "/latest/by-city",
+      "params": {
+        "city": { "type": "string", "in": "query", "description": "City name, e.g. London." }
+      },
+      "required": ["city"]
+    },
+    {
+      "name": "get_air_quality_by_postal_code",
+      "description": "Get latest air quality data by postal code and country code.",
+      "method": "GET",
+      "path": "/latest/by-postal-code",
+      "params": {
+        "postalCode": { "type": "string", "in": "query", "description": "Postal code." },
+        "countryCode": { "type": "string", "in": "query", "description": "Two-letter country code." }
+      },
+      "required": ["postalCode", "countryCode"]
+    },
+    {
+      "name": "get_air_quality_forecast",
+      "description": "Get air quality forecast by latitude and longitude.",
+      "method": "GET",
+      "path": "/forecast/aq/by-lat-lng",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lng"]
+    }
+  ]
+}

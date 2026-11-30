@@ -1,0 +1,165 @@
+{
+  "id": "apify",
+  "name": "Apify",
+  "version": "0.1.0",
+  "category": "web",
+  "base_url": "https://api.apify.com/v2",
+  "docs": "https://docs.apify.com/api/v2",
+  "use_case": "Run Apify web scrapers to collect data from websites, check run status, and retrieve results from storage datasets.",
+  "domain": "apify.com",
+  "aliases": ["scrape", "crawl", "actors", "automation", "web scraping"],
+  "key_guide": {
+    "url": "https://console.apify.com/settings/integrations",
+    "steps": [
+      "Sign in to Apify Console and go to Settings > Integrations.",
+      "Scroll to the API Tokens section and copy your token."
+    ],
+    "key_hint": "apify_api_..."
+  },
+  "verify": { "tool": "list_actors" },
+  "connect_prompt": "Connect Apify to Even: call connect_begin(\"apify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APIFY_API_TOKEN",
+    "in": "query",
+    "query": "token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_actors",
+      "description": "List actors in the Apify Console.",
+      "method": "GET",
+      "path": "/acts",
+      "params": {
+        "my": { "type": "string", "in": "query", "description": "Set to 'true' to list only user-owned actors." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-1000)." }
+      }
+    },
+    {
+      "name": "run_actor",
+      "description": "Run an actor with input. `actor_id` is the actor id (e.g. apify/web-scraper). `input` is the actor-specific JSON input.",
+      "method": "POST",
+      "path": "/acts/{actor_id}/runs",
+      "body": "json",
+      "params": {
+        "actor_id": { "type": "string", "in": "path", "description": "Actor id, e.g. apify/web-scraper." },
+        "input": { "type": "object", "in": "body", "description": "Actor input as a JSON object." }
+      },
+      "required": ["actor_id"]
+    },
+    {
+      "name": "get_run",
+      "description": "Get the status and results of an actor run by id.",
+      "method": "GET",
+      "path": "/actor-runs/{run_id}",
+      "params": {
+        "run_id": { "type": "string", "in": "path", "description": "Run id from run_actor." }
+      },
+      "required": ["run_id"]
+    },
+    {
+      "name": "list_datasets",
+      "description": "List datasets (storage) on the account.",
+      "method": "GET",
+      "path": "/datasets",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-1000)." }
+      }
+    },
+    {
+      "name": "get_dataset_items",
+      "description": "Get items from a dataset by id.",
+      "method": "GET",
+      "path": "/datasets/{dataset_id}/items",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id." }
+      },
+      "required": ["dataset_id"]
+    },
+    {
+      "name": "get_actor",
+      "description": "Get details of a specific actor including its builds and runs.",
+      "method": "GET",
+      "path": "/acts/{actor_id}",
+      "params": {
+        "actor_id": { "type": "string", "in": "path", "description": "Actor id, e.g. apify/web-scraper." }
+      },
+      "required": ["actor_id"]
+    },
+    {
+      "name": "delete_actor",
+      "description": "Delete an actor by its id.",
+      "method": "DELETE",
+      "path": "/acts/{actor_id}",
+      "params": {
+        "actor_id": { "type": "string", "in": "path", "description": "Actor id to delete." }
+      },
+      "required": ["actor_id"]
+    },
+    {
+      "name": "create_dataset",
+      "description": "Create a new named dataset for storing structured data.",
+      "method": "POST",
+      "path": "/datasets",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Name for the new dataset." },
+        "title": { "type": "string", "in": "body", "description": "Optional title for the dataset." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_dataset",
+      "description": "Delete a dataset by its id.",
+      "method": "DELETE",
+      "path": "/datasets/{dataset_id}",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id." }
+      },
+      "required": ["dataset_id"]
+    },
+    {
+      "name": "list_key_value_stores",
+      "description": "List all key-value stores on the account.",
+      "method": "GET",
+      "path": "/key-value-stores",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-1000)." }
+      }
+    },
+    {
+      "name": "get_key_value_store",
+      "description": "Get value from a key-value store by store id and key.",
+      "method": "GET",
+      "path": "/key-value-stores/{store_id}/records/{key}",
+      "params": {
+        "store_id": { "type": "string", "in": "path", "description": "Key-value store id." },
+        "key": { "type": "string", "in": "path", "description": "Record key." }
+      },
+      "required": ["store_id", "key"]
+    },
+    {
+      "name": "list_schedules",
+      "description": "List all schedules for running actors.",
+      "method": "GET",
+      "path": "/schedules",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-1000)." }
+      }
+    },
+    {
+      "name": "create_schedule",
+      "description": "Create a schedule to run an actor at a given cron expression.",
+      "method": "POST",
+      "path": "/schedules",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Schedule name." },
+        "actor_id": { "type": "string", "in": "body", "description": "Actor id to run." },
+        "cron_expression": { "type": "string", "in": "body", "description": "Cron expression for scheduling." }
+      },
+      "required": ["name", "actor_id", "cron_expression"]
+    }
+  ]
+}

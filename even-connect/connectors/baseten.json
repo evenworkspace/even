@@ -1,0 +1,114 @@
+{
+  "id": "baseten",
+  "name": "Baseten",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://inference.baseten.co/v1",
+  "docs": "https://docs.baseten.co",
+  "use_case": "Send prompts to Baseten deployed models, get responses for inference tasks, and explore available model deployments.",
+  "domain": "baseten.co",
+  "aliases": ["inference", "llm", "deploy", "serverless", "ml"],
+  "key_guide": {
+    "url": "https://app.baseten.co/settings/api-keys",
+    "steps": [
+      "Sign in to Baseten.",
+      "Go to Settings > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "api_key_..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Baseten to Even: call connect_begin(\"baseten\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BASETEN_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request to a deployed model. `model` is the model id or deployment id. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model deployment id." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on Baseten.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model deployment.",
+      "method": "GET",
+      "path": "/models/{model_id}",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id." }
+      },
+      "required": ["model_id"]
+    },
+    {
+      "name": "create_deployment",
+      "description": "Create a new model deployment from a Hugging Face model id or a custom model.",
+      "method": "POST",
+      "path": "/deployments",
+      "body": "json",
+      "params": {
+        "model_id": { "type": "string", "in": "body", "description": "Baseten model id." },
+        "name": { "type": "string", "in": "body", "description": "Deployment name." }
+      },
+      "required": ["model_id", "name"]
+    },
+    {
+      "name": "list_deployments",
+      "description": "List all deployments in the workspace.",
+      "method": "GET",
+      "path": "/deployments",
+      "params": {}
+    },
+    {
+      "name": "get_deployment",
+      "description": "Get details of a specific deployment including status and endpoint.",
+      "method": "GET",
+      "path": "/deployments/{deployment_id}",
+      "params": {
+        "deployment_id": { "type": "string", "in": "path", "description": "Deployment id." }
+      },
+      "required": ["deployment_id"]
+    },
+    {
+      "name": "completion",
+      "description": "Send a text completion request to a deployed model. `model` is the model id or deployment id. `prompt` is the input text.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model deployment id." },
+        "prompt": { "type": "string", "in": "body", "description": "Input prompt text." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings for input text using a deployed embedding model.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model deployment id." },
+        "input": { "type": "array", "in": "body", "description": "Array of input strings to embed." }
+      },
+      "required": ["model", "input"]
+    }
+  ]
+}

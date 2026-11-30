@@ -1,0 +1,91 @@
+{
+  "id": "rev-ai",
+  "name": "Rev AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.rev.ai/speechtotext/v1",
+  "docs": "https://docs.rev.ai",
+  "use_case": "Submit media for transcription via Rev AI and retrieve the transcript text.",
+  "domain": "rev.ai",
+  "aliases": ["speech to text", "transcription", "audio", "stt", "captions"],
+  "key_guide": {
+    "url": "https://www.rev.ai/access-token",
+    "steps": [
+      "Sign in to Rev AI.",
+      "Go to Access Token page.",
+      "Copy your access token."
+    ],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_capabilities" },
+  "connect_prompt": "Connect Rev AI to Even: call connect_begin(\"rev-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REVAI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "submit_transcription",
+      "description": "Submit a transcription job from a media URL. `media_url` is the public URL of the audio or video file.",
+      "method": "POST",
+      "path": "/jobs",
+      "body": "json",
+      "params": {
+        "media_url": { "type": "string", "in": "body", "description": "Public URL of the media file to transcribe." },
+        "language": { "type": "string", "in": "body", "description": "Language code, e.g. en." },
+        "skip_diarization": { "type": "boolean", "in": "body", "description": "Skip speaker diarization." }
+      },
+      "required": ["media_url"]
+    },
+    {
+      "name": "get_job",
+      "description": "Get the status of a transcription job by its id.",
+      "method": "GET",
+      "path": "/jobs/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Job id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_transcript",
+      "description": "Get the transcript text for a completed job.",
+      "method": "GET",
+      "path": "/jobs/{id}/transcript",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Job id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_capabilities",
+      "description": "List supported transcription capabilities and languages.",
+      "method": "GET",
+      "path": "/capabilities",
+      "params": {}
+    },
+    {
+      "name": "list_jobs",
+      "description": "List all transcription jobs with status, pagination, and optional filters.",
+      "method": "GET",
+      "path": "/jobs",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "start": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "delete_job",
+      "description": "Delete a transcription job by id. Irreversible: removes the job and its transcript.",
+      "method": "DELETE",
+      "path": "/jobs/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Job id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

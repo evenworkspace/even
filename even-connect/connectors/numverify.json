@@ -1,0 +1,41 @@
+{
+  "id": "numverify",
+  "name": "Numverify",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.numverify.com",
+  "docs": "https://numverify.com/documentation",
+  "use_case": "Validate phone numbers with Numverify to check carrier info, location data, and line type for a single number.",
+  "domain": "numverify.com",
+  "aliases": ["phone validation", "phone lookup", "carrier lookup", "phone number"],
+  "key_guide": {
+    "url": "https://numverify.com/dashboard",
+    "steps": [
+      "Sign in at numverify.com and go to your Dashboard.",
+      "Copy your API access key.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API access key"
+  },
+  "verify": { "tool": "validate_phone", "arguments": { "number": "14158586273" } },
+  "connect_prompt": "Connect Numverify to Even: call connect_begin(\"numverify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NUMVERIFY_API_KEY",
+    "in": "query",
+    "query": "access_key"
+  },
+  "tools": [
+    {
+      "name": "validate_phone",
+      "description": "Validate a phone number and get location, carrier, line type, and country code information.",
+      "method": "GET",
+      "path": "/v1",
+      "params": {
+        "number": { "type": "string", "in": "query", "description": "Phone number to validate." },
+        "country_code": { "type": "string", "in": "query", "description": "ISO country code, e.g. US (optional)." }
+      },
+      "required": ["number"]
+    }
+  ]
+}

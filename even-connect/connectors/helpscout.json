@@ -1,0 +1,205 @@
+{
+  "id": "helpscout",
+  "name": "Help Scout",
+  "version": "0.1.0",
+  "category": "docs",
+  "base_url": "https://docsapi.helpscout.net",
+  "docs": "https://developer.helpscout.com/docs-api/",
+  "use_case": "Search Help Scout knowledge base collections, browse articles and categories, retrieve help center documentation.",
+  "domain": "helpscout.net",
+  "aliases": ["knowledge base", "docs", "articles", "help center", "kb"],
+  "key_guide": {
+    "url": "https://developer.helpscout.com/docs-api/",
+    "steps": [
+      "Log in to Help Scout and go to Your Profile > My Apps.",
+      "Create an API key, select the Docs API scope, and copy the key.",
+      "The API key is used as the password in basic auth with any username."
+    ],
+    "key_hint": "Docs API key"
+  },
+  "verify": {
+    "tool": "list_collections"
+  },
+  "connect_prompt": "Connect Help Scout to Even: call connect_begin(\"helpscout\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "HELPSCOUT_API_KEY",
+    "username_label": "Help Scout email (the API key is the password; any username value works)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_collections",
+      "description": "List all collections (categories) of articles.",
+      "method": "GET",
+      "path": "/v1/collections",
+      "params": {
+        "siteId": { "type": "string", "in": "query", "description": "Filter by site id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." }
+      }
+    },
+    {
+      "name": "get_collection",
+      "description": "Get a single collection by id.",
+      "method": "GET",
+      "path": "/v1/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "list_articles",
+      "description": "List articles in a collection.",
+      "method": "GET",
+      "path": "/v1/collections/{collection_id}/articles",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "sort": { "type": "string", "in": "query", "description": "number, visibility, order, name, createdAt, updatedAt." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "get_article",
+      "description": "Get a single article by id.",
+      "method": "GET",
+      "path": "/v1/articles/{article_id}",
+      "params": {
+        "article_id": { "type": "string", "in": "path", "description": "Article id." }
+      },
+      "required": ["article_id"]
+    },
+    {
+      "name": "list_categories",
+      "description": "List categories within a collection.",
+      "method": "GET",
+      "path": "/v1/collections/{collection_id}/categories",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "search_articles",
+      "description": "Search articles across all collections.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query string." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "create_article",
+      "description": "Create a new article in a collection.",
+      "method": "POST",
+      "path": "/v1/collections/{collection_id}/articles",
+      "body": "json",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "name": { "type": "string", "in": "body", "description": "Article name/title." },
+        "text": { "type": "string", "in": "body", "description": "Article body text." },
+        "status": { "type": "string", "in": "body", "description": "draft or published." }
+      },
+      "required": ["collection_id", "name", "text"]
+    },
+    {
+      "name": "update_article",
+      "description": "Update an existing article.",
+      "method": "PUT",
+      "path": "/v1/articles/{article_id}",
+      "body": "json",
+      "params": {
+        "article_id": { "type": "string", "in": "path", "description": "Article id." },
+        "name": { "type": "string", "in": "body", "description": "Article name/title." },
+        "text": { "type": "string", "in": "body", "description": "Article body text." },
+        "status": { "type": "string", "in": "body", "description": "draft or published." }
+      },
+      "required": ["article_id"]
+    },
+    {
+      "name": "delete_article",
+      "description": "Delete an article by id.",
+      "method": "DELETE",
+      "path": "/v1/articles/{article_id}",
+      "params": {
+        "article_id": { "type": "string", "in": "path", "description": "Article id." }
+      },
+      "required": ["article_id"]
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a new collection.",
+      "method": "POST",
+      "path": "/v1/collections",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Collection name." },
+        "description": { "type": "string", "in": "body", "description": "Collection description." },
+        "order": { "type": "integer", "in": "body", "description": "Sort order." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_collection",
+      "description": "Update an existing collection.",
+      "method": "PUT",
+      "path": "/v1/collections/{collection_id}",
+      "body": "json",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "name": { "type": "string", "in": "body", "description": "Collection name." },
+        "description": { "type": "string", "in": "body", "description": "Collection description." },
+        "order": { "type": "integer", "in": "body", "description": "Sort order." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "delete_collection",
+      "description": "Delete a collection by id.",
+      "method": "DELETE",
+      "path": "/v1/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "create_category",
+      "description": "Create a new category in a collection.",
+      "method": "POST",
+      "path": "/v1/collections/{collection_id}/categories",
+      "body": "json",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id." },
+        "name": { "type": "string", "in": "body", "description": "Category name." },
+        "order": { "type": "integer", "in": "body", "description": "Sort order." }
+      },
+      "required": ["collection_id", "name"]
+    },
+    {
+      "name": "update_category",
+      "description": "Update an existing category.",
+      "method": "PUT",
+      "path": "/v1/categories/{category_id}",
+      "body": "json",
+      "params": {
+        "category_id": { "type": "string", "in": "path", "description": "Category id." },
+        "name": { "type": "string", "in": "body", "description": "Category name." },
+        "order": { "type": "integer", "in": "body", "description": "Sort order." }
+      },
+      "required": ["category_id"]
+    },
+    {
+      "name": "delete_category",
+      "description": "Delete a category by id.",
+      "method": "DELETE",
+      "path": "/v1/categories/{category_id}",
+      "params": {
+        "category_id": { "type": "string", "in": "path", "description": "Category id." }
+      },
+      "required": ["category_id"]
+    }
+  ]
+}

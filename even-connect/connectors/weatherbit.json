@@ -1,0 +1,167 @@
+{
+  "id": "weatherbit",
+  "name": "Weatherbit",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.weatherbit.io",
+  "docs": "https://www.weatherbit.io/api",
+  "use_case": "Retrieve current weather conditions and forecast data from Weatherbit for a location.",
+  "domain": "weatherbit.io",
+  "aliases": ["weather", "forecast", "temperature", "precipitation", "climate"],
+  "key_guide": {
+    "url": "https://www.weatherbit.io/account/dashboard",
+    "steps": [
+      "Log into Weatherbit and go to your Dashboard.",
+      "Copy your API key from the dashboard page.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "current_weather", "arguments": { "city": "Nairobi" } },
+  "connect_prompt": "Connect Weatherbit to Even: call connect_begin(\"weatherbit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WEATHERBIT_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "current_weather",
+      "description": "Get current weather for a city or coordinates. Returns temperature, wind speed, humidity, UV index, and conditions.",
+      "method": "GET",
+      "path": "/v2.0/current",
+      "params": {
+        "city": { "type": "string", "in": "query", "description": "City name, e.g. Nairobi, Kenya." },
+        "lat": { "type": "number", "in": "query", "description": "Latitude (use with lon)." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      }
+    },
+    {
+      "name": "forecast_daily",
+      "description": "Get 16-day daily forecast for a city or coordinates.",
+      "method": "GET",
+      "path": "/v2.0/forecast/daily",
+      "params": {
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "days": { "type": "integer", "in": "query", "description": "Number of days (1-16)." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      }
+    },
+    {
+      "name": "forecast_hourly",
+      "description": "Get 48-hour hourly forecast for a city or coordinates with detailed conditions per hour.",
+      "method": "GET",
+      "path": "/v2.0/forecast/hourly",
+      "params": {
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "hours": { "type": "integer", "in": "query", "description": "Number of hours (max 48)." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      }
+    },
+    {
+      "name": "current_alerts",
+      "description": "Get active weather alerts and advisories for a location.",
+      "method": "GET",
+      "path": "/v2.0/alerts",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "historical_daily",
+      "description": "Get historical weather data for a location and date range. Returns daily records with all weather metrics.",
+      "method": "GET",
+      "path": "/v2.0/history/daily",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date, e.g. 2024-01-01." },
+        "end_date": { "type": "string", "in": "query", "description": "End date, e.g. 2024-12-31." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      },
+      "required": ["lat", "lon", "start_date", "end_date"]
+    },
+    {
+      "name": "historical_hourly",
+      "description": "Get historical weather data by the hour for a location and date.",
+      "method": "GET",
+      "path": "/v2.0/history/hourly",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date, e.g. 2024-01-01." },
+        "end_date": { "type": "string", "in": "query", "description": "End date, e.g. 2024-01-02." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." },
+        "tz": { "type": "string", "in": "query", "description": "Local timezone, e.g. America/New_York." }
+      },
+      "required": ["lat", "lon", "start_date", "end_date"]
+    },
+    {
+      "name": "current_weather_by_postal",
+      "description": "Get current weather for a postal/ZIP code and country.",
+      "method": "GET",
+      "path": "/v2.0/current",
+      "params": {
+        "postal_code": { "type": "string", "in": "query", "description": "Postal or ZIP code." },
+        "country": { "type": "string", "in": "query", "description": "ISO 3166 country code." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      }
+    },
+    {
+      "name": "forecast_16day_by_postal",
+      "description": "Get 16-day forecast for a postal code.",
+      "method": "GET",
+      "path": "/v2.0/forecast/daily",
+      "params": {
+        "postal_code": { "type": "string", "in": "query", "description": "Postal or ZIP code." },
+        "country": { "type": "string", "in": "query", "description": "ISO 3166 country code." },
+        "days": { "type": "integer", "in": "query", "description": "Number of days (1-16)." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      }
+    },
+    {
+      "name": "marine_forecast",
+      "description": "Get marine weather forecast for a coastal location.",
+      "method": "GET",
+      "path": "/v2.0/forecast/marine",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "get_air_quality",
+      "description": "Get current air quality data for a location.",
+      "method": "GET",
+      "path": "/v2.0/current/airquality",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "units": { "type": "string", "in": "query", "description": "M (metric) or I (imperial)." }
+      }
+    },
+    {
+      "name": "get_weather_stations",
+      "description": "Get nearby weather stations for a location.",
+      "method": "GET",
+      "path": "/v2.0/stations",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "limit": { "type": "integer", "in": "query", "description": "Max stations (default 10)." }
+      },
+      "required": ["lat", "lon"]
+    }
+  ]
+}

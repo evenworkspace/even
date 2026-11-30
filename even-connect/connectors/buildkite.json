@@ -1,0 +1,143 @@
+{
+  "id": "buildkite",
+  "name": "Buildkite",
+  "version": "0.1.0",
+  "category": "ci-cd",
+  "base_url": "https://api.buildkite.com/v2",
+  "docs": "https://buildkite.com/docs/apis/rest-api",
+  "use_case": "List pipelines in a Buildkite organization and trigger a new build on one.",
+  "domain": "buildkite.com",
+  "aliases": ["ci", "cd", "pipelines", "builds", "deployment"],
+  "key_guide": {
+    "url": "https://buildkite.com/user/api-access-tokens",
+    "steps": [
+      "Go to Buildkite > API Access Tokens.",
+      "Click 'New Token', give it a description.",
+      "Select the organizations and scopes (read_builds, write_builds, etc.).",
+      "Copy the token."
+    ],
+    "key_hint": "bkua_... (starts with bkua_)"
+  },
+  "verify": { "tool": "list_orgs" },
+  "connect_prompt": "Connect Buildkite to Even: call connect_begin(\"buildkite\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BUILDKITE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_orgs",
+      "description": "List organizations the token can access.",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {}
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List pipelines in an organization.",
+      "method": "GET",
+      "path": "/organizations/{org_slug}/pipelines",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug from list_orgs." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "get_pipeline",
+      "description": "Get details of a pipeline by org slug and pipeline slug.",
+      "method": "GET",
+      "path": "/organizations/{org_slug}/pipelines/{pipeline_slug}",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." },
+        "pipeline_slug": { "type": "string", "in": "path", "description": "Pipeline slug." }
+      },
+      "required": ["org_slug", "pipeline_slug"]
+    },
+    {
+      "name": "list_builds",
+      "description": "List builds for a pipeline, newest first.",
+      "method": "GET",
+      "path": "/organizations/{org_slug}/pipelines/{pipeline_slug}/builds",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." },
+        "pipeline_slug": { "type": "string", "in": "path", "description": "Pipeline slug." },
+        "branch": { "type": "string", "in": "query", "description": "Filter by branch name." }
+      },
+      "required": ["org_slug", "pipeline_slug"]
+    },
+    {
+      "name": "trigger_build",
+      "description": "Trigger a new build on a pipeline.",
+      "method": "POST",
+      "path": "/organizations/{org_slug}/pipelines/{pipeline_slug}/builds",
+      "body": "json",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." },
+        "pipeline_slug": { "type": "string", "in": "path", "description": "Pipeline slug." },
+        "commit": { "type": "string", "in": "body", "description": "Commit hash, or HEAD." },
+        "branch": { "type": "string", "in": "body", "description": "Branch name (default the pipeline default branch)." },
+        "message": { "type": "string", "in": "body", "description": "Build message." }
+      },
+      "required": ["org_slug", "pipeline_slug"]
+    },
+    {
+      "name": "get_build",
+      "description": "Get details of a single build by its number.",
+      "method": "GET",
+      "path": "/organizations/{org_slug}/pipelines/{pipeline_slug}/builds/{build_number}",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." },
+        "pipeline_slug": { "type": "string", "in": "path", "description": "Pipeline slug." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number." }
+      },
+      "required": ["org_slug", "pipeline_slug", "build_number"]
+    },
+    {
+      "name": "cancel_build",
+      "description": "Cancel a build that is still running or scheduled.",
+      "method": "PUT",
+      "path": "/organizations/{org_slug}/pipelines/{pipeline_slug}/builds/{build_number}/cancel",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." },
+        "pipeline_slug": { "type": "string", "in": "path", "description": "Pipeline slug." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number." }
+      },
+      "required": ["org_slug", "pipeline_slug", "build_number"]
+    },
+    {
+      "name": "list_agents",
+      "description": "List agents registered in an organization.",
+      "method": "GET",
+      "path": "/organizations/{org_slug}/agents",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams (clusters) in an organization.",
+      "method": "GET",
+      "path": "/organizations/{org_slug}/teams",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "list_artifacts",
+      "description": "List artifacts (files) produced by a build.",
+      "method": "GET",
+      "path": "/organizations/{org_slug}/pipelines/{pipeline_slug}/builds/{build_number}/artifacts",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Organization slug." },
+        "pipeline_slug": { "type": "string", "in": "path", "description": "Pipeline slug." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number." }
+      },
+      "required": ["org_slug", "pipeline_slug", "build_number"]
+    }
+  ]
+}

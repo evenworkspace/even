@@ -1,0 +1,68 @@
+{
+  "id": "baselime",
+  "name": "Baselime",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://go.baselime.io/v1",
+  "docs": "https://docs.baselime.io/api-reference/",
+  "aliases": ["observability", "serverless", "tracing", "telemetry", "cloudwatch"],
+  "key_guide": {
+    "url": "https://console.baselime.io/settings/api-keys",
+    "steps": [
+      "Log into Baselime and open Settings > API Keys.",
+      "Click 'Create API key', give it a name, and choose permissions (read at minimum).",
+      "Copy the generated key."
+    ],
+    "key_hint": "Admin API key (starts with bslm_)"
+  },
+  "verify": { "tool": "list_services" },
+  "connect_prompt": "Connect Baselime to Even: call connect_begin(\"baselime\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BASELIME_API_KEY",
+    "in": "header",
+    "header": "x-api-key"
+  },
+  "tools": [
+    {
+      "name": "list_services",
+      "description": "List all services (applications) in the Baselime workspace.",
+      "method": "GET",
+      "path": "/services",
+      "params": {}
+    },
+    {
+      "name": "list_dashboards",
+      "description": "List all dashboards in the workspace.",
+      "method": "GET",
+      "path": "/dashboards",
+      "params": {}
+    },
+    {
+      "name": "list_alerts",
+      "description": "List all alerts configured in the workspace.",
+      "method": "GET",
+      "path": "/alerts",
+      "params": {}
+    },
+    {
+      "name": "list_queries",
+      "description": "List all saved queries.",
+      "method": "GET",
+      "path": "/queries",
+      "params": {}
+    },
+    {
+      "name": "run_query",
+      "description": "Execute a telemetry query and return results.",
+      "method": "POST",
+      "path": "/query_runs",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Baselime query JSON." },
+        "timeframe": { "type": "string", "in": "body", "description": "Time range, e.g. '15m', '1h', '24h'." }
+      },
+      "required": ["query"]
+    }
+  ]
+}

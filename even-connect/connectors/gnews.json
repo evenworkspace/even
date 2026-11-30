@@ -1,0 +1,50 @@
+{
+  "id": "gnews",
+  "name": "GNews",
+  "version": "0.1.0",
+  "category": "news",
+  "base_url": "https://gnews.io",
+  "docs": "https://gnews.io/docs/v4",
+  "use_case": "Search news articles by keyword, retrieve top headlines by category, and filter results by country and language.",
+  "domain": "gnews.io",
+  "aliases": ["news", "headlines", "articles", "search"],
+  "key_guide": {
+    "url": "https://gnews.io/dashboard",
+    "steps": ["Sign in to the dashboard.", "Copy your API key."],
+    "key_hint": "32-char key"
+  },
+  "verify": { "tool": "top_headlines" },
+  "connect_prompt": "Connect GNews to Even: call connect_begin(\"gnews\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GNEWS_API_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search news articles by keyword.",
+      "method": "GET",
+      "path": "/api/v4/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "lang": { "type": "string", "in": "query", "description": "Language code, e.g. en." },
+        "country": { "type": "string", "in": "query", "description": "Country code, e.g. us, ng, ke." },
+        "max": { "type": "integer", "in": "query", "description": "Max articles (max 100 on paid)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "top_headlines",
+      "description": "Top headlines, optionally by category.",
+      "method": "GET",
+      "path": "/api/v4/top-headlines",
+      "params": {
+        "category": { "type": "string", "in": "query", "description": "general, world, business, technology, science, sports, health, entertainment." },
+        "lang": { "type": "string", "in": "query", "description": "Language code." },
+        "country": { "type": "string", "in": "query", "description": "Country code." }
+      }
+    }
+  ]
+}

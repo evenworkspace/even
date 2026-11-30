@@ -1,0 +1,199 @@
+{
+  "id": "youtrack",
+  "name": "YouTrack",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://your-instance.youtrack.cloud",
+  "base_url_secret": "YOUTRACK_URL",
+  "base_url_hint": "https://your-instance.youtrack.cloud",
+  "docs": "https://www.jetbrains.com/help/youtrack/devportal/",
+  "use_case": "List YouTrack projects and issues, search issues by query syntax, and create new issues with summaries.",
+  "domain": "jetbrains.com",
+  "aliases": ["issues", "bugs", "tracking", "jetbrains", "agile"],
+  "key_guide": {
+    "url": "https://www.jetbrains.com/help/youtrack/devportal/Manage-Permanent-Token.html",
+    "steps": [
+      "Log in to your YouTrack instance.",
+      "Go to your Profile and open the Developer Portal tab.",
+      "Create a new Permanent Token with appropriate scopes and copy it.",
+      "The token is passed as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Permanent token"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect YouTrack to Even: call connect_begin(\"youtrack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "YOUTRACK_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the credentials: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/users/me",
+      "params": {
+        "fields": { "type": "string", "in": "query", "description": "Comma separated fields to return, e.g. id,login,fullName,email." }
+      }
+    },
+    {
+      "name": "list_projects",
+      "description": "List all projects visible to the user.",
+      "method": "GET",
+      "path": "/api/admin/projects",
+      "params": {
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,name,shortName." }
+      }
+    },
+    {
+      "name": "list_issues",
+      "description": "Search issues with a query string. Query uses YouTrack query syntax.",
+      "method": "GET",
+      "path": "/api/issues",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "YouTrack query, e.g. project: MyProject #Unresolved." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,summary,description,project." },
+        "$top": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_issue",
+      "description": "Get a single issue by its id.",
+      "method": "GET",
+      "path": "/api/issues/{issue_id}",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "create_issue",
+      "description": "Create a new issue. `project` is an object with an id field.",
+      "method": "POST",
+      "path": "/api/issues",
+      "body": "json",
+      "params": {
+        "summary": { "type": "string", "in": "body", "description": "Issue summary." },
+        "description": { "type": "string", "in": "body", "description": "Issue description." },
+        "project": { "type": "object", "in": "body", "description": "{\"id\":\"Project-ID\"}." }
+      },
+      "required": ["summary", "project"]
+    },
+    {
+      "name": "update_issue",
+      "description": "Update an issue's fields (summary, description, etc.).",
+      "method": "POST",
+      "path": "/api/issues/{issue_id}",
+      "body": "json",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." },
+        "summary": { "type": "string", "in": "body", "description": "Updated summary." },
+        "description": { "type": "string", "in": "body", "description": "Updated description." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "delete_issue",
+      "description": "Delete an issue by its id.",
+      "method": "DELETE",
+      "path": "/api/issues/{issue_id}",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "list_issue_comments",
+      "description": "List comments on an issue.",
+      "method": "GET",
+      "path": "/api/issues/{issue_id}/comments",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,text,created." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "create_comment",
+      "description": "Add a comment to an issue.",
+      "method": "POST",
+      "path": "/api/issues/{issue_id}/comments",
+      "body": "json",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." },
+        "text": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["issue_id", "text"]
+    },
+    {
+      "name": "delete_comment",
+      "description": "Delete a comment from an issue.",
+      "method": "DELETE",
+      "path": "/api/issues/{issue_id}/comments/{comment_id}",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." },
+        "comment_id": { "type": "string", "in": "path", "description": "Comment id." }
+      },
+      "required": ["issue_id", "comment_id"]
+    },
+    {
+      "name": "list_issue_tags",
+      "description": "List tags attached to an issue.",
+      "method": "GET",
+      "path": "/api/issues/{issue_id}/tags",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,name." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags in the YouTrack instance.",
+      "method": "GET",
+      "path": "/api/admin/tags",
+      "params": {
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,name,owner." }
+      }
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by id with full details.",
+      "method": "GET",
+      "path": "/api/admin/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,name,shortName." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_work_items",
+      "description": "List time tracking work items for an issue.",
+      "method": "GET",
+      "path": "/api/issues/{issue_id}/timeTracking/workItems",
+      "params": {
+        "issue_id": { "type": "string", "in": "path", "description": "Issue id, e.g. PRJ-123." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,duration,date,author." }
+      },
+      "required": ["issue_id"]
+    },
+    {
+      "name": "list_sprints",
+      "description": "List sprints in an agile board.",
+      "method": "GET",
+      "path": "/api/agiles/{agile_id}/sprints",
+      "params": {
+        "agile_id": { "type": "string", "in": "path", "description": "Agile board id." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return, e.g. id,name,start,finish." }
+      },
+      "required": ["agile_id"]
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "id": "guru",
+  "name": "Guru",
+  "version": "0.1.0",
+  "category": "docs-knowledge",
+  "base_url": "https://api.getguru.com",
+  "docs": "https://developer.getguru.com/reference",
+  "use_case": "List knowledge base cards by team or collection, search articles by keyword, and retrieve single card content.",
+  "domain": "getguru.com",
+  "aliases": ["knowledge", "wiki", "cards", "knowledge base", "kb"],
+  "key_guide": {
+    "url": "https://help.getguru.com/docs/gurus-api",
+    "steps": [
+      "Go to your Guru settings and find the API tokens section.",
+      "Create a User token (read/write) or Collection token (read-only).",
+      "Copy the token.",
+      "Use Basic auth with your Guru username as the username and the token as the password."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": {
+    "tool": "list_teams"
+  },
+  "connect_prompt": "Connect Guru to Even: call connect_begin(\"guru\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "GURU_API_TOKEN",
+    "username_label": "Your Guru username (email) or Collection ID",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_teams",
+      "description": "Check the credentials: returns the list of teams you have access to.",
+      "method": "GET",
+      "path": "/api/v1/teams",
+      "params": {}
+    },
+    {
+      "name": "list_cards",
+      "description": "List cards (knowledge items) with optional filters.",
+      "method": "GET",
+      "path": "/api/v1/cards",
+      "params": {
+        "teamId": { "type": "string", "in": "query", "description": "Filter by team id." },
+        "collectionId": { "type": "string", "in": "query", "description": "Filter by collection id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_card",
+      "description": "Get a single card by its id.",
+      "method": "GET",
+      "path": "/api/v1/cards/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The card id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search",
+      "description": "Search cards by keyword across the knowledge base.",
+      "method": "GET",
+      "path": "/api/v1/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search keywords." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections (knowledge base categories) in your team.",
+      "method": "GET",
+      "path": "/api/v1/collections",
+      "params": {
+        "teamId": { "type": "string", "in": "query", "description": "Filter by team id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_collection",
+      "description": "Get details of a specific collection by id.",
+      "method": "GET",
+      "path": "/api/v1/collections/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The collection id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_team",
+      "description": "Get details of a specific team by id.",
+      "method": "GET",
+      "path": "/api/v1/teams/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The team id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_card",
+      "description": "Create a new knowledge card. `title` and `content` are required. Optionally assign to a team or collection.",
+      "method": "POST",
+      "path": "/api/v1/cards",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Card title." },
+        "content": { "type": "string", "in": "body", "description": "Card content in markdown or HTML." },
+        "teamId": { "type": "string", "in": "body", "description": "Team id to assign the card to." },
+        "collectionId": { "type": "string", "in": "body", "description": "Collection id." }
+      },
+      "required": ["title", "content"]
+    }
+  ]
+}

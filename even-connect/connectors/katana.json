@@ -1,0 +1,150 @@
+{
+  "id": "katana",
+  "name": "Katana",
+  "version": "0.1.0",
+  "category": "inventory",
+  "base_url": "https://api.katanamrp.com/v1",
+  "docs": "https://docs.katanamrp.com/reference",
+  "use_case": "Katana lists inventory products and materials, checks stock levels, and retrieves sales orders for MRP planning.",
+  "domain": "katanamrp.com",
+  "aliases": ["inventory management", "MRP", "manufacturing", "stock control", "maker"],
+  "key_guide": {
+    "url": "https://katanamrp.com",
+    "steps": [
+      "Log in to your Katana account and go to Dashboard > Settings > API.",
+      "Click Generate API Key and copy the key shown.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Katana API key"
+  },
+  "verify": { "tool": "list_products", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Katana to Even: call connect_begin(\"katana\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KATANA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List all products (finished goods) in the catalog.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "name": { "type": "string", "in": "query", "description": "Filter by product name." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List sales orders with optional status or date filters.",
+      "method": "GET",
+      "path": "/sales_orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by sales order status." }
+      }
+    },
+    {
+      "name": "list_inventory",
+      "description": "List current stock levels for all products and materials.",
+      "method": "GET",
+      "path": "/inventory",
+      "params": {
+        "product_id": { "type": "string", "in": "query", "description": "Filter by product ID." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get detailed information about a specific product by ID.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_materials",
+      "description": "List raw materials and components used in manufacturing.",
+      "method": "GET",
+      "path": "/materials",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "name": { "type": "string", "in": "query", "description": "Filter by material name." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single sales order by id with its line items and status.",
+      "method": "GET",
+      "path": "/sales_orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Sales order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_purchase_orders",
+      "description": "List purchase orders with optional status or date filters.",
+      "method": "GET",
+      "path": "/purchase_orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      }
+    },
+    {
+      "name": "list_warehouses",
+      "description": "List warehouses and their locations.",
+      "method": "GET",
+      "path": "/warehouses",
+      "params": {}
+    },
+    {
+      "name": "list_manufacturing_orders",
+      "description": "List manufacturing (work) orders with optional status filter.",
+      "method": "GET",
+      "path": "/manufacturing_orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: draft, confirmed, in_progress, done." }
+      }
+    },
+    {
+      "name": "get_material",
+      "description": "Get detailed information about a specific raw material by ID.",
+      "method": "GET",
+      "path": "/materials/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Material ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new finished-good product with name and default unit cost.",
+      "method": "POST",
+      "path": "/products",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Product name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_sales_order",
+      "description": "Create a new sales order. `line_items` is an array of objects with product_id and quantity.",
+      "method": "POST",
+      "path": "/sales_orders",
+      "body": "json",
+      "params": {
+        "line_items": { "type": "array", "in": "body", "description": "Array of {product_id, quantity} objects." },
+        "status": { "type": "string", "in": "body", "description": "draft or confirmed." }
+      },
+      "required": ["line_items"]
+    }
+  ]
+}

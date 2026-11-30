@@ -1,0 +1,200 @@
+{
+  "id": "aircall",
+  "name": "Aircall",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.aircall.io",
+  "docs": "https://developer.aircall.io/api-references",
+  "use_case": "Pull call logs from Aircall to review customer interactions and export contact information for analysis.",
+  "domain": "aircall.io",
+  "aliases": ["phone", "calls", "voip", "contact center", "telephony"],
+  "key_guide": {
+    "url": "https://developer.aircall.io/tutorials/basic-authentication/",
+    "steps": [
+      "Go to your Aircall Dashboard and navigate to Settings > API.",
+      "Find your API ID and API Token and copy them.",
+      "The API ID is the first field (username); the API Token is the second (password) for basic auth."
+    ],
+    "key_hint": "API ID + API Token"
+  },
+  "verify": {
+    "tool": "list_calls"
+  },
+  "connect_prompt": "Connect Aircall to Even: call connect_begin(\"aircall\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "AIRCALL_API_TOKEN",
+    "username_label": "Aircall API ID",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_calls",
+      "description": "List calls, newest first.",
+      "method": "GET",
+      "path": "/v1/calls",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 20, max 50)." },
+        "from": { "type": "integer", "in": "query", "description": "Start timestamp (UNIX)." },
+        "to": { "type": "integer", "in": "query", "description": "End timestamp (UNIX)." }
+      }
+    },
+    {
+      "name": "get_call",
+      "description": "Get a single call by its id.",
+      "method": "GET",
+      "path": "/v1/calls/{call_id}",
+      "params": {
+        "call_id": { "type": "integer", "in": "path", "description": "The call id." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List all contacts.",
+      "method": "GET",
+      "path": "/v1/contacts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List all users (agents) in the company.",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_numbers",
+      "description": "List all phone numbers in the company.",
+      "method": "GET",
+      "path": "/v1/numbers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id.",
+      "method": "GET",
+      "path": "/v1/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact.",
+      "method": "POST",
+      "path": "/v1/contacts",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Contact first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Contact last name." },
+        "phone_number": { "type": "string", "in": "body", "description": "Contact phone number." },
+        "emails": { "type": "array", "in": "body", "description": "Array of email strings." }
+      },
+      "required": ["first_name", "phone_number"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get a single user (agent) by id.",
+      "method": "GET",
+      "path": "/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "integer", "in": "path", "description": "User id." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "get_number",
+      "description": "Get a single phone number by id.",
+      "method": "GET",
+      "path": "/v1/numbers/{number_id}",
+      "params": {
+        "number_id": { "type": "integer", "in": "path", "description": "Number id." }
+      },
+      "required": ["number_id"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags in the company.",
+      "method": "GET",
+      "path": "/v1/tags",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_tag",
+      "description": "Create a new tag.",
+      "method": "POST",
+      "path": "/v1/tags",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Tag name." },
+        "color": { "type": "string", "in": "body", "description": "Tag hex color, e.g. #FF0000." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "add_call_comment",
+      "description": "Add a comment / note to a call.",
+      "method": "POST",
+      "path": "/v1/calls/{call_id}/comments",
+      "body": "json",
+      "params": {
+        "call_id": { "type": "integer", "in": "path", "description": "The call id." },
+        "content": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["call_id", "content"]
+    },
+    {
+      "name": "get_company",
+      "description": "Get company information (name, timezone, etc.).",
+      "method": "GET",
+      "path": "/v1/company",
+      "params": {}
+    },
+    {
+      "name": "search_calls",
+      "description": "Search calls with filters for user, number, direction, and tags.",
+      "method": "GET",
+      "path": "/v1/calls/search",
+      "params": {
+        "user_id": { "type": "integer", "in": "query", "description": "Filter by user id." },
+        "direction": { "type": "string", "in": "query", "description": "inbound or outbound." },
+        "tag_id": { "type": "integer", "in": "query", "description": "Filter by tag id." },
+        "number_id": { "type": "integer", "in": "query", "description": "Filter by number id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 50)." }
+      }
+    },
+    {
+      "name": "archive_call",
+      "description": "Archive a specific call.",
+      "method": "PUT",
+      "path": "/v1/calls/{call_id}/archive",
+      "params": {
+        "call_id": { "type": "integer", "in": "path", "description": "The call id to archive." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "unarchive_call",
+      "description": "Unarchive a specific call.",
+      "method": "PUT",
+      "path": "/v1/calls/{call_id}/unarchive",
+      "params": {
+        "call_id": { "type": "integer", "in": "path", "description": "The call id to unarchive." }
+      },
+      "required": ["call_id"]
+    }
+  ]
+}

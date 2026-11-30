@@ -1,0 +1,69 @@
+{
+  "id": "screenshotone",
+  "name": "ScreenshotOne",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.screenshotone.com",
+  "docs": "https://screenshotone.com/docs/",
+  "use_case": "Capture screenshot of webpage, record scrolling animation as GIF or MP4, and check API quota.",
+  "domain": "screenshotone.com",
+  "aliases": ["screenshot", "webpage image", "render", "capture"],
+  "key_guide": {
+    "url": "https://dashboard.screenshotone.com/",
+    "steps": ["Sign in to the dashboard.", "Copy your access key."],
+    "key_hint": "access key"
+  },
+  "connect_prompt": "Connect ScreenshotOne to Even: call connect_begin(\"screenshotone\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCREENSHOTONE_ACCESS_KEY",
+    "in": "query",
+    "query": "access_key"
+  },
+  "verify": { "tool": "get_usage" },
+  "tools": [
+    {
+      "name": "take",
+      "description": "Capture a screenshot of a web page. Returns the image.",
+      "method": "GET",
+      "path": "/take",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "URL to capture." },
+        "full_page": { "type": "boolean", "in": "query", "description": "Capture the full scrollable page." },
+        "format": { "type": "string", "in": "query", "description": "png, jpg, or webp." },
+        "viewport_width": { "type": "integer", "in": "query", "description": "Viewport width in pixels." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "animate",
+      "description": "Record a scrolling animation of a web page and return it as a GIF, MP4, or WebP. `url` is the page; `format` picks the output.",
+      "method": "GET",
+      "path": "/animate",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "URL to capture." },
+        "format": { "type": "string", "in": "query", "description": "mp4, gif, or webp." },
+        "scenario": { "type": "string", "in": "query", "description": "Animation scenario, e.g. scroll." },
+        "duration": { "type": "integer", "in": "query", "description": "Total duration in seconds." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get the current billing period's screenshot usage and quota for the account.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    },
+    {
+      "name": "get_metadata",
+      "description": "Get page metadata (title, description, OG image, favicon) without taking a screenshot.",
+      "method": "GET",
+      "path": "/metadata",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "URL to get metadata for." }
+      },
+      "required": ["url"]
+    }
+  ]
+}

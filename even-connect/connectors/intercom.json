@@ -1,0 +1,150 @@
+{
+  "id": "intercom",
+  "name": "Intercom",
+  "version": "0.1.0",
+  "category": "customer-support",
+  "base_url": "https://api.intercom.io",
+  "docs": "https://developers.intercom.com/docs/references/rest-api",
+  "use_case": "List contacts and conversations in Intercom, send support messages to customers, retrieve help center articles.",
+  "domain": "intercom.io",
+  "aliases": ["support", "chat", "helpdesk", "messages", "tickets"],
+  "key_guide": {
+    "url": "https://app.intercom.com/a/apps/_/developer-hub",
+    "steps": [
+      "Go to Developer Hub and create a new app or select an existing one.",
+      "Under Authentication, copy the Access Token.",
+      "Ensure the token has the scopes needed: contacts.read, contacts.write, conversations.read, conversations.write."
+    ],
+    "key_hint": "dGhpcyBpcyBh... (base64 token)"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect Intercom to Even: call connect_begin(\"intercom\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INTERCOM_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List contacts, newest first. Optionally filter by email.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-150, default 50)." },
+        "email": { "type": "string", "in": "query", "description": "Find a contact by exact email." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id.",
+      "method": "GET",
+      "path": "/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "string", "in": "path", "description": "Contact id (uuid)." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "list_conversations",
+      "description": "List conversations with optional status filter.",
+      "method": "GET",
+      "path": "/conversations",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-150)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: open, closed, all (default all)." }
+      }
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message from an admin to a contact (or to a conversation). Provide `body` and either `contact_id` or `conversation_id`.",
+      "method": "POST",
+      "path": "/messages",
+      "body": "json",
+      "params": {
+        "message_type": { "type": "string", "in": "body", "description": "inline or email (default inline)." },
+        "body": { "type": "string", "in": "body", "description": "Message body text." },
+        "contact_id": { "type": "string", "in": "body", "description": "Contact id to start a new conversation with." },
+        "conversation_id": { "type": "string", "in": "body", "description": "Conversation id to reply to an existing one." }
+      },
+      "required": ["body"]
+    },
+    {
+      "name": "list_articles",
+      "description": "List help center articles.",
+      "method": "GET",
+      "path": "/articles",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-150)." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact (user or lead). `role` is user or lead; `email` is unique.",
+      "method": "POST",
+      "path": "/contacts",
+      "body": "json",
+      "params": {
+        "role": { "type": "string", "in": "body", "description": "user or lead." },
+        "email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "name": { "type": "string", "in": "body", "description": "Contact name." }
+      },
+      "required": ["role", "email"]
+    },
+    {
+      "name": "search_contacts",
+      "description": "Search contacts using Intercom's search syntax. `query` is a structured query object with operator, field, and value.",
+      "method": "POST",
+      "path": "/contacts/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Query object: {\"operator\":\"=\",\"field\":\"email\",\"value\":\"a@b.com\"}." },
+        "per_page": { "type": "integer", "in": "body", "description": "Results per page (1-150)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get a single conversation with all message parts by id.",
+      "method": "GET",
+      "path": "/conversations/{conversation_id}",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "Conversation id." },
+        "display_as": { "type": "string", "in": "query", "description": "plaintext or html (default plaintext)." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "get_article",
+      "description": "Get a single help center article by id.",
+      "method": "GET",
+      "path": "/articles/{article_id}",
+      "params": {
+        "article_id": { "type": "string", "in": "path", "description": "Article id." }
+      },
+      "required": ["article_id"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update a contact's attributes by id.",
+      "method": "PUT",
+      "path": "/contacts/{contact_id}",
+      "body": "json",
+      "params": {
+        "contact_id": { "type": "string", "in": "path", "description": "Contact id." },
+        "name": { "type": "string", "in": "body", "description": "New name." },
+        "email": { "type": "string", "in": "body", "description": "New email." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List all teams in the workspace. Each team is a group of admins with shared permissions.",
+      "method": "GET",
+      "path": "/teams",
+      "params": {}
+    }
+  ]
+}

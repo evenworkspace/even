@@ -1,0 +1,99 @@
+{
+  "id": "currencyapi",
+  "name": "CurrencyAPI",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.currencyapi.com",
+  "docs": "https://currencyapi.com/docs",
+  "use_case": "Get latest exchange rates from USD to target currencies, convert amounts between currencies, and retrieve historical rates.",
+  "domain": "currencyapi.com",
+  "aliases": ["exchange rates", "forex", "currency", "conversion"],
+  "key_guide": {
+    "url": "https://app.currencyapi.com/dashboard",
+    "steps": ["Sign in to the dashboard.", "Copy your API key."],
+    "key_hint": "cur_live_... key"
+  },
+  "verify": { "tool": "latest" },
+  "connect_prompt": "Connect CurrencyAPI to Even: call connect_begin(\"currencyapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURRENCYAPI_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "latest",
+      "description": "Latest exchange rates. `base_currency` defaults to USD.",
+      "method": "GET",
+      "path": "/v3/latest",
+      "params": {
+        "base_currency": { "type": "string", "in": "query", "description": "Base currency, e.g. USD, EUR, NGN." },
+        "currencies": { "type": "string", "in": "query", "description": "Comma-separated targets, e.g. EUR,GBP,KES." }
+      }
+    },
+    {
+      "name": "list_currencies",
+      "description": "List supported currencies.",
+      "method": "GET",
+      "path": "/v3/currencies",
+      "params": {}
+    },
+    {
+      "name": "historical",
+      "description": "Exchange rates on a past date.",
+      "method": "GET",
+      "path": "/v3/historical",
+      "params": {
+        "date": { "type": "string", "in": "query", "description": "Date YYYY-MM-DD." },
+        "base_currency": { "type": "string", "in": "query", "description": "Base currency." }
+      },
+      "required": ["date"]
+    },
+    {
+      "name": "convert",
+      "description": "Convert an amount from one currency to others. `value` is the amount, `base_currency` the source (default USD), `currencies` a comma-separated list of targets. `date` (YYYY-MM-DD) converts at a historical rate.",
+      "method": "GET",
+      "path": "/v3/convert",
+      "params": {
+        "value": { "type": "number", "in": "query", "description": "Amount to convert." },
+        "base_currency": { "type": "string", "in": "query", "description": "Source currency, e.g. USD." },
+        "currencies": { "type": "string", "in": "query", "description": "Comma-separated target currencies, e.g. EUR,GBP." },
+        "date": { "type": "string", "in": "query", "description": "Optional historical date YYYY-MM-DD." }
+      },
+      "required": ["value"]
+    },
+    {
+      "name": "range",
+      "description": "Time-series exchange rates across a date range in one call. `accuracy` is day, hour, quarter_hour, or minute (finer accuracy needs a paid plan).",
+      "method": "GET",
+      "path": "/v3/range",
+      "params": {
+        "datetime_start": { "type": "string", "in": "query", "description": "Range start, ISO 8601 (e.g. 2024-01-01)." },
+        "datetime_end": { "type": "string", "in": "query", "description": "Range end, ISO 8601." },
+        "accuracy": { "type": "string", "in": "query", "description": "day, hour, quarter_hour, or minute." },
+        "base_currency": { "type": "string", "in": "query", "description": "Base currency, default USD." },
+        "currencies": { "type": "string", "in": "query", "description": "Comma-separated target currencies." }
+      },
+      "required": ["datetime_start", "datetime_end"]
+    },
+    {
+      "name": "status",
+      "description": "Return your account's API quota: monthly limit, used, and remaining requests.",
+      "method": "GET",
+      "path": "/v3/status",
+      "params": {}
+    },
+    {
+      "name": "pair",
+      "description": "Get the exchange rate for a specific currency pair.",
+      "method": "GET",
+      "path": "/v3/pair",
+      "params": {
+        "base_currency": { "type": "string", "in": "query", "description": "Base currency, e.g. EUR." },
+        "currencies": { "type": "string", "in": "query", "description": "Comma-separated target currencies, e.g. USD,GBP." }
+      },
+      "required": ["base_currency", "currencies"]
+    }
+  ]
+}

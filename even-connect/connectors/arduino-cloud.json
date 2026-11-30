@@ -1,0 +1,102 @@
+{
+  "id": "arduino-cloud",
+  "name": "Arduino Cloud",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://api2.arduino.cc/iot",
+  "docs": "https://docs.arduino.cc/arduino-cloud/api/arduino-iot-api/",
+  "use_case": "Query Arduino Cloud devices and retrieve historical sensor data to analyze temperature and humidity trends.",
+  "domain": "arduino.cc",
+  "aliases": ["iot", "arduino", "maker", "iot cloud", "hardware", "mcu"],
+  "key_guide": {
+    "url": "https://app.arduino.cc/api-keys",
+    "steps": [
+      "Log into Arduino Cloud and go to the API Keys section.",
+      "Click Create API Key, download the PDF that contains the client ID and secret.",
+      "Store the secret securely as it is shown only once."
+    ],
+    "key_hint": "Client ID and Client Secret"
+  },
+  "auth": {
+    "kind": "api_key",
+    "secret": "ARDUINO_CLOUD_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "connect_prompt": "Connect Arduino Cloud to Even: call connect_begin(\"arduino-cloud\") on the even-connect MCP and walk me through it.",
+  "verify": { "tool": "list_devices" },
+  "tools": [
+    {
+      "name": "list_devices",
+      "description": "List all devices in the Arduino Cloud account. Returns device id, name, and connection status.",
+      "method": "GET",
+      "path": "/v2/devices",
+      "params": {}
+    },
+    {
+      "name": "list_things",
+      "description": "List all things (virtual representations of devices) in the account.",
+      "method": "GET",
+      "path": "/v2/things",
+      "params": {}
+    },
+    {
+      "name": "get_thing_properties",
+      "description": "List all properties of a thing by id. Properties are the sensor values and actuators.",
+      "method": "GET",
+      "path": "/v2/things/{thing_id}/properties",
+      "params": {
+        "thing_id": { "type": "string", "in": "path", "description": "The thing id." }
+      },
+      "required": ["thing_id"]
+    },
+    {
+      "name": "query_historic_data",
+      "description": "Query historical time-series data for thing properties. Returns values with timestamps.",
+      "method": "POST",
+      "path": "/v2/series/historic_data",
+      "body": "json",
+      "params": {
+        "thing_id": { "type": "string", "in": "body", "description": "The thing id." },
+        "property_id": { "type": "string", "in": "body", "description": "The property id." },
+        "from": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["thing_id", "property_id"]
+    },
+    {
+      "name": "get_device",
+      "description": "Get details of a specific device by id.",
+      "method": "GET",
+      "path": "/v2/devices/{device_id}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "get_thing",
+      "description": "Get details of a specific thing by id.",
+      "method": "GET",
+      "path": "/v2/things/{thing_id}",
+      "params": {
+        "thing_id": { "type": "string", "in": "path", "description": "The thing id." }
+      },
+      "required": ["thing_id"]
+    },
+    {
+      "name": "list_series",
+      "description": "Get time-series data for a thing property over a time range.",
+      "method": "GET",
+      "path": "/v2/series",
+      "params": {
+        "thing_id": { "type": "string", "in": "query", "description": "The thing id." },
+        "property_id": { "type": "string", "in": "query", "description": "The property id." },
+        "from": { "type": "string", "in": "query", "description": "ISO 8601 start time." },
+        "to": { "type": "string", "in": "query", "description": "ISO 8601 end time." }
+      },
+      "required": ["thing_id", "property_id"]
+    }
+  ]
+}

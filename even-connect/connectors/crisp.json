@@ -1,0 +1,169 @@
+{
+  "id": "crisp",
+  "name": "Crisp",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.crisp.chat",
+  "docs": "https://docs.crisp.chat/references/rest-api/v1/",
+  "use_case": "Retrieve all conversations from Crisp and send follow-up messages to customers in pending chats.",
+  "domain": "crisp.chat",
+  "aliases": ["chat", "messaging", "live chat", "conversations", "support"],
+  "key_guide": {
+    "url": "https://docs.crisp.chat/guides/rest-api/authentication/plugin-token/",
+    "steps": [
+      "Open your Crisp workspace, go to Settings > API.",
+      "Generate a new token keypair. You get an identifier and a key.",
+      "The identifier is the first field; the key is the second.",
+      "Both are used as HTTP Basic auth (identifier:key)."
+    ],
+    "key_hint": "Token keypair (identifier + key)"
+  },
+  "verify": {
+    "tool": "list_conversations"
+  },
+  "connect_prompt": "Connect Crisp to Even: call connect_begin(\"crisp\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "CRISP_KEY",
+    "credentials": [
+      { "secret": "CRISP_IDENTIFIER", "label": "Identifier", "in": "header", "header": "Authorization", "format": "Basic {secret}" },
+      { "secret": "CRISP_KEY", "label": "Key", "in": "header", "header": "X-Crisp-Tier", "format": "plugin" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_conversations",
+      "description": "List recent conversations from all websites.",
+      "method": "GET",
+      "path": "/v1/conversations",
+      "params": {
+        "page_number": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 50)." }
+      }
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get a single conversation by session id.",
+      "method": "GET",
+      "path": "/v1/conversations/{website_id}/{session_id}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." },
+        "session_id": { "type": "string", "in": "path", "description": "Session id (UUID)." }
+      },
+      "required": ["website_id", "session_id"]
+    },
+    {
+      "name": "list_people",
+      "description": "List people (end users) in a website.",
+      "method": "GET",
+      "path": "/v1/people/{website_id}/list",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." },
+        "page_number": { "type": "integer", "in": "query", "description": "Page number (default 1)." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message in a conversation.",
+      "method": "POST",
+      "path": "/v1/conversations/{website_id}/{session_id}/message",
+      "body": "json",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." },
+        "session_id": { "type": "string", "in": "path", "description": "Session id (UUID)." },
+        "type": { "type": "string", "in": "body", "description": "text, file, audio, etc." },
+        "content": { "type": "string", "in": "body", "description": "Message content." },
+        "from": { "type": "string", "in": "body", "description": "operator (agent) or user (customer)." }
+      },
+      "required": ["website_id", "session_id", "type", "content", "from"]
+    },
+    {
+      "name": "list_websites",
+      "description": "List all websites (organizations) the plugin token can access.",
+      "method": "GET",
+      "path": "/v1/websites",
+      "params": {
+        "page_number": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_website",
+      "description": "Get details for a specific website.",
+      "method": "GET",
+      "path": "/v1/website/{website_id}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "list_conversation_messages",
+      "description": "List all messages in a conversation, oldest first.",
+      "method": "GET",
+      "path": "/v1/conversations/{website_id}/{session_id}/messages",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." },
+        "session_id": { "type": "string", "in": "path", "description": "Session id (UUID)." }
+      },
+      "required": ["website_id", "session_id"]
+    },
+    {
+      "name": "update_conversation_state",
+      "description": "Update the state of a conversation (unresolved, resolved).",
+      "method": "PATCH",
+      "path": "/v1/conversations/{website_id}/{session_id}/state",
+      "body": "json",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." },
+        "session_id": { "type": "string", "in": "path", "description": "Session id (UUID)." },
+        "state": { "type": "string", "in": "body", "description": "unresolved or resolved." }
+      },
+      "required": ["website_id", "session_id", "state"]
+    },
+    {
+      "name": "get_people_statistics",
+      "description": "Get people statistics for a website.",
+      "method": "GET",
+      "path": "/v1/people/{website_id}/stats",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "get_people_profile",
+      "description": "Get a single person profile by email.",
+      "method": "GET",
+      "path": "/v1/people/{website_id}/profile/{email}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." },
+        "email": { "type": "string", "in": "path", "description": "Person email." }
+      },
+      "required": ["website_id", "email"]
+    },
+    {
+      "name": "create_conversation",
+      "description": "Create a new conversation manually.",
+      "method": "POST",
+      "path": "/v1/conversations",
+      "body": "json",
+      "params": {
+        "website_id": { "type": "string", "in": "body", "description": "Website id (UUID)." },
+        "type": { "type": "string", "in": "body", "description": "chat or email." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "get_website_operators",
+      "description": "List operators for a website.",
+      "method": "GET",
+      "path": "/v1/website/{website_id}/operators/list",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website id (UUID)." }
+      },
+      "required": ["website_id"]
+    }
+  ]
+}

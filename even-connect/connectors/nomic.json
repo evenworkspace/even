@@ -1,0 +1,140 @@
+{
+  "id": "nomic",
+  "name": "Nomic AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api-atlas.nomic.ai/v1",
+  "docs": "https://docs.nomic.ai",
+  "use_case": "Create text embeddings and image embeddings with Nomic for cross-modal search.",
+  "domain": "nomic.ai",
+  "aliases": ["embeddings", "embedding", "atlas", "rag", "vectors"],
+  "key_guide": {
+    "url": "https://atlas.nomic.ai",
+    "steps": [
+      "Sign in to Nomic Atlas.",
+      "Go to Settings > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "nk-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Nomic AI to Even: call connect_begin(\"nomic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NOMIC_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_text_embedding",
+      "description": "Create an embedding from a text input. `texts` is an array of strings to embed.",
+      "method": "POST",
+      "path": "/embedding/text",
+      "body": "json",
+      "params": {
+        "texts": { "type": "array", "in": "body", "description": "Array of strings to embed." },
+        "model": { "type": "string", "in": "body", "description": "Embedding model, e.g. nomic-embed-text-v1.5." }
+      },
+      "required": ["texts"]
+    },
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request using Nomic's chat models. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on Nomic Atlas.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "create_image_embedding",
+      "description": "For an AI agent: embed images into the same vector space as text embeddings (Nomic Embed Vision). `urls` is an array of public image URLs. Pair with create_text_embedding for cross-modal (text-to-image) search.",
+      "method": "POST",
+      "path": "/embedding/image",
+      "body": "json",
+      "params": {
+        "urls": { "type": "array", "in": "body", "description": "Array of public image URLs to embed." },
+        "model": { "type": "string", "in": "body", "description": "Vision model, e.g. nomic-embed-vision-v1.5." }
+      },
+      "required": ["urls"]
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "tokenize",
+      "description": "Tokenize text using a Nomic embedding model's tokenizer.",
+      "method": "POST",
+      "path": "/tokenize",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. nomic-embed-text-v1.5." },
+        "text": { "type": "string", "in": "body", "description": "Text to tokenize." }
+      },
+      "required": ["model", "text"]
+    },
+    {
+      "name": "create_cluster",
+      "description": "Create an Atlas map (cluster) from a dataset.",
+      "method": "POST",
+      "path": "/atlas/cluster",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "body", "description": "Project id for the Atlas map." },
+        "embeddings": { "type": "array", "in": "body", "description": "Array of embedding vectors." }
+      },
+      "required": ["project_id", "embeddings"]
+    },
+    {
+      "name": "list_datasets",
+      "description": "List Atlas datasets and projects.",
+      "method": "GET",
+      "path": "/atlas/projects",
+      "params": {}
+    },
+    {
+      "name": "get_text_embedding",
+      "description": "Get a single embedding for one text string (variant of create_text_embedding for single input).",
+      "method": "POST",
+      "path": "/embedding/text",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Single text string to embed." },
+        "model": { "type": "string", "in": "body", "description": "Embedding model, e.g. nomic-embed-text-v1.5." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "rerank",
+      "description": "Rerank documents by relevance to a query using Nomic's reranking model.",
+      "method": "POST",
+      "path": "/rerank",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Reranking model, e.g. nomic-embed-text-v1.5." },
+        "query": { "type": "string", "in": "body", "description": "Search query." },
+        "documents": { "type": "array", "in": "body", "description": "Array of document strings to rerank." }
+      },
+      "required": ["model", "query", "documents"]
+    }
+  ]
+}

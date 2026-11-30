@@ -1,0 +1,121 @@
+{
+  "id": "keap",
+  "name": "Keap",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.infusionsoft.com",
+  "docs": "https://developer.keap.com/docs/restv2/",
+  "use_case": "List CRM contacts with email filters, retrieve sales opportunities by contact, and view all tags.",
+  "domain": "infusionsoft.com",
+  "aliases": ["infusionsoft", "crm", "contacts", "automation", "email-marketing"],
+  "key_guide": {
+    "url": "https://keys.developer.keap.com/accounts/create",
+    "steps": [
+      "Log into the Keap Developer Portal and create a developer account if needed.",
+      "From your app settings, copy the API key (or use OAuth-based connect for user-facing apps).",
+      "Paste the API key into the field. For OAuth, click Connect and approve in Even's browser."
+    ],
+    "key_hint": "API key or OAuth access token"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect Keap to Even: call connect_begin(\"keap\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KEAP_API_KEY",
+    "in": "header",
+    "header": "X-API-Key"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List contacts in the CRM with optional search filters.",
+      "method": "GET",
+      "path": "/crm/rest/v2/contacts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." },
+        "email": { "type": "string", "in": "query", "description": "Filter by exact email address." },
+        "order": { "type": "string", "in": "query", "description": "Sort field and direction, e.g. id DESC." }
+      }
+    },
+    {
+      "name": "list_opportunities",
+      "description": "List sales opportunities (deals).",
+      "method": "GET",
+      "path": "/crm/rest/v2/opportunities",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." },
+        "contact_id": { "type": "integer", "in": "query", "description": "Filter by contact id." }
+      }
+    },
+    {
+      "name": "list_companies",
+      "description": "List companies in the CRM.",
+      "method": "GET",
+      "path": "/crm/rest/v2/companies",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List all contact tags.",
+      "method": "GET",
+      "path": "/crm/rest/v2/tags",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact with email, name, and optional custom fields.",
+      "method": "POST",
+      "path": "/crm/rest/v2/contacts",
+      "body": "json",
+      "params": {
+        "email_addresses": { "type": "array", "in": "body", "description": "[{\"email\": \"a@b.com\", \"field\": \"EMAIL1\"}]." },
+        "given_name": { "type": "string", "in": "body", "description": "First name." },
+        "family_name": { "type": "string", "in": "body", "description": "Last name." }
+      },
+      "required": ["email_addresses"]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id with all fields.",
+      "method": "GET",
+      "path": "/crm/rest/v2/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "create_opportunity",
+      "description": "Create a new sales opportunity. Provide contact id, opportunity name, and value.",
+      "method": "POST",
+      "path": "/crm/rest/v2/opportunities",
+      "body": "json",
+      "params": {
+        "contact_id": { "type": "integer", "in": "body", "description": "Associated contact id." },
+        "opportunity_title": { "type": "string", "in": "body", "description": "Opportunity title." },
+        "opportunity_notes": { "type": "string", "in": "body", "description": "Notes." }
+      },
+      "required": ["contact_id", "opportunity_title"]
+    },
+    {
+      "name": "apply_tag",
+      "description": "Apply a tag to a contact. The tag must already exist (from list_tags).",
+      "method": "POST",
+      "path": "/crm/rest/v2/contacts/{contact_id}/tags",
+      "body": "json",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." },
+        "tag_id": { "type": "integer", "in": "body", "description": "Tag id to apply." }
+      },
+      "required": ["contact_id", "tag_id"]
+    }
+  ]
+}

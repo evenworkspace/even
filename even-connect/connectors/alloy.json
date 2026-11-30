@@ -1,0 +1,112 @@
+{
+  "id": "alloy",
+  "name": "Alloy",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.alloy.co/v1",
+  "docs": "https://developer.alloy.com/public/reference",
+  "use_case": "Run KYC evaluation through Alloy and create customer entities for onboarding verification.",
+  "domain": "alloy.co",
+  "aliases": ["kyc", "aml", "fraud", "compliance", "workflow", "onboarding"],
+  "key_guide": {
+    "url": "https://app.alloy.co/settings/api",
+    "steps": [
+      "Log into the Alloy dashboard.",
+      "Go to API Keys to find your workflow token and secret.",
+      "Use the workflow token as the username and workflow secret as the password."
+    ],
+    "key_hint": "workflow_token:workflow_secret"
+  },
+  "verify": { "tool": "get_evaluation", "arguments": { "evaluation_token": "test" } },
+  "connect_prompt": "Connect Alloy to Even: call connect_begin(\"alloy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "ALLOY_WORKFLOW_SECRET",
+    "username_label": "Alloy workflow token"
+  },
+  "tools": [
+    {
+      "name": "create_evaluation",
+      "description": "Run a KYC/AML/fraud evaluation through a configured workflow. The main endpoint for identity decisions.",
+      "method": "POST",
+      "path": "/evaluations",
+      "body": "json",
+      "params": {
+        "workflow_reference": { "type": "string", "in": "body", "description": "Your workflow configuration reference." },
+        "person": { "type": "object", "in": "body", "description": "Person data including name, dob, ssn, address." }
+      },
+      "required": ["workflow_reference"]
+    },
+    {
+      "name": "get_evaluation",
+      "description": "View an evaluation result including outcome, decisions, and report details.",
+      "method": "GET",
+      "path": "/evaluations/{evaluation_token}",
+      "params": {
+        "evaluation_token": { "type": "string", "in": "path", "description": "The evaluation token returned from create." }
+      },
+      "required": ["evaluation_token"]
+    },
+    {
+      "name": "create_person",
+      "description": "Create a person entity in Alloy to store for future evaluations.",
+      "method": "POST",
+      "path": "/entities/persons",
+      "body": "json",
+      "params": {
+        "name_first": { "type": "string", "in": "body", "description": "First name." },
+        "name_last": { "type": "string", "in": "body", "description": "Last name." },
+        "email_address": { "type": "string", "in": "body", "description": "Email address." }
+      },
+      "required": ["name_first", "name_last"]
+    },
+    {
+      "name": "list_investigations",
+      "description": "List case management investigations with optional status filter.",
+      "method": "GET",
+      "path": "/investigations",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "Filter by status: open, closed, pending." }
+      }
+    },
+    {
+      "name": "get_person",
+      "description": "Get a person entity by token, including stored profile data.",
+      "method": "GET",
+      "path": "/entities/persons/{person_token}",
+      "params": {
+        "person_token": { "type": "string", "in": "path", "description": "Person token from create_person." }
+      },
+      "required": ["person_token"]
+    },
+    {
+      "name": "list_workflows",
+      "description": "List available workflow configurations with their names and refs.",
+      "method": "GET",
+      "path": "/workflows",
+      "params": {}
+    },
+    {
+      "name": "get_investigation",
+      "description": "Get a single investigation by token including case details and decisions.",
+      "method": "GET",
+      "path": "/investigations/{investigation_token}",
+      "params": {
+        "investigation_token": { "type": "string", "in": "path", "description": "Investigation token." }
+      },
+      "required": ["investigation_token"]
+    },
+    {
+      "name": "create_investigation",
+      "description": "Create a case management investigation for manual review.",
+      "method": "POST",
+      "path": "/investigations",
+      "body": "json",
+      "params": {
+        "person_token": { "type": "string", "in": "body", "description": "Person token to investigate." },
+        "reason": { "type": "string", "in": "body", "description": "Reason for investigation." }
+      },
+      "required": ["person_token", "reason"]
+    }
+  ]
+}

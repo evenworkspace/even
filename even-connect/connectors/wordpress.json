@@ -1,0 +1,242 @@
+{
+  "id": "wordpress",
+  "name": "WordPress",
+  "version": "0.1.0",
+  "category": "cms",
+  "base_url": "https://your-site.com",
+  "base_url_secret": "WORDPRESS_URL",
+  "base_url_hint": "https://your-site.com (your WordPress site root)",
+  "docs": "https://developer.wordpress.org/rest-api/reference/",
+  "use_case": "List WordPress posts and categories, then create and publish blog posts.",
+  "domain": "wordpress.org",
+  "aliases": ["blog", "cms", "posts", "publishing", "wp"],
+  "key_guide": {
+    "url": "https://wordpress.org/documentation/article/application-passwords/",
+    "steps": [
+      "In your WordPress admin, open Users, your profile, then Application Passwords.",
+      "Create one, copy the generated password (it has spaces; keep them).",
+      "The username is your WordPress username. The site URL is your site root."
+    ],
+    "key_hint": "application password (xxxx xxxx xxxx ...)"
+  },
+  "verify": { "tool": "current_user" },
+  "connect_prompt": "Connect WordPress to Even: call connect_begin(\"wordpress\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "WORDPRESS_APP_PASSWORD",
+    "username_label": "WordPress username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "current_user",
+      "description": "Check the credentials: returns the authenticated user.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_posts",
+      "description": "List posts, newest first.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/posts",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max posts (max 100)." },
+        "status": { "type": "string", "in": "query", "description": "publish, draft, pending, ..." }
+      }
+    },
+    {
+      "name": "create_post",
+      "description": "Create a post.",
+      "method": "POST",
+      "path": "/wp-json/wp/v2/posts",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Post title." },
+        "content": { "type": "string", "in": "body", "description": "Post HTML content." },
+        "status": { "type": "string", "in": "body", "description": "draft or publish (default draft)." }
+      },
+      "required": ["title", "content"]
+    },
+    {
+      "name": "get_post",
+      "description": "Get a single post by id.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/posts/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Post id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_post",
+      "description": "Update an existing post by id. Send only the fields you want to change.",
+      "method": "POST",
+      "path": "/wp-json/wp/v2/posts/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Post id to update." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "content": { "type": "string", "in": "body", "description": "New HTML content." },
+        "status": { "type": "string", "in": "body", "description": "publish, draft, pending, private." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_post",
+      "description": "Delete a post by id. By default it goes to trash; set `force` true to delete permanently.",
+      "method": "DELETE",
+      "path": "/wp-json/wp/v2/posts/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Post id to delete." },
+        "force": { "type": "boolean", "in": "query", "description": "Permanently delete instead of trashing." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_pages",
+      "description": "List pages, newest first.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/pages",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max pages (max 100)." },
+        "status": { "type": "string", "in": "query", "description": "publish, draft, pending, ..." }
+      }
+    },
+    {
+      "name": "list_categories",
+      "description": "List post categories.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/categories",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max categories (max 100)." }
+      }
+    },
+    {
+      "name": "list_comments",
+      "description": "List comments, newest first. Filter by `post` id.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/comments",
+      "params": {
+        "post": { "type": "integer", "in": "query", "description": "Filter to a post id." },
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max comments (max 100)." }
+      }
+    },
+    {
+      "name": "create_category",
+      "description": "Create a new category.",
+      "method": "POST",
+      "path": "/wp-json/wp/v2/categories",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Category name." },
+        "slug": { "type": "string", "in": "body", "description": "URL-friendly slug." },
+        "parent": { "type": "integer", "in": "body", "description": "Parent category id." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_page",
+      "description": "Create a new page.",
+      "method": "POST",
+      "path": "/wp-json/wp/v2/pages",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Page title." },
+        "content": { "type": "string", "in": "body", "description": "Page HTML content." },
+        "status": { "type": "string", "in": "body", "description": "draft or publish (default draft)." }
+      },
+      "required": ["title", "content"]
+    },
+    {
+      "name": "get_page",
+      "description": "Get a single page by id.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/pages/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Page id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_page",
+      "description": "Update an existing page. Send only the fields to change.",
+      "method": "POST",
+      "path": "/wp-json/wp/v2/pages/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Page id." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "content": { "type": "string", "in": "body", "description": "New HTML content." },
+        "status": { "type": "string", "in": "body", "description": "publish, draft, pending." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_page",
+      "description": "Delete a page by id. Set `force` true to bypass trash.",
+      "method": "DELETE",
+      "path": "/wp-json/wp/v2/pages/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Page id." },
+        "force": { "type": "boolean", "in": "query", "description": "Permanently delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List post tags.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/tags",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max tags (max 100)." }
+      }
+    },
+    {
+      "name": "create_tag",
+      "description": "Create a new tag.",
+      "method": "POST",
+      "path": "/wp-json/wp/v2/tags",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Tag name." },
+        "slug": { "type": "string", "in": "body", "description": "URL-friendly slug." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_media",
+      "description": "List media items (uploads).",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/media",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max items (max 100)." }
+      }
+    },
+    {
+      "name": "upload_media",
+      "description": "Upload a new media file. Send raw binary data with Content-Type set to the file type.",
+      "method": "POST",
+      "path": "/wp-json/wp/v2/media",
+      "params": {
+        "title": { "type": "string", "in": "query", "description": "Media item title." }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List registered users.",
+      "method": "GET",
+      "path": "/wp-json/wp/v2/users",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max users (max 100)." }
+      }
+    }
+  ]
+}

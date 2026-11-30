@@ -1,0 +1,119 @@
+{
+  "id": "supertokens",
+  "name": "SuperTokens",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://your-supertokens-instance.com",
+  "base_url_secret": "SUPERTOKENS_URL",
+  "base_url_hint": "https://your-supertokens-core.com (your SuperTokens core URL)",
+  "docs": "https://supertokens.com/docs/recipe/thirdpartyemailpassword/api",
+  "use_case": "Query SuperTokens users and their sessions to audit authentication and user access.",
+  "domain": "supertokens.com",
+  "aliases": ["auth", "authentication", "identity", "session", "login"],
+  "key_guide": {
+    "url": "https://supertokens.com/docs/recipes/dashboard",
+    "steps": [
+      "Deploy SuperTokens and open the dashboard.",
+      "Get your API key from the dashboard (or from the core config).",
+      "Enter your SuperTokens core URL (e.g. https://core.supertokens:3567). Paste the key."
+    ],
+    "key_hint": "SuperTokens API key"
+  },
+  "verify": { "tool": "health" },
+  "connect_prompt": "Connect SuperTokens to Even: call connect_begin(\"supertokens\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SUPERTOKENS_API_KEY",
+    "in": "header",
+    "header": "api-key"
+  },
+  "tools": [
+    {
+      "name": "health",
+      "description": "Check the connection: returns health info from the SuperTokens core.",
+      "method": "GET",
+      "path": "/apiversion",
+      "params": {}
+    },
+    {
+      "name": "list_users",
+      "description": "List users in the SuperTokens app. Use limit and timeJoinedOrder for pagination.",
+      "method": "GET",
+      "path": "/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max users to return." },
+        "timeJoinedOrder": { "type": "string", "in": "query", "description": "ASC or DESC." },
+        "paginationToken": { "type": "string", "in": "query", "description": "Token from previous response." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get a user by ID.",
+      "method": "GET",
+      "path": "/user/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "list_user_count",
+      "description": "Get the total count of users.",
+      "method": "GET",
+      "path": "/users/count",
+      "params": {}
+    },
+    {
+      "name": "list_sessions",
+      "description": "Get all sessions for a user.",
+      "method": "GET",
+      "path": "/user/sessions",
+      "params": {
+        "userId": { "type": "string", "in": "query", "description": "User ID." }
+      },
+      "required": ["userId"]
+    },
+    {
+      "name": "get_user_by_email",
+      "description": "Get a user by their email address.",
+      "method": "GET",
+      "path": "/user/by-email",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "User email address." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "delete_user",
+      "description": "Delete a user by their ID (removes user, all sessions, and metadata).",
+      "method": "DELETE",
+      "path": "/user/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID to delete." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "remove_session",
+      "description": "Remove a specific session for a user by session handle.",
+      "method": "POST",
+      "path": "/user/session/remove",
+      "body": "json",
+      "params": {
+        "userId": { "type": "string", "in": "body", "description": "User ID." },
+        "sessionHandle": { "type": "string", "in": "body", "description": "Session handle to revoke." }
+      },
+      "required": ["userId", "sessionHandle"]
+    },
+    {
+      "name": "get_user_metadata",
+      "description": "Get metadata for a user by their ID.",
+      "method": "GET",
+      "path": "/user/{user_id}/metadata",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    }
+  ]
+}

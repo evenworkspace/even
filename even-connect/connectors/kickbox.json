@@ -1,0 +1,68 @@
+{
+  "id": "kickbox",
+  "name": "Kickbox",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.kickbox.com",
+  "docs": "https://docs.kickbox.com/reference",
+  "use_case": "Verify email addresses individually or in batch with Kickbox validation.",
+  "domain": "kickbox.com",
+  "aliases": ["email verification", "email validation", "email hygiene", "deliverability", "bounce"],
+  "key_guide": {
+    "url": "https://kickbox.com/app/settings/api-keys",
+    "steps": [
+      "Log into your Kickbox account and go to Settings > API Keys.",
+      "Copy your API key.",
+      "The key is sent as a header."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "credits" },
+  "connect_prompt": "Connect Kickbox to Even: call connect_begin(\"kickbox\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KICKBOX_API_KEY",
+    "in": "header",
+    "header": "x-api-key"
+  },
+  "tools": [
+    {
+      "name": "credits",
+      "description": "Check your remaining Kickbox credits.",
+      "method": "GET",
+      "path": "/v2/credits",
+      "params": {}
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify a single email address. Returns deliverable, undeliverable, risky, or unknown status with quality scores and reason codes.",
+      "method": "GET",
+      "path": "/v2/verify",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "batch_verify",
+      "description": "Submit a batch of email addresses for verification. Returns a batch ID for tracking.",
+      "method": "POST",
+      "path": "/v2/batch",
+      "body": "json",
+      "params": {
+        "emails": { "type": "array", "in": "body", "description": "Array of email addresses." }
+      },
+      "required": ["emails"]
+    },
+    {
+      "name": "get_batch_status",
+      "description": "Get the status of a batch verification by batch ID.",
+      "method": "GET",
+      "path": "/v2/batch/{batch_id}",
+      "params": {
+        "batch_id": { "type": "string", "in": "path", "description": "The batch ID." }
+      },
+      "required": ["batch_id"]
+    }
+  ]
+}

@@ -1,0 +1,491 @@
+[
+  {
+    "id": "postgres",
+    "name": "PostgreSQL",
+    "category": "Database",
+    "image": "postgres:16",
+    "ports": [
+      "5432:5432"
+    ],
+    "env": [
+      "POSTGRES_PASSWORD=postgres"
+    ],
+    "volumes": [
+      "even-postgres:/var/lib/postgresql/data"
+    ],
+    "blurb": "Relational database",
+    "desc": "PostgreSQL is an open-source relational database system emphasizing extensibility and SQL compliance. It supports advanced data types, full-text search, ACID transactions, foreign data wrappers, and replication.",
+    "site": "https://www.postgresql.org",
+    "repo": "https://github.com/postgres/postgres",
+    "agent": "Connect via psql inside the container: docker exec -it postgres psql -U postgres. Data lives in /var/lib/postgresql/data (volume-mounted). Use SQL directly; no web UI is available.",
+    "kind": "db",
+    "connect": "postgresql://postgres:postgres@localhost:5432/postgres",
+    "auth": {
+      "user": "postgres",
+      "password": "postgres"
+    }
+  },
+  {
+    "id": "mysql",
+    "name": "MySQL",
+    "category": "Database",
+    "image": "mysql:8",
+    "ports": [
+      "3306:3306"
+    ],
+    "env": [
+      "MYSQL_ROOT_PASSWORD=root"
+    ],
+    "volumes": [
+      "even-mysql:/var/lib/mysql"
+    ],
+    "blurb": "Relational database",
+    "desc": "MySQL is a widely used open-source relational database management system. It is commonly deployed in web applications and supports SQL, stored procedures, triggers, and primary/replica replication.",
+    "site": "https://www.mysql.com",
+    "repo": "https://github.com/mysql/mysql-server",
+    "agent": "Connect with `docker exec -it <container> mysql -u root -p` for the MySQL shell, or from other containers at port 3306. Data lives in `/var/lib/mysql`. Pipe `.sql` scripts or run DDL/DML directly; create additional users before exposing to other services.",
+    "kind": "db",
+    "connect": "mysql://root:root@localhost:3306",
+    "auth": {
+      "user": "root",
+      "password": "root"
+    }
+  },
+  {
+    "id": "mongo",
+    "name": "MongoDB",
+    "category": "Database",
+    "image": "mongo:7",
+    "ports": [
+      "27017:27017"
+    ],
+    "volumes": [
+      "even-mongo:/data/db"
+    ],
+    "blurb": "Document database",
+    "desc": "MongoDB is a document-oriented NoSQL database that stores data in flexible BSON documents. It is designed for high availability, horizontal sharding, and schema-flexible application development.",
+    "site": "https://www.mongodb.com",
+    "repo": "https://github.com/mongodb/mongo",
+    "agent": "Connect via `docker exec -it mongo mongosh` to get an interactive shell. Data lives in the /data/db volume. Use mongosh commands or connect any MongoDB driver on port 27017 for CRUD; no web UI is available.",
+    "kind": "db",
+    "connect": "mongodb://localhost:27017",
+    "auth": {
+      "note": "No authentication by default."
+    }
+  },
+  {
+    "id": "redis",
+    "name": "Redis",
+    "category": "Database",
+    "image": "redis:7",
+    "ports": [
+      "6379:6379"
+    ],
+    "blurb": "In-memory data store",
+    "desc": "Redis is an open-source in-memory data structure store used as a database, cache, and message broker. It supports strings, hashes, lists, sets, sorted sets, streams, and pub/sub messaging.",
+    "site": "https://redis.io",
+    "repo": "https://github.com/redis/redis",
+    "agent": "Interact via `docker exec -it redis redis-cli`. Use SET/GET/DEL for key-value ops, KEYS * to inspect, and FLUSHALL to wipe all data. Persistent data lives in the /data volume (RDB snapshots by default).",
+    "kind": "kv",
+    "connect": "redis://localhost:6379",
+    "auth": {
+      "note": "No authentication by default."
+    }
+  },
+  {
+    "id": "n8n",
+    "name": "n8n",
+    "category": "Tools",
+    "image": "n8nio/n8n",
+    "ports": [
+      "5678:5678"
+    ],
+    "volumes": [
+      "even-n8n:/home/node/.n8n"
+    ],
+    "ui": "http://localhost:5678",
+    "blurb": "Workflow automation",
+    "desc": "n8n is a source-available workflow automation platform with a node-based visual editor for connecting apps and services. It supports self-hosting and includes hundreds of built-in integrations.",
+    "site": "https://n8n.io",
+    "repo": "https://github.com/n8n-io/n8n",
+    "agent": "Use the web UI at http://localhost:5678 to build and trigger workflows; data lives in /home/node/.n8n (SQLite by default). Call the REST API at /api/v1/ with an API key for programmatic triggering. Generate API keys under Settings > API in the UI.",
+    "kind": "web",
+    "auth": {
+      "note": "Set the owner account on first visit."
+    },
+    "env": [
+      "N8N_SECURE_COOKIE=false"
+    ]
+  },
+  {
+    "id": "minio",
+    "name": "MinIO",
+    "category": "Tools",
+    "image": "minio/minio",
+    "ports": [
+      "9000:9000",
+      "9001:9001"
+    ],
+    "env": [
+      "MINIO_ROOT_USER=minio",
+      "MINIO_ROOT_PASSWORD=minio12345"
+    ],
+    "volumes": [
+      "even-minio:/data"
+    ],
+    "cmd": [
+      "server",
+      "/data",
+      "--console-address",
+      ":9001"
+    ],
+    "ui": "http://localhost:9001",
+    "blurb": "S3-compatible object storage",
+    "desc": "MinIO is a high-performance object storage server with an API fully compatible with Amazon S3. It is designed for cloud-native workloads and can be deployed on-premises or in containers.",
+    "site": "https://min.io",
+    "repo": "https://github.com/minio/minio",
+    "agent": "Use the web UI at http://localhost:9001 to create buckets and manage objects (default credentials often minioadmin/minioadmin). The S3-compatible API runs on port 9000; use any S3 client or the mc CLI inside the container via docker exec. Data persists in the /data volume.",
+    "kind": "web",
+    "auth": {
+      "user": "minio",
+      "password": "minio12345",
+      "note": "Also the S3 access key and secret."
+    }
+  },
+  {
+    "id": "grafana",
+    "name": "Grafana",
+    "category": "Tools",
+    "image": "grafana/grafana",
+    "ports": [
+      "3000:3000"
+    ],
+    "volumes": [
+      "even-grafana:/var/lib/grafana"
+    ],
+    "ui": "http://localhost:3000",
+    "blurb": "Metrics dashboards",
+    "desc": "Grafana is an open-source analytics and visualization platform for building dashboards from metrics, logs, and traces. It supports dozens of data sources including Prometheus, InfluxDB, and Elasticsearch.",
+    "site": "https://grafana.com",
+    "repo": "https://github.com/grafana/grafana",
+    "agent": "Open http://localhost:3000; default login is admin/admin (change on first visit). Add data sources via Configuration > Data Sources and build dashboards via the + menu. Dashboard JSON and config are stored in /var/lib/grafana (SQLite).",
+    "kind": "web",
+    "auth": {
+      "user": "admin",
+      "password": "admin",
+      "note": "You must change it on first login."
+    }
+  },
+  {
+    "id": "adminer",
+    "name": "Adminer",
+    "category": "Tools",
+    "image": "adminer",
+    "ports": [
+      "8080:8080"
+    ],
+    "ui": "http://localhost:8080",
+    "blurb": "Database admin UI",
+    "desc": "Adminer is a lightweight, single-file web-based database administration tool supporting MySQL, PostgreSQL, SQLite, MS SQL, and Oracle. It provides a compact alternative to phpMyAdmin.",
+    "site": "https://www.adminer.org",
+    "repo": "https://github.com/vrana/adminer",
+    "agent": "Open http://localhost:8080, select the DB system, enter connection credentials, and browse or run queries. Supports PostgreSQL, MySQL, SQLite, and others. All operations go through the web UI.",
+    "kind": "web",
+    "auth": {
+      "note": "Enter your database's own host, user, and password."
+    }
+  },
+  {
+    "id": "ollama",
+    "name": "Ollama",
+    "category": "AI",
+    "image": "ollama/ollama",
+    "ports": [
+      "11434:11434"
+    ],
+    "volumes": [
+      "even-ollama:/root/.ollama"
+    ],
+    "blurb": "Local LLM runtime",
+    "desc": "Ollama is a tool for downloading and running large language models locally. It provides a simple CLI and HTTP API to serve models such as Llama, Mistral, and Gemma on consumer hardware.",
+    "site": "https://ollama.com",
+    "repo": "https://github.com/ollama/ollama",
+    "agent": "Pull models with `docker exec <container> ollama pull <model>` and run inference via POST to `http://localhost:11434/api/generate` with `{\"model\":\"<name>\",\"prompt\":\"...\"}`. Use `/api/chat` for multi-turn. Models are stored in `/root/.ollama`.",
+    "kind": "tool",
+    "connect": "http://localhost:11434",
+    "auth": {
+      "note": "No authentication; HTTP API only."
+    }
+  },
+  {
+    "id": "open-webui",
+    "name": "Open WebUI",
+    "category": "AI",
+    "image": "ghcr.io/open-webui/open-webui:main",
+    "ports": [
+      "3001:8080"
+    ],
+    "volumes": [
+      "even-open-webui:/app/backend/data"
+    ],
+    "ui": "http://localhost:3001",
+    "blurb": "Chat UI for local LLMs",
+    "desc": "Open WebUI is a self-hosted chat interface for local LLMs served through Ollama or OpenAI-compatible APIs. It supports multi-user access, conversation history, model switching, and document uploads.",
+    "site": "https://openwebui.com",
+    "repo": "https://github.com/open-webui/open-webui",
+    "agent": "Open http://localhost:3001 and create an account on first visit. Add Ollama or OpenAI-compatible backends under Settings > Connections. Chat history and model metadata are stored in /app/backend/data as SQLite.",
+    "kind": "web",
+    "auth": {
+      "note": "Create an account on first visit."
+    }
+  },
+  {
+    "id": "qdrant",
+    "name": "Qdrant",
+    "category": "AI",
+    "image": "qdrant/qdrant",
+    "ports": [
+      "6333:6333"
+    ],
+    "volumes": [
+      "even-qdrant:/qdrant/storage"
+    ],
+    "ui": "http://localhost:6333/dashboard",
+    "blurb": "Vector database",
+    "desc": "Qdrant is an open-source vector database and similarity search engine written in Rust. It is designed for storing and querying high-dimensional vector embeddings used in AI and machine learning applications.",
+    "site": "https://qdrant.tech",
+    "repo": "https://github.com/qdrant/qdrant",
+    "agent": "Use the REST API at http://localhost:6333 (GET /collections, POST /collections/{name}/points for upsert and search) or the dashboard at http://localhost:6333/dashboard to browse collections visually. Data persists in the /qdrant/storage volume.",
+    "kind": "web",
+    "connect": "http://localhost:6333",
+    "auth": {
+      "note": "No authentication by default."
+    }
+  },
+  {
+    "id": "mariadb",
+    "name": "MariaDB",
+    "category": "Database",
+    "image": "mariadb:11",
+    "ports": [
+      "3306:3306"
+    ],
+    "env": [
+      "MARIADB_ROOT_PASSWORD=mariadb"
+    ],
+    "volumes": [
+      "even-mariadb:/var/lib/mysql"
+    ],
+    "blurb": "MySQL-compatible database",
+    "desc": "MariaDB is a community-maintained, MySQL-compatible relational database management system that originated as a fork of MySQL. It is governed by the MariaDB Foundation and stays API-compatible with MySQL.",
+    "site": "https://mariadb.org",
+    "repo": "https://github.com/MariaDB/server",
+    "agent": "Connect via docker exec -it <container> mariadb -u root -p or any MySQL client at port 3306. Data lives in /var/lib/mysql. Root password is set by MYSQL_ROOT_PASSWORD env var; use standard SQL DDL/DML.",
+    "kind": "db",
+    "connect": "mysql://root:mariadb@localhost:3306",
+    "auth": {
+      "user": "root",
+      "password": "mariadb"
+    }
+  },
+  {
+    "id": "rabbitmq",
+    "name": "RabbitMQ",
+    "category": "Tools",
+    "image": "rabbitmq:3-management",
+    "ports": [
+      "5672:5672",
+      "15672:15672"
+    ],
+    "volumes": [
+      "even-rabbitmq:/var/lib/rabbitmq"
+    ],
+    "ui": "http://localhost:15672",
+    "blurb": "Message broker (mgmt UI)",
+    "desc": "RabbitMQ is an open-source message broker implementing the AMQP protocol. It enables asynchronous communication between services and supports routing patterns including direct queues, topics, and fanout exchanges.",
+    "site": "https://www.rabbitmq.com",
+    "repo": "https://github.com/rabbitmq/rabbitmq-server",
+    "agent": "Open http://localhost:15672 with default credentials guest/guest to create exchanges, queues, and bindings. AMQP clients connect on port 5672 for actual messaging. Queue definitions and durable messages persist in /var/lib/rabbitmq.",
+    "kind": "web",
+    "connect": "amqp://guest:guest@localhost:5672",
+    "auth": {
+      "user": "guest",
+      "password": "guest"
+    }
+  },
+  {
+    "id": "portainer",
+    "name": "Portainer",
+    "category": "Tools",
+    "image": "portainer/portainer-ce:latest",
+    "ports": [
+      "9443:9443"
+    ],
+    "volumes": [
+      "/var/run/docker.sock:/var/run/docker.sock",
+      "even-portainer:/data"
+    ],
+    "ui": "https://localhost:9443",
+    "blurb": "Docker management UI",
+    "desc": "Portainer is a web-based management UI for Docker, Docker Swarm, and Kubernetes. It provides a graphical interface for managing containers, images, networks, volumes, and stacks.",
+    "site": "https://www.portainer.io",
+    "repo": "https://github.com/portainer/portainer",
+    "agent": "Open https://localhost:9443 and create the admin account on first visit. Manage containers, images, volumes, stacks, and networks entirely through the web GUI. Data lives in the /data volume.",
+    "kind": "web",
+    "auth": {
+      "note": "Create the admin account on first visit."
+    }
+  },
+  {
+    "id": "dozzle",
+    "name": "Dozzle",
+    "category": "Tools",
+    "image": "amir20/dozzle:latest",
+    "ports": [
+      "8888:8080"
+    ],
+    "volumes": [
+      "/var/run/docker.sock:/var/run/docker.sock"
+    ],
+    "ui": "http://localhost:8888",
+    "blurb": "Live container logs",
+    "desc": "Dozzle is a real-time log viewer for Docker containers accessible through a web browser. It requires no database, streams container logs live, and supports multi-host agent deployments.",
+    "site": "https://dozzle.dev",
+    "repo": "https://github.com/amir20/dozzle",
+    "agent": "Open http://localhost:8888 to view live log streams for all running containers. Read-only; no configuration needed. Filter by container name using the search bar in the UI.",
+    "kind": "web",
+    "auth": {
+      "note": "No authentication."
+    }
+  },
+  {
+    "id": "searxng",
+    "name": "SearXNG",
+    "category": "Tools",
+    "image": "searxng/searxng:latest",
+    "ports": [
+      "8088:8080"
+    ],
+    "ui": "http://localhost:8088",
+    "blurb": "Private metasearch",
+    "desc": "SearXNG is a free, open-source metasearch engine that aggregates results from multiple search engines without tracking users. It is a fork of searx with improved privacy, performance, and UI.",
+    "site": "https://docs.searxng.org",
+    "repo": "https://github.com/searxng/searxng",
+    "agent": "Search via the web UI at http://localhost:8088 or via GET `/search?q=<query>&format=json` for JSON results. Edit engine settings in `/etc/searxng/settings.yml` inside the container and restart to activate changes.",
+    "kind": "web",
+    "auth": {
+      "note": "No authentication."
+    }
+  },
+  {
+    "id": "it-tools",
+    "name": "IT-Tools",
+    "category": "Tools",
+    "image": "corentinth/it-tools:latest",
+    "ports": [
+      "8081:80"
+    ],
+    "ui": "http://localhost:8081",
+    "blurb": "Handy dev utilities",
+    "desc": "IT-Tools is a collection of online utilities for developers and IT professionals, including converters, encoders, generators, and formatters. It can be self-hosted as a Docker container with a clean web interface.",
+    "site": "https://it-tools.tech",
+    "repo": "https://github.com/CorentinTh/it-tools",
+    "agent": "Open http://localhost:8081 and click any utility (base64, JWT decode, color picker, regex tester, etc.). All processing runs client-side in the browser; no data is persisted between sessions.",
+    "kind": "web",
+    "auth": {
+      "note": "No authentication."
+    }
+  },
+  {
+    "id": "uptime-kuma",
+    "name": "Uptime Kuma",
+    "category": "Self-hosted",
+    "image": "louislam/uptime-kuma:1",
+    "ports": [
+      "3011:3001"
+    ],
+    "volumes": [
+      "even-uptime-kuma:/app/data"
+    ],
+    "ui": "http://localhost:3011",
+    "blurb": "Uptime / status monitor",
+    "desc": "Uptime Kuma is a self-hosted monitoring tool for tracking the availability of websites, services, and applications. It features a modern web UI, customizable status pages, and multi-channel notifications.",
+    "site": "https://uptime.kuma.pet",
+    "repo": "https://github.com/louislam/uptime-kuma",
+    "agent": "Open http://localhost:3011; the first visit triggers an admin account setup wizard. Add and configure monitors via the UI; all data is stored in SQLite at /app/data/kuma.db inside the mounted volume.",
+    "kind": "web",
+    "auth": {
+      "note": "Create the admin account on first visit."
+    }
+  },
+  {
+    "id": "vaultwarden",
+    "name": "Vaultwarden",
+    "category": "Self-hosted",
+    "image": "vaultwarden/server:latest",
+    "ports": [
+      "8200:80"
+    ],
+    "volumes": [
+      "even-vaultwarden:/data"
+    ],
+    "ui": "http://localhost:8200",
+    "blurb": "Bitwarden-compatible vault",
+    "desc": "Vaultwarden is an unofficial, lightweight Bitwarden-compatible server written in Rust. It allows self-hosting a password manager that works with all official Bitwarden clients and browser extensions.",
+    "site": "https://github.com/dani-garcia/vaultwarden",
+    "repo": "https://github.com/dani-garcia/vaultwarden",
+    "agent": "Log in at http://localhost:8200 to manage vault items; the admin panel is at http://localhost:8200/admin (requires ADMIN_TOKEN env var). Data is stored in /data as SQLite. Point any Bitwarden client at http://localhost:8200 as the custom server URL.",
+    "kind": "web",
+    "auth": {
+      "note": "Register on first visit. The admin panel at /admin needs ADMIN_TOKEN."
+    }
+  },
+  {
+    "id": "gitea",
+    "name": "Gitea",
+    "category": "Self-hosted",
+    "image": "gitea/gitea:1",
+    "ports": [
+      "3030:3000",
+      "2222:22"
+    ],
+    "volumes": [
+      "even-gitea:/data"
+    ],
+    "ui": "http://localhost:3030",
+    "blurb": "Self-hosted Git",
+    "desc": "Gitea is a self-hosted Git service with a web interface covering repositories, issues, pull requests, CI/CD actions, and user management. It is a lightweight alternative to GitHub and GitLab.",
+    "site": "https://gitea.io",
+    "repo": "https://github.com/go-gitea/gitea",
+    "agent": "Use the web UI at http://localhost:3030 to create repos, manage users, and configure org settings. Push and pull via HTTP or SSH (port 22 if mapped). Repos and config live in the /data volume using SQLite by default.",
+    "kind": "web",
+    "auth": {
+      "note": "Finish the installer and create an admin on first visit."
+    }
+  },
+  {
+    "id": "code-server",
+    "name": "code-server",
+    "category": "Self-hosted",
+    "image": "codercom/code-server:latest",
+    "ports": [
+      "8443:8080"
+    ],
+    "env": [
+      "PASSWORD=evencode"
+    ],
+    "volumes": [
+      "even-code-server:/home/coder"
+    ],
+    "ui": "http://localhost:8443",
+    "blurb": "VS Code in the browser",
+    "desc": "code-server runs VS Code in a web browser, enabling development from any device without a local IDE installation. It is maintained by Coder and supports extensions from the Open VSX and VS Code Marketplace.",
+    "site": "https://coder.com/docs/code-server",
+    "repo": "https://github.com/coder/code-server",
+    "agent": "Open http://localhost:8443; the password is set via the PASSWORD environment variable. Use the integrated terminal for CLI work and install extensions from the Extensions sidebar. Workspace files live in the mounted /home/coder volume.",
+    "kind": "web",
+    "auth": {
+      "password": "evencode"
+    }
+  }
+]

@@ -1,0 +1,125 @@
+{
+  "id": "clerk",
+  "name": "Clerk",
+  "version": "0.1.0",
+  "category": "auth",
+  "base_url": "https://api.clerk.com",
+  "docs": "https://clerk.com/docs/reference/backend-api",
+  "use_case": "List user accounts in your auth system, create a new user with email and password, and manage sessions.",
+  "domain": "clerk.com",
+  "aliases": ["authentication", "users", "sessions", "organizations", "identity"],
+  "key_guide": {
+    "url": "https://dashboard.clerk.com/last-active?path=api-keys",
+    "steps": ["Open API Keys in your Clerk dashboard.", "Copy the Secret Key.", "Paste the secret key."],
+    "key_hint": "sk_live_... or sk_test_..."
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Clerk to Even: call connect_begin(\"clerk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLERK_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_users",
+      "description": "List users, newest first.",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max users (default 10, max 500)." },
+        "email_address": { "type": "string", "in": "query", "description": "Filter by email." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Fetch one user by id.",
+      "method": "GET",
+      "path": "/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id (user_...)." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations.",
+      "method": "GET",
+      "path": "/v1/organizations",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max organizations." }
+      }
+    },
+    {
+      "name": "create_user",
+      "description": "For an AI agent: create a user. `email_address` is an array of emails; provide `password` or connect an external identity. first_name/last_name optional.",
+      "method": "POST",
+      "path": "/v1/users",
+      "body": "json",
+      "params": {
+        "email_address": { "type": "array", "in": "body", "description": "Array of email strings, e.g. [\"a@b.com\"]." },
+        "password": { "type": "string", "in": "body", "description": "Optional initial password." },
+        "first_name": { "type": "string", "in": "body", "description": "Optional first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Optional last name." }
+      },
+      "required": ["email_address"]
+    },
+    {
+      "name": "update_user",
+      "description": "For an AI agent: update fields on a user by id. Include only the fields you want to change.",
+      "method": "PATCH",
+      "path": "/v1/users/{user_id}",
+      "body": "json",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id (user_...)." },
+        "first_name": { "type": "string", "in": "body", "description": "New first name." },
+        "last_name": { "type": "string", "in": "body", "description": "New last name." },
+        "public_metadata": { "type": "object", "in": "body", "description": "Client-visible metadata object merged onto the user." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "delete_user",
+      "description": "For an AI agent: permanently delete a user by id. Irreversible.",
+      "method": "DELETE",
+      "path": "/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id (user_...)." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "get_organization",
+      "description": "For an AI agent: fetch one organization by id or slug.",
+      "method": "GET",
+      "path": "/v1/organizations/{organization_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization id (org_...) or slug." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "list_sessions",
+      "description": "For an AI agent: list sessions, optionally filtered by user or status. `status` is e.g. active, ended, revoked, expired.",
+      "method": "GET",
+      "path": "/v1/sessions",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "Filter to one user's sessions." },
+        "status": { "type": "string", "in": "query", "description": "active, ended, revoked, expired, etc." },
+        "limit": { "type": "integer", "in": "query", "description": "Max sessions (max 500)." }
+      }
+    },
+    {
+      "name": "get_session",
+      "description": "For an AI agent: fetch one session by id, including its status and last active time.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session id (sess_...)." }
+      },
+      "required": ["session_id"]
+    }
+  ]
+}

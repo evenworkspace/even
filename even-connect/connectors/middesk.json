@@ -1,0 +1,144 @@
+{
+  "id": "middesk",
+  "name": "Middesk",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.middesk.com/v1",
+  "docs": "https://docs.middesk.com/api-reference",
+  "use_case": "Create business and trigger verification, retrieve verification results, and check fraud risk scoring.",
+  "domain": "middesk.com",
+  "aliases": ["kyb", "business", "verification", "onboarding", "compliance"],
+  "key_guide": {
+    "url": "https://app.middesk.com/settings/credentials",
+    "steps": [
+      "Log into the Middesk dashboard.",
+      "Go to Settings and open Credentials.",
+      "Generate or copy your API token."
+    ],
+    "key_hint": "Bearer token (starts with md_ or test_)"
+  },
+  "verify": { "tool": "get_business", "arguments": { "business_id": "test" } },
+  "connect_prompt": "Connect Middesk to Even: call connect_begin(\"middesk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MIDDESK_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_business",
+      "description": "Create a business and trigger verification. Requires name and address. Verification runs asynchronously.",
+      "method": "POST",
+      "path": "/businesses",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Legal business name." },
+        "addresses": { "type": "array", "in": "body", "description": "Array of address objects with street, city, state, postal_code." }
+      },
+      "required": ["name", "addresses"]
+    },
+    {
+      "name": "get_business",
+      "description": "Retrieve business verification results by business id.",
+      "method": "GET",
+      "path": "/businesses/{business_id}",
+      "params": {
+        "business_id": { "type": "string", "in": "path", "description": "The business identifier." }
+      },
+      "required": ["business_id"]
+    },
+    {
+      "name": "create_signal",
+      "description": "Submit a business for fraud risk scoring.",
+      "method": "POST",
+      "path": "/signals",
+      "body": "json",
+      "params": {
+        "business_id": { "type": "string", "in": "body", "description": "The business identifier to score." }
+      },
+      "required": ["business_id"]
+    },
+    {
+      "name": "get_policy_results",
+      "description": "Get policy results for a business, showing approve, review, or deny decisions.",
+      "method": "GET",
+      "path": "/businesses/{business_id}/policy_results",
+      "params": {
+        "business_id": { "type": "string", "in": "path", "description": "The business identifier." }
+      },
+      "required": ["business_id"]
+    },
+    {
+      "name": "list_businesses",
+      "description": "List all businesses with optional pagination and status filter.",
+      "method": "GET",
+      "path": "/businesses",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: pending, approved, denied." }
+      }
+    },
+    {
+      "name": "update_business",
+      "description": "Update a business's details after creation.",
+      "method": "PATCH",
+      "path": "/businesses/{business_id}",
+      "body": "json",
+      "params": {
+        "business_id": { "type": "string", "in": "path", "description": "The business identifier." },
+        "name": { "type": "string", "in": "body", "description": "Updated legal name." },
+        "addresses": { "type": "array", "in": "body", "description": "Updated addresses." }
+      },
+      "required": ["business_id"]
+    },
+    {
+      "name": "get_signal",
+      "description": "Get fraud signal results for a business.",
+      "method": "GET",
+      "path": "/signals/{signal_id}",
+      "params": {
+        "signal_id": { "type": "string", "in": "path", "description": "The signal identifier." }
+      },
+      "required": ["signal_id"]
+    },
+    {
+      "name": "list_documents",
+      "description": "List all uploaded documents for a business.",
+      "method": "GET",
+      "path": "/businesses/{business_id}/documents",
+      "params": {
+        "business_id": { "type": "string", "in": "path", "description": "The business identifier." }
+      },
+      "required": ["business_id"]
+    },
+    {
+      "name": "upload_document",
+      "description": "Upload a document for business verification.",
+      "method": "POST",
+      "path": "/businesses/{business_id}/documents",
+      "body": "json",
+      "params": {
+        "business_id": { "type": "string", "in": "path", "description": "The business identifier." },
+        "document_type": { "type": "string", "in": "body", "description": "articles_of_incorporation, tax_document, etc." },
+        "file_url": { "type": "string", "in": "body", "description": "URL of the document file." }
+      },
+      "required": ["business_id", "document_type", "file_url"]
+    },
+    {
+      "name": "create_policy",
+      "description": "Create a verification policy decision for a business.",
+      "method": "POST",
+      "path": "/businesses/{business_id}/policy_results",
+      "body": "json",
+      "params": {
+        "business_id": { "type": "string", "in": "path", "description": "The business identifier." },
+        "decision": { "type": "string", "in": "body", "description": "approve, review, or deny." },
+        "reason": { "type": "string", "in": "body", "description": "Reason for the decision." }
+      },
+      "required": ["business_id", "decision"]
+    }
+  ]
+}

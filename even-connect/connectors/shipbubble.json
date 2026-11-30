@@ -1,0 +1,128 @@
+{
+  "id": "shipbubble",
+  "name": "Shipbubble",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.shipbubble.com/v1",
+  "docs": "https://docs.shipbubble.com",
+  "use_case": "List available shipping carriers, create delivery order with pickup and dropoff, and track delivery status.",
+  "domain": "shipbubble.com",
+  "aliases": ["africa-logistics", "delivery", "courier", "last-mile", "logistics"],
+  "key_guide": {
+    "url": "https://dashboard.shipbubble.com/settings/api",
+    "steps": [
+      "Log into your Shipbubble dashboard.",
+      "Go to Settings > API Keys and click 'Generate New Key'.",
+      "Copy the secret key and paste it here."
+    ],
+    "key_hint": "Bearer token (starts with sb_)"
+  },
+  "verify": { "tool": "list_carriers" },
+  "connect_prompt": "Connect Shipbubble to Even: call connect_begin(\"shipbubble\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHIPBUBBLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_carriers",
+      "description": "List all available carriers and their service tiers.",
+      "method": "GET",
+      "path": "/carriers",
+      "params": {}
+    },
+    {
+      "name": "create_delivery",
+      "description": "Create a new delivery order with pickup and dropoff details.",
+      "method": "POST",
+      "path": "/deliveries",
+      "body": "json",
+      "params": {
+        "pickup_address": { "type": "string", "in": "body", "description": "Pickup address string." },
+        "dropoff_address": { "type": "string", "in": "body", "description": "Dropoff address string." },
+        "pickup_name": { "type": "string", "in": "body", "description": "Pickup contact name." },
+        "pickup_phone": { "type": "string", "in": "body", "description": "Pickup contact phone." },
+        "dropoff_name": { "type": "string", "in": "body", "description": "Dropoff contact name." },
+        "dropoff_phone": { "type": "string", "in": "body", "description": "Dropoff contact phone." },
+        "weight": { "type": "number", "in": "body", "description": "Package weight in kg." },
+        "carrier_id": { "type": "string", "in": "body", "description": "Carrier ID to use." }
+      },
+      "required": ["pickup_address", "dropoff_address", "pickup_name", "pickup_phone", "dropoff_name", "dropoff_phone", "weight"]
+    },
+    {
+      "name": "get_delivery",
+      "description": "Get details of a specific delivery order.",
+      "method": "GET",
+      "path": "/deliveries/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Delivery ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "track_delivery",
+      "description": "Track a delivery and get the latest status update.",
+      "method": "GET",
+      "path": "/deliveries/{id}/tracking",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Delivery ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_rates",
+      "description": "Get available shipping rates for a route. Pass pickup and dropoff to compare carrier prices and ETAs.",
+      "method": "POST",
+      "path": "/rates",
+      "body": "json",
+      "params": {
+        "pickup_address": { "type": "string", "in": "body", "description": "Pickup address string." },
+        "dropoff_address": { "type": "string", "in": "body", "description": "Dropoff address string." },
+        "weight": { "type": "number", "in": "body", "description": "Package weight in kg." }
+      },
+      "required": ["pickup_address", "dropoff_address", "weight"]
+    },
+    {
+      "name": "cancel_delivery",
+      "description": "Cancel a delivery order by id.",
+      "method": "POST",
+      "path": "/deliveries/{id}/cancel",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Delivery ID to cancel." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_deliveries",
+      "description": "List all delivery orders with optional pagination.",
+      "method": "GET",
+      "path": "/deliveries",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      }
+    },
+    {
+      "name": "get_webhook",
+      "description": "Get current webhook configuration.",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {}
+    },
+    {
+      "name": "create_webhook",
+      "description": "Create a webhook to receive delivery status updates.",
+      "method": "POST",
+      "path": "/webhooks",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Webhook callback URL." },
+        "events": { "type": "array", "in": "body", "description": "Array of event types to subscribe to." }
+      },
+      "required": ["url", "events"]
+    }
+  ]
+}

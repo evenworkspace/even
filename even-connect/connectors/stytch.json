@@ -1,0 +1,144 @@
+{
+  "id": "stytch",
+  "name": "Stytch",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api.stytch.com",
+  "docs": "https://stytch.com/docs/api",
+  "use_case": "List Stytch organizations and members for B2B identity and access control.",
+  "domain": "stytch.com",
+  "aliases": ["auth", "identity", "passwordless", "authentication", "mfa"],
+  "key_guide": {
+    "url": "https://stytch.com/dashboard/api-keys",
+    "steps": [
+      "Log in to Stytch Dashboard, go to API Keys from the sidebar.",
+      "Copy the Project ID and Secret. The Project ID is the first field; the Secret is the second.",
+      "Both are required."
+    ],
+    "key_hint": "project-... (project ID) + secret-... (API secret)"
+  },
+  "verify": { "tool": "list_organizations" },
+  "connect_prompt": "Connect Stytch to Even: call connect_begin(\"stytch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "STYTCH_SECRET",
+    "username_label": "Project ID (project-...)",
+    "header": "Authorization"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "list_organizations",
+      "description": "Check the token: list all organizations (tenants) in the Stytch project.",
+      "method": "GET",
+      "path": "/v1/b2b/organizations",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of a specific organization by organization_id.",
+      "method": "GET",
+      "path": "/v1/b2b/organizations/{organization_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "list_members",
+      "description": "List members in an organization.",
+      "method": "GET",
+      "path": "/v1/b2b/organizations/{organization_id}/members",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "get_member",
+      "description": "Get details of a specific member by member_id.",
+      "method": "GET",
+      "path": "/v1/b2b/organizations/{organization_id}/members/{member_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." },
+        "member_id": { "type": "string", "in": "path", "description": "Member ID." }
+      },
+      "required": ["organization_id", "member_id"]
+    },
+    {
+      "name": "get_sso_connections",
+      "description": "List SSO connections for an organization.",
+      "method": "GET",
+      "path": "/v1/b2b/organizations/{organization_id}/sso_connections",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "create_organization",
+      "description": "Create a new organization (tenant) with a name and optional slug.",
+      "method": "POST",
+      "path": "/v1/b2b/organizations",
+      "body": "json",
+      "params": {
+        "organization_name": { "type": "string", "in": "body", "description": "Organization display name." },
+        "organization_slug": { "type": "string", "in": "body", "description": "URL-friendly slug (unique)." },
+        "email_allowed_domains": { "type": "array", "in": "body", "description": "Domains allowed for this org." }
+      },
+      "required": ["organization_name", "organization_slug"]
+    },
+    {
+      "name": "update_organization",
+      "description": "Update an organization's name, slug, email domains, or settings.",
+      "method": "PUT",
+      "path": "/v1/b2b/organizations/{organization_id}",
+      "body": "json",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." },
+        "organization_name": { "type": "string", "in": "body", "description": "New name." },
+        "email_allowed_domains": { "type": "array", "in": "body", "description": "Updated allowed domains." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "delete_organization",
+      "description": "Delete an organization and all its members.",
+      "method": "DELETE",
+      "path": "/v1/b2b/organizations/{organization_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "invite_member",
+      "description": "Invite a new member to an organization via email.",
+      "method": "POST",
+      "path": "/v1/b2b/organizations/{organization_id}/invites",
+      "body": "json",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." },
+        "email_address": { "type": "string", "in": "body", "description": "Email to invite." },
+        "name": { "type": "string", "in": "body", "description": "Member display name." }
+      },
+      "required": ["organization_id", "email_address"]
+    },
+    {
+      "name": "delete_member",
+      "description": "Remove a member from an organization.",
+      "method": "DELETE",
+      "path": "/v1/b2b/organizations/{organization_id}/members/{member_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." },
+        "member_id": { "type": "string", "in": "path", "description": "Member ID." }
+      },
+      "required": ["organization_id", "member_id"]
+    }
+  ]
+}

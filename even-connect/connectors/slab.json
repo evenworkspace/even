@@ -1,0 +1,87 @@
+{
+  "id": "slab",
+  "name": "Slab",
+  "version": "0.1.0",
+  "category": "docs-knowledge",
+  "base_url": "https://api.slab.com",
+  "docs": "https://help.slab.com/en/articles/6545629-developer-tools-api-webhooks",
+  "use_case": "Execute GraphQL queries against Slab to retrieve topics, posts, and knowledge base content for search and discovery.",
+  "domain": "slab.com",
+  "aliases": ["knowledge", "wiki", "docs", "knowledge base"],
+  "key_guide": {
+    "url": "https://slab.com/settings/developer",
+    "steps": [
+      "Go to your Slab workspace's Team settings -> Developer.",
+      "Create a Slab Bot user and grant it access to the topics/posts you want the API to reach.",
+      "Copy the bot's API access token."
+    ],
+    "key_hint": "Access token (prefix unknown, treat as opaque string)"
+  },
+  "connect_prompt": "Connect Slab to Even: call connect_begin(\"slab\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SLAB_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "token {secret}"
+  },
+  "tools": [
+    {
+      "name": "graphql_query",
+      "description": "Execute a raw GraphQL query against the Slab API. Use introspection or the Slab GraphQL playground to discover available queries. Common queries: { organization { id name host } }, { posts(first:10) { edges { node { id title content } } } }, { topics { id name } }.",
+      "method": "POST",
+      "path": "/v1/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "The GraphQL query string." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_posts",
+      "description": "List recent posts across your workspace. Canned query, returns id, title, and created date.",
+      "method": "POST",
+      "path": "/v1/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "{ posts(first: 25) { edges { node { id title createdAt } } } }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_post",
+      "description": "Get a single post by its id with full content.",
+      "method": "POST",
+      "path": "/v1/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "query GetPost($id: ID!) { post(id: $id) { id title content createdAt } }" },
+        "variables": { "type": "object", "in": "body", "description": "{\"id\": \"POST_ID\"}" }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "list_topics",
+      "description": "List all topics (categories) in your workspace.",
+      "method": "POST",
+      "path": "/v1/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "{ topics { id name } }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "search_posts",
+      "description": "Search posts by text query. Returns matching posts with title and url.",
+      "method": "POST",
+      "path": "/v1/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "query SearchPosts($query: String!) { posts(first: 25, query: $query) { edges { node { id title url } } } }" },
+        "variables": { "type": "object", "in": "body", "description": "{\"query\": \"search text\"}" }
+      },
+      "required": ["query", "variables"]
+    }
+  ]
+}

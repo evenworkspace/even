@@ -1,0 +1,136 @@
+{
+  "id": "terra-api",
+  "name": "Terra API",
+  "version": "0.1.0",
+  "category": "health-fitness",
+  "base_url": "https://access.tryterra.co/api/v2",
+  "docs": "https://docs.tryterra.co/reference/health-and-fitness-api",
+  "use_case": "Connect wearable providers through Terra API and retrieve user health and activity data.",
+  "domain": "tryterra.co",
+  "aliases": ["health", "fitness", "wearable", "aggregator", "health-data", "terra"],
+  "key_guide": {
+    "url": "https://dashboard.tryterra.co/",
+    "steps": [
+      "Sign up for a Terra API account and log into the dashboard.",
+      "Go to the API Keys section.",
+      "Copy the API Key and Developer ID."
+    ],
+    "key_hint": "API key + Developer ID"
+  },
+  "headers": {
+    "dev-id": "{TERRA_DEV_ID}"
+  },
+  "verify": { "tool": "get_user_info", "arguments": { "user_id": "test" } },
+  "connect_prompt": "Connect Terra API to Even: call connect_begin(\"terra-api\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TERRA_API_KEY",
+    "in": "header",
+    "header": "x-api-key"
+  },
+  "tools": [
+    {
+      "name": "get_user_info",
+      "description": "Get user connection info and status. Returns which provider is connected and connection health.",
+      "method": "GET",
+      "path": "/userInfo",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The user id returned from authenticateUser." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "authenticate_user",
+      "description": "Generate an OAuth link to connect a wearable provider. resource specifies GARMIN, FITBIT, OURA, WHOOP, etc.",
+      "method": "POST",
+      "path": "/auth/authenticateUser",
+      "params": {
+        "resource": { "type": "string", "in": "query",
+    "description": "Provider name: GARMIN, FITBIT, OURA, WHOOP, APPLE, COROS, POLAR, SUUNTO, ZWIFT, etc." }
+      },
+      "required": ["resource"]
+    },
+    {
+      "name": "get_athlete",
+      "description": "Retrieve user profile info from a connected provider including name, DOB, sex, and devices.",
+      "method": "GET",
+      "path": "/athlete",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The user id." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "get_activity",
+      "description": "Get activity/workout data for a connected user over a date range. Set to_webhook=false to receive the data directly in the response instead of via webhook.",
+      "method": "GET",
+      "path": "/activity",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The connected user id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date/time (YYYY-MM-DD or ISO 8601)." },
+        "end_date": { "type": "string", "in": "query", "description": "End date/time (optional; defaults to now)." },
+        "to_webhook": { "type": "boolean", "in": "query", "description": "false returns data in the response body instead of a webhook." }
+      },
+      "required": ["user_id", "start_date"]
+    },
+    {
+      "name": "get_daily",
+      "description": "Get daily summaries (steps, calories, heart rate) for a connected user over a date range.",
+      "method": "GET",
+      "path": "/daily",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The connected user id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date/time (YYYY-MM-DD or ISO 8601)." },
+        "end_date": { "type": "string", "in": "query", "description": "End date/time (optional)." },
+        "to_webhook": { "type": "boolean", "in": "query", "description": "false returns data in the response body." }
+      },
+      "required": ["user_id", "start_date"]
+    },
+    {
+      "name": "get_sleep",
+      "description": "Get sleep sessions and stages for a connected user over a date range.",
+      "method": "GET",
+      "path": "/sleep",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The connected user id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date/time (YYYY-MM-DD or ISO 8601)." },
+        "end_date": { "type": "string", "in": "query", "description": "End date/time (optional)." },
+        "to_webhook": { "type": "boolean", "in": "query", "description": "false returns data in the response body." }
+      },
+      "required": ["user_id", "start_date"]
+    },
+    {
+      "name": "get_body",
+      "description": "Get body metrics (weight, BMI, blood pressure, glucose) for a connected user over a date range.",
+      "method": "GET",
+      "path": "/body",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The connected user id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date/time (YYYY-MM-DD or ISO 8601)." },
+        "end_date": { "type": "string", "in": "query", "description": "End date/time (optional)." },
+        "to_webhook": { "type": "boolean", "in": "query", "description": "false returns data in the response body." }
+      },
+      "required": ["user_id", "start_date"]
+    },
+    {
+      "name": "get_nutrition",
+      "description": "Get nutrition/log data (meals, macros, water) for a connected user over a date range.",
+      "method": "GET",
+      "path": "/nutrition",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The connected user id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date/time (YYYY-MM-DD or ISO 8601)." },
+        "end_date": { "type": "string", "in": "query", "description": "End date/time (optional)." },
+        "to_webhook": { "type": "boolean", "in": "query", "description": "false returns data in the response body." }
+      },
+      "required": ["user_id", "start_date"]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List all users currently connected to your Terra account.",
+      "method": "GET",
+      "path": "/subscriptions",
+      "params": {}
+    }
+  ]
+}

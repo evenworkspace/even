@@ -1,0 +1,175 @@
+{
+  "id": "square",
+  "name": "Square",
+  "version": "0.1.0",
+  "category": "commerce",
+  "base_url": "https://connect.squareup.com/v2",
+  "docs": "https://developer.squareup.com/docs",
+  "use_case": "List catalog items and recent orders from Square to track sales and inventory.",
+  "domain": "squareup.com",
+  "aliases": ["square", "payments", "pos", "ecommerce", "commerce", "orders", "catalog"],
+  "key_guide": {
+    "url": "https://developer.squareup.com/apps",
+    "steps": [
+      "Open the Square Developer Dashboard and create or select an app.",
+      "Go to the Credentials tab and copy your Personal Access Token or OAuth token.",
+      "For sandbox testing, use the sandbox token provided in the dashboard."
+    ],
+    "key_hint": "Personal Access Token or OAuth token (starts with EAAA)"
+  },
+  "verify": { "tool": "list_catalog" },
+  "connect_prompt": "Connect Square to Even: call connect_begin(\"square\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SQUARE_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_catalog",
+      "description": "List all catalog objects (products, categories, discounts) for a Square location.",
+      "method": "GET",
+      "path": "/catalog/list",
+      "params": {
+        "types": { "type": "string", "in": "query", "description": "Comma-separated types to filter (ITEM, CATEGORY, DISCOUNT)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor from a previous response." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "Search orders with optional filters.",
+      "method": "POST",
+      "path": "/orders/search",
+      "body": "json",
+      "params": {
+        "location_ids": { "type": "array", "in": "body", "description": "Location ids to search." },
+        "query": { "type": "object", "in": "body", "description": "Order search query with filter and sort." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results (default 100)." },
+        "cursor": { "type": "string", "in": "body", "description": "Pagination cursor." }
+      },
+      "required": ["location_ids"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by id.",
+      "method": "GET",
+      "path": "/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "Order id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "list_locations",
+      "description": "List all business locations for the authenticated account.",
+      "method": "GET",
+      "path": "/locations",
+      "params": {}
+    },
+    {
+      "name": "list_payments",
+      "description": "List payments with optional date filtering.",
+      "method": "GET",
+      "path": "/payments",
+      "params": {
+        "begin_time": { "type": "string", "in": "query", "description": "Start time (ISO 8601)." },
+        "end_time": { "type": "string", "in": "query", "description": "End time (ISO 8601)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "create_payment",
+      "description": "Create a payment by providing the source id and amount.",
+      "method": "POST",
+      "path": "/payments",
+      "body": "json",
+      "params": {
+        "idempotency_key": { "type": "string", "in": "body", "description": "Unique idempotency key." },
+        "source_id": { "type": "string", "in": "body", "description": "Payment source (card nonce, etc.)." },
+        "amount_money": { "type": "object", "in": "body", "description": "Amount object with amount and currency." },
+        "location_id": { "type": "string", "in": "body", "description": "Location id." }
+      },
+      "required": ["idempotency_key", "source_id", "amount_money"]
+    },
+    {
+      "name": "get_payment",
+      "description": "Get details of a single payment by id.",
+      "method": "GET",
+      "path": "/payments/{payment_id}",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "cancel_payment",
+      "description": "Cancel a payment before it is completed.",
+      "method": "POST",
+      "path": "/payments/{payment_id}/cancel",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "create_catalog_item",
+      "description": "Create a new catalog item object.",
+      "method": "POST",
+      "path": "/catalog/object",
+      "body": "json",
+      "params": {
+        "idempotency_key": { "type": "string", "in": "body", "description": "Unique idempotency key." },
+        "object": { "type": "object", "in": "body", "description": "Catalog object of type ITEM." }
+      },
+      "required": ["idempotency_key", "object"]
+    },
+    {
+      "name": "delete_catalog_object",
+      "description": "Delete a catalog object by id.",
+      "method": "DELETE",
+      "path": "/catalog/object/{object_id}",
+      "params": {
+        "object_id": { "type": "string", "in": "path", "description": "Catalog object id." }
+      },
+      "required": ["object_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers in the business.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "given_name": { "type": "string", "in": "body", "description": "Customer first name." },
+        "family_name": { "type": "string", "in": "body", "description": "Customer last name." },
+        "email_address": { "type": "string", "in": "body", "description": "Customer email." },
+        "phone_number": { "type": "string", "in": "body", "description": "Customer phone." }
+      },
+      "required": ["given_name", "family_name"]
+    },
+    {
+      "name": "search_customers",
+      "description": "Search customers by email, name, or phone.",
+      "method": "POST",
+      "path": "/customers/search",
+      "body": "json",
+      "params": {
+        "limit": { "type": "integer", "in": "body", "description": "Max results (default 100)." },
+        "query": { "type": "object", "in": "body", "description": "Filter object with email, name, phone fields." }
+      }
+    }
+  ]
+}

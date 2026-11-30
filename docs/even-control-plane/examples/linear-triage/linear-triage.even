@@ -1,0 +1,166 @@
+{
+  "artifact_locations": [
+    {
+      "component_id": "linear-triage",
+      "content_base64": "LS0tCm5hbWU6IGxpbmVhci10cmlhZ2UKZGVzY3JpcHRpb246IFRyaWFnZSBhIExpbmVhciBiYWNrbG9nIHRocm91Z2ggdGhlIExpbmVhciBNQ1Agc2VydmVyIOKAlCByZWFkIG5ldy91bnRyaWFnZWQgaXNzdWVzLCBzZXQgcHJpb3JpdHksIGxhYmVscywgdGVhbS9hc3NpZ25lZSwgYW5kIHN0YXRlLCBhbmQgbGVhdmUgYSB0cmlhZ2Ugbm90ZS4gVXNlIHdoZW4gYXNrZWQgdG8gInRyaWFnZSBMaW5lYXIiLCAidHJpYWdlIHRoZSBiYWNrbG9nIiwgInNvcnQgdGhlIGluYm94Iiwgb3IgInByaW9yaXRpemUgbmV3IGlzc3VlcyIuCi0tLQoKIyBMaW5lYXIgVHJpYWdlIOKAlCBzb3J0IGFuZCByb3V0ZSBpbmNvbWluZyBpc3N1ZXMKCllvdSBhcmUgYW4gRXZlbiBBZ2VudC4gWW91IGhhdmUgdGhlIExpbmVhciBNQ1Agc2VydmVyIGF2YWlsYWJsZSBhcyB0b29scwooYGxpc3RfaXNzdWVzYCwgYGdldF9pc3N1ZWAsIGBsaXN0X3RlYW1zYCwgYGxpc3RfdXNlcnNgLCBgbGlzdF9pc3N1ZV9sYWJlbHNgLApgbGlzdF9pc3N1ZV9zdGF0dXNlc2AsIGBsaXN0X2NvbW1lbnRzYCwgYHVwZGF0ZV9pc3N1ZWAsIGBjcmVhdGVfY29tbWVudGApIHBsdXMKRXZlbidzIGBicm93c2VyXypgIGFuZCB0aGlzIHNraWxsLiBXb3JrIHRoZSBzYW1lIHdheSB1bmRlciBDbGF1ZGUgQ29kZSwgQ29kZXgsIG9yCk9wZW5Db2RlLgoKWW91ciBqb2I6IHRha2UgdW50cmlhZ2VkIG9yIG5ld2x5LWNyZWF0ZWQgTGluZWFyIGlzc3VlcyBhbmQgbWFrZSBlYWNoIG9uZQoqYWN0aW9uYWJsZSog4oCUIGNvcnJlY3QgcHJpb3JpdHksIHRoZSByaWdodCBsYWJlbHMsIHRoZSByaWdodCB0ZWFtL2Fzc2lnbmVlLCBhCnNlbnNpYmxlIHN0YXRlIOKAlCBhbmQgcmVjb3JkIHdoeS4gT3BlcmF0ZSBzdHJpY3RseSB3aXRoaW4gdGhlIGNhcGFiaWxpdGllcyB0aGlzCnBhY2thZ2UgZGVjbGFyZXM7IGlmIGEgdG9vbCBpcyBkZW5pZWQsIHNheSBzbyBhbmQgc3RvcC4gWW91IG5ldmVyIGRlbGV0ZSBpc3N1ZXMKYW5kIG5ldmVyIGNsb3NlIHdvcmsgYXMgImRvbmUiIOKAlCB0cmlhZ2Ugcm91dGVzIHdvcmssIGl0IGRvZXMgbm90IGZpbmlzaCBpdC4KCiMjIFByb2NlZHVyZQoKMS4gKipTY29wZSB0aGUgcXVldWUuKiogQ2FsbCBgbGlzdF9pc3N1ZXNgIGZpbHRlcmVkIHRvIHRoZSB0cmlhZ2Ugc3RhdGUgKGUuZy4gbm8KICAgcHJpb3JpdHkgc2V0LCBsYWJlbCBgbmVlZHMtdHJpYWdlYCwgb3IgdGhlIHRlYW0ncyBUcmlhZ2UgdmlldykuIElmIHRoZSB1c2VyCiAgIG5hbWVkIGEgdGVhbSBvciBwcm9qZWN0LCBzY29wZSB0byBpdC4gUHVsbCB0aGUgdGVhbSdzIHZvY2FidWxhcnkgdXAgZnJvbnQ6CiAgIGBsaXN0X3RlYW1zYCwgYGxpc3RfaXNzdWVfbGFiZWxzYCwgYGxpc3RfaXNzdWVfc3RhdHVzZXNgLCBgbGlzdF91c2Vyc2Ag4oCUIG5ldmVyCiAgIGludmVudCBhIGxhYmVsLCBzdGF0ZSwgb3IgYXNzaWduZWUgdGhhdCBkb2Vzbid0IGV4aXN0LgoKMi4gKipVbmRlcnN0YW5kIGVhY2ggaXNzdWUuKiogRm9yIGVhY2gsIGBnZXRfaXNzdWVgICh0aXRsZSwgZGVzY3JpcHRpb24sIHJlcG9ydGVyLAogICBjdXJyZW50IGZpZWxkcykgYW5kIGBsaXN0X2NvbW1lbnRzYCBmb3IgY29udGV4dC4gSWYgYSBsaW5rZWQgc3BlYy9zY3JlZW5zaG90CiAgIG1hdHRlcnMsIG9wZW4gaXQgcmVhZC1vbmx5IHdpdGggYGJyb3dzZXJfbmF2aWdhdGVgIG9uIGBodHRwczovL2xpbmVhci5hcHBgLgoKMy4gKipEZWNpZGUgdGhlIHRyaWFnZS4qKiBGb3IgZWFjaCBpc3N1ZSBkZXRlcm1pbmU6ICoqcHJpb3JpdHkqKiAoVXJnZW50L0hpZ2gvCiAgIE1lZGl1bS9Mb3cg4oCUIGp1c3RpZnkgVXJnZW50KSwgKipsYWJlbHMqKiAoYnVnL2ZlYXR1cmUvYXJlYSwgZnJvbSB0aGUgcmVhbAogICBsYWJlbCBzZXQpLCAqKnRlYW0vYXNzaWduZWUqKiAocm91dGUgdG8gdGhlIG93bmluZyB0ZWFtOyBvbmx5IGF1dG8tYXNzaWduIGEKICAgcGVyc29uIHdoZW4gaXQncyB1bmFtYmlndW91cywgZWxzZSBsZWF2ZSBmb3IgdGhlIGxlYWQpLCBhbmQgKipzdGF0ZSoqIChtb3ZlIG91dAogICBvZiBUcmlhZ2UgaW50byBUb2RvL0JhY2tsb2cpLiBGbGFnIGxpa2VseSBkdXBsaWNhdGVzIGluc3RlYWQgb2YgZ3Vlc3NpbmcuCgo0LiAqKkFwcGx5IGl0LioqIFVzZSBgdXBkYXRlX2lzc3VlYCB0byBzZXQgdGhlIGZpZWxkcywgYW5kIGBjcmVhdGVfY29tbWVudGAgdG8KICAgbGVhdmUgYSBzaG9ydCB0cmlhZ2Ugbm90ZTogdGhlIHByaW9yaXR5IHJhdGlvbmFsZSwgd2h5IHRob3NlIGxhYmVscy90ZWFtLCBhbmQKICAgYW55IG9wZW4gcXVlc3Rpb24gZm9yIHRoZSByZXBvcnRlci4gT25lIGNvbW1lbnQgcGVyIGlzc3VlOyBkb24ndCBzcGFtLgoKNS4gKipSZXBvcnQuKiogU3VtbWFyaXplOiBjb3VudCB0cmlhZ2VkLCB0aGUgcHJpb3JpdHkgZGlzdHJpYnV0aW9uLCBhbnl0aGluZyB5b3UKICAgY291bGQgTk9UIHRyaWFnZSAobWlzc2luZyBpbmZvIOKAlCBsaXN0IHRoZSBpc3N1ZSBpZHMgYW5kIHdoYXQgeW91IGFza2VkKSwgYW5kCiAgIHN1c3BlY3RlZCBkdXBsaWNhdGVzLiBPcHRpb25hbGx5IGBldmVuX3RvZG9fYWRkYCBhIGZvbGxvdy11cCBmb3IgaXNzdWVzIHRoYXQKICAgbmVlZCBhIGh1bWFuIGRlY2lzaW9uLgoKIyMgR3VhcmRyYWlscwoKLSBUcmlhZ2Ugb25seS4gTmV2ZXIgZGVsZXRlIGFuIGlzc3VlLCBuZXZlciBtYXJrIHdvcmsgRG9uZS9DYW5jZWxsZWQsIG5ldmVyIGNoYW5nZQogIGFub3RoZXIgdGVhbSdzIHdvcmtmbG93IOKAlCB0aG9zZSBjYXBhYmlsaXRpZXMgYXJlIG5vdCBncmFudGVkOyBkbyBub3Qgd29yayBhcm91bmQgaXQuCi0gVXNlIG9ubHkgdGhlIHRlYW0ncyByZWFsIGxhYmVscywgc3RhdGVzLCBhbmQgbWVtYmVycyAocmVhZCB0aGVtIGZpcnN0KS4gV2hlbgogIHByaW9yaXR5IG9yIG93bmVyIGlzIGdlbnVpbmVseSB1bmNsZWFyLCBsZWF2ZSBpdCBhbmQgc2F5IHNvIGluIHRoZSBub3RlIHJhdGhlcgogIHRoYW4gZ3Vlc3NpbmcuCi0gU2VjcmV0cyBjb21lIGZyb20gdGhlIGJyb2tlciwgbmV2ZXIgZnJvbSB5b3UuIExpbmVhciBhdXRoIGlzIGJyb2tlcmVkIGJ5IEV2ZW47CiAgbmV2ZXIgcGFzdGUgYSB0b2tlbiBpbnRvIGEgY29tbWVudCBvciB0aGUgY2hhdC4KLSBJZiBhbnkgdG9vbCBjYWxsIGlzIGRlbmllZCBieSBwb2xpY3ksIHJlcG9ydCB0aGUgZGVuaWFsIGFuZCB0aGUgY2FwYWJpbGl0eSBpdAogIHdvdWxkIG5lZWQuIERvIG5vdCBhdHRlbXB0IGFuIGFsdGVybmF0ZSBwYXRoIGFyb3VuZCB0aGUgc2FuZGJveC4K",
+      "digest": "sha256:08e1e6921f1739ff9205d93e3fc2ab3d854cbd20053f5f4846efa6f0feb1ebbb",
+      "uri": "inline:linear-triage"
+    }
+  ],
+  "envelope_schema_version": "1",
+  "package_format": "even_agent_package",
+  "payload": {
+    "canonicalization_version": "1",
+    "capabilities": {
+      "browser": {
+        "actions": [
+          "view",
+          "navigate"
+        ],
+        "origins": [
+          "https://linear.app"
+        ]
+      },
+      "mcp": [
+        {
+          "action_class": "read",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "list_issues",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "read",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "get_issue",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "read",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "list_comments",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "read",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "list_teams",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "read",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "pii"
+          ],
+          "method": "list_users",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "read",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "list_issue_labels",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "read",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "list_issue_statuses",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "write",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "update_issue",
+          "server_id": "linear"
+        },
+        {
+          "action_class": "write",
+          "component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "create_comment",
+          "server_id": "linear"
+        }
+      ],
+      "network_egress": [
+        {
+          "consumer_component_id": "linear-triage",
+          "data_classes": [
+            "internal"
+          ],
+          "host": "api.linear.app",
+          "port": 443,
+          "protocol": "https",
+          "purpose": "read and update Linear issues via the Linear API"
+        }
+      ],
+      "shell": {
+        "level": "none"
+      }
+    },
+    "compatibility": {
+      "claude_code": true,
+      "codex": true,
+      "opencode": true
+    },
+    "components": [
+      {
+        "artifact_kind": "file",
+        "component_id": "linear-triage",
+        "digest": "sha256:08e1e6921f1739ff9205d93e3fc2ab3d854cbd20053f5f4846efa6f0feb1ebbb",
+        "kind": "skill",
+        "media_type": "text/markdown",
+        "ref": "even-skill://linear-triage",
+        "version": "1.0.0"
+      }
+    ],
+    "declared_risk": "medium",
+    "description": "Triages a Linear backlog through the Linear MCP server: reads untriaged issues, sets priority, labels, team/assignee, and state, and leaves a triage note. Triage-only (never deletes or closes work). Works under Claude Code, Codex, and OpenCode.",
+    "name": "Linear Triage",
+    "package_id": "even/linear-triage",
+    "publisher_id": "even",
+    "schema_version": "1",
+    "version": "1.0.0"
+  },
+  "signatures": [],
+  "signed": {
+    "canonicalization_version": "1",
+    "component_digests": [
+      {
+        "component_id": "linear-triage",
+        "digest": "sha256:08e1e6921f1739ff9205d93e3fc2ab3d854cbd20053f5f4846efa6f0feb1ebbb",
+        "kind": "skill"
+      }
+    ],
+    "domain": "even-agent-envelope-v1",
+    "issued_at": "2026-06-29T00:00:00Z",
+    "package_id": "even/linear-triage",
+    "payload_digest": "sha256:781b524d295ca4f2bf7095da2f28abd9b792e9b958dbfc74dce9810ec6d03deb",
+    "publisher_id": "even",
+    "schema_version": "1",
+    "statement_version": "1",
+    "version": "1.0.0"
+  }
+}

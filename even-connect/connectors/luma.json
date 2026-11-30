@@ -1,0 +1,108 @@
+{
+  "id": "luma",
+  "name": "Luma AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.lumalabs.ai/dream-machine/v1",
+  "docs": "https://docs.lumalabs.ai",
+  "use_case": "Generate videos from prompts using Luma and list available video models.",
+  "domain": "lumalabs.ai",
+  "aliases": ["video generation", "dream machine", "ray", "text to video"],
+  "key_guide": {
+    "url": "https://lumalabs.ai/dream-machine/api-keys",
+    "steps": [
+      "Sign in to Luma AI.",
+      "Go to Dream Machine API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "lum-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Luma AI to Even: call connect_begin(\"luma\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LUMA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_video",
+      "description": "Generate a video from a text prompt. `prompt` describes the video content.",
+      "method": "POST",
+      "path": "/generations",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the video." },
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. ray-2." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "Aspect ratio, e.g. 16:9, 9:16." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "get_generation",
+      "description": "Get the status and result of a generation by its id.",
+      "method": "GET",
+      "path": "/generations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Generation id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models for video generation.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "list_generations",
+      "description": "List past generations, newest first. Use limit and offset to page.",
+      "method": "GET",
+      "path": "/generations",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max items to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of items to skip." }
+      }
+    },
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt with a Photon model. Returns a generation id to poll with get_generation.",
+      "method": "POST",
+      "path": "/generations/image",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the image." },
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. photon-1." },
+        "aspect_ratio": { "type": "string", "in": "body", "description": "Aspect ratio, e.g. 16:9, 1:1." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "delete_generation",
+      "description": "Delete a generation by its id.",
+      "method": "DELETE",
+      "path": "/generations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Generation id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_credits",
+      "description": "Get the account's remaining credit balance.",
+      "method": "GET",
+      "path": "/credits",
+      "params": {}
+    },
+    {
+      "name": "list_camera_motions",
+      "description": "List the supported camera motion keywords you can use in video prompts.",
+      "method": "GET",
+      "path": "/generations/camera_motion/list",
+      "params": {}
+    }
+  ]
+}

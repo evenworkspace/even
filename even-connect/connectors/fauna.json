@@ -1,0 +1,150 @@
+{
+  "id": "fauna",
+  "name": "Fauna",
+  "version": "0.1.0",
+  "category": "databases",
+  "base_url": "https://db.fauna.com",
+  "docs": "https://docs.fauna.com/fauna/current/api/graphql/",
+  "use_case": "Execute GraphQL queries against your Fauna database and check service health.",
+  "domain": "fauna.com",
+  "aliases": ["document database", "graphql", "fql", "serverless db", "vector search"],
+  "key_guide": {
+    "url": "https://dashboard.fauna.com/keys",
+    "steps": [
+      "Log in to Fauna Dashboard and go to Security > Keys.",
+      "Click Create Key, select the database and role (admin, server, or client).",
+      "Copy the key secret and enter it as the Bearer token."
+    ],
+    "key_hint": "fnA... or fnE... secret"
+  },
+  "verify": { "tool": "get_health" },
+  "connect_prompt": "Connect Fauna to Even: call connect_begin(\"fauna\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FAUNA_SECRET",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "execute_fql",
+      "description": "Execute an FQL (Fauna Query Language) query against the database.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL v10 query expression." },
+        "arguments": { "type": "object", "in": "body", "description": "Query arguments for parameterized queries." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "execute_graphql",
+      "description": "Execute a GraphQL query against the Fauna GraphQL endpoint.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query string." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_databases",
+      "description": "List all child databases within the current database scope.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Databases() { name }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_health",
+      "description": "Check the health of the Fauna service.",
+      "method": "GET",
+      "path": "/ping",
+      "params": {}
+    },
+    {
+      "name": "get_database_info",
+      "description": "Get metadata about the current database.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Get(CurrentDatabase())" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections in the database.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Collection.all() { name }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a new collection.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Collection.create({name: \"my-collection\"})" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_indexes",
+      "description": "List all indexes in the database.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Index.all() { name, source, terms, values }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "create_index",
+      "description": "Create a new index.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Index.create({name: \"...\", source: Collection(\"...\"), terms: [{field: [\".data\", \"field\"]}]})" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_functions",
+      "description": "List all user-defined functions (UDFs).",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Function.all() { name, body }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_roles",
+      "description": "List all roles in the database.",
+      "method": "POST",
+      "path": "/query/1",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "FQL query: Role.all() { name, privileges, membership }" }
+      },
+      "required": ["query"]
+    }
+  ]
+}

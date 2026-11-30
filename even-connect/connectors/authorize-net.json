@@ -1,0 +1,156 @@
+{
+  "id": "authorize-net",
+  "name": "Authorize.Net",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.authorize.net",
+  "docs": "https://developer.authorize.net/api/reference/",
+  "use_case": "Charge customer cards via Authorize.Net and refund transactions when necessary.",
+  "domain": "authorize.net",
+  "aliases": ["payments", "credit card", "merchant", "gateway", "transactions"],
+  "key_guide": {
+    "url": "https://account.authorize.net/",
+    "steps": [
+      "Log into the Authorize.Net Merchant Interface and go to Account > API Credentials & Keys.",
+      "Copy the API Login ID and the Transaction Key.",
+      "The first field is the API Login ID; the second is the Transaction Key."
+    ],
+    "key_hint": "API Login ID + Transaction Key"
+  },
+  "connect_prompt": "Connect Authorize.Net to Even: call connect_begin(\"authorize-net\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "AUTHORIZE_NET_TRANSACTION_KEY",
+    "credentials": [
+      { "secret": "AUTHORIZE_NET_LOGIN_ID", "label": "API Login ID", "in": "body", "body": "merchantAuthentication.name" },
+      { "secret": "AUTHORIZE_NET_TRANSACTION_KEY", "label": "Transaction Key", "in": "body", "body": "merchantAuthentication.transactionKey" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "create_charge",
+      "description": "Charge a credit card immediately. Sends amount, card data, and billing information. Returns the transaction response.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "amount": { "type": "string", "in": "body", "description": "Charge amount, e.g. 10.00." },
+        "card_number": { "type": "string", "in": "body", "description": "Credit card number." },
+        "card_expiry": { "type": "string", "in": "body", "description": "Expiration date in YYYY-MM format." },
+        "card_cvv": { "type": "string", "in": "body", "description": "Card security code." },
+        "first_name": { "type": "string", "in": "body", "description": "Billing first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Billing last name." }
+      },
+      "required": ["amount", "card_number", "card_expiry"]
+    },
+    {
+      "name": "capture_authorized",
+      "description": "Capture a previously authorized transaction by its transaction ID.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "trans_id": { "type": "string", "in": "body", "description": "The authorized transaction ID." },
+        "amount": { "type": "string", "in": "body", "description": "Capture amount, e.g. 10.00." }
+      },
+      "required": ["trans_id", "amount"]
+    },
+    {
+      "name": "refund_transaction",
+      "description": "Refund a settled transaction by its transaction ID. Requires the original card number (last 4) and amount.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "trans_id": { "type": "string", "in": "body", "description": "The settled transaction ID." },
+        "amount": { "type": "string", "in": "body", "description": "Refund amount, e.g. 10.00." },
+        "card_number": { "type": "string", "in": "body", "description": "Last four digits of the original card." }
+      },
+      "required": ["trans_id", "amount"]
+    },
+    {
+      "name": "get_transaction_details",
+      "description": "Get detailed information about a specific transaction by ID.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "trans_id": { "type": "string", "in": "body", "description": "Transaction ID to look up." }
+      },
+      "required": ["trans_id"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions for a date range with optional status filter.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "start_date": { "type": "string", "in": "body", "description": "Start date, e.g. 2024-01-01." },
+        "end_date": { "type": "string", "in": "body", "description": "End date, e.g. 2024-12-31." }
+      },
+      "required": ["start_date", "end_date"]
+    },
+    {
+      "name": "authorize_only",
+      "description": "Authorize a credit card without capturing. Holds the amount until capture_authorized or void_transaction is called.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "amount": { "type": "string", "in": "body", "description": "Amount to authorize, e.g. 10.00." },
+        "card_number": { "type": "string", "in": "body", "description": "Credit card number." },
+        "card_expiry": { "type": "string", "in": "body", "description": "Expiration date in YYYY-MM format." },
+        "card_cvv": { "type": "string", "in": "body", "description": "Card security code." }
+      },
+      "required": ["amount", "card_number", "card_expiry"]
+    },
+    {
+      "name": "void_transaction",
+      "description": "Void an unsettled transaction by its transaction ID.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "trans_id": { "type": "string", "in": "body", "description": "Transaction ID to void." }
+      },
+      "required": ["trans_id"]
+    },
+    {
+      "name": "create_customer_profile",
+      "description": "Create a customer profile and payment profile for future transactions. `email` is required; `card_number` and `card_expiry` are required for the payment profile.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "card_number": { "type": "string", "in": "body", "description": "Credit card number." },
+        "card_expiry": { "type": "string", "in": "body", "description": "Expiration date in YYYY-MM format." }
+      },
+      "required": ["email", "card_number", "card_expiry"]
+    },
+    {
+      "name": "get_customer_profile",
+      "description": "Get a customer profile by its ID with all payment profiles and shipping addresses.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "customer_profile_id": { "type": "string", "in": "body", "description": "Customer profile ID." }
+      },
+      "required": ["customer_profile_id"]
+    },
+    {
+      "name": "list_settled_transactions",
+      "description": "List settled transactions for a date range.",
+      "method": "POST",
+      "path": "/xml/v1/request.api",
+      "body": "json",
+      "params": {
+        "start_date": { "type": "string", "in": "body", "description": "Start date, e.g. 2024-01-01." },
+        "end_date": { "type": "string", "in": "body", "description": "End date, e.g. 2024-12-31." }
+      },
+      "required": ["start_date", "end_date"]
+    }
+  ]
+}

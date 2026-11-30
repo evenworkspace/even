@@ -1,0 +1,146 @@
+{
+  "id": "printify",
+  "name": "Printify",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.printify.com",
+  "docs": "https://developers.printify.com",
+  "use_case": "List Printify shops, retrieve product blueprints, and create print-on-demand order.",
+  "domain": "printify.com",
+  "aliases": ["print on demand", "ecommerce", "merch", "fulfillment", "products"],
+  "key_guide": {
+    "url": "https://printify.com/app/account/api",
+    "steps": [
+      "Log into Printify and go to Account > API.",
+      "Generate a new API access token.",
+      "The token is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API access token"
+  },
+  "verify": { "tool": "list_shops" },
+  "connect_prompt": "Connect Printify to Even: call connect_begin(\"printify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PRINTIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_shops",
+      "description": "List your Printify shops. Returns shop names, IDs, and sales channel integrations.",
+      "method": "GET",
+      "path": "/v1/shops.json",
+      "params": {}
+    },
+    {
+      "name": "list_products",
+      "description": "List products in a shop with optional pagination.",
+      "method": "GET",
+      "path": "/v1/shops/{shop_id}/products.json",
+      "params": {
+        "shop_id": { "type": "string", "in": "path", "description": "The shop ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max products to return." }
+      },
+      "required": ["shop_id"]
+    },
+    {
+      "name": "list_blueprints",
+      "description": "List all available product blueprints (blank products) that can be customized and printed.",
+      "method": "GET",
+      "path": "/v1/catalog/blueprints.json",
+      "params": {}
+    },
+    {
+      "name": "get_blueprint",
+      "description": "Get details and available print providers for a specific blueprint/product type.",
+      "method": "GET",
+      "path": "/v1/catalog/blueprints/{blueprint_id}.json",
+      "params": {
+        "blueprint_id": { "type": "integer", "in": "path", "description": "Blueprint ID." }
+      },
+      "required": ["blueprint_id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a print-on-demand order for a shop with line items and shipping address.",
+      "method": "POST",
+      "path": "/v1/shops/{shop_id}/orders.json",
+      "body": "json",
+      "params": {
+        "shop_id": { "type": "string", "in": "path", "description": "The shop ID." },
+        "line_items": { "type": "array", "in": "body", "description": "Array of items with variant_id, quantity." },
+        "shipping_method": { "type": "integer", "in": "body", "description": "Shipping method ID." },
+        "recipient": { "type": "object", "in": "body", "description": "Recipient address object." }
+      },
+      "required": ["shop_id", "line_items", "recipient"]
+    },
+    {
+      "name": "get_shop",
+      "description": "Get details of a specific shop by id.",
+      "method": "GET",
+      "path": "/v1/shops/{shop_id}.json",
+      "params": {
+        "shop_id": { "type": "string", "in": "path", "description": "The shop ID." }
+      },
+      "required": ["shop_id"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get details of a specific product in a shop.",
+      "method": "GET",
+      "path": "/v1/shops/{shop_id}/products/{product_id}.json",
+      "params": {
+        "shop_id": { "type": "string", "in": "path", "description": "The shop ID." },
+        "product_id": { "type": "string", "in": "path", "description": "The product ID." }
+      },
+      "required": ["shop_id", "product_id"]
+    },
+    {
+      "name": "delete_product",
+      "description": "Delete a product from a shop.",
+      "method": "DELETE",
+      "path": "/v1/shops/{shop_id}/products/{product_id}.json",
+      "params": {
+        "shop_id": { "type": "string", "in": "path", "description": "The shop ID." },
+        "product_id": { "type": "string", "in": "path", "description": "The product ID." }
+      },
+      "required": ["shop_id", "product_id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders for a shop with optional filters.",
+      "method": "GET",
+      "path": "/v1/shops/{shop_id}/orders.json",
+      "params": {
+        "shop_id": { "type": "string", "in": "path", "description": "The shop ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      },
+      "required": ["shop_id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get details of a specific order.",
+      "method": "GET",
+      "path": "/v1/shops/{shop_id}/orders/{order_id}.json",
+      "params": {
+        "shop_id": { "type": "string", "in": "path", "description": "The shop ID." },
+        "order_id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["shop_id", "order_id"]
+    },
+    {
+      "name": "list_print_providers",
+      "description": "List print providers for a blueprint.",
+      "method": "GET",
+      "path": "/v1/catalog/blueprints/{blueprint_id}/print_providers.json",
+      "params": {
+        "blueprint_id": { "type": "integer", "in": "path", "description": "Blueprint ID." }
+      },
+      "required": ["blueprint_id"]
+    }
+  ]
+}

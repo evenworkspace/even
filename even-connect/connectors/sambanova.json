@@ -1,0 +1,90 @@
+{
+  "id": "sambanova",
+  "name": "SambaNova",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.sambanova.ai/v1",
+  "docs": "https://docs.sambanova.ai",
+  "use_case": "Send a chat completion request to a language model, create embeddings for text, and transcribe audio to text.",
+  "domain": "sambanova.ai",
+  "aliases": ["inference", "llm", "sambacloud", "sambastack"],
+  "key_guide": {
+    "url": "https://cloud.sambanova.ai",
+    "steps": [
+      "Sign in to SambaNova Cloud.",
+      "Go to the API Keys section.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect SambaNova to Even: call connect_begin(\"sambanova\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SAMBANOVA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. Meta-Llama-3.1-70B-Instruct." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on SambaNova.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings for text inputs. `input` is an array of strings; `model` is an embedding model like E5-Mistral-7B-Instruct.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "input": { "type": "array", "in": "body", "description": "Array of strings to embed." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "transcribe_audio",
+      "description": "Transcribe speech to text with Whisper. Upload an audio file; `model` is Whisper-Large-v3.",
+      "method": "POST",
+      "path": "/audio/transcriptions",
+      "body": "form",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Whisper-Large-v3." },
+        "file": { "type": "string", "in": "body", "description": "Audio file to transcribe." },
+        "language": { "type": "string", "in": "body", "description": "ISO-639-1 language code (optional)." },
+        "response_format": { "type": "string", "in": "body", "description": "json or text." }
+      },
+      "required": ["model", "file"]
+    },
+    {
+      "name": "create_completion",
+      "description": "Send a text completion request. `prompt` is the input text; `model` is a model like Meta-Llama-3.1-70B-Instruct.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Input prompt text." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "prompt"]
+    }
+  ]
+}

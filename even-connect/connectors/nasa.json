@@ -1,0 +1,127 @@
+{
+  "id": "nasa",
+  "name": "NASA",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.nasa.gov",
+  "docs": "https://api.nasa.gov/",
+  "use_case": "Retrieve NASA astronomy data including APOD, Mars rover photos, near-Earth asteroids, and satellite Earth imagery.",
+  "domain": "nasa.gov",
+  "aliases": ["space", "astronomy", "apod", "mars", "imagery"],
+  "key_guide": {
+    "url": "https://api.nasa.gov/",
+    "steps": ["Fill the short 'Generate API Key' form on the page.", "Copy the key from the email (DEMO_KEY also works for light use)."],
+    "key_hint": "40-char key or DEMO_KEY"
+  },
+  "verify": { "tool": "apod" },
+  "connect_prompt": "Connect NASA to Even: call connect_begin(\"nasa\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NASA_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "apod",
+      "description": "Astronomy Picture of the Day (title, explanation, image URL).",
+      "method": "GET",
+      "path": "/planetary/apod",
+      "params": {
+        "date": { "type": "string", "in": "query", "description": "YYYY-MM-DD (defaults to today)." }
+      }
+    },
+    {
+      "name": "asteroids_feed",
+      "description": "Near-Earth objects approaching over a date range.",
+      "method": "GET",
+      "path": "/neo/rest/v1/feed",
+      "params": {
+        "start_date": { "type": "string", "in": "query", "description": "YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "YYYY-MM-DD (max 7 days from start)." }
+      },
+      "required": ["start_date"]
+    },
+    {
+      "name": "mars_photos",
+      "description": "Photos taken by a Mars rover. `rover` is curiosity, opportunity, spirit, or perseverance. Filter by `sol` (Martian day) or `earth_date`, and optionally `camera`.",
+      "method": "GET",
+      "path": "/mars-photos/api/v1/rovers/{rover}/photos",
+      "params": {
+        "rover": { "type": "string", "in": "path", "description": "Rover name: curiosity, opportunity, spirit, perseverance." },
+        "sol": { "type": "integer", "in": "query", "description": "Martian sol (day) since landing." },
+        "earth_date": { "type": "string", "in": "query", "description": "Earth date YYYY-MM-DD (alternative to sol)." },
+        "camera": { "type": "string", "in": "query", "description": "Camera abbreviation, e.g. FHAZ, NAVCAM, MAST." }
+      },
+      "required": ["rover"]
+    },
+    {
+      "name": "neo_lookup",
+      "description": "Look up a single near-Earth object by its NASA JPL asteroid id.",
+      "method": "GET",
+      "path": "/neo/rest/v1/neo/{asteroid_id}",
+      "params": {
+        "asteroid_id": { "type": "string", "in": "path", "description": "NASA JPL small-body id, e.g. 3542519." }
+      },
+      "required": ["asteroid_id"]
+    },
+    {
+      "name": "solar_flares",
+      "description": "DONKI space-weather solar flare (FLR) events over a date range.",
+      "method": "GET",
+      "path": "/DONKI/FLR",
+      "params": {
+        "startDate": { "type": "string", "in": "query", "description": "YYYY-MM-DD." },
+        "endDate": { "type": "string", "in": "query", "description": "YYYY-MM-DD." }
+      }
+    },
+    {
+      "name": "epic_natural",
+      "description": "Latest EPIC natural-color Earth imagery metadata (identifiers, timestamps, coordinates) from the DSCOVR satellite.",
+      "method": "GET",
+      "path": "/EPIC/api/natural",
+      "params": {}
+    },
+    {
+      "name": "earth_imagery",
+      "description": "Landsat 8 satellite image of a location. `lat`/`lon` are the coordinates; `date` picks the closest image on or before it.",
+      "method": "GET",
+      "path": "/planetary/earth/imagery",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "date": { "type": "string", "in": "query", "description": "YYYY-MM-DD." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "mars_rover_manifest",
+      "description": "Get mission manifest for a Mars rover. Returns number of sols, total photos, and available cameras.",
+      "method": "GET",
+      "path": "/mars-photos/api/v1/manifests/{rover}",
+      "params": {
+        "rover": { "type": "string", "in": "path", "description": "Rover name: curiosity, opportunity, spirit, perseverance." }
+      },
+      "required": ["rover"]
+    },
+    {
+      "name": "donki_cme",
+      "description": "DONKI coronal mass ejection (CME) events over a date range.",
+      "method": "GET",
+      "path": "/DONKI/CME",
+      "params": {
+        "startDate": { "type": "string", "in": "query", "description": "YYYY-MM-DD." },
+        "endDate": { "type": "string", "in": "query", "description": "YYYY-MM-DD." }
+      }
+    },
+    {
+      "name": "techport_projects",
+      "description": "Search NASA technology projects with an optional keyword.",
+      "method": "GET",
+      "path": "/techport/api/projects",
+      "params": {
+        "updatedSince": { "type": "string", "in": "query", "description": "ISO 8601 date to filter by last update." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "messagebird",
+  "name": "MessageBird",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://rest.messagebird.com",
+  "docs": "https://developers.messagebird.com/api/",
+  "use_case": "Send SMS messages via MessageBird and retrieve delivery reports for status.",
+  "domain": "messagebird.com",
+  "aliases": ["sms", "voice", "phone", "messaging", "chat"],
+  "key_guide": {
+    "url": "https://dashboard.messagebird.com/en/developers/access",
+    "steps": [
+      "Log into the MessageBird dashboard and go to Developers > Access.",
+      "Copy your API key (starts with live_).",
+      "The key is sent in the Authorization header."
+    ],
+    "key_hint": "live_..."
+  },
+  "verify": { "tool": "get_balance" },
+  "connect_prompt": "Connect MessageBird to Even: call connect_begin(\"messagebird\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MESSAGEBIRD_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "AccessKey {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Get your MessageBird account balance.",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message. Specify originator, recipient, and body. Supports long messages and Unicode.",
+      "method": "POST",
+      "path": "/messages",
+      "body": "json",
+      "params": {
+        "originator": { "type": "string", "in": "body", "description": "Sender name or phone number." },
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient phone numbers in E.164." },
+        "body": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["originator", "recipients", "body"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List recent sent messages with pagination.",
+      "method": "GET",
+      "path": "/messages",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max messages to return (default 20)." }
+      }
+    },
+    {
+      "name": "send_voice",
+      "description": "Send a voice message to a phone number. The system calls the number and reads the text using TTS.",
+      "method": "POST",
+      "path": "/voice/messages",
+      "body": "json",
+      "params": {
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient phone numbers." },
+        "body": { "type": "string", "in": "body", "description": "Text to read via TTS." }
+      },
+      "required": ["recipients", "body"]
+    },
+    {
+      "name": "get_message",
+      "description": "Get details of a specific message by message ID.",
+      "method": "GET",
+      "path": "/messages/{message_id}",
+      "params": {
+        "message_id": { "type": "string", "in": "path", "description": "Message ID." }
+      },
+      "required": ["message_id"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts in the MessageBird address book.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max contacts (default 20)." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact in the address book with phone number and optional name.",
+      "method": "POST",
+      "path": "/contacts",
+      "body": "json",
+      "params": {
+        "msisdn": { "type": "string", "in": "body", "description": "Phone number in E.164." },
+        "firstName": { "type": "string", "in": "body", "description": "Contact first name." },
+        "lastName": { "type": "string", "in": "body", "description": "Contact last name." }
+      },
+      "required": ["msisdn"]
+    },
+    {
+      "name": "lookup_phone",
+      "description": "Look up phone number information including carrier, country, and type.",
+      "method": "GET",
+      "path": "/lookup/{phone_number}",
+      "params": {
+        "phone_number": { "type": "string", "in": "path", "description": "Phone number in E.164." }
+      },
+      "required": ["phone_number"]
+    },
+    {
+      "name": "hlr_lookup",
+      "description": "Perform an HLR (Home Location Register) lookup to check if a number is reachable.",
+      "method": "POST",
+      "path": "/hlr",
+      "body": "json",
+      "params": {
+        "msisdn": { "type": "string", "in": "body", "description": "Phone number in E.164." }
+      },
+      "required": ["msisdn"]
+    },
+    {
+      "name": "get_hlr_status",
+      "description": "Get the status and details of an HLR lookup by its id.",
+      "method": "GET",
+      "path": "/hlr/{hlr_id}",
+      "params": {
+        "hlr_id": { "type": "string", "in": "path", "description": "HLR id." }
+      },
+      "required": ["hlr_id"]
+    }
+  ]
+}

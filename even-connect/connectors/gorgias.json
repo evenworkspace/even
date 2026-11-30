@@ -1,0 +1,165 @@
+{
+  "id": "gorgias",
+  "name": "Gorgias",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://your-account.gorgias.com",
+  "base_url_secret": "GORGIAS_SITE_URL",
+  "base_url_hint": "https://your-account.gorgias.com",
+  "docs": "https://developers.gorgias.com/reference",
+  "use_case": "Gorgias lists support tickets, creates new tickets from customer inquiries, and retrieves customer contact information.",
+  "domain": "gorgias.com",
+  "aliases": ["helpdesk", "tickets", "customer service", "email support"],
+  "key_guide": {
+    "url": "https://developers.gorgias.com/docs/access-tokens-api-keys",
+    "steps": [
+      "Log in to Gorgias and go to Settings > REST API.",
+      "Click Create API key and copy it.",
+      "Your email is the username; the API key is the password for HTTP Basic auth.",
+      "Your account URL is https://your-account.gorgias.com."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Gorgias to Even: call connect_begin(\"gorgias\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "GORGIAS_API_KEY",
+    "username_label": "Gorgias account email",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Check the credentials: returns account details.",
+      "method": "GET",
+      "path": "/api/account",
+      "params": {}
+    },
+    {
+      "name": "list_tickets",
+      "description": "List tickets, sorted by most recent first.",
+      "method": "GET",
+      "path": "/api/tickets",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max tickets (default 100)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "status": { "type": "string", "in": "query", "description": "Filter: open, closed, or all." }
+      }
+    },
+    {
+      "name": "get_ticket",
+      "description": "Get a single ticket by id.",
+      "method": "GET",
+      "path": "/api/tickets/{ticket_id}",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "The ticket id." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "create_ticket",
+      "description": "Create a new ticket. Required: `customer` object with id or email.",
+      "method": "POST",
+      "path": "/api/tickets",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Ticket subject." },
+        "message": { "type": "string", "in": "body", "description": "Initial message body." },
+        "channel": { "type": "string", "in": "body", "description": "email, chat, phone, or twitter." },
+        "customer_id": { "type": "integer", "in": "body", "description": "Existing customer id." },
+        "customer_email": { "type": "string", "in": "body", "description": "Customer email to match or create." }
+      },
+      "required": ["subject", "message"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional search.",
+      "method": "GET",
+      "path": "/api/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers (default 100)." },
+        "name": { "type": "string", "in": "query", "description": "Filter by name." }
+      }
+    },
+    {
+      "name": "update_ticket",
+      "description": "Update a ticket's fields.",
+      "method": "PUT",
+      "path": "/api/tickets/{ticket_id}",
+      "body": "json",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "The ticket id." },
+        "subject": { "type": "string", "in": "body", "description": "Updated subject." },
+        "status": { "type": "string", "in": "body", "description": "open, closed, or archived." },
+        "priority": { "type": "string", "in": "body", "description": "low, normal, high, or urgent." },
+        "assignee_id": { "type": "integer", "in": "body", "description": "Operator id to assign." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id.",
+      "method": "GET",
+      "path": "/api/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "integer", "in": "path", "description": "The customer id." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/api/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List messages on a ticket.",
+      "method": "GET",
+      "path": "/api/tickets/{ticket_id}/messages",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "The ticket id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max messages (default 100)." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "create_message",
+      "description": "Add a message to a ticket.",
+      "method": "POST",
+      "path": "/api/tickets/{ticket_id}/messages",
+      "body": "json",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "The ticket id." },
+        "channel": { "type": "string", "in": "body", "description": "email, chat, or phone." },
+        "body": { "type": "string", "in": "body", "description": "Message body text." }
+      },
+      "required": ["ticket_id", "channel", "body"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags used in the account.",
+      "method": "GET",
+      "path": "/api/tags",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max tags (default 100)." }
+      }
+    },
+    {
+      "name": "list_integrations",
+      "description": "List all integrations configured in the account.",
+      "method": "GET",
+      "path": "/api/integrations",
+      "params": {}
+    }
+  ]
+}

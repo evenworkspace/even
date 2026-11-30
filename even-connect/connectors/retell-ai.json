@@ -1,0 +1,176 @@
+{
+  "id": "retell-ai",
+  "name": "Retell AI",
+  "version": "0.1.0",
+  "category": "voice-ai",
+  "base_url": "https://api.retellai.com",
+  "docs": "https://docs.retellai.com/api-references",
+  "use_case": "List voice agents, make outbound phone calls, and retrieve call transcripts with detailed conversation history.",
+  "domain": "retellai.com",
+  "aliases": ["voice ai", "phone calls", "voice agent", "conversational ai", "call center"],
+  "key_guide": {
+    "url": "https://dashboard.retellai.com/api-keys",
+    "steps": [
+      "Log in to Retell AI Dashboard.",
+      "Go to API Keys and click Create API Key.",
+      "Copy the API key and enter it as the Bearer token."
+    ],
+    "key_hint": "API key (key_...)"
+  },
+  "verify": { "tool": "list_agents" },
+  "connect_prompt": "Connect Retell AI to Even: call connect_begin(\"retell-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RETELL_AI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_agents",
+      "description": "List all configured voice agents.",
+      "method": "GET",
+      "path": "/list-retell-llm",
+      "params": {}
+    },
+    {
+      "name": "create_agent",
+      "description": "Create a new voice agent with a language model and voice settings.",
+      "method": "POST",
+      "path": "/create-retell-llm",
+      "body": "json",
+      "params": {
+        "llm_id": { "type": "string", "in": "body", "description": "ID of the language model to use." },
+        "voice_id": { "type": "string", "in": "body", "description": "Voice ID for speech synthesis." },
+        "agent_name": { "type": "string", "in": "body", "description": "Agent name." },
+        "general_prompt": { "type": "string", "in": "body", "description": "System prompt for the agent." },
+        "temperature": { "type": "number", "in": "body", "description": "Model temperature (0-2)." }
+      },
+      "required": ["llm_id", "voice_id"]
+    },
+    {
+      "name": "list_calls",
+      "description": "List all calls with their status and duration.",
+      "method": "GET",
+      "path": "/list-calls",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_call",
+      "description": "Get detailed call information including transcripts.",
+      "method": "GET",
+      "path": "/get-call/{call_id}",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "create_phone_call",
+      "description": "Initiate an outbound phone call using an agent.",
+      "method": "POST",
+      "path": "/register-phone-call",
+      "body": "json",
+      "params": {
+        "agent_id": { "type": "string", "in": "body", "description": "Agent ID to use." },
+        "from_number": { "type": "string", "in": "body", "description": "Caller phone number." },
+        "to_number": { "type": "string", "in": "body", "description": "Destination phone number." }
+      },
+      "required": ["agent_id", "from_number", "to_number"]
+    },
+    {
+      "name": "get_agent",
+      "description": "Get a Retell LLM agent by ID.",
+      "method": "GET",
+      "path": "/get-retell-llm/{agent_id}",
+      "params": {
+        "agent_id": { "type": "string", "in": "path", "description": "Agent ID." }
+      },
+      "required": ["agent_id"]
+    },
+    {
+      "name": "update_agent",
+      "description": "Update an existing Retell LLM agent.",
+      "method": "PATCH",
+      "path": "/update-retell-llm/{agent_id}",
+      "body": "json",
+      "params": {
+        "agent_id": { "type": "string", "in": "path", "description": "Agent ID." },
+        "agent_name": { "type": "string", "in": "body", "description": "Agent name." },
+        "general_prompt": { "type": "string", "in": "body", "description": "System prompt for the agent." },
+        "temperature": { "type": "number", "in": "body", "description": "Model temperature (0-2)." }
+      },
+      "required": ["agent_id"]
+    },
+    {
+      "name": "delete_agent",
+      "description": "Delete a Retell LLM agent by ID.",
+      "method": "DELETE",
+      "path": "/delete-retell-llm/{agent_id}",
+      "params": {
+        "agent_id": { "type": "string", "in": "path", "description": "Agent ID." }
+      },
+      "required": ["agent_id"]
+    },
+    {
+      "name": "list_phone_numbers",
+      "description": "List all registered phone numbers.",
+      "method": "GET",
+      "path": "/list-phone-numbers",
+      "params": {}
+    },
+    {
+      "name": "register_phone_number",
+      "description": "Register a new phone number for use with agents.",
+      "method": "POST",
+      "path": "/register-phone-number",
+      "body": "json",
+      "params": {
+        "phone_number": { "type": "string", "in": "body", "description": "Phone number in E.164 format." },
+        "agent_id": { "type": "string", "in": "body", "description": "Agent ID to assign to this number." }
+      },
+      "required": ["phone_number"]
+    },
+    {
+      "name": "get_llm",
+      "description": "Get a language model by ID.",
+      "method": "GET",
+      "path": "/get-llm/{llm_id}",
+      "params": {
+        "llm_id": { "type": "string", "in": "path", "description": "LLM ID." }
+      },
+      "required": ["llm_id"]
+    },
+    {
+      "name": "list_llms",
+      "description": "List all available language models.",
+      "method": "GET",
+      "path": "/list-llms",
+      "params": {}
+    },
+    {
+      "name": "create_web_call",
+      "description": "Create a new web call (browser-based) using an agent.",
+      "method": "POST",
+      "path": "/create-web-call",
+      "body": "json",
+      "params": {
+        "agent_id": { "type": "string", "in": "body", "description": "Agent ID to use." }
+      },
+      "required": ["agent_id"]
+    },
+    {
+      "name": "get_call_transcript",
+      "description": "Get the transcript for a specific call.",
+      "method": "GET",
+      "path": "/get-call/{call_id}/transcript",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID." }
+      },
+      "required": ["call_id"]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "id": "pagerduty",
+  "name": "PagerDuty",
+  "version": "0.1.0",
+  "category": "incident-management",
+  "base_url": "https://api.pagerduty.com",
+  "docs": "https://developer.pagerduty.com/docs/ZG9jOjExMDI5NTgw-authentication",
+  "use_case": "List incidents by status, retrieve on-call schedules for coverage, and list all services in account.",
+  "domain": "pagerduty.com",
+  "aliases": ["incidents", "on-call", "alerts", "monitoring", "ops"],
+  "key_guide": {
+    "url": "https://support.pagerduty.com/docs/generating-api-keys",
+    "steps": [
+      "Go to PagerDuty Console > Integrations > API Access Keys.",
+      "Click 'Create New API Key', give it a description.",
+      "Select 'Full Access' (read-only if you prefer).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "u_... (PagerDuty API token)"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect PagerDuty to Even: call connect_begin(\"pagerduty\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PAGERDUTY_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token token={secret}"
+  },
+  "headers": { "Accept": "application/vnd.pagerduty+json;version=2" },
+  "tools": [
+    {
+      "name": "list_incidents",
+      "description": "List incidents with optional status filter.",
+      "method": "GET",
+      "path": "/incidents",
+      "params": {
+        "statuses": { "type": "string", "in": "query", "description": "Comma-separated: triggered,acknowledged,resolved." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." },
+        "date_range": { "type": "string", "in": "query", "description": "all or a number of days (e.g. 7)." }
+      }
+    },
+    {
+      "name": "get_incident",
+      "description": "Get a single incident by id.",
+      "method": "GET",
+      "path": "/incidents/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Incident id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List users on the account.",
+      "method": "GET",
+      "path": "/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_on_call",
+      "description": "List the current on-call entries for all schedules.",
+      "method": "GET",
+      "path": "/oncalls",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "list_services",
+      "description": "List services.",
+      "method": "GET",
+      "path": "/services",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_service",
+      "description": "Get details of a single service by id.",
+      "method": "GET",
+      "path": "/services/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_escalation_policies",
+      "description": "List escalation policies.",
+      "method": "GET",
+      "path": "/escalation_policies",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "list_schedules",
+      "description": "List on-call schedules.",
+      "method": "GET",
+      "path": "/schedules",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams on the account.",
+      "method": "GET",
+      "path": "/teams",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "create_incident_note",
+      "description": "Add a note to an incident.",
+      "method": "POST",
+      "path": "/incidents/{id}/notes",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Incident id." },
+        "content": { "type": "string", "in": "body", "description": "Note content." }
+      },
+      "required": ["id", "content"]
+    }
+  ]
+}

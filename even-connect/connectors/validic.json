@@ -1,0 +1,162 @@
+{
+  "id": "validic",
+  "name": "Validic",
+  "version": "0.1.0",
+  "category": "health-fitness",
+  "base_url": "https://api.validic.com/v1",
+  "docs": "https://docs.validic.com/",
+  "use_case": "Retrieve fitness activity data for users including steps and distance, get sleep and biometric health data.",
+  "domain": "validic.com",
+  "aliases": ["health", "fitness", "wearable", "aggregator", "health-data"],
+  "connect_params": [
+    {
+      "name": "org_id",
+      "label": "Validic Organization ID",
+      "hint": "Validic dashboard or onboarding email"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://dev.validic.com/",
+    "steps": [
+      "Register for a Validic developer account.",
+      "Get your organization ID and access token from the developer portal.",
+      "The access token authenticates requests via HTTP Basic auth."
+    ],
+    "key_hint": "Access token"
+  },
+  "verify": { "tool": "list_users", "arguments": {} },
+  "connect_prompt": "Connect Validic to Even: call connect_begin(\"validic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VALIDIC_ACCESS_TOKEN",
+    "in": "query",
+    "query": "access_token"
+  },
+  "tools": [
+    {
+      "name": "list_users",
+      "description": "Retrieve all users registered with the organization.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Your organization id in Validic." }
+      },
+      "required": ["org_id"]
+    },
+    {
+      "name": "get_fitness_data",
+      "description": "Get fitness and activity data for a specific user. Returns steps, calories, distance, and active minutes.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/fitness.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "get_sleep_data",
+      "description": "Get sleep data for a specific user. Returns sleep duration, awakenings, and sleep efficiency.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/sleep.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "get_biometric_data",
+      "description": "Get biometric data including blood pressure, heart rate, blood glucose, and weight.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/biometrics.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "get_weight_data",
+      "description": "Get weight measurements and body composition data for a user.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/weight.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "get_nutrition_data",
+      "description": "Get daily nutrition data including calories, carbs, fat, and protein.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/nutrition.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "get_routine_data",
+      "description": "Get routine/activity log data for a user.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/routine.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "get_diabetes_data",
+      "description": "Get diabetes data including blood glucose readings and insulin doses.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/diabetes.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "get_tobacco_cessation_data",
+      "description": "Get tobacco cessation data including cravings and cigarettes smoked.",
+      "method": "GET",
+      "path": "/organizations/{org_id}/users/{user_id}/tobacco_cessation.json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["org_id", "user_id"]
+    },
+    {
+      "name": "provision_user",
+      "description": "Register a new user in the Validic organization.",
+      "method": "POST",
+      "path": "/organizations/{org_id}/users.json",
+      "body": "json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "uid": { "type": "string", "in": "body", "description": "Your unique identifier for this user." }
+      },
+      "required": ["org_id", "uid"]
+    }
+  ]
+}

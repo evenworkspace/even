@@ -1,0 +1,114 @@
+{
+  "id": "signwell",
+  "name": "SignWell",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://www.signwell.com",
+  "docs": "https://developers.signwell.com/reference",
+  "use_case": "Send documents for signature via SignWell, track signing status, and manage contract templates and recipients.",
+  "domain": "signwell.com",
+  "aliases": ["esignature", "sign", "signature", "documents", "contracts"],
+  "key_guide": {
+    "url": "https://www.signwell.com/settings/api",
+    "steps": [
+      "Log in to your SignWell account.",
+      "Go to Settings -> API.",
+      "Create and copy your API token."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect SignWell to Even: call connect_begin(\"signwell\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SIGNWELL_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the token: returns the authenticated account info.",
+      "method": "GET",
+      "path": "/api/v1/me",
+      "params": {}
+    },
+    {
+      "name": "list_documents",
+      "description": "List documents in your account, with optional filters.",
+      "method": "GET",
+      "path": "/api/v1/documents",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 20)." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: draft, awaiting_signature, complete, declined." }
+      }
+    },
+    {
+      "name": "get_document",
+      "description": "Get a single document's details and status by its id.",
+      "method": "GET",
+      "path": "/api/v1/documents/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The document id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "send_document",
+      "description": "Create and send a document for signature. Provide files as base64 or use a template_id. Recipients get email invitations.",
+      "method": "POST",
+      "path": "/api/v1/documents",
+      "body": "json",
+      "params": {
+        "test_mode": { "type": "boolean", "in": "body", "description": "Set true to use test mode (no real emails)." },
+        "template_id": { "type": "string", "in": "body", "description": "Use a template instead of PDF upload." },
+        "file_url": { "type": "string", "in": "body", "description": "Public URL of the document PDF." },
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient objects [{name, email}]." }
+      }
+    },
+    {
+      "name": "list_templates",
+      "description": "List available templates in the account.",
+      "method": "GET",
+      "path": "/api/v1/templates",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_template",
+      "description": "Get details of a specific template by id.",
+      "method": "GET",
+      "path": "/api/v1/templates/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The template id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_document",
+      "description": "Delete a document by id. Only documents in draft status can be deleted.",
+      "method": "DELETE",
+      "path": "/api/v1/documents/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The document id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "send_reminder",
+      "description": "Send a reminder email to all pending recipients of a document that is awaiting signature.",
+      "method": "POST",
+      "path": "/api/v1/documents/{id}/remind",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The document id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

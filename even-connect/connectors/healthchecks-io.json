@@ -1,0 +1,81 @@
+{
+  "id": "healthchecks-io",
+  "name": "Healthchecks",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://healthchecks.io/api/v3",
+  "docs": "https://healthchecks.io/docs/api/",
+  "aliases": ["cron", "heartbeat", "monitoring", "cronitor", "dead-mans-snitch", "scheduler"],
+  "key_guide": {
+    "url": "https://healthchecks.io/projects/",
+    "steps": [
+      "Log into Healthchecks and open a project (or create one).",
+      "Go to Project Settings and find the API key section.",
+      "Generate a read-only or read-write API key and copy it."
+    ],
+    "key_hint": "UUID-formatted project API key"
+  },
+  "verify": { "tool": "list_checks" },
+  "connect_prompt": "Connect Healthchecks to Even: call connect_begin(\"healthchecks-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HEALTHCHECKS_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key"
+  },
+  "tools": [
+    {
+      "name": "list_checks",
+      "description": "List all checks (monitored cron jobs) in the project.",
+      "method": "GET",
+      "path": "/checks",
+      "params": {
+        "tag": { "type": "string", "in": "query", "description": "Filter by tag." }
+      }
+    },
+    {
+      "name": "create_check",
+      "description": "Create a new check (cron job monitor). Supports upsert via unique key.",
+      "method": "POST",
+      "path": "/checks",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Check name." },
+        "tags": { "type": "string", "in": "body", "description": "Comma-separated tags." },
+        "timeout": { "type": "integer", "in": "body", "description": "Grace period in seconds." },
+        "schedule": { "type": "string", "in": "body", "description": "Cron expression." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_check",
+      "description": "Get details of a single check by UUID.",
+      "method": "GET",
+      "path": "/checks/{check_uuid}",
+      "params": {
+        "check_uuid": { "type": "string", "in": "path", "description": "Check UUID." }
+      },
+      "required": ["check_uuid"]
+    },
+    {
+      "name": "list_pings",
+      "description": "List logged pings for a check (most recent first).",
+      "method": "GET",
+      "path": "/checks/{check_uuid}/pings",
+      "params": {
+        "check_uuid": { "type": "string", "in": "path", "description": "Check UUID." }
+      },
+      "required": ["check_uuid"]
+    },
+    {
+      "name": "pause_check",
+      "description": "Pause monitoring for a check without deleting it.",
+      "method": "POST",
+      "path": "/checks/{check_uuid}/pause",
+      "params": {
+        "check_uuid": { "type": "string", "in": "path", "description": "Check UUID." }
+      },
+      "required": ["check_uuid"]
+    }
+  ]
+}

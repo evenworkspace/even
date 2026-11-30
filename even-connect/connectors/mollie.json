@@ -1,0 +1,146 @@
+{
+  "id": "mollie",
+  "name": "Mollie",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.mollie.com",
+  "docs": "https://docs.mollie.com/reference/v2/payments-api/overview",
+  "use_case": "Process payments via Mollie, list available payment methods, and retrieve payment status for European customers.",
+  "domain": "mollie.com",
+  "aliases": ["payments", "checkout", "europe", "ideal", "billing"],
+  "key_guide": {
+    "url": "https://my.mollie.com/dashboard/developers/api-keys",
+    "steps": ["Open Developers, then API keys.", "Copy the Live or Test API key."],
+    "key_hint": "live_... or test_..."
+  },
+  "verify": { "tool": "list_methods" },
+  "connect_prompt": "Connect Mollie to Even: call connect_begin(\"mollie\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MOLLIE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_methods",
+      "description": "List enabled payment methods.",
+      "method": "GET",
+      "path": "/v2/methods",
+      "params": {}
+    },
+    {
+      "name": "list_payments",
+      "description": "List payments, newest first.",
+      "method": "GET",
+      "path": "/v2/payments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max payments (default 50)." }
+      }
+    },
+    {
+      "name": "get_payment",
+      "description": "Fetch a payment by id (status, amount, method).",
+      "method": "GET",
+      "path": "/v2/payments/{payment_id}",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id (tr_...)." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "create_payment",
+      "description": "Create a payment and get a checkout URL. `amount` is {currency, value} with value as a decimal string like \"10.00\".",
+      "method": "POST",
+      "path": "/v2/payments",
+      "body": "json",
+      "params": {
+        "amount": { "type": "object", "in": "body", "description": "{\"currency\": \"EUR\", \"value\": \"10.00\"}." },
+        "description": { "type": "string", "in": "body", "description": "Payment description." },
+        "redirectUrl": { "type": "string", "in": "body", "description": "Where to send the customer after payment." }
+      },
+      "required": ["amount", "description", "redirectUrl"]
+    },
+    {
+      "name": "cancel_payment",
+      "description": "Cancel an open payment by id. Only uncaptured payments can be cancelled.",
+      "method": "DELETE",
+      "path": "/v2/payments/{payment_id}",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id (tr_...)." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "create_refund",
+      "description": "Refund a fully or partially paid payment. `amount` is {currency, value} with value as string, e.g. {\"currency\":\"EUR\",\"value\":\"5.00\"}.",
+      "method": "POST",
+      "path": "/v2/payments/{payment_id}/refunds",
+      "body": "json",
+      "params": {
+        "payment_id": { "type": "string", "in": "path", "description": "Payment id." },
+        "amount": { "type": "object", "in": "body", "description": "{\"currency\": \"EUR\", \"value\": \"5.00\"}. Omit for full refund." }
+      },
+      "required": ["payment_id"]
+    },
+    {
+      "name": "list_refunds",
+      "description": "List all refunds, newest first.",
+      "method": "GET",
+      "path": "/v2/refunds",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers, newest first.",
+      "method": "GET",
+      "path": "/v2/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." }
+      }
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer. `name` and `email` are required for identifying the customer.",
+      "method": "POST",
+      "path": "/v2/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions, newest first.",
+      "method": "GET",
+      "path": "/v2/subscriptions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders, newest first.",
+      "method": "GET",
+      "path": "/v2/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." }
+      }
+    },
+    {
+      "name": "get_method",
+      "description": "Get details about a specific payment method by id, e.g. ideal, creditcard.",
+      "method": "GET",
+      "path": "/v2/methods/{method_id}",
+      "params": {
+        "method_id": { "type": "string", "in": "path", "description": "Payment method id, e.g. ideal." }
+      },
+      "required": ["method_id"]
+    }
+  ]
+}

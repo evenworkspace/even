@@ -1,0 +1,200 @@
+{
+  "id": "grafana",
+  "name": "Grafana",
+  "version": "0.1.0",
+  "category": "observability",
+  "base_url": "https://grafana.com/api",
+  "docs": "https://grafana.com/docs/grafana/latest/developers/http_api",
+  "use_case": "List Grafana organizations and instances, retrieve instance details by slug, and browse available plugins.",
+  "domain": "grafana.com",
+  "aliases": ["dashboards", "metrics", "monitoring", "alerts", "observability"],
+  "key_guide": {
+    "url": "https://grafana.com/org/serviceaccounts",
+    "steps": [
+      "Go to Grafana Cloud Portal > Service Accounts.",
+      "Click 'Add Service Account', name it (e.g. even-connect).",
+      "Assign a role (Viewer, Editor, or Admin).",
+      "Click 'Create service account token' and copy the token."
+    ],
+    "key_hint": "glsa_... (Grafana service account token)"
+  },
+  "verify": { "tool": "list_orgs" },
+  "connect_prompt": "Connect Grafana to Even: call connect_begin(\"grafana\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GRAFANA_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_orgs",
+      "description": "List organizations the token belongs to.",
+      "method": "GET",
+      "path": "/orgs",
+      "params": {}
+    },
+    {
+      "name": "list_instances",
+      "description": "List Grafana instances (stacks) in the org.",
+      "method": "GET",
+      "path": "/instances",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-1000)." }
+      }
+    },
+    {
+      "name": "get_instance",
+      "description": "Get details of a Grafana instance (stack) by slug.",
+      "method": "GET",
+      "path": "/instances/{slug}",
+      "params": {
+        "slug": { "type": "string", "in": "path", "description": "Instance slug (from list_instances)." }
+      },
+      "required": ["slug"]
+    },
+    {
+      "name": "get_org",
+      "description": "Get one organization by its slug or numeric id.",
+      "method": "GET",
+      "path": "/orgs/{org_slug}",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id (from list_orgs)." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "list_org_members",
+      "description": "List the members of an organization.",
+      "method": "GET",
+      "path": "/orgs/{org_slug}/members",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id (from list_orgs)." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "list_org_instances",
+      "description": "List the Grafana instances (stacks) that belong to an organization.",
+      "method": "GET",
+      "path": "/orgs/{org_slug}/instances",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id (from list_orgs)." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "list_plugins",
+      "description": "Search the public Grafana plugin catalog (panels, data sources, apps).",
+      "method": "GET",
+      "path": "/plugins",
+      "params": {
+        "typeCodes": { "type": "string", "in": "query", "description": "Filter by type, e.g. panel, datasource, app." },
+        "orderBy": { "type": "string", "in": "query", "description": "Sort field, e.g. downloads, name, popularity." }
+      }
+    },
+    {
+      "name": "get_plugin",
+      "description": "Get one plugin from the catalog by its slug (e.g. grafana-clock-panel).",
+      "method": "GET",
+      "path": "/plugins/{plugin_id}",
+      "params": {
+        "plugin_id": { "type": "string", "in": "path", "description": "Plugin slug, e.g. grafana-clock-panel." }
+      },
+      "required": ["plugin_id"]
+    },
+    {
+      "name": "create_instance",
+      "description": "Provision a new Grafana instance (stack).",
+      "method": "POST",
+      "path": "/instances",
+      "body": "json",
+      "params": {
+        "slug": { "type": "string", "in": "body", "description": "Unique slug for the instance." },
+        "name": { "type": "string", "in": "body", "description": "Display name for the instance." },
+        "region": { "type": "string", "in": "body", "description": "Deployment region, e.g. us, eu." },
+        "description": { "type": "string", "in": "body", "description": "Instance description." }
+      },
+      "required": ["slug", "name", "region"]
+    },
+    {
+      "name": "update_instance",
+      "description": "Update a Grafana instance's settings.",
+      "method": "PATCH",
+      "path": "/instances/{slug}",
+      "body": "json",
+      "params": {
+        "slug": { "type": "string", "in": "path", "description": "Instance slug." },
+        "name": { "type": "string", "in": "body", "description": "New display name." },
+        "description": { "type": "string", "in": "body", "description": "New description." }
+      },
+      "required": ["slug"]
+    },
+    {
+      "name": "delete_instance",
+      "description": "Delete a Grafana instance by slug. This is irreversible.",
+      "method": "DELETE",
+      "path": "/instances/{slug}",
+      "params": {
+        "slug": { "type": "string", "in": "path", "description": "Instance slug to delete." }
+      },
+      "required": ["slug"]
+    },
+    {
+      "name": "invite_member",
+      "description": "Invite a user to an organization.",
+      "method": "POST",
+      "path": "/orgs/{org_slug}/members",
+      "body": "json",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id." },
+        "usernameOrEmail": { "type": "string", "in": "body", "description": "User's email or username to invite." },
+        "role": { "type": "string", "in": "body", "description": "Role: Viewer, Editor, or Admin." }
+      },
+      "required": ["org_slug", "usernameOrEmail"]
+    },
+    {
+      "name": "remove_member",
+      "description": "Remove a member from an organization.",
+      "method": "DELETE",
+      "path": "/orgs/{org_slug}/members/{user_id}",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id." },
+        "user_id": { "type": "integer", "in": "path", "description": "User id to remove." }
+      },
+      "required": ["org_slug", "user_id"]
+    },
+    {
+      "name": "list_access_policies",
+      "description": "List access policies for an organization.",
+      "method": "GET",
+      "path": "/orgs/{org_slug}/access-policies",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "list_service_accounts",
+      "description": "List service accounts in an organization.",
+      "method": "GET",
+      "path": "/orgs/{org_slug}/serviceaccounts",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id." }
+      },
+      "required": ["org_slug"]
+    },
+    {
+      "name": "get_service_account",
+      "description": "Get a single service account by id.",
+      "method": "GET",
+      "path": "/orgs/{org_slug}/serviceaccounts/{id}",
+      "params": {
+        "org_slug": { "type": "string", "in": "path", "description": "Org slug or id." },
+        "id": { "type": "integer", "in": "path", "description": "Service account id." }
+      },
+      "required": ["org_slug", "id"]
+    }
+  ]
+}

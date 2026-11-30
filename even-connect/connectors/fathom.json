@@ -1,0 +1,160 @@
+{
+  "id": "fathom",
+  "name": "Fathom Analytics",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.usefathom.com/v1",
+  "docs": "https://developer.usefathom.com/api",
+  "use_case": "Get aggregate traffic statistics for Fathom sites, retrieve top pages by views, and monitor current visitor counts.",
+  "domain": "usefathom.com",
+  "aliases": ["analytics", "stats", "traffic", "metrics", "visitors"],
+  "key_guide": {
+    "url": "https://app.usefathom.com/api",
+    "steps": [
+      "Go to Fathom > Settings > Sites & API.",
+      "In the API Tokens section, click 'Generate new token'.",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "fathom_... (starts with fathom_)"
+  },
+  "verify": { "tool": "list_sites" },
+  "connect_prompt": "Connect Fathom to Even: call connect_begin(\"fathom\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FATHOM_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_sites",
+      "description": "List all sites in the account.",
+      "method": "GET",
+      "path": "/sites",
+      "params": {}
+    },
+    {
+      "name": "get_site_stats",
+      "description": "Get aggregate stats for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/aggregate",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id from list_sites." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "date_to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_pages",
+      "description": "Get top pages for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/pageviews",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "date_to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_current_visitors",
+      "description": "Get the number of current visitors on a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/current_visitors",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_referrers",
+      "description": "Get top referrers for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/referrers",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "date_to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_goal_completions",
+      "description": "Get goal completion data for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/aggregate",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "date_to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "entity": { "type": "string", "in": "query", "description": "Set to 'goal' for goal completions." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_browsers",
+      "description": "Get browser breakdown for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/browsers",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date." },
+        "date_to": { "type": "string", "in": "query", "description": "End date." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_countries",
+      "description": "Get countries breakdown for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/countries",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date." },
+        "date_to": { "type": "string", "in": "query", "description": "End date." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_devices",
+      "description": "Get device breakdown for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/devices",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date." },
+        "date_to": { "type": "string", "in": "query", "description": "End date." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_event_times",
+      "description": "Get the time breakdown (hour of day) for visitors on a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/event_times",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date." },
+        "date_to": { "type": "string", "in": "query", "description": "End date." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site_properties",
+      "description": "Get property breakdown (UTM campaigns, etc.) for a site.",
+      "method": "GET",
+      "path": "/sites/{site_id}/properties",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." },
+        "date_from": { "type": "string", "in": "query", "description": "Start date." },
+        "date_to": { "type": "string", "in": "query", "description": "End date." },
+        "property": { "type": "string", "in": "query", "description": "Property name: utm_source, utm_medium, utm_campaign, etc." }
+      },
+      "required": ["site_id"]
+    }
+  ]
+}

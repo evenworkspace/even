@@ -1,0 +1,147 @@
+{
+  "id": "together",
+  "name": "Together AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.together.xyz/v1",
+  "docs": "https://docs.together.ai/docs/overview",
+  "use_case": "Together AI runs chat completions on hosted models, generates images from text, and creates text embeddings.",
+  "domain": "together.xyz",
+  "aliases": ["llm", "chat", "ai", "inference", "models"],
+  "key_guide": {
+    "url": "https://api.together.xyz/settings/api-keys",
+    "steps": [
+      "Sign in to Together AI and go to the API Keys page.",
+      "Click 'Create API Key', give it a name, and copy the key."
+    ],
+    "key_hint": "tgp_v1_..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Together AI to Even: call connect_begin(\"together\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TOGETHER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `model` is a Together-hosted model id (e.g. mistralai/Mixtral-8x7B-Instruct-v0.1, meta-llama/Llama-3-70b-chat-hf). `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. mistralai/Mixtral-8x7B-Instruct-v0.1." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "image_generation",
+      "description": "Generate an image from a text prompt. `model` can be black-forest-labs/FLUX.1-schnell or stabilityai/stable-diffusion-xl-base-1.0.",
+      "method": "POST",
+      "path": "/images/generations",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id for image generation." },
+        "prompt": { "type": "string", "in": "body", "description": "Text description of the image." },
+        "steps": { "type": "integer", "in": "body", "description": "Number of inference steps (default 20)." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "completion",
+      "description": "For an AI agent: raw text completion (non-chat). `prompt` is the text to continue with a base/instruct model id. Prefer chat_completion for conversational models.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. meta-llama/Llama-3-8b-hf." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt to continue." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens to generate." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "embeddings",
+      "description": "For an AI agent: create embedding vectors for text. `input` is a string or array of strings. Use an embedding model, e.g. togethercomputer/m2-bert-80M-8k-retrieval or BAAI/bge-large-en-v1.5.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "input": { "type": "string", "in": "body", "description": "Text to embed, or a JSON array of strings." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "rerank",
+      "description": "For an AI agent: reorder `documents` by relevance to `query`. Use a rerank model, e.g. Salesforce/Llama-Rank-v1. Returns documents with relevance scores.",
+      "method": "POST",
+      "path": "/rerank",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Rerank model id, e.g. Salesforce/Llama-Rank-v1." },
+        "query": { "type": "string", "in": "body", "description": "The query to rank against." },
+        "documents": { "type": "array", "in": "body", "description": "Array of candidate strings to rerank." },
+        "top_n": { "type": "integer", "in": "body", "description": "Return only the top N results." }
+      },
+      "required": ["model", "query", "documents"]
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model by ID.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model ID." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "create_fine_tune_job",
+      "description": "Create a fine-tuning job for a base model.",
+      "method": "POST",
+      "path": "/fine-tunes",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Base model ID." },
+        "training_dataset": { "type": "object", "in": "body", "description": "{type: jsonl, file: url or file_id}" },
+        "n_epochs": { "type": "integer", "in": "body", "description": "Number of training epochs." }
+      },
+      "required": ["model", "training_dataset"]
+    },
+    {
+      "name": "list_fine_tune_jobs",
+      "description": "List fine-tuning jobs.",
+      "method": "GET",
+      "path": "/fine-tunes",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_fine_tune_job",
+      "description": "Get details of a specific fine-tuning job.",
+      "method": "GET",
+      "path": "/fine-tunes/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Fine-tune job ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

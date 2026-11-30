@@ -1,0 +1,101 @@
+{
+  "id": "openrouter",
+  "name": "OpenRouter",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://openrouter.ai/api/v1",
+  "docs": "https://openrouter.ai/docs/api-reference",
+  "use_case": "List available models on OpenRouter, send chat requests, and check remaining credits.",
+  "domain": "openrouter.ai",
+  "aliases": ["llm", "chat", "ai", "models", "inference"],
+  "key_guide": {
+    "url": "https://openrouter.ai/keys",
+    "steps": [
+      "Sign in to OpenRouter and go to the Keys page.",
+      "Click 'Create Key' and optionally set a credit limit.",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "sk-or-v1-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect OpenRouter to Even: call connect_begin(\"openrouter\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENROUTER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": { "HTTP-Referer": "https://even.dev", "X-Title": "Even Connect" },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request to any model on OpenRouter. `model` is the model slug (e.g. openai/gpt-4o, anthropic/claude-opus). `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model slug, e.g. openai/gpt-4o." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models with pricing and context limits.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "get_credits",
+      "description": "Check remaining credits on the account.",
+      "method": "GET",
+      "path": "/credits",
+      "params": {}
+    },
+    {
+      "name": "completions",
+      "description": "Legacy (non-chat) text completion against any model. `prompt` is a single string; prefer chat_completion for chat models.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model slug, e.g. openai/gpt-4o." },
+        "prompt": { "type": "string", "in": "body", "description": "Prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "get_key",
+      "description": "Get info about the current API key: usage, credit limit, and remaining balance.",
+      "method": "GET",
+      "path": "/key",
+      "params": {}
+    },
+    {
+      "name": "get_generation",
+      "description": "Look up cost and token stats for a past generation by its id (returned in a completion response).",
+      "method": "GET",
+      "path": "/generation",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Generation id returned by a completion call." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_model_endpoints",
+      "description": "List the providers/endpoints serving a specific model, with per-provider pricing and limits.",
+      "method": "GET",
+      "path": "/models/{author}/{slug}/endpoints",
+      "params": {
+        "author": { "type": "string", "in": "path", "description": "Model author, e.g. openai." },
+        "slug": { "type": "string", "in": "path", "description": "Model slug, e.g. gpt-4o." }
+      },
+      "required": ["author", "slug"]
+    }
+  ]
+}

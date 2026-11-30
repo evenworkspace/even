@@ -1,0 +1,129 @@
+{
+  "id": "streak",
+  "name": "Streak",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://www.streak.com",
+  "docs": "https://streak.readme.io/",
+  "use_case": "List pipelines and boxes (CRM items), retrieve contacts from your team, and check your user profile.",
+  "domain": "streak.com",
+  "aliases": ["crm", "pipelines", "boxes", "gmail", "deals"],
+  "key_guide": {
+    "url": "https://www.streak.com/api/",
+    "steps": [
+      "Log into Streak and click your profile picture, then select API.",
+      "Generate or copy your personal API key.",
+      "Paste the key as the username with basic auth (leave password blank)."
+    ],
+    "key_hint": "API key (used as username)"
+  },
+  "verify": { "tool": "get_current_user" },
+  "connect_prompt": "Connect Streak to Even: call connect_begin(\"streak\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "STREAK_API_KEY",
+    "username_label": "API key (used as username, leave password blank)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Get the authenticated user's details. Useful for verifying credentials.",
+      "method": "GET",
+      "path": "/api/v1/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List all pipelines accessible to the authenticated user.",
+      "method": "GET",
+      "path": "/api/v1/pipelines",
+      "params": {
+        "sortBy": { "type": "string", "in": "query", "description": "Sort by creationTimestamp or lastUpdatedTimestamp." }
+      }
+    },
+    {
+      "name": "list_boxes",
+      "description": "List all boxes (items) in a pipeline.",
+      "method": "GET",
+      "path": "/api/v1/pipelines/{pipeline_key}/boxes",
+      "params": {
+        "pipeline_key": { "type": "string", "in": "path", "description": "The pipeline key." }
+      },
+      "required": ["pipeline_key"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts in a team.",
+      "method": "GET",
+      "path": "/api/v1/contacts",
+      "params": {}
+    },
+    {
+      "name": "get_pipeline",
+      "description": "Get a single pipeline by key with its stages and field definitions.",
+      "method": "GET",
+      "path": "/api/v1/pipelines/{pipeline_key}",
+      "params": {
+        "pipeline_key": { "type": "string", "in": "path", "description": "The pipeline key." }
+      },
+      "required": ["pipeline_key"]
+    },
+    {
+      "name": "get_box",
+      "description": "Get a single box (CRM item) by its key with all field values.",
+      "method": "GET",
+      "path": "/api/v1/boxes/{box_key}",
+      "params": {
+        "box_key": { "type": "string", "in": "path", "description": "The box key." }
+      },
+      "required": ["box_key"]
+    },
+    {
+      "name": "create_box",
+      "description": "Create a new box (CRM item) in a pipeline with field values.",
+      "method": "PUT",
+      "path": "/api/v1/pipelines/{pipeline_key}/boxes",
+      "body": "json",
+      "params": {
+        "pipeline_key": { "type": "string", "in": "path", "description": "The pipeline key." },
+        "name": { "type": "string", "in": "body", "description": "Box name." },
+        "stage_key": { "type": "string", "in": "body", "description": "Stage key to place the box in." }
+      },
+      "required": ["pipeline_key", "name"]
+    },
+    {
+      "name": "update_box",
+      "description": "Update a box's field values and stage.",
+      "method": "POST",
+      "path": "/api/v1/boxes/{box_key}",
+      "body": "json",
+      "params": {
+        "box_key": { "type": "string", "in": "path", "description": "The box key to update." },
+        "name": { "type": "string", "in": "body", "description": "New box name." },
+        "stage_key": { "type": "string", "in": "body", "description": "Move to a different stage." }
+      },
+      "required": ["box_key"]
+    },
+    {
+      "name": "delete_box",
+      "description": "Delete a box by its key and all its data.",
+      "method": "DELETE",
+      "path": "/api/v1/boxes/{box_key}",
+      "params": {
+        "box_key": { "type": "string", "in": "path", "description": "The box key to delete." }
+      },
+      "required": ["box_key"]
+    },
+    {
+      "name": "list_stages",
+      "description": "List all stages in a pipeline.",
+      "method": "GET",
+      "path": "/api/v1/pipelines/{pipeline_key}/stages",
+      "params": {
+        "pipeline_key": { "type": "string", "in": "path", "description": "The pipeline key." }
+      },
+      "required": ["pipeline_key"]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "dub",
+  "name": "Dub",
+  "version": "0.1.0",
+  "category": "marketing",
+  "base_url": "https://api.dub.co",
+  "docs": "https://dub.co/docs/api-reference/introduction",
+  "use_case": "Create short links with Dub and retrieve analytics on click events and referrers.",
+  "domain": "dub.co",
+  "aliases": ["links", "short links", "url shortener", "analytics"],
+  "key_guide": {
+    "url": "https://app.dub.co/settings/tokens",
+    "steps": ["Open Settings, then API Keys.", "Create a key and copy it."],
+    "key_hint": "dub_... key"
+  },
+  "verify": { "tool": "list_links" },
+  "connect_prompt": "Connect Dub to Even: call connect_begin(\"dub\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DUB_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_links",
+      "description": "List short links.",
+      "method": "GET",
+      "path": "/links",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Filter by keyword." },
+        "pageSize": { "type": "integer", "in": "query", "description": "Max links per page (max 100)." }
+      }
+    },
+    {
+      "name": "create_link",
+      "description": "Create a short link for a destination URL.",
+      "method": "POST",
+      "path": "/links",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Destination URL." },
+        "key": { "type": "string", "in": "body", "description": "Optional custom short key (the part after the domain)." },
+        "domain": { "type": "string", "in": "body", "description": "Short domain (defaults to dub.sh)." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "get_link_info",
+      "description": "Retrieve a single link by id, or by domain+key. Pass linkId, or externalId, or domain and key together.",
+      "method": "GET",
+      "path": "/links/info",
+      "params": {
+        "linkId": { "type": "string", "in": "query", "description": "Dub link id." },
+        "domain": { "type": "string", "in": "query", "description": "Short domain (used with key)." },
+        "key": { "type": "string", "in": "query", "description": "Short key (the part after the domain)." }
+      }
+    },
+    {
+      "name": "update_link",
+      "description": "Update an existing short link by its id. Only include the fields you want to change.",
+      "method": "PATCH",
+      "path": "/links/{linkId}",
+      "body": "json",
+      "params": {
+        "linkId": { "type": "string", "in": "path", "description": "Dub link id." },
+        "url": { "type": "string", "in": "body", "description": "New destination URL." },
+        "key": { "type": "string", "in": "body", "description": "New short key." }
+      },
+      "required": ["linkId"]
+    },
+    {
+      "name": "delete_link",
+      "description": "Delete a short link by its id.",
+      "method": "DELETE",
+      "path": "/links/{linkId}",
+      "params": {
+        "linkId": { "type": "string", "in": "path", "description": "Dub link id." }
+      },
+      "required": ["linkId"]
+    },
+    {
+      "name": "retrieve_analytics",
+      "description": "Retrieve click/lead/sale analytics. `event` is clicks|leads|sales; `groupBy` shapes the breakdown (e.g. count, timeseries, top_links, countries, devices).",
+      "method": "GET",
+      "path": "/analytics",
+      "params": {
+        "event": { "type": "string", "in": "query", "description": "clicks, leads, or sales." },
+        "groupBy": { "type": "string", "in": "query", "description": "count, timeseries, top_links, countries, devices, ..." },
+        "linkId": { "type": "string", "in": "query", "description": "Scope to one link id." },
+        "interval": { "type": "string", "in": "query", "description": "Time range, e.g. 24h, 7d, 30d, 90d." }
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List tags in the workspace.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Filter by tag name." }
+      }
+    },
+    {
+      "name": "list_domains",
+      "description": "List the short domains configured in the workspace.",
+      "method": "GET",
+      "path": "/domains",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "timescale-cloud",
+  "name": "Timescale Cloud",
+  "version": "0.1.0",
+  "category": "databases",
+  "base_url": "https://api.timescale.cloud",
+  "docs": "https://docs.timescale.com/api/latest/",
+  "use_case": "List Timescale Cloud projects and retrieve database services within one.",
+  "domain": "timescale.cloud",
+  "aliases": ["postgresql", "timescaledb", "time-series", "cloud database", "hypertable"],
+  "key_guide": {
+    "url": "https://console.cloud.timescale.com/settings/api-keys",
+    "steps": [
+      "Log in to Timescale Console.",
+      "Go to Settings > API Keys and click Create API Key.",
+      "Copy the token value and enter it as the Bearer token."
+    ],
+    "key_hint": "ts_... API token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Timescale Cloud to Even: call connect_begin(\"timescale-cloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TIMESCALE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects in the Timescale Cloud account.",
+      "method": "GET",
+      "path": "/v1/projects",
+      "params": {}
+    },
+    {
+      "name": "list_services",
+      "description": "List all database services in a project.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/services",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_service",
+      "description": "Get details of a specific Timescale database service.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/services/{service_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["project_id", "service_id"]
+    },
+    {
+      "name": "create_service",
+      "description": "Create a new Timescale database service.",
+      "method": "POST",
+      "path": "/v1/projects/{project_id}/services",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "name": { "type": "string", "in": "body", "description": "Service name." },
+        "region": { "type": "string", "in": "body", "description": "Cloud region, e.g. us-east-1." },
+        "plan": { "type": "string", "in": "body", "description": "Plan, e.g. basic-1, basic-4." }
+      },
+      "required": ["project_id", "name", "region", "plan"]
+    },
+    {
+      "name": "delete_service",
+      "description": "Permanently delete a database service and its data.",
+      "method": "DELETE",
+      "path": "/v1/projects/{project_id}/services/{service_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["project_id", "service_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_connection_uri",
+      "description": "Get the PostgreSQL connection URI for a database service.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/services/{service_id}/connection",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["project_id", "service_id"]
+    },
+    {
+      "name": "list_regions",
+      "description": "List available cloud regions for creating services.",
+      "method": "GET",
+      "path": "/v1/regions",
+      "params": {}
+    },
+    {
+      "name": "update_service",
+      "description": "Update a database service's configuration (plan or region).",
+      "method": "PATCH",
+      "path": "/v1/projects/{project_id}/services/{service_id}",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "name": { "type": "string", "in": "body", "description": "New service name." },
+        "plan": { "type": "string", "in": "body", "description": "New plan, e.g. basic-4." }
+      },
+      "required": ["project_id", "service_id"]
+    }
+  ]
+}

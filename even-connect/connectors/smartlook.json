@@ -1,0 +1,114 @@
+{
+  "id": "smartlook",
+  "name": "Smartlook",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.eu.smartlook.cloud",
+  "docs": "https://integrations.smartlook.com/docs/api-overview",
+  "use_case": "List recorded visitor events and sessions, retrieve specific session recordings, and browse funnel analytics.",
+  "domain": "smartlook.cloud",
+  "aliases": ["session replay", "recordings", "heatmaps", "visitors", "funnels"],
+  "key_guide": {
+    "url": "https://app.smartlook.com/projects",
+    "steps": [
+      "Log in to Smartlook and go to Project Settings.",
+      "Scroll to REST API section and click New Token.",
+      "Enter a label, save, and copy the token."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": { "tool": "list_events" },
+  "connect_prompt": "Connect Smartlook to Even: call connect_begin(\"smartlook\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SMARTLOOK_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "List recorded events (pageviews, clicks, etc.) with optional filtering.",
+      "method": "GET",
+      "path": "/api/v1/events",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "after": { "type": "string", "in": "query", "description": "Cursor for pagination to next page." }
+      }
+    },
+    {
+      "name": "list_visitors",
+      "description": "List visitors with their session counts and metadata.",
+      "method": "GET",
+      "path": "/api/v1/visitors",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "after": { "type": "string", "in": "query", "description": "Cursor for pagination." }
+      }
+    },
+    {
+      "name": "get_session",
+      "description": "Get details for a specific session recording.",
+      "method": "GET",
+      "path": "/api/v1/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session id." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "list_funnels",
+      "description": "List funnel definitions for the project.",
+      "method": "GET",
+      "path": "/api/v1/funnels",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." }
+      }
+    },
+    {
+      "name": "get_funnel",
+      "description": "Get details of a specific funnel with step-by-step conversion data.",
+      "method": "GET",
+      "path": "/api/v1/funnels/{funnel_id}",
+      "params": {
+        "funnel_id": { "type": "string", "in": "path", "description": "Funnel id." }
+      },
+      "required": ["funnel_id"]
+    },
+    {
+      "name": "list_recordings",
+      "description": "List session recordings with optional filters.",
+      "method": "GET",
+      "path": "/api/v1/sessions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "after": { "type": "string", "in": "query", "description": "Cursor for pagination." }
+      }
+    },
+    {
+      "name": "get_visitor",
+      "description": "Get detailed information about a specific visitor by id.",
+      "method": "GET",
+      "path": "/api/v1/visitors/{visitor_id}",
+      "params": {
+        "visitor_id": { "type": "string", "in": "path", "description": "Visitor id." }
+      },
+      "required": ["visitor_id"]
+    },
+    {
+      "name": "list_dashboards",
+      "description": "List dashboards in the project.",
+      "method": "GET",
+      "path": "/api/v1/dashboards",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get project settings and metadata.",
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "params": {}
+    }
+  ]
+}

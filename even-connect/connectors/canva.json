@@ -1,0 +1,277 @@
+{
+  "id": "canva",
+  "name": "Canva",
+  "version": "0.1.0",
+  "category": "design",
+  "base_url": "https://api.canva.com",
+  "docs": "https://www.canva.dev/docs/connect/api-reference/users/",
+  "use_case": "Create branded designs in Canva from templates and export them as PDF or images.",
+  "domain": "canva.com",
+  "aliases": [
+    "design",
+    "graphics",
+    "templates",
+    "brand"
+  ],
+  "oauth": {
+    "provider": "Canva",
+    "scopes_note": "Create, read, and export your Canva designs and assets.",
+    "setup_note": "Bring your own Canva OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Canva requires PKCE S256, which Even always sends.",
+    "authorize_url": "https://www.canva.com/api/oauth/authorize",
+    "token_url": "https://api.canva.com/rest/v1/oauth/token",
+    "scopes": "design:content:read design:content:write asset:read asset:write folder:read profile:read",
+    "token_auth_style": "basic"
+  },
+  "key_guide": {
+    "url": "https://www.canva.com/developers/integrations/connect-api",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Canva's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Canva integration and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Canva to Even: call connect_begin(\"canva\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "CANVA_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the connection: returns the authenticated user's id, team id, and display name.",
+      "method": "GET",
+      "path": "/rest/v1/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_designs",
+      "description": "List designs accessible to the authenticated user. Use limit to control page size.",
+      "method": "GET",
+      "path": "/rest/v1/designs",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page."
+        }
+      }
+    },
+    {
+      "name": "get_design",
+      "description": "Get a design by id: its type, thumbnail url, and creation/modification timestamps.",
+      "method": "GET",
+      "path": "/rest/v1/designs/{design_id}",
+      "params": {
+        "design_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Design id."
+        }
+      },
+      "required": [
+        "design_id"
+      ]
+    },
+    {
+      "name": "create_design",
+      "description": "Create a new Canva design from a brand template. `design_type` is the type (e.g. doc, presentation, poster). `asset_id` is the brand template id to use.",
+      "method": "POST",
+      "path": "/rest/v1/designs",
+      "body": "json",
+      "params": {
+        "design_type": {
+          "type": "string",
+          "in": "body",
+          "description": "Design type: doc, presentation, poster, whiteboard, etc."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Design title."
+        },
+        "asset_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Brand template asset id to use."
+        }
+      },
+      "required": [
+        "design_type",
+        "title"
+      ]
+    },
+    {
+      "name": "export_design",
+      "description": "Export a design to a file format. `design_id` is required. `format` is pdf, png, jpg, gif, pptx, or mp4. Returns an export job id.",
+      "method": "POST",
+      "path": "/rest/v1/designs/{design_id}/exports",
+      "body": "json",
+      "params": {
+        "design_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Design id to export."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Export format: pdf, png, jpg, gif, pptx, or mp4."
+        }
+      },
+      "required": [
+        "design_id",
+        "format"
+      ]
+    },
+    {
+      "name": "list_assets",
+      "description": "List uploaded assets (images, videos, etc.) for the authenticated user. Optionally filter by type.",
+      "method": "GET",
+      "path": "/rest/v1/asset",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page."
+        }
+      }
+    },
+    {
+      "name": "get_design_export",
+      "description": "Check the status and result of a design export job.",
+      "method": "GET",
+      "path": "/rest/v1/designs/{design_id}/exports/{job_id}",
+      "params": {
+        "design_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Design id."
+        },
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Export job id from export_design."
+        }
+      },
+      "required": [
+        "design_id",
+        "job_id"
+      ]
+    },
+    {
+      "name": "upload_asset",
+      "description": "Upload an asset (image, video, etc.) to the user's account.",
+      "method": "POST",
+      "path": "/rest/v1/asset",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Asset file name."
+        },
+        "mime_type": {
+          "type": "string",
+          "in": "body",
+          "description": "MIME type, e.g. image/png."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public URL of the asset to import."
+        }
+      },
+      "required": [
+        "name",
+        "mime_type",
+        "url"
+      ]
+    },
+    {
+      "name": "get_folder",
+      "description": "Get a folder's details and contents by id.",
+      "method": "GET",
+      "path": "/rest/v1/folders/{folder_id}",
+      "params": {
+        "folder_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Folder id."
+        }
+      },
+      "required": [
+        "folder_id"
+      ]
+    },
+    {
+      "name": "list_folders",
+      "description": "List the user's top-level folders.",
+      "method": "GET",
+      "path": "/rest/v1/folders",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      }
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a new folder.",
+      "method": "POST",
+      "path": "/rest/v1/folders",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Folder name."
+        },
+        "parent_folder_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional parent folder id."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "list_brand_templates",
+      "description": "List brand templates available in the team.",
+      "method": "GET",
+      "path": "/rest/v1/brand-templates",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      }
+    },
+    {
+      "name": "get_asset",
+      "description": "Get details of a specific asset by id.",
+      "method": "GET",
+      "path": "/rest/v1/asset/{asset_id}",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Asset id."
+        }
+      },
+      "required": [
+        "asset_id"
+      ]
+    }
+  ]
+}

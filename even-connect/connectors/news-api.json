@@ -1,0 +1,68 @@
+{
+  "id": "news-api",
+  "name": "News API",
+  "version": "0.1.0",
+  "category": "news",
+  "base_url": "https://newsapi.org/v2",
+  "docs": "https://newsapi.org/docs",
+  "use_case": "Search articles by keyword or category, retrieve top headlines by country, and list news sources.",
+  "domain": "newsapi.org",
+  "aliases": ["news", "headlines", "articles", "media", "sources"],
+  "key_guide": {
+    "url": "https://newsapi.org/register",
+    "steps": [
+      "Sign up for a free (or paid) account.",
+      "Go to the API Keys page.",
+      "Copy your API key."
+    ],
+    "key_hint": "40-char hex key"
+  },
+  "verify": { "tool": "list_sources" },
+  "connect_prompt": "Connect News API to Even: call connect_begin(\"news-api\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NEWSAPI_KEY",
+    "in": "query",
+    "query": "apiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "top_headlines",
+      "description": "Get top headlines by country, category, or search query.",
+      "method": "GET",
+      "path": "/top-headlines",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "Country code, e.g. us, gb, de." },
+        "category": { "type": "string", "in": "query", "description": "business, entertainment, general, health, science, sports, technology." },
+        "q": { "type": "string", "in": "query", "description": "Search keyword." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (1-100)." }
+      }
+    },
+    {
+      "name": "search_articles",
+      "description": "Search all articles matching a query, sorted by relevance or date.",
+      "method": "GET",
+      "path": "/everything",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "sources": { "type": "string", "in": "query", "description": "Comma-separated source ids from list_sources." },
+        "from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "sort_by": { "type": "string", "in": "query", "description": "relevancy, popularity, publishedAt." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (1-100)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "list_sources",
+      "description": "List news sources (publications) available.",
+      "method": "GET",
+      "path": "/top-headlines/sources",
+      "params": {
+        "category": { "type": "string", "in": "query", "description": "Filter sources by category." },
+        "language": { "type": "string", "in": "query", "description": "Filter sources by language code (en, de, etc.)." }
+      }
+    }
+  ]
+}

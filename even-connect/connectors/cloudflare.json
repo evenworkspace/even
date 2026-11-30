@@ -1,0 +1,128 @@
+{
+  "id": "cloudflare",
+  "name": "Cloudflare",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://api.cloudflare.com",
+  "docs": "https://developers.cloudflare.com/api",
+  "use_case": "Create Cloudflare DNS records for your domain and purge cache when deploying code updates.",
+  "domain": "cloudflare.com",
+  "aliases": ["dns", "cdn", "cache", "domains", "zones", "workers"],
+  "key_guide": {
+    "url": "https://dash.cloudflare.com/profile/api-tokens",
+    "steps": [
+      "Click 'Create Token' and start from the 'Edit zone DNS' template.",
+      "Add Zone > Cache Purge > Purge permission if you want cache purging.",
+      "Scope it to the zones you manage, create, and copy the token."
+    ],
+    "key_hint": "40-char token"
+  },
+  "verify": { "tool": "list_zones" },
+  "connect_prompt": "Connect Cloudflare to Even: call connect_begin(\"cloudflare\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLOUDFLARE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_zones",
+      "description": "List zones (domains) on the account.",
+      "method": "GET",
+      "path": "/client/v4/zones",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Filter by exact zone name, e.g. even.dev." }
+      }
+    },
+    {
+      "name": "list_dns_records",
+      "description": "List DNS records in a zone.",
+      "method": "GET",
+      "path": "/client/v4/zones/{zone_id}/dns_records",
+      "params": {
+        "zone_id": { "type": "string", "in": "path", "description": "Zone id from list_zones." },
+        "type": { "type": "string", "in": "query", "description": "Filter by record type: A, AAAA, CNAME, TXT, MX." },
+        "name": { "type": "string", "in": "query", "description": "Filter by record name." }
+      },
+      "required": ["zone_id"]
+    },
+    {
+      "name": "create_dns_record",
+      "description": "Create a DNS record in a zone.",
+      "method": "POST",
+      "path": "/client/v4/zones/{zone_id}/dns_records",
+      "body": "json",
+      "params": {
+        "zone_id": { "type": "string", "in": "path", "description": "Zone id from list_zones." },
+        "type": { "type": "string", "in": "body", "description": "Record type: A, AAAA, CNAME, TXT, MX." },
+        "name": { "type": "string", "in": "body", "description": "Record name, e.g. app.even.dev." },
+        "content": { "type": "string", "in": "body", "description": "Record content, e.g. an IP or target host." },
+        "proxied": { "type": "boolean", "in": "body", "description": "Proxy through Cloudflare (orange cloud)." }
+      },
+      "required": ["zone_id", "type", "name", "content"]
+    },
+    {
+      "name": "purge_cache",
+      "description": "Purge the entire edge cache for a zone. Use after a deploy when stale assets persist.",
+      "method": "POST",
+      "path": "/client/v4/zones/{zone_id}/purge_cache",
+      "body": "json",
+      "params": {
+        "zone_id": { "type": "string", "in": "path", "description": "Zone id from list_zones." },
+        "purge_everything": { "type": "boolean", "in": "body", "description": "Must be true to purge everything." }
+      },
+      "required": ["zone_id", "purge_everything"]
+    },
+    {
+      "name": "get_zone",
+      "description": "Get a single zone's details by zone id.",
+      "method": "GET",
+      "path": "/client/v4/zones/{zone_id}",
+      "params": {
+        "zone_id": { "type": "string", "in": "path", "description": "Zone id from list_zones." }
+      },
+      "required": ["zone_id"]
+    },
+    {
+      "name": "update_dns_record",
+      "description": "Update an existing DNS record's content, TTL, or proxy status.",
+      "method": "PUT",
+      "path": "/client/v4/zones/{zone_id}/dns_records/{record_id}",
+      "body": "json",
+      "params": {
+        "zone_id": { "type": "string", "in": "path", "description": "Zone id from list_zones." },
+        "record_id": { "type": "string", "in": "path", "description": "DNS record id." },
+        "content": { "type": "string", "in": "body", "description": "New record value, e.g. IP address or hostname." },
+        "proxied": { "type": "boolean", "in": "body", "description": "Proxy through Cloudflare (orange cloud)." }
+      },
+      "required": ["zone_id", "record_id"]
+    },
+    {
+      "name": "delete_dns_record",
+      "description": "Delete a DNS record by zone and record id.",
+      "method": "DELETE",
+      "path": "/client/v4/zones/{zone_id}/dns_records/{record_id}",
+      "params": {
+        "zone_id": { "type": "string", "in": "path", "description": "Zone id from list_zones." },
+        "record_id": { "type": "string", "in": "path", "description": "DNS record id to delete." }
+      },
+      "required": ["zone_id", "record_id"]
+    },
+    {
+      "name": "verify_token",
+      "description": "Verify that the current API token is valid and see its permissions.",
+      "method": "GET",
+      "path": "/client/v4/user/tokens/verify",
+      "params": {}
+    },
+    {
+      "name": "list_accounts",
+      "description": "List accounts associated with the API token.",
+      "method": "GET",
+      "path": "/client/v4/accounts",
+      "params": {}
+    }
+  ]
+}

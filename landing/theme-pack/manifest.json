@@ -1,0 +1,2906 @@
+{
+  "version": 1,
+  "count": 100,
+  "themes": [
+    {
+      "id": "lightfall",
+      "name": "Lightfall",
+      "author": "Inspired by Salesforce Lightning",
+      "description": "Enterprise sky blue on cool white. Dense, calm, built for long sessions.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Salesforce Sans",
+      "mono": "IBM Plex Mono",
+      "swatch": {
+        "light": [
+          "#f3f3f3",
+          "#ffffff",
+          "#0176d3",
+          "#eef4ff",
+          "#ffffff",
+          "#181818"
+        ],
+        "dark": [
+          "#1b1b1b",
+          "#242424",
+          "#1b96ff",
+          "#032d60",
+          "#141414",
+          "#f3f3f3"
+        ]
+      }
+    },
+    {
+      "id": "prism",
+      "name": "Prism",
+      "author": "Inspired by Adobe Spectrum",
+      "description": "Studio gray with a decisive blue. Neutral surfaces that let content lead.",
+      "radius": "0.5rem",
+      "shadow": "soft",
+      "icons": "carbon",
+      "sans": "Source Sans 3",
+      "mono": "Source Code Pro",
+      "swatch": {
+        "light": [
+          "#f0f0f0",
+          "#ffffff",
+          "#1473e6",
+          "#dbeaff",
+          "#f5f5f5",
+          "#1b1b1b"
+        ],
+        "dark": [
+          "#1d1d1d",
+          "#252525",
+          "#378ef0",
+          "#14375e",
+          "#161616",
+          "#efefef"
+        ]
+      }
+    },
+    {
+      "id": "baseline",
+      "name": "Baseline",
+      "author": "Inspired by Uber Base Web",
+      "description": "Absolute black on white with zero rounding. Transport-grade clarity.",
+      "radius": "0",
+      "shadow": "flat",
+      "icons": "material-symbols",
+      "sans": "Archivo",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#000000",
+          "#eeeeee",
+          "#f6f6f6",
+          "#000000"
+        ],
+        "dark": [
+          "#000000",
+          "#141414",
+          "#ffffff",
+          "#292929",
+          "#0a0a0a",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "quill",
+      "name": "Quill",
+      "author": "Inspired by Twilio Paste",
+      "description": "Signal red on paper. Communication-platform contrast, generous spacing.",
+      "radius": "0.5rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Inter",
+      "mono": "Fira Code",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#f22f46",
+          "#ffe9eb",
+          "#f4f4f6",
+          "#121c2d"
+        ],
+        "dark": [
+          "#121c2d",
+          "#1b2739",
+          "#ff6b7d",
+          "#4a1420",
+          "#0c1421",
+          "#f4f4f6"
+        ]
+      }
+    },
+    {
+      "id": "mosaic",
+      "name": "Mosaic",
+      "author": "Inspired by Pinterest Gestalt",
+      "description": "Warm editorial red on off-white. Rounded, image-forward, friendly.",
+      "radius": "1rem",
+      "shadow": "elevated",
+      "icons": "phosphor",
+      "sans": "Manrope",
+      "mono": "DM Mono",
+      "swatch": {
+        "light": [
+          "#fffdfc",
+          "#ffffff",
+          "#e60023",
+          "#ffe8e8",
+          "#f7f5f4",
+          "#111111"
+        ],
+        "dark": [
+          "#111111",
+          "#1c1a19",
+          "#ff4d63",
+          "#4a1015",
+          "#0a0a0a",
+          "#f5f2f0"
+        ]
+      }
+    },
+    {
+      "id": "weft",
+      "name": "Weft",
+      "author": "Inspired by Workday Canvas",
+      "description": "HR-suite amber over soft neutrals. Warm, legible, deliberately unflashy.",
+      "radius": "0.375rem",
+      "shadow": "soft",
+      "icons": "tabler",
+      "sans": "Public Sans",
+      "mono": "Anonymous Pro",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#f38b00",
+          "#fff1de",
+          "#f7f7f7",
+          "#1f1f1f"
+        ],
+        "dark": [
+          "#1c1a17",
+          "#262320",
+          "#ffa733",
+          "#4a3208",
+          "#131110",
+          "#f2efe9"
+        ]
+      }
+    },
+    {
+      "id": "heliodor",
+      "name": "Heliodor",
+      "author": "Inspired by HashiCorp Helios",
+      "description": "Infrastructure violet on graphite. Terminal-adjacent, technical, exact.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Inter Tight",
+      "mono": "JetBrains Mono",
+      "swatch": {
+        "light": [
+          "#fafafa",
+          "#ffffff",
+          "#7b42bc",
+          "#f4ecfd",
+          "#f1f1f3",
+          "#0c0c0e"
+        ],
+        "dark": [
+          "#0c0c0e",
+          "#17171a",
+          "#a067da",
+          "#2b1b3f",
+          "#08080a",
+          "#f1f1f3"
+        ]
+      }
+    },
+    {
+      "id": "plumage",
+      "name": "Plumage",
+      "author": "Inspired by Red Hat PatternFly",
+      "description": "Open-source red over cool slate. Console-grade density with sharp corners.",
+      "radius": "0.1875rem",
+      "shadow": "flat",
+      "icons": "carbon",
+      "sans": "Red Hat Text",
+      "mono": "Red Hat Mono",
+      "swatch": {
+        "light": [
+          "#f0f0f0",
+          "#ffffff",
+          "#ee0000",
+          "#ffe8e8",
+          "#212427",
+          "#151515"
+        ],
+        "dark": [
+          "#151515",
+          "#1f1f1f",
+          "#ff4d4d",
+          "#4d1010",
+          "#0d0d0d",
+          "#f0f0f0"
+        ]
+      }
+    },
+    {
+      "id": "clarion",
+      "name": "Clarion",
+      "author": "Inspired by VMware Clarity",
+      "description": "Virtualization teal on steel gray. Sober, structured, operations-first.",
+      "radius": "0.1875rem",
+      "shadow": "flat",
+      "icons": "carbon",
+      "sans": "Metropolis",
+      "mono": "Inconsolata",
+      "swatch": {
+        "light": [
+          "#fafafa",
+          "#ffffff",
+          "#0072a3",
+          "#e1f1f6",
+          "#eeeeee",
+          "#313131"
+        ],
+        "dark": [
+          "#21333b",
+          "#2a3d47",
+          "#4aaed9",
+          "#123746",
+          "#1b2a30",
+          "#eaedf0"
+        ]
+      }
+    },
+    {
+      "id": "filament",
+      "name": "Filament",
+      "author": "Inspired by Elastic EUI",
+      "description": "Signal pink with search-stack blue beneath. Analytical, bright, data-dense.",
+      "radius": "0.375rem",
+      "shadow": "soft",
+      "icons": "lucide",
+      "sans": "Inter",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#fbfcfd",
+          "#ffffff",
+          "#f04e98",
+          "#fde5f0",
+          "#f5f7fa",
+          "#1a1c21"
+        ],
+        "dark": [
+          "#141519",
+          "#1d1e24",
+          "#f68fbe",
+          "#45152e",
+          "#0d0e11",
+          "#dfe5ef"
+        ]
+      }
+    },
+    {
+      "id": "skyline",
+      "name": "Skyline",
+      "author": "Inspired by AWS Cloudscape",
+      "description": "Squid-ink navy with cloud orange. Console chrome for very long tables.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "material-symbols",
+      "sans": "Open Sans",
+      "mono": "Ubuntu Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#0972d3",
+          "#f2f8fd",
+          "#232f3e",
+          "#16191f"
+        ],
+        "dark": [
+          "#0f1b2a",
+          "#192534",
+          "#42b4ff",
+          "#0d2136",
+          "#0a1420",
+          "#d1d5db"
+        ]
+      }
+    },
+    {
+      "id": "arbour",
+      "name": "Arbour",
+      "author": "Inspired by Zendesk Garden",
+      "description": "Deep kale green with support-desk blue. Grounded, quiet, humane.",
+      "radius": "0.25rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Karla",
+      "mono": "Space Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#1f73b7",
+          "#e3f1fa",
+          "#03363d",
+          "#2f3941"
+        ],
+        "dark": [
+          "#03363d",
+          "#0a4750",
+          "#5eb5f0",
+          "#0b2f3a",
+          "#02272c",
+          "#e9ebed"
+        ]
+      }
+    },
+    {
+      "id": "conifer",
+      "name": "Conifer",
+      "author": "Inspired by Segment Evergreen",
+      "description": "Mint green with indigo accents. Analytics-clean, plenty of white space.",
+      "radius": "0.375rem",
+      "shadow": "soft",
+      "icons": "lucide",
+      "sans": "Work Sans",
+      "mono": "IBM Plex Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#52bd94",
+          "#eaf7f2",
+          "#f4f6fa",
+          "#101840"
+        ],
+        "dark": [
+          "#101840",
+          "#1a2250",
+          "#6fd3aa",
+          "#14342a",
+          "#0a0f2c",
+          "#e6e8f0"
+        ]
+      }
+    },
+    {
+      "id": "fiord",
+      "name": "Fiord",
+      "author": "Inspired by SAP Fiori",
+      "description": "Business-suite blue on cold steel, with a navy shell. Tiles and tables all day.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "ant-design",
+      "sans": "Nunito Sans",
+      "mono": "Cousine",
+      "swatch": {
+        "light": [
+          "#e7edf2",
+          "#f7fafc",
+          "#0a6ed1",
+          "#d3e5f7",
+          "#354a5f",
+          "#26343f"
+        ],
+        "dark": [
+          "#12212e",
+          "#1b2c3c",
+          "#5cb0f5",
+          "#0d3557",
+          "#0a1620",
+          "#dce7ef"
+        ]
+      }
+    },
+    {
+      "id": "heartwood",
+      "name": "Heartwood",
+      "author": "Inspired by Oracle Redwood",
+      "description": "Brick red on warm stone. Heavy, institutional, unmistakably grown-up.",
+      "radius": "0.5rem",
+      "shadow": "elevated",
+      "icons": "material-symbols",
+      "sans": "Rubik",
+      "mono": "Azeret Mono",
+      "swatch": {
+        "light": [
+          "#faf8f7",
+          "#ffffff",
+          "#c74634",
+          "#fbe9e5",
+          "#f1ece9",
+          "#312d2a"
+        ],
+        "dark": [
+          "#231f1d",
+          "#2e2926",
+          "#e57a68",
+          "#4a221b",
+          "#191614",
+          "#efeae7"
+        ]
+      }
+    },
+    {
+      "id": "verdigris",
+      "name": "Verdigris",
+      "author": "Inspired by ServiceNow",
+      "description": "Workflow green on deep navy. Ticket queues that do not tire the eye.",
+      "radius": "0.375rem",
+      "shadow": "soft",
+      "icons": "tabler",
+      "sans": "Lato",
+      "mono": "Overpass Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#1f8476",
+          "#e2f3f0",
+          "#032d42",
+          "#16191f"
+        ],
+        "dark": [
+          "#032d42",
+          "#083c54",
+          "#62d84e",
+          "#0a3a2f",
+          "#021f2e",
+          "#e6eef2"
+        ]
+      }
+    },
+    {
+      "id": "sprout",
+      "name": "Sprout",
+      "author": "Inspired by Intuit",
+      "description": "Fintech green and a trustworthy blue on white. Plain-spoken and tidy.",
+      "radius": "0.5rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Figtree",
+      "mono": "Chivo Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#2ca01c",
+          "#e6f5e3",
+          "#f4f5f8",
+          "#393a3d"
+        ],
+        "dark": [
+          "#1a1c1e",
+          "#24272a",
+          "#4fc93c",
+          "#12330d",
+          "#111314",
+          "#eceff1"
+        ]
+      }
+    },
+    {
+      "id": "mantis",
+      "name": "Mantis",
+      "author": "Inspired by Mantine",
+      "description": "Developer indigo on cool gray. Roomy controls, obvious focus rings.",
+      "radius": "0.5rem",
+      "shadow": "soft",
+      "icons": "tabler",
+      "sans": "Greycliff CF",
+      "mono": "JetBrains Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#4c6ef5",
+          "#e8ebfd",
+          "#f8f9fa",
+          "#212529"
+        ],
+        "dark": [
+          "#1a1b1e",
+          "#25262b",
+          "#748ffc",
+          "#232a56",
+          "#141517",
+          "#c1c2c5"
+        ]
+      }
+    },
+    {
+      "id": "bulwark",
+      "name": "Bulwark",
+      "author": "Inspired by Bulma",
+      "description": "Turquoise on stark white with hard edges. Flat, confident, no gradients.",
+      "radius": "0.25rem",
+      "shadow": "none",
+      "icons": "material-symbols",
+      "sans": "Nunito",
+      "mono": "Inconsolata",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#00d1b2",
+          "#e0fbf6",
+          "#fafafa",
+          "#363636"
+        ],
+        "dark": [
+          "#14181a",
+          "#1d2325",
+          "#00d1b2",
+          "#0a3b34",
+          "#0d1012",
+          "#e8eced"
+        ]
+      }
+    },
+    {
+      "id": "candor",
+      "name": "Candor",
+      "author": "Inspired by Naive UI",
+      "description": "Clean jade green on paper white. Minimal chrome, everything is content.",
+      "radius": "0.1875rem",
+      "shadow": "flat",
+      "icons": "carbon",
+      "sans": "Noto Sans",
+      "mono": "Fira Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#18a058",
+          "#e3f5eb",
+          "#fafafc",
+          "#1f2225"
+        ],
+        "dark": [
+          "#101014",
+          "#18181c",
+          "#63e2b7",
+          "#0f3327",
+          "#0a0a0d",
+          "#e3e3e6"
+        ]
+      }
+    },
+    {
+      "id": "daisy",
+      "name": "Daisy",
+      "author": "Inspired by daisyUI",
+      "description": "Electric violet, big soft corners, playful chrome. Loud on purpose.",
+      "radius": "1rem",
+      "shadow": "elevated",
+      "icons": "phosphor",
+      "sans": "Plus Jakarta Sans",
+      "mono": "Martian Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#f8fafc",
+          "#570df8",
+          "#ede9fe",
+          "#f1f5f9",
+          "#1f2937"
+        ],
+        "dark": [
+          "#1d232a",
+          "#242b33",
+          "#7c3aed",
+          "#2e1065",
+          "#15191e",
+          "#a6adbb"
+        ]
+      }
+    },
+    {
+      "id": "primrose",
+      "name": "Primrose",
+      "author": "Inspired by PrimeVue Aura",
+      "description": "Emerald on soft slate with generous rounding. Modern, airy, componenty.",
+      "radius": "0.75rem",
+      "shadow": "soft",
+      "icons": "lucide",
+      "sans": "Inter",
+      "mono": "Geist Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#10b981",
+          "#d1fae5",
+          "#f8fafc",
+          "#020617"
+        ],
+        "dark": [
+          "#020617",
+          "#0f172a",
+          "#34d399",
+          "#064e3b",
+          "#010409",
+          "#e2e8f0"
+        ]
+      }
+    },
+    {
+      "id": "tessera",
+      "name": "Tessera",
+      "author": "Inspired by TDesign",
+      "description": "Royal blue, tight corners, high information density. Built for dashboards.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "ant-design",
+      "sans": "Noto Sans SC",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#f3f3f3",
+          "#ffffff",
+          "#0052d9",
+          "#d9e1ff",
+          "#ffffff",
+          "#000000"
+        ],
+        "dark": [
+          "#181818",
+          "#222222",
+          "#4582e6",
+          "#0b2a63",
+          "#101010",
+          "#f3f3f3"
+        ]
+      }
+    },
+    {
+      "id": "verity",
+      "name": "Verity",
+      "author": "Inspired by Vuetify",
+      "description": "Material-lineage indigo over cool white. Familiar, tidy, elevation-led.",
+      "radius": "0.25rem",
+      "shadow": "elevated",
+      "icons": "tabler",
+      "sans": "Roboto",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#fafafa",
+          "#ffffff",
+          "#3f51b5",
+          "#e6e8f7",
+          "#eeeeee",
+          "#1f1f1f"
+        ],
+        "dark": [
+          "#121212",
+          "#1e1e1e",
+          "#7986cb",
+          "#232a54",
+          "#0a0a0a",
+          "#e0e0e0"
+        ]
+      }
+    },
+    {
+      "id": "zephyr",
+      "name": "Zephyr",
+      "author": "Inspired by Tailwind CSS",
+      "description": "Sky blue on slate. Utility-first neutrals, crisp and endlessly legible.",
+      "radius": "0.5rem",
+      "shadow": "soft",
+      "icons": "lucide",
+      "sans": "Inter",
+      "mono": "Fira Code",
+      "swatch": {
+        "light": [
+          "#f8fafc",
+          "#ffffff",
+          "#0284c7",
+          "#e0f2fe",
+          "#f1f5f9",
+          "#0f172a"
+        ],
+        "dark": [
+          "#0f172a",
+          "#1e293b",
+          "#38bdf8",
+          "#0c4a6e",
+          "#020617",
+          "#e2e8f0"
+        ]
+      }
+    },
+    {
+      "id": "elemental",
+      "name": "Elemental",
+      "author": "Inspired by Element Plus",
+      "description": "Soft cornflower on near-white. Gentle borders, forms that never shout.",
+      "radius": "0.375rem",
+      "shadow": "flat",
+      "icons": "phosphor",
+      "sans": "Hanken Grotesk",
+      "mono": "DM Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#409eff",
+          "#ecf5ff",
+          "#f5f7fa",
+          "#303133"
+        ],
+        "dark": [
+          "#141414",
+          "#1d1e1f",
+          "#409eff",
+          "#18304b",
+          "#0a0a0a",
+          "#e5eaf3"
+        ]
+      }
+    },
+    {
+      "id": "bedrock",
+      "name": "Bedrock",
+      "author": "Inspired by Foundation",
+      "description": "Industrial blue, square corners, heavy rules. Structure you can feel.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "tabler",
+      "sans": "Barlow",
+      "mono": "Share Tech Mono",
+      "swatch": {
+        "light": [
+          "#fefefe",
+          "#ffffff",
+          "#1779ba",
+          "#d7ecfa",
+          "#e6e6e6",
+          "#0a0a0a"
+        ],
+        "dark": [
+          "#0a0a0a",
+          "#151515",
+          "#4fa8e0",
+          "#0d3a5c",
+          "#000000",
+          "#fefefe"
+        ]
+      }
+    },
+    {
+      "id": "lexicon",
+      "name": "Lexicon",
+      "author": "Inspired by Semantic UI",
+      "description": "Muted teal with beige page. Bookish, unhurried, softly technical.",
+      "radius": "0.28rem",
+      "shadow": "soft",
+      "icons": "material-symbols",
+      "sans": "Lato",
+      "mono": "Cousine",
+      "swatch": {
+        "light": [
+          "#f7f7f5",
+          "#ffffff",
+          "#00b5ad",
+          "#dcf5f3",
+          "#eeeeec",
+          "#1b1c1d"
+        ],
+        "dark": [
+          "#1b1c1d",
+          "#252627",
+          "#2ecfc7",
+          "#0c3a37",
+          "#111213",
+          "#efefed"
+        ]
+      }
+    },
+    {
+      "id": "ionosphere",
+      "name": "Ionosphere",
+      "author": "Inspired by Ionic",
+      "description": "Mobile blue with pill controls. Touch-scale spacing, iOS cadence.",
+      "radius": "0.875rem",
+      "shadow": "soft",
+      "icons": "material-symbols",
+      "sans": "Manrope",
+      "mono": "IBM Plex Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#3880ff",
+          "#e5efff",
+          "#f4f5f8",
+          "#000000"
+        ],
+        "dark": [
+          "#121212",
+          "#1e1e1e",
+          "#4c8dff",
+          "#16305e",
+          "#0a0a0a",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "heroic",
+      "name": "Heroic",
+      "author": "Inspired by HeroUI",
+      "description": "Saturated blue, very round, layered surfaces. Marketing-site polish.",
+      "radius": "0.875rem",
+      "shadow": "elevated",
+      "icons": "lucide",
+      "sans": "Outfit",
+      "mono": "Space Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#f4f4f5",
+          "#006fee",
+          "#dbeafe",
+          "#f4f4f5",
+          "#11181c"
+        ],
+        "dark": [
+          "#000000",
+          "#18181b",
+          "#338ef7",
+          "#002e62",
+          "#09090b",
+          "#ecedee"
+        ]
+      }
+    },
+    {
+      "id": "pulsar",
+      "name": "Pulsar",
+      "author": "Inspired by Quasar",
+      "description": "Deep blue with tinted panels. Cross-platform framework neutrality.",
+      "radius": "0.1875rem",
+      "shadow": "elevated",
+      "icons": "material-symbols",
+      "sans": "Mulish",
+      "mono": "Ubuntu Mono",
+      "swatch": {
+        "light": [
+          "#f0f2f5",
+          "#ffffff",
+          "#1976d2",
+          "#dbeafd",
+          "#1976d2",
+          "#212121"
+        ],
+        "dark": [
+          "#1d1d1d",
+          "#272727",
+          "#4a9df0",
+          "#0f3a63",
+          "#121212",
+          "#ededed"
+        ]
+      }
+    },
+    {
+      "id": "archway",
+      "name": "Archway",
+      "author": "Inspired by Arco Design",
+      "description": "Ultramarine on light gray. Enterprise Chinese-web density, softly rounded.",
+      "radius": "0.375rem",
+      "shadow": "flat",
+      "icons": "ant-design",
+      "sans": "Manrope",
+      "mono": "Fira Mono",
+      "swatch": {
+        "light": [
+          "#f7f8fa",
+          "#ffffff",
+          "#165dff",
+          "#e8f3ff",
+          "#ffffff",
+          "#1d2129"
+        ],
+        "dark": [
+          "#17171a",
+          "#232324",
+          "#3c7eff",
+          "#0e2a66",
+          "#0e0e10",
+          "#f6f6f6"
+        ]
+      }
+    },
+    {
+      "id": "grommet",
+      "name": "Eyelet",
+      "author": "Inspired by Grommet",
+      "description": "Accessible orange-brand with strong focus states. Contrast-first by design.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "carbon",
+      "sans": "Work Sans",
+      "mono": "Overpass Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#ff4400",
+          "#ffe4d9",
+          "#f2f2f2",
+          "#333333"
+        ],
+        "dark": [
+          "#111111",
+          "#1c1c1c",
+          "#ff6a33",
+          "#4d1a00",
+          "#080808",
+          "#f8f8f8"
+        ]
+      }
+    },
+    {
+      "id": "cinch",
+      "name": "Cinch",
+      "author": "Inspired by Ariakit",
+      "description": "Neutral zinc with a violet focus. Unstyled-primitives look, minimal ornament.",
+      "radius": "0.5rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Inter",
+      "mono": "JetBrains Mono",
+      "swatch": {
+        "light": [
+          "#fafafa",
+          "#ffffff",
+          "#6d28d9",
+          "#ede9fe",
+          "#f4f4f5",
+          "#18181b"
+        ],
+        "dark": [
+          "#18181b",
+          "#27272a",
+          "#a78bfa",
+          "#3b1f6e",
+          "#0f0f11",
+          "#fafafa"
+        ]
+      }
+    },
+    {
+      "id": "voltaic",
+      "name": "Voltaic",
+      "author": "Inspired by Supabase",
+      "description": "Electric mint on true black. Postgres-console energy, monospace-forward.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "tabler",
+      "sans": "Inter",
+      "mono": "Source Code Pro",
+      "swatch": {
+        "light": [
+          "#fcfcfc",
+          "#ffffff",
+          "#3ecf8e",
+          "#e2f7ed",
+          "#f2f3f5",
+          "#171717"
+        ],
+        "dark": [
+          "#0a0a0a",
+          "#161616",
+          "#3ecf8e",
+          "#0d2e21",
+          "#050505",
+          "#ededed"
+        ]
+      }
+    },
+    {
+      "id": "railyard",
+      "name": "Railyard",
+      "author": "Inspired by Railway",
+      "description": "Near-monochrome graphite. Almost no color, all typography and spacing.",
+      "radius": "0.5rem",
+      "shadow": "flat",
+      "icons": "phosphor",
+      "sans": "Inter",
+      "mono": "IBM Plex Mono",
+      "swatch": {
+        "light": [
+          "#f7f7f8",
+          "#ffffff",
+          "#2f2f38",
+          "#e6e6ea",
+          "#ededef",
+          "#13151a"
+        ],
+        "dark": [
+          "#0b0d0e",
+          "#141618",
+          "#e3e4e8",
+          "#242729",
+          "#060708",
+          "#f2f3f5"
+        ]
+      }
+    },
+    {
+      "id": "skiff",
+      "name": "Skiff",
+      "author": "Inspired by Fly.io",
+      "description": "Deep violet on ink. Edge-compute mood, tight grid, quiet confidence.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "tabler",
+      "sans": "Sora",
+      "mono": "Fira Code",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#fbfafd",
+          "#7b3fe4",
+          "#ece3fc",
+          "#f2eff8",
+          "#1a1523"
+        ],
+        "dark": [
+          "#12101a",
+          "#1b1826",
+          "#a67ff0",
+          "#2c1a52",
+          "#0b0912",
+          "#eae7f2"
+        ]
+      }
+    },
+    {
+      "id": "nautilus",
+      "name": "Nautilus",
+      "author": "Inspired by Netlify",
+      "description": "Deploy teal over deep sea. Build-log clarity with a bright status color.",
+      "radius": "0.3125rem",
+      "shadow": "soft",
+      "icons": "carbon",
+      "sans": "Mulish",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#00ad9f",
+          "#d9f5f2",
+          "#0e1e25",
+          "#14161a"
+        ],
+        "dark": [
+          "#0e1e25",
+          "#152a33",
+          "#2fd3c4",
+          "#0a3b38",
+          "#08161b",
+          "#e3eaed"
+        ]
+      }
+    },
+    {
+      "id": "heather",
+      "name": "Heather",
+      "author": "Inspired by Heroku",
+      "description": "Royal purple on lavender paper. Twelve-factor nostalgia, softly rounded.",
+      "radius": "0.625rem",
+      "shadow": "soft",
+      "icons": "material-symbols",
+      "sans": "Rubik",
+      "mono": "Space Mono",
+      "swatch": {
+        "light": [
+          "#faf8fd",
+          "#ffffff",
+          "#430098",
+          "#e7dcf7",
+          "#f0ebf8",
+          "#1e1a2b"
+        ],
+        "dark": [
+          "#191426",
+          "#221b33",
+          "#9b6fe8",
+          "#331b5c",
+          "#0f0c18",
+          "#eae5f5"
+        ]
+      }
+    },
+    {
+      "id": "deepwater",
+      "name": "Deepwater",
+      "author": "Inspired by DigitalOcean",
+      "description": "Ocean blue on white with plenty of air. Droplet-simple, friendly panels.",
+      "radius": "0.5rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Nunito Sans",
+      "mono": "Inconsolata",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#0069ff",
+          "#e0edff",
+          "#031b4e",
+          "#031b4e"
+        ],
+        "dark": [
+          "#031b4e",
+          "#0a2a63",
+          "#4d94ff",
+          "#0b2f7a",
+          "#021239",
+          "#dde5f2"
+        ]
+      }
+    },
+    {
+      "id": "cinder",
+      "name": "Cinder",
+      "author": "Inspired by Cloudflare",
+      "description": "Edge orange over warm sand. Dashboard warmth, tight tabular rhythm.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "carbon",
+      "sans": "Instrument Sans",
+      "mono": "Spline Sans Mono",
+      "swatch": {
+        "light": [
+          "#faf8f5",
+          "#ffffff",
+          "#f6821f",
+          "#fdeddb",
+          "#f2eee8",
+          "#1d1c1a"
+        ],
+        "dark": [
+          "#1a1815",
+          "#242019",
+          "#ff9d42",
+          "#4a2f0c",
+          "#100e0c",
+          "#efeae2"
+        ]
+      }
+    },
+    {
+      "id": "keyring",
+      "name": "Keyring",
+      "author": "Inspired by Auth0",
+      "description": "Identity vermilion on charcoal. Security-console seriousness, square-ish.",
+      "radius": "0.1875rem",
+      "shadow": "flat",
+      "icons": "tabler",
+      "sans": "Space Grotesk",
+      "mono": "Space Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#eb5424",
+          "#fce6de",
+          "#16214d",
+          "#16214d"
+        ],
+        "dark": [
+          "#101528",
+          "#181e36",
+          "#ff7247",
+          "#4a1c0c",
+          "#080b18",
+          "#e2e7f5"
+        ]
+      }
+    },
+    {
+      "id": "watchdog",
+      "name": "Watchdog",
+      "author": "Inspired by Datadog",
+      "description": "Monitoring purple on white. Graph-dense, saturated status colors.",
+      "radius": "0.25rem",
+      "shadow": "soft",
+      "icons": "lucide",
+      "sans": "Asap",
+      "mono": "Fira Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#632ca6",
+          "#eee4f8",
+          "#f1f1f7",
+          "#2b2b3d"
+        ],
+        "dark": [
+          "#1c1c28",
+          "#26263a",
+          "#a377e0",
+          "#33195c",
+          "#111119",
+          "#e8e8f0"
+        ]
+      }
+    },
+    {
+      "id": "lanterna",
+      "name": "Lanterna",
+      "author": "Inspired by Grafana",
+      "description": "Dashboard orange on near-black navy. Panels, gauges, and long time ranges.",
+      "radius": "0",
+      "shadow": "flat",
+      "icons": "material-symbols",
+      "sans": "Inter",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#f4f5f5",
+          "#ffffff",
+          "#e0752d",
+          "#fbe8d7",
+          "#e9ecef",
+          "#24292e"
+        ],
+        "dark": [
+          "#111217",
+          "#181b1f",
+          "#ff9830",
+          "#442a0d",
+          "#0b0c0e",
+          "#ccccdc"
+        ]
+      }
+    },
+    {
+      "id": "leaflet",
+      "name": "Leaflet",
+      "author": "Inspired by MongoDB",
+      "description": "Spring green on off-white. Document-database freshness, roomy cards.",
+      "radius": "0.625rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Epilogue",
+      "mono": "Source Code Pro",
+      "swatch": {
+        "light": [
+          "#f9fbfa",
+          "#ffffff",
+          "#00684a",
+          "#c3f4dc",
+          "#e8edeb",
+          "#001e2b"
+        ],
+        "dark": [
+          "#001e2b",
+          "#0a2c3b",
+          "#00ed64",
+          "#053b2a",
+          "#00131c",
+          "#e8f0ee"
+        ]
+      }
+    },
+    {
+      "id": "cinnabar",
+      "name": "Cinnabar",
+      "author": "Inspired by Redis",
+      "description": "Cache red on bone white. Fast, blunt, high-contrast, zero decoration.",
+      "radius": "0.375rem",
+      "shadow": "none",
+      "icons": "phosphor",
+      "sans": "Space Grotesk",
+      "mono": "JetBrains Mono",
+      "swatch": {
+        "light": [
+          "#fdfcfa",
+          "#ffffff",
+          "#ff4438",
+          "#ffe3e0",
+          "#f0ede8",
+          "#161616"
+        ],
+        "dark": [
+          "#161616",
+          "#1f1e1d",
+          "#ff6a5f",
+          "#4a1512",
+          "#0d0d0d",
+          "#f5f3f0"
+        ]
+      }
+    },
+    {
+      "id": "pachyderm",
+      "name": "Pachyderm",
+      "author": "Inspired by PostgreSQL",
+      "description": "Elephant slate-blue on parchment. Old, solid, relational, unhurried.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "material-symbols",
+      "sans": "Libre Franklin",
+      "mono": "Courier Prime",
+      "swatch": {
+        "light": [
+          "#f7f6f2",
+          "#fffefb",
+          "#336791",
+          "#dfe8f1",
+          "#eceade",
+          "#1c1f26"
+        ],
+        "dark": [
+          "#1b1f27",
+          "#242933",
+          "#6d9dc5",
+          "#1d3448",
+          "#12151b",
+          "#e6e3da"
+        ]
+      }
+    },
+    {
+      "id": "foxglove",
+      "name": "Foxglove",
+      "author": "Inspired by GitLab",
+      "description": "Pipeline purple with a tangerine accent. Merge-request density.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "ant-design",
+      "sans": "Source Sans 3",
+      "mono": "Source Code Pro",
+      "swatch": {
+        "light": [
+          "#fdfdfd",
+          "#ffffff",
+          "#6e49cb",
+          "#ece7f9",
+          "#ececef",
+          "#333238"
+        ],
+        "dark": [
+          "#1f1e24",
+          "#28272d",
+          "#9a7fe0",
+          "#2f2452",
+          "#131217",
+          "#ececef"
+        ]
+      }
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel",
+      "author": "Inspired by Sentry",
+      "description": "Amber signal on deep plum. Stack traces at 2am, but readable.",
+      "radius": "0.375rem",
+      "shadow": "soft",
+      "icons": "lucide",
+      "sans": "Rubik",
+      "mono": "IBM Plex Mono",
+      "swatch": {
+        "light": [
+          "#fdfcfe",
+          "#ffffff",
+          "#f1b71c",
+          "#fdf1cf",
+          "#362d59",
+          "#2b1d38"
+        ],
+        "dark": [
+          "#1d1127",
+          "#2a1a38",
+          "#f5c542",
+          "#4a3a0d",
+          "#120a1a",
+          "#ece5f5"
+        ]
+      }
+    },
+    {
+      "id": "lattice",
+      "name": "Lattice",
+      "author": "Inspired by Stripe",
+      "description": "Payments indigo on white, softly rounded. Immaculate forms and receipts.",
+      "radius": "0.5rem",
+      "shadow": "elevated",
+      "icons": "phosphor",
+      "sans": "Inter",
+      "mono": "DM Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#635bff",
+          "#eceafe",
+          "#f6f9fc",
+          "#0a2540"
+        ],
+        "dark": [
+          "#0a2540",
+          "#0f3151",
+          "#8b85ff",
+          "#2b2a6b",
+          "#05192c",
+          "#e6edf5"
+        ]
+      }
+    },
+    {
+      "id": "kaleido",
+      "name": "Kaleido",
+      "author": "Inspired by Figma",
+      "description": "Canvas white with a five-color toolkit. Playful, precise, designer-native.",
+      "radius": "0.375rem",
+      "shadow": "elevated",
+      "icons": "tabler",
+      "sans": "Inter",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#f5f5f5",
+          "#ffffff",
+          "#a259ff",
+          "#f0e4ff",
+          "#ffffff",
+          "#1e1e1e"
+        ],
+        "dark": [
+          "#1e1e1e",
+          "#2c2c2c",
+          "#b47cff",
+          "#3a2454",
+          "#141414",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "vinyl",
+      "name": "Vinyl",
+      "author": "Inspired by Spotify",
+      "description": "Stage green on true black with pill controls. Built for a dark room.",
+      "radius": "1.5rem",
+      "shadow": "none",
+      "icons": "phosphor",
+      "sans": "Figtree",
+      "mono": "Space Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#f6f6f6",
+          "#1db954",
+          "#d7f5e2",
+          "#f0f0f0",
+          "#121212"
+        ],
+        "dark": [
+          "#000000",
+          "#121212",
+          "#1db954",
+          "#0d3b1f",
+          "#070707",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "reel",
+      "name": "Reel",
+      "author": "Inspired by Netflix",
+      "description": "Cinema red on black, corners almost square. Poster-wall contrast.",
+      "radius": "0.125rem",
+      "shadow": "none",
+      "icons": "material-symbols",
+      "sans": "Archivo Narrow",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#f5f5f5",
+          "#ffffff",
+          "#e50914",
+          "#fde0e2",
+          "#141414",
+          "#141414"
+        ],
+        "dark": [
+          "#141414",
+          "#1f1f1f",
+          "#e50914",
+          "#4a0509",
+          "#000000",
+          "#e5e5e5"
+        ]
+      }
+    },
+    {
+      "id": "guild",
+      "name": "Guild",
+      "author": "Inspired by Discord",
+      "description": "Chat indigo on gunmetal. Sidebar-heavy, comfortable for hours of scroll.",
+      "radius": "0.5rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Nunito Sans",
+      "mono": "Fira Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#f2f3f5",
+          "#5865f2",
+          "#e6e8fd",
+          "#e3e5e8",
+          "#2e3338"
+        ],
+        "dark": [
+          "#313338",
+          "#2b2d31",
+          "#5865f2",
+          "#2b2f5c",
+          "#1e1f22",
+          "#dbdee1"
+        ]
+      }
+    },
+    {
+      "id": "aubergine",
+      "name": "Aubergine",
+      "author": "Inspired by Slack",
+      "description": "Deep plum chrome with a clean white canvas. Channels down the side.",
+      "radius": "0.5rem",
+      "shadow": "soft",
+      "icons": "tabler",
+      "sans": "Lato",
+      "mono": "Cousine",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#611f69",
+          "#f0e4f2",
+          "#3f0e40",
+          "#1d1c1d"
+        ],
+        "dark": [
+          "#1a1d21",
+          "#222529",
+          "#b47bbb",
+          "#3d1f42",
+          "#101214",
+          "#e8e8e8"
+        ]
+      }
+    },
+    {
+      "id": "owlet",
+      "name": "Owlet",
+      "author": "Inspired by Duolingo",
+      "description": "Bright sky blue, fat rounded buttons, chunky type. Cheerfully insistent.",
+      "radius": "1rem",
+      "shadow": "sharp",
+      "icons": "phosphor",
+      "sans": "Baloo 2",
+      "mono": "Chivo Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#1cb0f6",
+          "#ddf4ff",
+          "#f7f7f7",
+          "#3c3c3c"
+        ],
+        "dark": [
+          "#131f24",
+          "#1c2b32",
+          "#49c0f8",
+          "#0d3a4f",
+          "#0b1418",
+          "#f1f7fb"
+        ]
+      }
+    },
+    {
+      "id": "halcyon",
+      "name": "Halcyon",
+      "author": "Inspired by Headspace",
+      "description": "Warm orange on cream, everything softly rounded. Deliberately unhurried.",
+      "radius": "1.25rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Quicksand",
+      "mono": "Nanum Gothic Coding",
+      "swatch": {
+        "light": [
+          "#fff8ee",
+          "#fffdf9",
+          "#ff7b02",
+          "#ffe6cc",
+          "#f7ece0",
+          "#2b2118"
+        ],
+        "dark": [
+          "#241c14",
+          "#2e251b",
+          "#ff9a3d",
+          "#4d2c08",
+          "#171009",
+          "#f5ece0"
+        ]
+      }
+    },
+    {
+      "id": "rausch",
+      "name": "Rausch",
+      "author": "Inspired by Airbnb",
+      "description": "Coral on white with big photo-friendly cards. Hospitable and airy.",
+      "radius": "0.75rem",
+      "shadow": "elevated",
+      "icons": "lucide",
+      "sans": "Cabin",
+      "mono": "Overpass Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#ff5a5f",
+          "#ffe8e9",
+          "#f7f7f7",
+          "#222222"
+        ],
+        "dark": [
+          "#1c1b1b",
+          "#262525",
+          "#ff787c",
+          "#4d1c1e",
+          "#111010",
+          "#ebebeb"
+        ]
+      }
+    },
+    {
+      "id": "lift",
+      "name": "Lift",
+      "author": "Inspired by Lyft",
+      "description": "Hot magenta on white. One loud color, everything else stays out of the way.",
+      "radius": "0.875rem",
+      "shadow": "soft",
+      "icons": "carbon",
+      "sans": "Urbanist",
+      "mono": "Azeret Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#ff00bf",
+          "#ffe0f7",
+          "#f3f3f6",
+          "#11111f"
+        ],
+        "dark": [
+          "#11111f",
+          "#1b1b2d",
+          "#ff4dd2",
+          "#4d0040",
+          "#08080f",
+          "#eeeef5"
+        ]
+      }
+    },
+    {
+      "id": "amethyst",
+      "name": "Amethyst",
+      "author": "Inspired by Twitch",
+      "description": "Streamer purple on near-black. Chat-column density, glow-free flat panels.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "material-symbols",
+      "sans": "Inter Tight",
+      "mono": "Martian Mono",
+      "swatch": {
+        "light": [
+          "#f7f7f8",
+          "#ffffff",
+          "#9146ff",
+          "#ece2ff",
+          "#efeff1",
+          "#0e0e10"
+        ],
+        "dark": [
+          "#0e0e10",
+          "#18181b",
+          "#a970ff",
+          "#2d1a4d",
+          "#070708",
+          "#efeff1"
+        ]
+      }
+    },
+    {
+      "id": "ember",
+      "name": "Ember",
+      "author": "Inspired by Reddit",
+      "description": "Upvote orange on paper. Threaded-feed neutrals, generous rounding.",
+      "radius": "1rem",
+      "shadow": "flat",
+      "icons": "tabler",
+      "sans": "Noto Sans Display",
+      "mono": "Noto Sans Mono",
+      "swatch": {
+        "light": [
+          "#f6f7f8",
+          "#ffffff",
+          "#ff4500",
+          "#ffe4d9",
+          "#ffffff",
+          "#1c1c1c"
+        ],
+        "dark": [
+          "#1a1a1b",
+          "#272729",
+          "#ff6a33",
+          "#4d1c08",
+          "#0d0d0e",
+          "#d7dadc"
+        ]
+      }
+    },
+    {
+      "id": "broadsheet",
+      "name": "Broadsheet",
+      "author": "Inspired by Medium",
+      "description": "Ink on paper with a serif voice. Reading-first, almost no chrome at all.",
+      "radius": "0.125rem",
+      "shadow": "none",
+      "icons": "carbon",
+      "sans": "Source Serif 4",
+      "mono": "Courier Prime",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#1a8917",
+          "#e3f2e2",
+          "#fafafa",
+          "#242424"
+        ],
+        "dark": [
+          "#191919",
+          "#212121",
+          "#4caf50",
+          "#173d18",
+          "#0e0e0e",
+          "#e6e6e6"
+        ]
+      }
+    },
+    {
+      "id": "ledger",
+      "name": "Ledger",
+      "author": "Inspired by Notion",
+      "description": "Warm off-white and near-black. Documents, not dashboards. Quiet type.",
+      "radius": "0.1875rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Inter",
+      "mono": "iA Writer Mono S",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#2f3437",
+          "#eeedeb",
+          "#f7f6f3",
+          "#37352f"
+        ],
+        "dark": [
+          "#191919",
+          "#202020",
+          "#d4d4d4",
+          "#2c2c2c",
+          "#141414",
+          "#d4d4d4"
+        ]
+      }
+    },
+    {
+      "id": "cassette",
+      "name": "Cassette",
+      "author": "Inspired by Bandcamp",
+      "description": "Dusty teal on newsprint gray. Indie-catalogue plainness, wide tables.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "ant-design",
+      "sans": "Signika Negative",
+      "mono": "Xanh Mono",
+      "swatch": {
+        "light": [
+          "#f2f5f6",
+          "#ffffff",
+          "#629aa9",
+          "#dbe9ee",
+          "#e5ebed",
+          "#1b2528"
+        ],
+        "dark": [
+          "#1b2528",
+          "#243135",
+          "#8fbecb",
+          "#1d3d47",
+          "#101719",
+          "#e3ebed"
+        ]
+      }
+    },
+    {
+      "id": "flatpack",
+      "name": "Flatpack",
+      "author": "Inspired by IKEA",
+      "description": "Cobalt and canary, square edges, bold labels. Assembly-manual clarity.",
+      "radius": "0",
+      "shadow": "flat",
+      "icons": "material-symbols",
+      "sans": "Archivo Black",
+      "mono": "Anonymous Pro",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#0058a3",
+          "#ffdb00",
+          "#ffdb00",
+          "#111111"
+        ],
+        "dark": [
+          "#121212",
+          "#1c1c1c",
+          "#3d8fd8",
+          "#4a4000",
+          "#080808",
+          "#f5f5f5"
+        ]
+      }
+    },
+    {
+      "id": "cavendish",
+      "name": "Cavendish",
+      "author": "Inspired by Mailchimp",
+      "description": "Canary yellow on dark cocoa. Editorial, odd, memorable. Not for everyone.",
+      "radius": "0.375rem",
+      "shadow": "sharp",
+      "icons": "phosphor",
+      "sans": "Bitter",
+      "mono": "Syne Mono",
+      "swatch": {
+        "light": [
+          "#fffdf5",
+          "#ffffff",
+          "#a37800",
+          "#ffe01b",
+          "#f5efdc",
+          "#241c15"
+        ],
+        "dark": [
+          "#241c15",
+          "#2f251b",
+          "#ffe01b",
+          "#4d4009",
+          "#17110c",
+          "#f5ecd9"
+        ]
+      }
+    },
+    {
+      "id": "transfer",
+      "name": "Transfer",
+      "author": "Inspired by Wise",
+      "description": "Acid lime on forest green. Fintech that refuses to look like a bank.",
+      "radius": "0.75rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Outfit",
+      "mono": "DM Mono",
+      "swatch": {
+        "light": [
+          "#fdfdfa",
+          "#ffffff",
+          "#163300",
+          "#9fe870",
+          "#9fe870",
+          "#163300"
+        ],
+        "dark": [
+          "#0e2200",
+          "#163300",
+          "#9fe870",
+          "#2a5c10",
+          "#071400",
+          "#eaf5e2"
+        ]
+      }
+    },
+    {
+      "id": "rolodex",
+      "name": "Rolodex",
+      "author": "Inspired by LinkedIn",
+      "description": "Corporate blue on light gray. Profile-card layout, sober and predictable.",
+      "radius": "0.625rem",
+      "shadow": "soft",
+      "icons": "ant-design",
+      "sans": "Source Sans 3",
+      "mono": "PT Mono",
+      "swatch": {
+        "light": [
+          "#f4f2ee",
+          "#ffffff",
+          "#0a66c2",
+          "#d9e8f7",
+          "#ffffff",
+          "#000000"
+        ],
+        "dark": [
+          "#1b1f23",
+          "#242a30",
+          "#71b7fb",
+          "#0d2f52",
+          "#101418",
+          "#e9e5df"
+        ]
+      }
+    },
+    {
+      "id": "chicago",
+      "name": "Chicago",
+      "author": "Inspired by Windows 95",
+      "description": "Battleship gray, navy title bars, hard bevels. Nothing is rounded. Nothing.",
+      "radius": "0",
+      "shadow": "sharp",
+      "icons": "material-symbols",
+      "sans": "Inter",
+      "mono": "VT323",
+      "swatch": {
+        "light": [
+          "#c0c0c0",
+          "#d4d0c8",
+          "#000080",
+          "#000080",
+          "#d4d0c8",
+          "#000000"
+        ],
+        "dark": [
+          "#2b2b2b",
+          "#3a3a3a",
+          "#7a7ad4",
+          "#1f1f4d",
+          "#1f1f1f",
+          "#e0e0e0"
+        ]
+      }
+    },
+    {
+      "id": "tilework",
+      "name": "Tilework",
+      "author": "Inspired by Windows Metro",
+      "description": "Flat cobalt tiles, no shadows, no borders. Typography does all the work.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "tabler",
+      "sans": "Open Sans",
+      "mono": "Overpass Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#f2f2f2",
+          "#00188f",
+          "#dde1f2",
+          "#00188f",
+          "#000000"
+        ],
+        "dark": [
+          "#000000",
+          "#1a1a1a",
+          "#4f6bd8",
+          "#141c4d",
+          "#0a0a0a",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "wayfarer",
+      "name": "Wayfarer",
+      "author": "Inspired by GNOME Adwaita",
+      "description": "Desktop blue with roomy rounded headerbars. Calm, modern, opinionated.",
+      "radius": "0.75rem",
+      "shadow": "soft",
+      "icons": "lucide",
+      "sans": "Cantarell",
+      "mono": "Source Code Pro",
+      "swatch": {
+        "light": [
+          "#fafafa",
+          "#ffffff",
+          "#3584e4",
+          "#dce7f7",
+          "#ebebeb",
+          "#2e3436"
+        ],
+        "dark": [
+          "#242424",
+          "#303030",
+          "#78aeed",
+          "#1c3a5c",
+          "#1e1e1e",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "terracotta",
+      "name": "Terracotta",
+      "author": "Inspired by Ubuntu Yaru",
+      "description": "Warm clay orange on aubergine-tinted grays. Friendly Linux desktop.",
+      "radius": "0.375rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Ubuntu",
+      "mono": "Ubuntu Mono",
+      "swatch": {
+        "light": [
+          "#fafafa",
+          "#ffffff",
+          "#e95420",
+          "#fce4da",
+          "#efeae7",
+          "#2c2620"
+        ],
+        "dark": [
+          "#241f31",
+          "#2f2842",
+          "#f07a4d",
+          "#4d2617",
+          "#181327",
+          "#f2eff5"
+        ]
+      }
+    },
+    {
+      "id": "cube",
+      "name": "Cube",
+      "author": "Inspired by NeXTSTEP",
+      "description": "Chiselled grayscale with a single accent. Workstation severity, 1989.",
+      "radius": "0",
+      "shadow": "sharp",
+      "icons": "carbon",
+      "sans": "Inter Tight",
+      "mono": "Anonymous Pro",
+      "swatch": {
+        "light": [
+          "#a8a8a8",
+          "#c4c4c4",
+          "#33333d",
+          "#8f8f9e",
+          "#9c9c9c",
+          "#0a0a0a"
+        ],
+        "dark": [
+          "#232326",
+          "#2e2e33",
+          "#b4b4c4",
+          "#42424d",
+          "#161618",
+          "#dcdce0"
+        ]
+      }
+    },
+    {
+      "id": "yellowtab",
+      "name": "Yellowtab",
+      "author": "Inspired by BeOS",
+      "description": "Yellow tabs on putty gray. Multimedia OS optimism from an alternate 1998.",
+      "radius": "0.125rem",
+      "shadow": "sharp",
+      "icons": "material-symbols",
+      "sans": "Titillium Web",
+      "mono": "Share Tech Mono",
+      "swatch": {
+        "light": [
+          "#d8d8d0",
+          "#e8e8e0",
+          "#f0c000",
+          "#f7e08a",
+          "#c4c4bc",
+          "#1a1a17"
+        ],
+        "dark": [
+          "#26261f",
+          "#31312a",
+          "#ffd233",
+          "#4d3f00",
+          "#171712",
+          "#e8e8dc"
+        ]
+      }
+    },
+    {
+      "id": "workbench",
+      "name": "Workbench",
+      "author": "Inspired by Amiga Workbench",
+      "description": "Four-color blue and orange, no anti-aliasing in spirit. Demoscene ancestry.",
+      "radius": "0",
+      "shadow": "sharp",
+      "icons": "tabler",
+      "sans": "Jost",
+      "mono": "Nova Mono",
+      "swatch": {
+        "light": [
+          "#a0a0a0",
+          "#ffffff",
+          "#0055aa",
+          "#ff8800",
+          "#0055aa",
+          "#000000"
+        ],
+        "dark": [
+          "#0d1a2b",
+          "#152740",
+          "#4d94dd",
+          "#5c3200",
+          "#070f1a",
+          "#e8eef5"
+        ]
+      }
+    },
+    {
+      "id": "palmtop",
+      "name": "Palmtop",
+      "author": "Inspired by Palm OS",
+      "description": "Grayscale LCD with a olive-green cast. Stylus-era restraint, tiny chrome.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "carbon",
+      "sans": "Barlow Semi Condensed",
+      "mono": "Cutive Mono",
+      "swatch": {
+        "light": [
+          "#cdd4c0",
+          "#dde3d2",
+          "#4a5c38",
+          "#b0bda0",
+          "#c2cab3",
+          "#1d2416"
+        ],
+        "dark": [
+          "#1a1f14",
+          "#232a1b",
+          "#a3bd85",
+          "#38452a",
+          "#0f1309",
+          "#d3dcc4"
+        ]
+      }
+    },
+    {
+      "id": "rams",
+      "name": "Rams",
+      "author": "Inspired by Braun industrial design",
+      "description": "Off-white housing, one orange control, nothing superfluous. As little as possible.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Archivo",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#f0efe9",
+          "#faf9f5",
+          "#d94f00",
+          "#f7e2d4",
+          "#e4e2d9",
+          "#1c1c1a"
+        ],
+        "dark": [
+          "#1c1c1a",
+          "#262622",
+          "#f26a1b",
+          "#4d2208",
+          "#111110",
+          "#eceae2"
+        ]
+      }
+    },
+    {
+      "id": "cartridge",
+      "name": "Cartridge",
+      "author": "Inspired by Nintendo",
+      "description": "Console red on bright white, tight corners, hard shadow. Playful, confident.",
+      "radius": "0.5rem",
+      "shadow": "sharp",
+      "icons": "tabler",
+      "sans": "M PLUS Rounded 1c",
+      "mono": "M PLUS 1 Code",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#f7f7f7",
+          "#e60012",
+          "#ffdfe1",
+          "#efefef",
+          "#1f1f1f"
+        ],
+        "dark": [
+          "#1a1a1a",
+          "#252525",
+          "#ff4a56",
+          "#4d0006",
+          "#0d0d0d",
+          "#f2f2f2"
+        ]
+      }
+    },
+    {
+      "id": "cupertino",
+      "name": "Cupertino",
+      "author": "Inspired by Apple Human Interface Guidelines",
+      "description": "System blue on layered grays. Continuous corners, translucent-feeling depth.",
+      "radius": "0.625rem",
+      "shadow": "elevated",
+      "icons": "phosphor",
+      "sans": "Figtree",
+      "mono": "IBM Plex Mono",
+      "swatch": {
+        "light": [
+          "#f2f2f7",
+          "#ffffff",
+          "#007aff",
+          "#d9ebff",
+          "#e9e9ee",
+          "#000000"
+        ],
+        "dark": [
+          "#000000",
+          "#1c1c1e",
+          "#0a84ff",
+          "#0a2d52",
+          "#0a0a0a",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "tonal",
+      "name": "Tonal",
+      "author": "Inspired by Material You",
+      "description": "Tonal violet surfaces, very round, generous padding. Everything is a pill.",
+      "radius": "1.25rem",
+      "shadow": "elevated",
+      "icons": "material-symbols",
+      "sans": "Roboto Flex",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#fef7ff",
+          "#f7f2fa",
+          "#6750a4",
+          "#eaddff",
+          "#f3edf7",
+          "#1d1b20"
+        ],
+        "dark": [
+          "#141218",
+          "#211f26",
+          "#d0bcff",
+          "#4f378b",
+          "#0d0b10",
+          "#e6e0e9"
+        ]
+      }
+    },
+    {
+      "id": "breadbin",
+      "name": "Breadbin",
+      "author": "Inspired by Commodore 64",
+      "description": "Periwinkle on royal blue, exactly as the boot screen promised. READY.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "carbon",
+      "sans": "C64 Pro",
+      "mono": "Press Start 2P",
+      "swatch": {
+        "light": [
+          "#b8b0e8",
+          "#c9c2ee",
+          "#4a3aa8",
+          "#6c5eb5",
+          "#a89ee0",
+          "#231a6b"
+        ],
+        "dark": [
+          "#352879",
+          "#413194",
+          "#7c6fd4",
+          "#251a5c",
+          "#241a52",
+          "#b8b0e8"
+        ]
+      }
+    },
+    {
+      "id": "motif",
+      "name": "Motif",
+      "author": "Inspired by CDE and Motif",
+      "description": "Slate-blue chisel, etched panels, Unix workstation gravity. Very 1993.",
+      "radius": "0",
+      "shadow": "sharp",
+      "icons": "ant-design",
+      "sans": "Saira Semi Condensed",
+      "mono": "Fira Mono",
+      "swatch": {
+        "light": [
+          "#aeb2c3",
+          "#c2c6d4",
+          "#3d4a80",
+          "#8a90ad",
+          "#9299b0",
+          "#101322"
+        ],
+        "dark": [
+          "#1c1f2e",
+          "#262a3d",
+          "#8f9ad1",
+          "#333b5c",
+          "#0f111a",
+          "#ccd0e0"
+        ]
+      }
+    },
+    {
+      "id": "stylus",
+      "name": "Stylus",
+      "author": "Inspired by Apple Newton",
+      "description": "Ink on recycled paper, a serif voice, almost no color. Handwriting-era calm.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "tabler",
+      "sans": "Newsreader",
+      "mono": "Cutive Mono",
+      "swatch": {
+        "light": [
+          "#eeeae0",
+          "#f7f4ec",
+          "#4a463c",
+          "#d8d2c2",
+          "#e2ddd0",
+          "#26231d"
+        ],
+        "dark": [
+          "#211f1a",
+          "#2b2823",
+          "#c4bda9",
+          "#3d382f",
+          "#151310",
+          "#e5e0d4"
+        ]
+      }
+    },
+    {
+      "id": "beolab",
+      "name": "Beolab",
+      "author": "Inspired by Bang & Olufsen",
+      "description": "Anodised aluminium and near-black, one warm accent. Audio-hardware minimalism.",
+      "radius": "0.1875rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Josefin Sans",
+      "mono": "Major Mono Display",
+      "swatch": {
+        "light": [
+          "#e8e6e3",
+          "#f4f3f1",
+          "#8a7f6d",
+          "#cfc7b8",
+          "#dcd9d4",
+          "#171614"
+        ],
+        "dark": [
+          "#141311",
+          "#1e1d1a",
+          "#c4b7a0",
+          "#3a3529",
+          "#0a0a08",
+          "#e2dfdb"
+        ]
+      }
+    },
+    {
+      "id": "grid",
+      "name": "Grid",
+      "author": "Inspired by Swiss International Typographic Style",
+      "description": "Black, white, one red. Flush-left, square, and completely unsentimental.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "carbon",
+      "sans": "Inter Tight",
+      "mono": "Roboto Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#ffffff",
+          "#e30613",
+          "#ffe0e2",
+          "#f0f0f0",
+          "#000000"
+        ],
+        "dark": [
+          "#0a0a0a",
+          "#141414",
+          "#ff3341",
+          "#4d0206",
+          "#000000",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "weimar",
+      "name": "Weimar",
+      "author": "Inspired by Bauhaus",
+      "description": "Primary red, blue and yellow on bone. Geometry first, decoration never.",
+      "radius": "0",
+      "shadow": "flat",
+      "icons": "tabler",
+      "sans": "Chivo",
+      "mono": "Azeret Mono",
+      "swatch": {
+        "light": [
+          "#f4f1ea",
+          "#ffffff",
+          "#d7262f",
+          "#f2c800",
+          "#1b3d8f",
+          "#1a1a1a"
+        ],
+        "dark": [
+          "#17171a",
+          "#212125",
+          "#f2434c",
+          "#4d4000",
+          "#0d0d0f",
+          "#f0ede6"
+        ]
+      }
+    },
+    {
+      "id": "milano",
+      "name": "Milano",
+      "author": "Inspired by Memphis Group",
+      "description": "Bubblegum pink and pool teal on cream. Eighties, loud, entirely on purpose.",
+      "radius": "1.375rem",
+      "shadow": "sharp",
+      "icons": "phosphor",
+      "sans": "Poppins",
+      "mono": "Syne Mono",
+      "swatch": {
+        "light": [
+          "#fdf6e8",
+          "#ffffff",
+          "#f5548c",
+          "#2ec4b6",
+          "#2ec4b6",
+          "#1d1a26"
+        ],
+        "dark": [
+          "#1d1a26",
+          "#282435",
+          "#ff7aa8",
+          "#0e4a44",
+          "#110f17",
+          "#f7f0e4"
+        ]
+      }
+    },
+    {
+      "id": "transit",
+      "name": "Transit",
+      "author": "Inspired by the NYC Subway diagram",
+      "description": "Signage black with route-circle colors. Wayfinding clarity, pill-shaped.",
+      "radius": "1.5rem",
+      "shadow": "none",
+      "icons": "material-symbols",
+      "sans": "Archivo",
+      "mono": "Archivo Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#f5f5f5",
+          "#0039a6",
+          "#ff6319",
+          "#000000",
+          "#000000"
+        ],
+        "dark": [
+          "#000000",
+          "#151515",
+          "#4a7ede",
+          "#4d1e07",
+          "#0a0a0a",
+          "#ffffff"
+        ]
+      }
+    },
+    {
+      "id": "roundel",
+      "name": "Roundel",
+      "author": "Inspired by the London Underground",
+      "description": "Corporate navy with a signal red bar. Johnston-era calm, circular controls.",
+      "radius": "1.5rem",
+      "shadow": "flat",
+      "icons": "lucide",
+      "sans": "Hanken Grotesk",
+      "mono": "Fira Mono",
+      "swatch": {
+        "light": [
+          "#f7f6f3",
+          "#ffffff",
+          "#0019a8",
+          "#dc241f",
+          "#0019a8",
+          "#113b92"
+        ],
+        "dark": [
+          "#0a0f26",
+          "#131a3d",
+          "#6b82f0",
+          "#4d0a08",
+          "#050818",
+          "#e6e9f7"
+        ]
+      }
+    },
+    {
+      "id": "paperback",
+      "name": "Paperback",
+      "author": "Inspired by Penguin Books covers",
+      "description": "Tri-band orange on cream with a serif voice. Spine-of-a-paperback warmth.",
+      "radius": "0.125rem",
+      "shadow": "flat",
+      "icons": "carbon",
+      "sans": "Spectral",
+      "mono": "Courier Prime",
+      "swatch": {
+        "light": [
+          "#f7f0e0",
+          "#fffaf0",
+          "#e2600f",
+          "#f7dcc0",
+          "#9c3f07",
+          "#231d15"
+        ],
+        "dark": [
+          "#1d1810",
+          "#28221a",
+          "#f5853d",
+          "#4d2a08",
+          "#120e08",
+          "#f2e9d8"
+        ]
+      }
+    },
+    {
+      "id": "frame",
+      "name": "Frame",
+      "author": "Inspired by National Geographic",
+      "description": "That yellow rectangle on black. Photography-first, the UI gets out of the way.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "material-symbols",
+      "sans": "Oswald",
+      "mono": "PT Mono",
+      "swatch": {
+        "light": [
+          "#ffffff",
+          "#fafafa",
+          "#ffcc00",
+          "#fff3c4",
+          "#f2f2f2",
+          "#000000"
+        ],
+        "dark": [
+          "#000000",
+          "#121212",
+          "#ffcc00",
+          "#4d3d00",
+          "#000000",
+          "#f5f5f5"
+        ]
+      }
+    },
+    {
+      "id": "riso",
+      "name": "Riso",
+      "author": "Inspired by Risograph printing",
+      "description": "Fluorescent pink over federal blue on newsprint. Deliberately misregistered.",
+      "radius": "0.25rem",
+      "shadow": "sharp",
+      "icons": "phosphor",
+      "sans": "Space Grotesk",
+      "mono": "Space Mono",
+      "swatch": {
+        "light": [
+          "#f5f2e8",
+          "#fffdf5",
+          "#ff48b0",
+          "#0078bf",
+          "#005c94",
+          "#1a1a1a"
+        ],
+        "dark": [
+          "#16161a",
+          "#202026",
+          "#ff70c2",
+          "#0a3d5c",
+          "#0b0b0e",
+          "#f0ede2"
+        ]
+      }
+    },
+    {
+      "id": "cyanotype",
+      "name": "Cyanotype",
+      "author": "Inspired by architectural blueprints",
+      "description": "White rules on Prussian blue. Drafting-table light, everything is a line.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "tabler",
+      "sans": "Saira",
+      "mono": "Nova Mono",
+      "swatch": {
+        "light": [
+          "#e8eef5",
+          "#f4f8fc",
+          "#0b3d91",
+          "#c2d6ea",
+          "#d4e0ed",
+          "#0b2545"
+        ],
+        "dark": [
+          "#0a2342",
+          "#0f3157",
+          "#8fc4f0",
+          "#1a4d80",
+          "#04162c",
+          "#dce8f5"
+        ]
+      }
+    },
+    {
+      "id": "foolscap",
+      "name": "Foolscap",
+      "author": "Inspired by broadsheet newsprint",
+      "description": "Sepia stock, hairline rules, a serif that expects to be read slowly.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "ant-design",
+      "sans": "Literata",
+      "mono": "Courier Prime",
+      "swatch": {
+        "light": [
+          "#f2ece1",
+          "#f9f5ec",
+          "#6b3a2a",
+          "#dfd3bd",
+          "#e8e0d1",
+          "#211d17"
+        ],
+        "dark": [
+          "#1a1712",
+          "#231f19",
+          "#c49a86",
+          "#3d332a",
+          "#100e0a",
+          "#e8e0d1"
+        ]
+      }
+    },
+    {
+      "id": "phosphor",
+      "name": "Phosphor",
+      "author": "Inspired by green-screen CRT terminals",
+      "description": "P1 green on black glass. One color, one font, no decoration whatsoever.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "carbon",
+      "sans": "VT323",
+      "mono": "VT323",
+      "swatch": {
+        "light": [
+          "#dff5df",
+          "#eafaea",
+          "#1c7a1c",
+          "#b8e6b8",
+          "#cdedcd",
+          "#0a3d0a"
+        ],
+        "dark": [
+          "#001100",
+          "#002200",
+          "#33ff33",
+          "#004d00",
+          "#000a00",
+          "#33ff33"
+        ]
+      }
+    },
+    {
+      "id": "amberterm",
+      "name": "Amberterm",
+      "author": "Inspired by amber monochrome monitors",
+      "description": "P3 amber on warm black. Easier on the eyes than green, and it knows it.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "lucide",
+      "sans": "Share Tech Mono",
+      "mono": "Share Tech Mono",
+      "swatch": {
+        "light": [
+          "#f7efdf",
+          "#fdf7ea",
+          "#a86e00",
+          "#e8d3a8",
+          "#eee0c4",
+          "#3d2a00"
+        ],
+        "dark": [
+          "#1a0f00",
+          "#241600",
+          "#ffb000",
+          "#4d3300",
+          "#0d0700",
+          "#ffb000"
+        ]
+      }
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "author": "Inspired by cyberpunk signage",
+      "description": "Hot pink and cyan on midnight violet. Rain-slick, high-voltage, unsubtle.",
+      "radius": "0.125rem",
+      "shadow": "sharp",
+      "icons": "tabler",
+      "sans": "Rajdhani",
+      "mono": "Major Mono Display",
+      "swatch": {
+        "light": [
+          "#f2eef7",
+          "#faf7fd",
+          "#c2185b",
+          "#00838f",
+          "#e6dcf0",
+          "#1a0f2b"
+        ],
+        "dark": [
+          "#0d0221",
+          "#170a33",
+          "#ff2a6d",
+          "#05d9e8",
+          "#06010f",
+          "#e8e0f5"
+        ]
+      }
+    },
+    {
+      "id": "verdance",
+      "name": "Verdance",
+      "author": "Inspired by solarpunk illustration",
+      "description": "Moss green and warm brass on linen. Optimistic, botanical, hand-made.",
+      "radius": "0.875rem",
+      "shadow": "soft",
+      "icons": "phosphor",
+      "sans": "Nunito",
+      "mono": "Cutive Mono",
+      "swatch": {
+        "light": [
+          "#f6f4ea",
+          "#fdfcf5",
+          "#6a994e",
+          "#d4a373",
+          "#eae7d7",
+          "#20291a"
+        ],
+        "dark": [
+          "#161a12",
+          "#1f251a",
+          "#a7c957",
+          "#4a3822",
+          "#0c0f09",
+          "#e7e9de"
+        ]
+      }
+    },
+    {
+      "id": "ceefax",
+      "name": "Ceefax",
+      "author": "Inspired by Teletext broadcasts",
+      "description": "Eight pure colors on black, in a grid of character cells. Page 100.",
+      "radius": "0",
+      "shadow": "none",
+      "icons": "material-symbols",
+      "sans": "Silkscreen",
+      "mono": "Press Start 2P",
+      "swatch": {
+        "light": [
+          "#e8e8e8",
+          "#ffffff",
+          "#0000d7",
+          "#d7d700",
+          "#d7d7d7",
+          "#000000"
+        ],
+        "dark": [
+          "#000000",
+          "#0d0d0d",
+          "#00d7d7",
+          "#00006b",
+          "#000000",
+          "#d7d7d7"
+        ]
+      }
+    },
+    {
+      "id": "viva",
+      "name": "Viva",
+      "author": "Inspired by Pantone colour-of-the-year chips",
+      "description": "One crimson chip against neutral card stock. Swatch-book presentation.",
+      "radius": "0.25rem",
+      "shadow": "flat",
+      "icons": "ant-design",
+      "sans": "Jost",
+      "mono": "Xanh Mono",
+      "swatch": {
+        "light": [
+          "#f4f2ef",
+          "#ffffff",
+          "#be3455",
+          "#f7dde3",
+          "#e8e4de",
+          "#1c1a19"
+        ],
+        "dark": [
+          "#191716",
+          "#221f1e",
+          "#e05c7b",
+          "#4d1826",
+          "#0e0d0c",
+          "#eceae6"
+        ]
+      }
+    }
+  ]
+}

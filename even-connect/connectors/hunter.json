@@ -1,0 +1,110 @@
+{
+  "id": "hunter",
+  "name": "Hunter",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.hunter.io",
+  "docs": "https://hunter.io/api-documentation/v2",
+  "use_case": "Find all emails for a company domain using Hunter and verify deliverability.",
+  "domain": "hunter.io",
+  "aliases": ["email finder", "email verifier", "leads", "prospecting", "outreach"],
+  "key_guide": {
+    "url": "https://hunter.io/api-keys",
+    "steps": ["Open your API keys page.", "Copy your API key."],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "account" },
+  "connect_prompt": "Connect Hunter to Even: call connect_begin(\"hunter\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HUNTER_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "account",
+      "description": "Check the key: returns your account and remaining request quota.",
+      "method": "GET",
+      "path": "/v2/account",
+      "params": {}
+    },
+    {
+      "name": "domain_search",
+      "description": "Find email addresses for a domain.",
+      "method": "GET",
+      "path": "/v2/domain-search",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain, e.g. even.dev." },
+        "limit": { "type": "integer", "in": "query", "description": "Max emails to return." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "email_finder",
+      "description": "Find the most likely email for a person at a domain.",
+      "method": "GET",
+      "path": "/v2/email-finder",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain." },
+        "first_name": { "type": "string", "in": "query", "description": "First name." },
+        "last_name": { "type": "string", "in": "query", "description": "Last name." }
+      },
+      "required": ["domain", "first_name", "last_name"]
+    },
+    {
+      "name": "email_verifier",
+      "description": "Verify whether an email address is deliverable.",
+      "method": "GET",
+      "path": "/v2/email-verifier",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "email_count",
+      "description": "Count the number of email addresses found for a domain.",
+      "method": "GET",
+      "path": "/v2/email-count",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain, e.g. even.dev." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "list_leads",
+      "description": "List saved leads with optional pagination and filters.",
+      "method": "GET",
+      "path": "/v2/leads",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "create_lead",
+      "description": "Create a new lead in Hunter.",
+      "method": "POST",
+      "path": "/v2/leads",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Lead email address." },
+        "first_name": { "type": "string", "in": "body", "description": "Lead first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Lead last name." },
+        "domain": { "type": "string", "in": "body", "description": "Company domain." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "delete_lead",
+      "description": "Delete a lead by its ID.",
+      "method": "DELETE",
+      "path": "/v2/leads/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Lead ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

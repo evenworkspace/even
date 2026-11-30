@@ -1,0 +1,351 @@
+{
+  "id": "gmail",
+  "name": "Gmail",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://gmail.googleapis.com",
+  "docs": "https://developers.google.com/gmail/api/reference/rest",
+  "use_case": "Search and retrieve Gmail messages using filters, then send emails and manage labels.",
+  "domain": "google.com",
+  "aliases": [
+    "email",
+    "mail",
+    "inbox",
+    "google",
+    "messages"
+  ],
+  "oauth": {
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "provider": "Google",
+    "scopes": "https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.send",
+    "scopes_note": "Read, search, label, and send email on your behalf.",
+    "setup_note": "Bring your own Google OAuth app (Desktop type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "token_auth_style": "body",
+    "token_url": "https://oauth2.googleapis.com/token"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Gmail to Even: call connect_begin(\"gmail\") on the even-connect MCP and walk me through it.",
+  "identity": { "tool": "profile", "path": "emailAddress" },
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GMAIL_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "profile",
+      "description": "Check the connection: returns the mailbox profile (email, message count).",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/profile",
+      "params": {}
+    },
+    {
+      "name": "list_messages",
+      "description": "List or search message ids. `q` uses Gmail search syntax, e.g. \"from:boss is:unread\".",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/messages",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Gmail search query."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max message ids."
+        }
+      }
+    },
+    {
+      "name": "get_message",
+      "description": "Fetch one message by id (headers, snippet, body parts).",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/messages/{message_id}",
+      "params": {
+        "message_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Message id from list_messages."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "full, metadata, or minimal."
+        }
+      },
+      "required": [
+        "message_id"
+      ]
+    },
+    {
+      "name": "send_message",
+      "description": "Send an email. `raw` is the full RFC 2822 message (To/Subject/body) encoded as a base64url string.",
+      "method": "POST",
+      "path": "/gmail/v1/users/me/messages/send",
+      "body": "json",
+      "params": {
+        "raw": {
+          "type": "string",
+          "in": "body",
+          "description": "Base64url-encoded RFC 2822 MIME message."
+        },
+        "threadId": {
+          "type": "string",
+          "in": "body",
+          "description": "Thread id to reply within (optional)."
+        }
+      },
+      "required": [
+        "raw"
+      ]
+    },
+    {
+      "name": "list_labels",
+      "description": "List all labels in the mailbox (system labels like INBOX plus user labels), with their ids.",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/labels",
+      "params": {}
+    },
+    {
+      "name": "list_threads",
+      "description": "List or search conversation threads. `q` uses Gmail search syntax, e.g. \"from:boss newer_than:7d\".",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/threads",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Gmail search query."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max thread ids."
+        }
+      }
+    },
+    {
+      "name": "get_thread",
+      "description": "Fetch a full conversation thread by id, including all its messages.",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/threads/{thread_id}",
+      "params": {
+        "thread_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Thread id from list_threads or a message."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "full, metadata, or minimal."
+        }
+      },
+      "required": [
+        "thread_id"
+      ]
+    },
+    {
+      "name": "modify_message",
+      "description": "Add or remove labels on a message, e.g. mark read by removing UNREAD, or archive by removing INBOX.",
+      "method": "POST",
+      "path": "/gmail/v1/users/me/messages/{message_id}/modify",
+      "body": "json",
+      "params": {
+        "message_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Message id to modify."
+        },
+        "addLabelIds": {
+          "type": "array",
+          "in": "body",
+          "description": "Label ids to add, e.g. [\"STARRED\"]."
+        },
+        "removeLabelIds": {
+          "type": "array",
+          "in": "body",
+          "description": "Label ids to remove, e.g. [\"UNREAD\"]."
+        }
+      },
+      "required": [
+        "message_id"
+      ]
+    },
+    {
+      "name": "trash_message",
+      "description": "Move a message to Trash by id (reversible; not a permanent delete).",
+      "method": "POST",
+      "path": "/gmail/v1/users/me/messages/{message_id}/trash",
+      "params": {
+        "message_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Message id to trash."
+        }
+      },
+      "required": [
+        "message_id"
+      ]
+    },
+    {
+      "name": "create_label",
+      "description": "Create a new user label.",
+      "method": "POST",
+      "path": "/gmail/v1/users/me/labels",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Label name."
+        },
+        "labelListVisibility": {
+          "type": "string",
+          "in": "body",
+          "description": "labelShow, labelShowIfUnread, or labelHide."
+        },
+        "messageListVisibility": {
+          "type": "string",
+          "in": "body",
+          "description": "show or hide."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "update_label",
+      "description": "Update a label's name and visibility settings.",
+      "method": "PUT",
+      "path": "/gmail/v1/users/me/labels/{label_id}",
+      "body": "json",
+      "params": {
+        "label_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Label id from list_labels."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "New label name."
+        }
+      },
+      "required": [
+        "label_id"
+      ]
+    },
+    {
+      "name": "delete_label",
+      "description": "Permanently delete a user label.",
+      "method": "DELETE",
+      "path": "/gmail/v1/users/me/labels/{label_id}",
+      "params": {
+        "label_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Label id to delete."
+        }
+      },
+      "required": [
+        "label_id"
+      ]
+    },
+    {
+      "name": "list_drafts",
+      "description": "List drafts in the mailbox.",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/drafts",
+      "params": {
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max draft ids."
+        }
+      }
+    },
+    {
+      "name": "get_draft",
+      "description": "Fetch a draft by id, including the message content.",
+      "method": "GET",
+      "path": "/gmail/v1/users/me/drafts/{draft_id}",
+      "params": {
+        "draft_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Draft id from list_drafts."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "full, metadata, or minimal."
+        }
+      },
+      "required": [
+        "draft_id"
+      ]
+    },
+    {
+      "name": "create_draft",
+      "description": "Create a draft message. `raw` is the base64url-encoded RFC 2822 message.",
+      "method": "POST",
+      "path": "/gmail/v1/users/me/drafts",
+      "body": "json",
+      "params": {
+        "message": {
+          "type": "object",
+          "in": "body",
+          "description": "Message object with {raw: base64url-encoded string}."
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    {
+      "name": "send_draft",
+      "description": "Send a draft by its id.",
+      "method": "POST",
+      "path": "/gmail/v1/users/me/drafts/send",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "Draft id to send."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "untrash_message",
+      "description": "Remove a message from Trash by id.",
+      "method": "POST",
+      "path": "/gmail/v1/users/me/messages/{message_id}/untrash",
+      "params": {
+        "message_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Message id to untrash."
+        }
+      },
+      "required": [
+        "message_id"
+      ]
+    }
+  ]
+}

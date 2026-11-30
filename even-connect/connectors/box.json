@@ -1,0 +1,351 @@
+{
+  "id": "box",
+  "name": "Box",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://api.box.com",
+  "docs": "https://developer.box.com/reference/",
+  "use_case": "Search Box files by name, organize them into folders, and copy documents for team collaboration.",
+  "domain": "box.com",
+  "aliases": [
+    "files",
+    "storage",
+    "cloud drive",
+    "folders",
+    "enterprise"
+  ],
+  "oauth": {
+    "provider": "Box",
+    "scopes_note": "Read and manage your Box files and folders.",
+    "setup_note": "Bring your own Box OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI.",
+    "authorize_url": "https://account.box.com/api/oauth2/authorize",
+    "token_url": "https://api.box.com/oauth2/token",
+    "scopes": "root_readwrite",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://app.box.com/developers/console",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Box's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Box app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Box to Even: call connect_begin(\"box\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "BOX_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the connection: returns the authenticated user.",
+      "method": "GET",
+      "path": "/2.0/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_folder_items",
+      "description": "List items in a folder. Use \"0\" for the root folder.",
+      "method": "GET",
+      "path": "/2.0/folders/{folder_id}/items",
+      "params": {
+        "folder_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Folder id, or \"0\" for root."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max items (max 1000)."
+        }
+      },
+      "required": [
+        "folder_id"
+      ]
+    },
+    {
+      "name": "search",
+      "description": "Search files and folders.",
+      "method": "GET",
+      "path": "/2.0/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "file, folder, or web_link."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_file",
+      "description": "Get a file's metadata (name, size, path, timestamps, sha1) by id.",
+      "method": "GET",
+      "path": "/2.0/files/{file_id}",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File id."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return, e.g. name,size,parent."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "get_folder",
+      "description": "Get a folder's metadata (name, path, item count) by id. Use \"0\" for the root folder.",
+      "method": "GET",
+      "path": "/2.0/folders/{folder_id}",
+      "params": {
+        "folder_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Folder id, or \"0\" for root."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "required": [
+        "folder_id"
+      ]
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a new folder. `name` is the folder name; `parent` is an object like {\"id\": \"0\"} where 0 is the root.",
+      "method": "POST",
+      "path": "/2.0/folders",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "New folder name."
+        },
+        "parent": {
+          "type": "object",
+          "in": "body",
+          "description": "Parent folder reference, e.g. {\"id\": \"0\"} for root."
+        }
+      },
+      "required": [
+        "name",
+        "parent"
+      ]
+    },
+    {
+      "name": "download_file",
+      "description": "Download a file's contents by id. Returns the raw file bytes (Box may respond with a redirect to a download URL).",
+      "method": "GET",
+      "path": "/2.0/files/{file_id}/content",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File id to download."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "copy_file",
+      "description": "Copy a file into a destination folder. `parent` is an object like {\"id\": \"123\"}; optionally set `name` to rename the copy.",
+      "method": "POST",
+      "path": "/2.0/files/{file_id}/copy",
+      "body": "json",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Id of the file to copy."
+        },
+        "parent": {
+          "type": "object",
+          "in": "body",
+          "description": "Destination folder reference, e.g. {\"id\": \"123\"}."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional new name for the copy."
+        }
+      },
+      "required": [
+        "file_id",
+        "parent"
+      ]
+    },
+    {
+      "name": "delete_file",
+      "description": "Move a file to the trash by id.",
+      "method": "DELETE",
+      "path": "/2.0/files/{file_id}",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File id to delete."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a small file (up to 50 MB) to a folder. `parent_id` is the target folder id or \"0\" for root. Send the file contents as the request body. For larger files use the upload session API.",
+      "method": "POST",
+      "path": "/2.0/files/content",
+      "body": "form",
+      "params": {
+        "parent_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Parent folder id, or \"0\" for root."
+        },
+        "filename": {
+          "type": "string",
+          "in": "body",
+          "description": "File name with extension."
+        },
+        "file_content": {
+          "type": "string",
+          "in": "body",
+          "description": "File binary content (multipart)."
+        }
+      },
+      "required": [
+        "parent_id",
+        "filename",
+        "file_content"
+      ]
+    },
+    {
+      "name": "delete_folder",
+      "description": "Move a folder and its contents to the trash by id. Use `recursive=true` to trash non-empty folders.",
+      "method": "DELETE",
+      "path": "/2.0/folders/{folder_id}",
+      "params": {
+        "folder_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Folder id to delete."
+        },
+        "recursive": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Must be true for non-empty folders."
+        }
+      },
+      "required": [
+        "folder_id"
+      ]
+    },
+    {
+      "name": "copy_folder",
+      "description": "Copy a folder and its contents into a destination folder. `parent` is an object like {\"id\": \"123\"}; optionally set `name` to rename the copy.",
+      "method": "POST",
+      "path": "/2.0/folders/{folder_id}/copy",
+      "body": "json",
+      "params": {
+        "folder_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Id of the folder to copy."
+        },
+        "parent": {
+          "type": "object",
+          "in": "body",
+          "description": "Destination folder reference, e.g. {\"id\": \"123\"}."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional new name for the copy."
+        }
+      },
+      "required": [
+        "folder_id",
+        "parent"
+      ]
+    },
+    {
+      "name": "update_file",
+      "description": "Update a file's metadata (name, description, tags) by id.",
+      "method": "PUT",
+      "path": "/2.0/files/{file_id}",
+      "body": "json",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "New file name."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "File description."
+        },
+        "tags": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of tag objects, each with a `name` key."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "move_folder",
+      "description": "Move a folder to a new parent folder.",
+      "method": "PUT",
+      "path": "/2.0/folders/{folder_id}",
+      "body": "json",
+      "params": {
+        "folder_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Folder id to move."
+        },
+        "parent": {
+          "type": "object",
+          "in": "body",
+          "description": "New parent folder reference, e.g. {\"id\": \"456\"}."
+        }
+      },
+      "required": [
+        "folder_id",
+        "parent"
+      ]
+    }
+  ]
+}

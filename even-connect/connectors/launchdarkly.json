@@ -1,0 +1,145 @@
+{
+  "id": "launchdarkly",
+  "name": "LaunchDarkly",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://app.launchdarkly.com",
+  "docs": "https://apidocs.launchdarkly.com/",
+  "use_case": "List feature flags in LaunchDarkly and fetch targeting rules for environments.",
+  "domain": "launchdarkly.com",
+  "aliases": ["feature flags", "feature management", "flag", "targeting", "a/b testing"],
+  "key_guide": {
+    "url": "https://app.launchdarkly.com/settings/authorization",
+    "steps": [
+      "Log in to LaunchDarkly, go to Account Settings > Authorization.",
+      "Click 'Create API Key', name it, select scopes, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "api-... (LaunchDarkly API key)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect LaunchDarkly to Even: call connect_begin(\"launchdarkly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LAUNCHDARKLY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "Check the token: list all projects in the account.",
+      "method": "GET",
+      "path": "/api/v2/projects",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "list_flags",
+      "description": "List feature flags in a project and environment.",
+      "method": "GET",
+      "path": "/api/v2/flags/{project_key}",
+      "params": {
+        "project_key": { "type": "string", "in": "path", "description": "Project key." },
+        "env": { "type": "string", "in": "query", "description": "Environment key, e.g. production." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      },
+      "required": ["project_key"]
+    },
+    {
+      "name": "get_flag",
+      "description": "Get details of a specific feature flag by key.",
+      "method": "GET",
+      "path": "/api/v2/flags/{project_key}/{feature_flag_key}",
+      "params": {
+        "project_key": { "type": "string", "in": "path", "description": "Project key." },
+        "feature_flag_key": { "type": "string", "in": "path", "description": "Flag key." },
+        "env": { "type": "string", "in": "query", "description": "Environment key for targeting rules." }
+      },
+      "required": ["project_key", "feature_flag_key"]
+    },
+    {
+      "name": "list_environments",
+      "description": "List environments in a project.",
+      "method": "GET",
+      "path": "/api/v2/projects/{project_key}/environments",
+      "params": {
+        "project_key": { "type": "string", "in": "path", "description": "Project key." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_key"]
+    },
+    {
+      "name": "get_flag_status",
+      "description": "Get current status (on/off) and targeting rules for a flag in an environment.",
+      "method": "GET",
+      "path": "/api/v2/flags/{project_key}/{feature_flag_key}/environments/{environment_key}",
+      "params": {
+        "project_key": { "type": "string", "in": "path", "description": "Project key." },
+        "feature_flag_key": { "type": "string", "in": "path", "description": "Flag key." },
+        "environment_key": { "type": "string", "in": "path", "description": "Environment key." }
+      },
+      "required": ["project_key", "feature_flag_key", "environment_key"]
+    },
+    {
+      "name": "create_flag",
+      "description": "Create a new feature flag with a key, name, and optional variations.",
+      "method": "POST",
+      "path": "/api/v2/flags/{project_key}",
+      "body": "json",
+      "params": {
+        "project_key": { "type": "string", "in": "path", "description": "Project key." },
+        "key": { "type": "string", "in": "body", "description": "Flag key (unique within project)." },
+        "name": { "type": "string", "in": "body", "description": "Flag display name." },
+        "variations": { "type": "array", "in": "body", "description": "Array of variation objects." }
+      },
+      "required": ["project_key", "key", "name"]
+    },
+    {
+      "name": "delete_flag",
+      "description": "Permanently delete a feature flag by key.",
+      "method": "DELETE",
+      "path": "/api/v2/flags/{project_key}/{feature_flag_key}",
+      "params": {
+        "project_key": { "type": "string", "in": "path", "description": "Project key." },
+        "feature_flag_key": { "type": "string", "in": "path", "description": "Flag key to delete." }
+      },
+      "required": ["project_key", "feature_flag_key"]
+    },
+    {
+      "name": "list_members",
+      "description": "List all account members with their roles and teams.",
+      "method": "GET",
+      "path": "/api/v2/members",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "get_member",
+      "description": "Get a single account member by member ID.",
+      "method": "GET",
+      "path": "/api/v2/members/{member_id}",
+      "params": {
+        "member_id": { "type": "string", "in": "path", "description": "Member ID." }
+      },
+      "required": ["member_id"]
+    },
+    {
+      "name": "list_segments",
+      "description": "List user segments in a project.",
+      "method": "GET",
+      "path": "/api/v2/segments/{project_key}",
+      "params": {
+        "project_key": { "type": "string", "in": "path", "description": "Project key." },
+        "env": { "type": "string", "in": "query", "description": "Environment key." }
+      },
+      "required": ["project_key"]
+    }
+  ]
+}

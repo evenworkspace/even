@@ -1,0 +1,158 @@
+{
+  "id": "linode",
+  "name": "Linode",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.linode.com/v4",
+  "docs": "https://techdocs.akamai.com/linode-api/reference",
+  "use_case": "List all Linode instances in account, retrieve details of specific instance, and check available regions.",
+  "domain": "linode.com",
+  "aliases": ["hosting", "servers", "cloud", "infra", "vps"],
+  "key_guide": {
+    "url": "https://cloud.linode.com/profile/tokens",
+    "steps": [
+      "Go to Linode Cloud Manager > Profile > API Tokens.",
+      "Click 'Create a Personal Access Token'.",
+      "Choose the scopes needed (linodes:read/write, etc.).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "40-char hex token"
+  },
+  "verify": { "tool": "list_linodes" },
+  "connect_prompt": "Connect Linode to Even: call connect_begin(\"linode\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LINODE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_linodes",
+      "description": "List Linode instances.",
+      "method": "GET",
+      "path": "/linode/instances",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-indexed)." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (25-500)." }
+      }
+    },
+    {
+      "name": "get_linode",
+      "description": "Get a single Linode instance by id.",
+      "method": "GET",
+      "path": "/linode/instances/{linode_id}",
+      "params": {
+        "linode_id": { "type": "integer", "in": "path", "description": "Linode id." }
+      },
+      "required": ["linode_id"]
+    },
+    {
+      "name": "list_regions",
+      "description": "List available regions (datacenters).",
+      "method": "GET",
+      "path": "/regions",
+      "params": {}
+    },
+    {
+      "name": "list_types",
+      "description": "List available Linode types (plans with pricing).",
+      "method": "GET",
+      "path": "/linode/types",
+      "params": {}
+    },
+    {
+      "name": "list_volumes",
+      "description": "List Block Storage Volumes.",
+      "method": "GET",
+      "path": "/volumes",
+      "params": {}
+    },
+    {
+      "name": "create_linode",
+      "description": "Create a new Linode instance.",
+      "method": "POST",
+      "path": "/linode/instances",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Linode type id, e.g. g6-standard-2." },
+        "region": { "type": "string", "in": "body", "description": "Region id, e.g. us-east." },
+        "label": { "type": "string", "in": "body", "description": "Instance label." },
+        "image": { "type": "string", "in": "body", "description": "Image id to deploy from." },
+        "root_pass": { "type": "string", "in": "body", "description": "Root user password." }
+      },
+      "required": ["type", "region"]
+    },
+    {
+      "name": "delete_linode",
+      "description": "Delete a Linode instance by id.",
+      "method": "DELETE",
+      "path": "/linode/instances/{linode_id}",
+      "params": {
+        "linode_id": { "type": "integer", "in": "path", "description": "Linode id." }
+      },
+      "required": ["linode_id"]
+    },
+    {
+      "name": "reboot_linode",
+      "description": "Reboot a Linode instance.",
+      "method": "POST",
+      "path": "/linode/instances/{linode_id}/reboot",
+      "params": {
+        "linode_id": { "type": "integer", "in": "path", "description": "Linode id." }
+      },
+      "required": ["linode_id"]
+    },
+    {
+      "name": "list_images",
+      "description": "List available images for deploying Linodes.",
+      "method": "GET",
+      "path": "/images",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "list_ssh_keys",
+      "description": "List SSH keys on the account.",
+      "method": "GET",
+      "path": "/profile/sshkeys",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "list_domains",
+      "description": "List DNS domains on the account.",
+      "method": "GET",
+      "path": "/domains",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "list_nodebalancers",
+      "description": "List NodeBalancers on the account.",
+      "method": "GET",
+      "path": "/nodebalancers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_linode_stats",
+      "description": "Get CPU, network, and disk statistics for a Linode instance.",
+      "method": "GET",
+      "path": "/linode/instances/{linode_id}/stats",
+      "params": {
+        "linode_id": { "type": "integer", "in": "path", "description": "Linode id." }
+      },
+      "required": ["linode_id"]
+    }
+  ]
+}

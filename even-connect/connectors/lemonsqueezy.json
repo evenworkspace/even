@@ -1,0 +1,114 @@
+{
+  "id": "lemonsqueezy",
+  "name": "Lemon Squeezy",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.lemonsqueezy.com",
+  "docs": "https://docs.lemonsqueezy.com/api",
+  "use_case": "List products and recent orders from Lemon Squeezy to analyze sales performance.",
+  "domain": "lemonsqueezy.com",
+  "aliases": ["payments", "saas", "subscriptions", "merchant of record", "digital"],
+  "key_guide": {
+    "url": "https://app.lemonsqueezy.com/settings/api",
+    "steps": ["Open Settings, then API.", "Click '+' to create an API key and copy it."],
+    "key_hint": "eyJ0eXAi... (JWT-style key)"
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect Lemon Squeezy to Even: call connect_begin(\"lemonsqueezy\") on the even-connect MCP and walk me through it.",
+  "headers": { "Accept": "application/vnd.api+json", "Content-Type": "application/vnd.api+json" },
+  "auth": {
+    "kind": "api_key",
+    "secret": "LEMONSQUEEZY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the key: returns the authenticated user.",
+      "method": "GET",
+      "path": "/v1/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_stores",
+      "description": "List your stores.",
+      "method": "GET",
+      "path": "/v1/stores",
+      "params": {}
+    },
+    {
+      "name": "list_products",
+      "description": "List products.",
+      "method": "GET",
+      "path": "/v1/products",
+      "params": {}
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders, newest first.",
+      "method": "GET",
+      "path": "/v1/orders",
+      "params": {}
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions.",
+      "method": "GET",
+      "path": "/v1/subscriptions",
+      "params": {}
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by id.",
+      "method": "GET",
+      "path": "/v1/products/{product_id}",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product id (integer)." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by id with line items and customer details.",
+      "method": "GET",
+      "path": "/v1/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by id with plan, status, and billing details.",
+      "method": "GET",
+      "path": "/v1/subscriptions/{subscription_id}",
+      "params": {
+        "subscription_id": { "type": "integer", "in": "path", "description": "Subscription id." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with their email, totals, and status.",
+      "method": "GET",
+      "path": "/v1/customers",
+      "params": {}
+    },
+    {
+      "name": "list_variants",
+      "description": "List all variants (pricing tiers) across your products.",
+      "method": "GET",
+      "path": "/v1/variants",
+      "params": {}
+    },
+    {
+      "name": "list_license_keys",
+      "description": "List license keys with their activation limit, status, and customer.",
+      "method": "GET",
+      "path": "/v1/license-keys",
+      "params": {}
+    }
+  ]
+}

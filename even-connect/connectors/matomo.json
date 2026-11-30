@@ -1,0 +1,210 @@
+{
+  "id": "matomo",
+  "name": "Matomo",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://your-matomo-domain.example.com",
+  "docs": "https://developer.matomo.org/api-reference/reporting-api",
+  "use_case": "Retrieve traffic analytics from Matomo sites, analyze visitor behavior, and track device and page performance.",
+  "domain": "matomo.org",
+  "aliases": ["analytics", "stats", "traffic", "piwik", "visitors"],
+  "key_guide": {
+    "url": "https://your-matomo-domain.example.com/index.php?module=UsersManager&action=userSettings",
+    "steps": [
+      "Log in to your Matomo instance.",
+      "Go to your user settings and find the Auth Token.",
+      "Copy the auth token.",
+      "IMPORTANT: Edit the manifest's base_url to replace the placeholder with your actual Matomo server URL."
+    ],
+    "key_hint": "40-char hex token"
+  },
+  "verify": { "tool": "get_sites" },
+  "connect_prompt": "Connect Matomo to Even: call connect_begin(\"matomo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MATOMO_AUTH_TOKEN",
+    "in": "query",
+    "query": "token_auth",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_sites",
+      "description": "List all sites (websites) tracked in Matomo.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'SitesManager.getSitesWithAtLeastViewAccess'." },
+        "format": { "type": "string", "in": "query", "description": "JSON, PHP, XML, etc. (default JSON)." }
+      }
+    },
+    {
+      "name": "get_visits_summary",
+      "description": "Get visits summary for a site (visits, unique visitors, actions).",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'VisitsSummary.get'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id from get_sites." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_devices_detection",
+      "description": "Get device type breakdown for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'DevicesDetection.getType'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_page_titles",
+      "description": "Get page titles report for a site (most viewed pages).",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'Actions.getPageTitles'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_visitor_country",
+      "description": "Get visitor country breakdown for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'UserCountry.getCountry'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_browser",
+      "description": "Get browser breakdown for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'DevicesDetection.getBrowsers'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_keywords",
+      "description": "Get search keyword referrals for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'Referrers.getKeywords'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_outlinks",
+      "description": "Get outbound link click report for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'Actions.getOutlinks'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_visitor_profile",
+      "description": "Get a visitor profile by visitor id for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'Live.getVisitorProfile'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." },
+        "visitorId": { "type": "string", "in": "query", "description": "The visitor id (hex)." }
+      },
+      "required": ["idSite", "visitorId"]
+    },
+    {
+      "name": "get_last_visits",
+      "description": "Get the most recent visitor visits for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'Live.getLastVisitsDetails'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." },
+        "filter_limit": { "type": "integer", "in": "query", "description": "Max visits to return." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_goal_summary",
+      "description": "Get goal conversion summary for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'Goals.get'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    },
+    {
+      "name": "get_searches",
+      "description": "Get site search keywords report for a site.",
+      "method": "GET",
+      "path": "/index.php",
+      "params": {
+        "module": { "type": "string", "in": "query", "description": "Must be 'API'." },
+        "method": { "type": "string", "in": "query", "description": "Must be 'Actions.getSiteSearchKeywords'." },
+        "idSite": { "type": "integer", "in": "query", "description": "Site id." },
+        "period": { "type": "string", "in": "query", "description": "day, week, month, year." },
+        "date": { "type": "string", "in": "query", "description": "today, yesterday, or YYYY-MM-DD." },
+        "format": { "type": "string", "in": "query", "description": "JSON." }
+      },
+      "required": ["idSite"]
+    }
+  ]
+}

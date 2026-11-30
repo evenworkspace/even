@@ -1,0 +1,130 @@
+{
+  "id": "infobip",
+  "name": "Infobip",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.infobip.com",
+  "docs": "https://www.infobip.com/docs/api",
+  "use_case": "Send SMS and email via Infobip to customers worldwide and track delivery.",
+  "domain": "infobip.com",
+  "aliases": ["sms", "voice", "messaging", "email", "whatsapp"],
+  "key_guide": {
+    "url": "https://www.infobip.com/login",
+    "steps": [
+      "Log into the Infobip portal. Go to API Key Management.",
+      "Create a new API key with appropriate permissions.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect Infobip to Even: call connect_begin(\"infobip\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INFOBIP_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "get_account_balance" },
+  "tools": [
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message. Messages can be sent to multiple destinations in one call.",
+      "method": "POST",
+      "path": "/sms/2/text/advanced",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Sender number." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number in E.164 format." },
+        "text": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["from", "to", "text"]
+    },
+    {
+      "name": "get_account_balance",
+      "description": "Get your Infobip account balance.",
+      "method": "GET",
+      "path": "/account/1/balance",
+      "params": {}
+    },
+    {
+      "name": "list_sms_logs",
+      "description": "Get SMS logs for a date range with optional filtering by sender or destination.",
+      "method": "GET",
+      "path": "/sms/1/logs",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Sender number to filter by." },
+        "to": { "type": "string", "in": "query", "description": "Destination number to filter by." }
+      }
+    },
+    {
+      "name": "send_email",
+      "description": "Send an email message. Supports HTML content, attachments, and multiple recipients.",
+      "method": "POST",
+      "path": "/email/3/send",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Sender email address." },
+        "to": { "type": "string", "in": "body", "description": "Recipient email address." },
+        "subject": { "type": "string", "in": "body", "description": "Email subject." },
+        "text": { "type": "string", "in": "body", "description": "Plain text body." }
+      },
+      "required": ["from", "to", "subject"]
+    },
+    {
+      "name": "get_sms_delivery",
+      "description": "Get delivery reports for an SMS message by its message ID.",
+      "method": "GET",
+      "path": "/sms/1/reports",
+      "params": {
+        "messageId": { "type": "string", "in": "query", "description": "The message ID from the send response." }
+      },
+      "required": ["messageId"]
+    },
+    {
+      "name": "list_email_logs",
+      "description": "Get email sending logs with date range and recipient filtering.",
+      "method": "GET",
+      "path": "/email/1/logs",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Sender email to filter by." },
+        "to": { "type": "string", "in": "query", "description": "Recipient email to filter by." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_email_delivery",
+      "description": "Get delivery reports for an email message by its message ID.",
+      "method": "GET",
+      "path": "/email/1/reports",
+      "params": {
+        "messageId": { "type": "string", "in": "query", "description": "Message ID from send_email response." }
+      },
+      "required": ["messageId"]
+    },
+    {
+      "name": "send_voice",
+      "description": "Send a voice message with TTS to a phone number.",
+      "method": "POST",
+      "path": "/voice/2/send",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Caller ID phone number." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number in E.164." },
+        "text": { "type": "string", "in": "body", "description": "Text to speak." }
+      },
+      "required": ["from", "to", "text"]
+    },
+    {
+      "name": "get_sms_price",
+      "description": "Get the price of sending an SMS to a destination before sending.",
+      "method": "GET",
+      "path": "/sms/1/preview",
+      "params": {
+        "to": { "type": "string", "in": "query", "description": "Destination phone number." },
+        "text": { "type": "string", "in": "query", "description": "Message text." }
+      },
+      "required": ["to", "text"]
+    }
+  ]
+}

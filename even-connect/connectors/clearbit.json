@@ -1,0 +1,131 @@
+{
+  "id": "clearbit",
+  "name": "Clearbit",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.clearbit.com",
+  "docs": "https://developer.clearbit.com/docs",
+  "use_case": "Clearbit looks up company information and enriches data by domain, finds person details by email, and reveals companies by IP address.",
+  "domain": "clearbit.com",
+  "aliases": ["data enrichment", "company", "people", "prospecting", "lead generation"],
+  "key_guide": {
+    "url": "https://dashboard.clearbit.com/api",
+    "steps": [
+      "Log into the Clearbit dashboard and go to the API section.",
+      "Copy your API key (starts with sk_).",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "sk_..."
+  },
+  "verify": { "tool": "company" },
+  "connect_prompt": "Connect Clearbit to Even: call connect_begin(\"clearbit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLEARBIT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "company",
+      "description": "Lookup a company by its domain name. Returns name, description, category, location, logo, social profiles, and more.",
+      "method": "GET",
+      "path": "/v1/companies/domain/{domain}",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Company domain, e.g. stripe.com." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "person",
+      "description": "Find a person by their email address. Returns name, bio, location, employment, and social profiles.",
+      "method": "GET",
+      "path": "/v1/people/email/{email}",
+      "params": {
+        "email": { "type": "string", "in": "path", "description": "Email address to look up." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "company_autocomplete",
+      "description": "Autocomplete company names for a search query. Returns matching company names and domains.",
+      "method": "GET",
+      "path": "/v1/companies/search/autocomplete",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Company name prefix, e.g. Stripe." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "enrich_company",
+      "description": "Enrich company data from a partial domain or company name using the combined API.",
+      "method": "GET",
+      "path": "/v1/combined/company",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "reveal_company",
+      "description": "Reveal the company behind an IP address. Returns company name, domain, and category.",
+      "method": "GET",
+      "path": "/v1/companies/find",
+      "params": {
+        "ip": { "type": "string", "in": "query", "description": "IP address to look up." }
+      },
+      "required": ["ip"]
+    },
+    {
+      "name": "combined",
+      "description": "Enrich a person by email: returns person, company, and role data in one call.",
+      "method": "GET",
+      "path": "/v1/combined/find",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to look up." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "name_to_domain",
+      "description": "Find the likely domain for a company name.",
+      "method": "GET",
+      "path": "/v1/domains/find",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Company name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "prospector",
+      "description": "Search for people at a company by domain, title, and role.",
+      "method": "GET",
+      "path": "/v1/prospector/search",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "watchlist",
+      "description": "Check an email against sanctions and watchlist data.",
+      "method": "GET",
+      "path": "/v1/watchlist/search",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to screen." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "ip_info",
+      "description": "Look up information about an IP address.",
+      "method": "GET",
+      "path": "/v1/people/find",
+      "params": {
+        "ip": { "type": "string", "in": "query", "description": "IP address to look up." }
+      },
+      "required": ["ip"]
+    }
+  ]
+}

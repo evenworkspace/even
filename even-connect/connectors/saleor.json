@@ -1,0 +1,140 @@
+{
+  "id": "saleor",
+  "name": "Saleor",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://your-saleor-instance.com",
+  "base_url_secret": "SALEOR_URL",
+  "base_url_hint": "https://your-saleor-instance.com",
+  "docs": "https://docs.saleor.io/docs/3.x/api-reference",
+  "use_case": "List products and customers from your Saleor store, fetch individual orders with line items, and manage your catalog.",
+  "domain": "saleor.io",
+  "aliases": ["ecommerce", "headless commerce", "graphql commerce", "storefront", "checkout"],
+  "key_guide": {
+    "url": "https://docs.saleor.io/docs/3.x/developer/access-token",
+    "steps": [
+      "Log into your Saleor Dashboard (or Saleor Cloud console).",
+      "Navigate to Settings and create an API access token or use the token from your user account.",
+      "Copy the token and paste it here. Also enter your Saleor instance URL."
+    ],
+    "key_hint": "Saleor API token"
+  },
+  "connect_prompt": "Connect Saleor to Even: call connect_begin(\"saleor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SALEOR_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "Fetch products with optional category, collection, and search filters.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for products (e.g. { products(first:10) { edges { node { id name } } } })." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables for pagination and filters." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_orders",
+      "description": "Fetch orders with optional status and date filters.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for orders." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables for pagination and filters." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_product",
+      "description": "Fetch a single product by its ID with full details including variants and images.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for a single product using $id variable." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables with the product id." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "list_customers",
+      "description": "Fetch customer accounts with optional search and pagination.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for customers." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables for pagination and filters." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_order",
+      "description": "Fetch a single order by its ID with line items, payments, and fulfillment status.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for a single order using $id variable." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables with the order id." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product with name, description, category, and optional attributes.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL mutation for product creation." },
+        "variables": { "type": "object", "in": "body", "description": "Mutation variables with product input data." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "search_products",
+      "description": "Search products by name or description with full-text search.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for product search." },
+        "variables": { "type": "object", "in": "body", "description": "Variables with search and filter parameters." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_collections",
+      "description": "Fetch product collections with optional pagination.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for collections." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables for pagination." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_checkout",
+      "description": "Fetch a checkout by its id or token, including items and shipping info.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for a checkout." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables with checkout id/token." }
+      },
+      "required": ["query", "variables"]
+    }
+  ]
+}

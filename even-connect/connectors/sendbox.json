@@ -1,0 +1,131 @@
+{
+  "id": "sendbox",
+  "name": "Sendbox",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.sendbox.com/v1",
+  "docs": "https://developers.sendbox.com",
+  "use_case": "Create parcels with origin and destination, get shipping rates, and track shipment status across carriers.",
+  "domain": "sendbox.com",
+  "aliases": ["africa-shipping", "logistics", "courier", "parcel", "delivery"],
+  "key_guide": {
+    "url": "https://dashboard.sendbox.com/settings/api",
+    "steps": [
+      "Log into your Sendbox dashboard.",
+      "Navigate to Settings > Developer > API Keys.",
+      "Click 'Create API Key', copy the secret, and paste it here."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": { "tool": "list_carriers" },
+  "connect_prompt": "Connect Sendbox to Even: call connect_begin(\"sendbox\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SENDBOX_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_parcel",
+      "description": "Create a new parcel with origin and destination details.",
+      "method": "POST",
+      "path": "/parcels",
+      "body": "json",
+      "params": {
+        "origin_address": { "type": "string", "in": "body", "description": "Origin address string." },
+        "destination_address": { "type": "string", "in": "body", "description": "Destination address string." },
+        "origin_phone": { "type": "string", "in": "body", "description": "Origin contact phone." },
+        "destination_phone": { "type": "string", "in": "body", "description": "Destination contact phone." },
+        "weight": { "type": "number", "in": "body", "description": "Package weight in kg." },
+        "description": { "type": "string", "in": "body", "description": "Description of parcel contents." }
+      },
+      "required": ["origin_address", "destination_address", "destination_phone", "weight"]
+    },
+    {
+      "name": "list_shipments",
+      "description": "List all shipments on your account with status and dates.",
+      "method": "GET",
+      "path": "/shipments",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      }
+    },
+    {
+      "name": "get_rates",
+      "description": "Get shipping rates for a parcel between origin and destination.",
+      "method": "POST",
+      "path": "/rates",
+      "body": "json",
+      "params": {
+        "origin_address": { "type": "string", "in": "body", "description": "Origin address." },
+        "destination_address": { "type": "string", "in": "body", "description": "Destination address." },
+        "weight": { "type": "number", "in": "body", "description": "Package weight in kg." }
+      },
+      "required": ["origin_address", "destination_address", "weight"]
+    },
+    {
+      "name": "track_shipment",
+      "description": "Track a shipment by its ID for the latest status update.",
+      "method": "GET",
+      "path": "/shipments/{id}/tracking",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_carriers",
+      "description": "List all available carriers and their service tiers.",
+      "method": "GET",
+      "path": "/carriers",
+      "params": {}
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get full details of a specific shipment by id, including status, tracking number, and dates.",
+      "method": "GET",
+      "path": "/shipments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_shipment",
+      "description": "Create a shipment from an existing parcel. Provide the parcel_id and the selected rate_id from get_rates.",
+      "method": "POST",
+      "path": "/shipments",
+      "body": "json",
+      "params": {
+        "parcel_id": { "type": "string", "in": "body", "description": "Parcel ID from create_parcel." },
+        "rate_id": { "type": "string", "in": "body", "description": "Rate ID from get_rates." }
+      },
+      "required": ["parcel_id", "rate_id"]
+    },
+    {
+      "name": "get_parcel",
+      "description": "Get details of a specific parcel by id.",
+      "method": "GET",
+      "path": "/parcels/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Parcel ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_shipment",
+      "description": "Cancel a shipment that has not yet been picked up.",
+      "method": "POST",
+      "path": "/shipments/{id}/cancel",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "id": "stripe",
+  "name": "Stripe",
+  "version": "0.1.1",
+  "category": "payments",
+  "base_url": "https://api.stripe.com",
+  "docs": "https://docs.stripe.com/api",
+  "use_case": "Retrieve Stripe customers, review past charges, and create payment links for new invoices or subscription upgrades.",
+  "domain": "stripe.com",
+  "aliases": ["payments", "billing", "invoices", "checkout", "revenue"],
+  "key_guide": {
+    "url": "https://dashboard.stripe.com/apikeys",
+    "steps": [
+      "Click 'Create restricted key' (safer than the full secret key).",
+      "Grant read access to Charges, Customers, Subscriptions, Balance; write access to Payment Links if you want link creation.",
+      "Create the key and copy it."
+    ],
+    "key_hint": "rk_live_... / sk_live_... (or rk_test_/sk_test_ for test mode)"
+  },
+  "verify": { "tool": "get_balance" },
+  "identity": { "tool": "get_account", "path": ["email", "settings.dashboard.display_name", "business_profile.name", "id"] },
+  "connect_prompt": "Connect Stripe to Even: call connect_begin(\"stripe\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STRIPE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List customers, newest first.",
+      "method": "GET",
+      "path": "/v1/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers to return (1-100)." },
+        "email": { "type": "string", "in": "query", "description": "Filter by exact email." }
+      }
+    },
+    {
+      "name": "list_charges",
+      "description": "List recent charges, newest first.",
+      "method": "GET",
+      "path": "/v1/charges",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max charges to return (1-100)." },
+        "customer": { "type": "string", "in": "query", "description": "Only charges for this customer id." }
+      }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions, optionally filtered by status.",
+      "method": "GET",
+      "path": "/v1/subscriptions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max subscriptions to return (1-100)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: active, past_due, canceled, trialing, all." }
+      }
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the current account balance (available and pending, per currency).",
+      "method": "GET",
+      "path": "/v1/balance",
+      "params": {}
+    },
+    {
+      "name": "create_payment_link",
+      "description": "Create a shareable payment link for an existing price. Returns the URL.",
+      "method": "POST",
+      "path": "/v1/payment_links",
+      "body": "form",
+      "params": {
+        "line_items[0][price]": { "type": "string", "in": "body", "description": "Price id (price_...)." },
+        "line_items[0][quantity]": { "type": "integer", "in": "body", "description": "Quantity, usually 1." }
+      },
+      "required": ["line_items[0][price]", "line_items[0][quantity]"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Retrieve a customer by ID.",
+      "method": "GET",
+      "path": "/v1/customers/{customer}",
+      "params": {
+        "customer": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["customer"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/v1/customers",
+      "body": "form",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "description": { "type": "string", "in": "body", "description": "Description of the customer." },
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "payment_method": { "type": "string", "in": "body", "description": "ID of a payment method to attach." }
+      }
+    },
+    {
+      "name": "get_charge",
+      "description": "Retrieve a charge by ID.",
+      "method": "GET",
+      "path": "/v1/charges/{charge}",
+      "params": {
+        "charge": { "type": "string", "in": "path", "description": "Charge ID." }
+      },
+      "required": ["charge"]
+    },
+    {
+      "name": "get_subscription",
+      "description": "Retrieve a subscription by ID.",
+      "method": "GET",
+      "path": "/v1/subscriptions/{subscription_exposed_id}",
+      "params": {
+        "subscription_exposed_id": { "type": "string", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["subscription_exposed_id"]
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a new subscription for a customer.",
+      "method": "POST",
+      "path": "/v1/subscriptions",
+      "body": "form",
+      "params": {
+        "customer": { "type": "string", "in": "body", "description": "Customer ID." },
+        "items[0][price]": { "type": "string", "in": "body", "description": "Price ID for subscription item." },
+        "items[0][quantity]": { "type": "integer", "in": "body", "description": "Quantity." }
+      },
+      "required": ["customer", "items[0][price]"]
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices, optionally filtered by customer or status.",
+      "method": "GET",
+      "path": "/v1/invoices",
+      "params": {
+        "customer": { "type": "string", "in": "query", "description": "Customer ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max invoices to return (1-100)." },
+        "status": { "type": "string", "in": "query", "description": "draft, open, paid, uncollectible, void." },
+        "subscription": { "type": "string", "in": "query", "description": "Subscription ID." }
+      }
+    },
+    {
+      "name": "get_invoice",
+      "description": "Retrieve an invoice by ID.",
+      "method": "GET",
+      "path": "/v1/invoices/{invoice}",
+      "params": {
+        "invoice": { "type": "string", "in": "path", "description": "Invoice ID." }
+      },
+      "required": ["invoice"]
+    },
+    {
+      "name": "create_refund",
+      "description": "Create a refund for a charge.",
+      "method": "POST",
+      "path": "/v1/refunds",
+      "body": "form",
+      "params": {
+        "charge": { "type": "string", "in": "body", "description": "Charge ID to refund." },
+        "amount": { "type": "integer", "in": "body", "description": "Amount to refund in cents (default full)." }
+      },
+      "required": ["charge"]
+    },
+    {
+      "name": "get_account",
+      "description": "Get the Stripe account this key belongs to (id, email, business name, country).",
+      "method": "GET",
+      "path": "/v1/account",
+      "params": {}
+    }
+  ]
+}

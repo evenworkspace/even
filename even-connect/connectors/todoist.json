@@ -1,0 +1,129 @@
+{
+  "id": "todoist",
+  "name": "Todoist",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.todoist.com",
+  "docs": "https://developer.todoist.com/rest/v2",
+  "use_case": "List tasks and projects in Todoist, create new tasks with due dates, and mark tasks complete when finished.",
+  "domain": "todoist.com",
+  "aliases": ["tasks", "todo", "reminders", "productivity"],
+  "key_guide": {
+    "url": "https://app.todoist.com/app/settings/integrations/developer",
+    "steps": ["Open the Developer tab.", "Copy the API token shown there."],
+    "key_hint": "40-char hex token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Todoist to Even: call connect_begin(\"todoist\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TODOIST_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_tasks",
+      "description": "List active tasks, optionally filtered.",
+      "method": "GET",
+      "path": "/rest/v2/tasks",
+      "params": {
+        "filter": { "type": "string", "in": "query", "description": "Todoist filter, e.g. \"today\", \"overdue\", \"#Work\"." },
+        "project_id": { "type": "string", "in": "query", "description": "Only tasks in this project." }
+      }
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task.",
+      "method": "POST",
+      "path": "/rest/v2/tasks",
+      "body": "json",
+      "params": {
+        "content": { "type": "string", "in": "body", "description": "Task text, supports markdown." },
+        "due_string": { "type": "string", "in": "body", "description": "Natural-language due date, e.g. \"tomorrow 9am\"." },
+        "project_id": { "type": "string", "in": "body", "description": "Project to file the task under." },
+        "priority": { "type": "integer", "in": "body", "description": "1 (normal) to 4 (urgent)." }
+      },
+      "required": ["content"]
+    },
+    {
+      "name": "close_task",
+      "description": "Complete a task by id.",
+      "method": "POST",
+      "path": "/rest/v2/tasks/{task_id}/close",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id from list_tasks." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects.",
+      "method": "GET",
+      "path": "/rest/v2/projects",
+      "params": {}
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by id with all its details.",
+      "method": "GET",
+      "path": "/rest/v2/tasks/{task_id}",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id from list_tasks." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update a task's content, due date, priority, or labels.",
+      "method": "POST",
+      "path": "/rest/v2/tasks/{task_id}",
+      "body": "json",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id." },
+        "content": { "type": "string", "in": "body", "description": "Updated task text." },
+        "due_string": { "type": "string", "in": "body", "description": "Natural-language due date." },
+        "priority": { "type": "integer", "in": "body", "description": "1 (normal) to 4 (urgent)." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "delete_task",
+      "description": "Permanently delete a task by id.",
+      "method": "DELETE",
+      "path": "/rest/v2/tasks/{task_id}",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id to delete." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "list_sections",
+      "description": "List sections in a project. Sections are groups that sit inside projects.",
+      "method": "GET",
+      "path": "/rest/v2/sections",
+      "params": {
+        "project_id": { "type": "string", "in": "query", "description": "Project id to list sections for." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by id with its name, color, and parent info.",
+      "method": "GET",
+      "path": "/rest/v2/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_labels",
+      "description": "List all labels.",
+      "method": "GET",
+      "path": "/rest/v2/labels",
+      "params": {}
+    }
+  ]
+}

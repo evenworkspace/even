@@ -1,0 +1,135 @@
+{
+  "id": "wix",
+  "name": "Wix",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://www.wixapis.com/v1",
+  "docs": "https://dev.wix.com/api/rest",
+  "use_case": "Query products in your Wix store, retrieve order details with line items, and mark items as shipped.",
+  "domain": "wixapis.com",
+  "aliases": ["ecommerce", "store", "wix stores", "website builder", "ecom"],
+  "key_guide": {
+    "url": "https://dev.wix.com/apps/",
+    "steps": [
+      "Go to the Wix Dev Center and create a new OAuth app (or use an existing one).",
+      "Under OAuth, copy the App ID and App Secret Key.",
+      "Generate an access token using the OAuth flow, or use a Wix API Key for server-to-server access."
+    ],
+    "key_hint": "OAuth access token (starts with oauth_...) or API key"
+  },
+  "connect_prompt": "Connect Wix to Even: call connect_begin(\"wix\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WIX_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "Query products in the Wix store catalog with filtering and pagination.",
+      "method": "POST",
+      "path": "/products/query",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Query object with filter, sort, and pagination." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "Query orders with optional search, status filter, and date range.",
+      "method": "POST",
+      "path": "/orders/query",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Query object with filter, sort, and pagination." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by its ID with full details including line items.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_inventory",
+      "description": "Query inventory levels for products or variants.",
+      "method": "POST",
+      "path": "/inventory/items/query",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Query object with product IDs and pagination." }
+      }
+    },
+    {
+      "name": "create_fulfillment",
+      "description": "Create a fulfillment request to mark items as shipped.",
+      "method": "POST",
+      "path": "/fulfillment/requests",
+      "body": "json",
+      "params": {
+        "orderId": { "type": "string", "in": "body", "description": "Order ID to fulfill." },
+        "lineItems": { "type": "array", "in": "body", "description": "Array of line item IDs to fulfill." }
+      },
+      "required": ["orderId"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by ID with all attributes, variants, and pricing.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product in the Wix store catalog.",
+      "method": "POST",
+      "path": "/products",
+      "body": "json",
+      "params": {
+        "product": { "type": "object", "in": "body", "description": "Product object with name, price, description, etc." }
+      },
+      "required": ["product"]
+    },
+    {
+      "name": "list_categories",
+      "description": "Query product categories.",
+      "method": "POST",
+      "path": "/categories/query",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Query object with filter and pagination." }
+      }
+    },
+    {
+      "name": "get_member",
+      "description": "Get a site member by ID.",
+      "method": "GET",
+      "path": "/members/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Member ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_webhook",
+      "description": "Register a webhook to receive Wix events (e.g. order created, product updated).",
+      "method": "POST",
+      "path": "/webhooks",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Webhook callback URL." },
+        "events": { "type": "array", "in": "body", "description": "Array of event types, e.g. wix.stores.order.created." }
+      },
+      "required": ["url", "events"]
+    }
+  ]
+}

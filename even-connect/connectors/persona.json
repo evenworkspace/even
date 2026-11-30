@@ -1,0 +1,154 @@
+{
+  "id": "persona",
+  "name": "Persona",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.withpersona.com/api/v1",
+  "docs": "https://docs.withpersona.com/api-reference",
+  "use_case": "List Persona identity verifications and retrieve inquiry details for compliance.",
+  "domain": "withpersona.com",
+  "aliases": ["kyc", "identity", "verification", "inquiries", "idv", "compliance"],
+  "connect_params": [
+    {
+      "name": "account_id",
+      "label": "Persona Account ID",
+      "hint": "dashboard.withpersona.com URL segment identifying your account"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://app.withpersona.com/api-keys",
+    "steps": [
+      "Log into the Persona Dashboard and open API Keys.",
+      "Create an API key with the permissions you need.",
+      "Production keys start with persona_production_; sandbox keys start with persona_sandbox_."
+    ],
+    "key_hint": "persona_production_... or persona_sandbox_..."
+  },
+  "verify": { "tool": "list_inquiries", "arguments": {} },
+  "connect_prompt": "Connect Persona to Even: call connect_begin(\"persona\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PERSONA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_inquiries",
+      "description": "List all inquiries across all templates. Results in reverse chronological order.",
+      "method": "GET",
+      "path": "/inquiries",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_inquiry",
+      "description": "Retrieve a single inquiry by id. Optionally include related verifications with include param.",
+      "method": "GET",
+      "path": "/inquiries/{inquiry_id}",
+      "params": {
+        "inquiry_id": { "type": "string", "in": "path", "description": "Inquiry id starting with inq_." },
+        "include": { "type": "string", "in": "query", "description": "Related resources to include, e.g. verifications,account." }
+      },
+      "required": ["inquiry_id"]
+    },
+    {
+      "name": "list_accounts",
+      "description": "List all accounts. Results in reverse chronological order.",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_account",
+      "description": "Retrieve the details of an existing account by id.",
+      "method": "GET",
+      "path": "/accounts/{account_id}",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Account id starting with act_." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_verification",
+      "description": "Retrieve a verification by id. A verification is associated with an inquiry.",
+      "method": "GET",
+      "path": "/verifications/{verification_id}",
+      "params": {
+        "verification_id": { "type": "string", "in": "path", "description": "Verification id starting with ver_." }
+      },
+      "required": ["verification_id"]
+    },
+    {
+      "name": "create_inquiry",
+      "description": "Create a new inquiry to start a verification flow.",
+      "method": "POST",
+      "path": "/inquiries",
+      "body": "json",
+      "params": {
+        "inquiry_template_id": { "type": "string", "in": "body", "description": "Template id to use for the inquiry." },
+        "account_id": { "type": "string", "in": "body", "description": "Optional account id to associate." },
+        "redirect_url": { "type": "string", "in": "body", "description": "URL to redirect to after completion." }
+      },
+      "required": ["inquiry_template_id"]
+    },
+    {
+      "name": "create_account",
+      "description": "Create a new account.",
+      "method": "POST",
+      "path": "/accounts",
+      "body": "json",
+      "params": {
+        "attributes": { "type": "object", "in": "body", "description": "Account attributes: name, email, phone, etc." }
+      },
+      "required": ["attributes"]
+    },
+    {
+      "name": "update_account",
+      "description": "Update an account's attributes.",
+      "method": "PATCH",
+      "path": "/accounts/{account_id}",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Account id." },
+        "attributes": { "type": "object", "in": "body", "description": "Updated attributes." }
+      },
+      "required": ["account_id", "attributes"]
+    },
+    {
+      "name": "list_verifications",
+      "description": "List verifications with optional filtering by inquiry or status.",
+      "method": "GET",
+      "path": "/verifications",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "filter": { "type": "object", "in": "query", "description": "Filter by inquiry id or status." }
+      }
+    },
+    {
+      "name": "list_reports",
+      "description": "List reports (compliance outputs) for an inquiry or verification.",
+      "method": "GET",
+      "path": "/reports",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "inquiry_id": { "type": "string", "in": "query", "description": "Filter by inquiry id." }
+      }
+    },
+    {
+      "name": "get_report",
+      "description": "Get a single report by id.",
+      "method": "GET",
+      "path": "/reports/{report_id}",
+      "params": {
+        "report_id": { "type": "string", "in": "path", "description": "Report id." }
+      },
+      "required": ["report_id"]
+    }
+  ]
+}

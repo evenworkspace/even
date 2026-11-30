@@ -1,0 +1,177 @@
+{
+  "id": "lastfm",
+  "name": "Last.fm",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://ws.audioscrobbler.com/2.0",
+  "docs": "https://www.last.fm/api",
+  "use_case": "Search Last.fm artists and tracks, retrieve detailed artist info, and get album metadata including tracklists.",
+  "domain": "audioscrobbler.com",
+  "aliases": ["audioscrobbler", "last fm", "music api", "music data", "scrobbling"],
+  "key_guide": {
+    "url": "https://www.last.fm/api/account/create",
+    "steps": [
+      "Log in to your Last.fm account.",
+      "Go to the API Accounts page.",
+      "Create a new API account (fill in name and description).",
+      "Copy your API key and secret."
+    ],
+    "key_hint": "your-lastfm-api-key"
+  },
+  "verify": { "tool": "get_top_tracks" },
+  "connect_prompt": "Connect Last.fm to Even: call connect_begin(\"lastfm\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LASTFM_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "get_top_tracks",
+      "description": "Get the current top tracks chart globally.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to chart.getTopTracks." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      }
+    },
+    {
+      "name": "search_artist",
+      "description": "Search for an artist by name.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to artist.search." },
+        "artist": { "type": "string", "in": "query", "description": "Artist name to search." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 30)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["artist"]
+    },
+    {
+      "name": "get_artist_info",
+      "description": "Get metadata and stats for an artist.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to artist.getInfo." },
+        "artist": { "type": "string", "in": "query", "description": "Artist name." },
+        "lang": { "type": "string", "in": "query", "description": "Language for biography." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["artist"]
+    },
+    {
+      "name": "search_track",
+      "description": "Search for a track by name, optionally filtering by artist.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to track.search." },
+        "track": { "type": "string", "in": "query", "description": "Track name to search." },
+        "artist": { "type": "string", "in": "query", "description": "Artist name to narrow results." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["track"]
+    },
+    {
+      "name": "get_album_info",
+      "description": "Get metadata and tracklist for an album.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to album.getInfo." },
+        "artist": { "type": "string", "in": "query", "description": "Artist name." },
+        "album": { "type": "string", "in": "query", "description": "Album name." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["artist", "album"]
+    },
+    {
+      "name": "get_artist_top_tracks",
+      "description": "Get the top tracks for an artist.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to artist.getTopTracks." },
+        "artist": { "type": "string", "in": "query", "description": "Artist name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["artist"]
+    },
+    {
+      "name": "get_artist_albums",
+      "description": "Get the top albums for an artist.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to artist.getTopAlbums." },
+        "artist": { "type": "string", "in": "query", "description": "Artist name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["artist"]
+    },
+    {
+      "name": "get_track_info",
+      "description": "Get metadata for a track.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to track.getInfo." },
+        "track": { "type": "string", "in": "query", "description": "Track name." },
+        "artist": { "type": "string", "in": "query", "description": "Artist name." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["track", "artist"]
+    },
+    {
+      "name": "get_top_artists",
+      "description": "Get the current top artists chart globally.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to chart.getTopArtists." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      }
+    },
+    {
+      "name": "get_top_albums",
+      "description": "Get the current top albums chart globally.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to chart.getTopAlbums." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      }
+    },
+    {
+      "name": "geo_top_tracks",
+      "description": "Get top tracks by country.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "method": { "type": "string", "in": "query", "description": "Set to geo.getTopTracks." },
+        "country": { "type": "string", "in": "query", "description": "ISO 3166-1 country code." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "format": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["country"]
+    }
+  ]
+}

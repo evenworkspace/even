@@ -1,0 +1,122 @@
+{
+  "id": "openweather",
+  "name": "OpenWeather",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.openweathermap.org",
+  "docs": "https://openweathermap.org/api",
+  "use_case": "Get current weather for city, retrieve 5-day forecast, and check air pollution levels at coordinates.",
+  "domain": "openweathermap.org",
+  "aliases": ["weather", "forecast", "temperature", "climate"],
+  "key_guide": {
+    "url": "https://home.openweathermap.org/api_keys",
+    "steps": [
+      "Sign in and open the API keys tab.",
+      "Copy the default key or generate a new one.",
+      "New keys take a few minutes to activate."
+    ],
+    "key_hint": "32-char hex"
+  },
+  "verify": { "tool": "current", "arguments": { "q": "London" } },
+  "connect_prompt": "Connect OpenWeather to Even: call connect_begin(\"openweather\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENWEATHER_API_KEY",
+    "in": "query",
+    "query": "appid"
+  },
+  "tools": [
+    {
+      "name": "current",
+      "description": "Current weather for a city.",
+      "method": "GET",
+      "path": "/data/2.5/weather",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "City name, e.g. \"Nairobi\" or \"London,UK\"." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial (default kelvin)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "forecast",
+      "description": "5-day / 3-hour forecast for a city.",
+      "method": "GET",
+      "path": "/data/2.5/forecast",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "City name." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial." },
+        "cnt": { "type": "integer", "in": "query", "description": "Number of 3-hour slots (max 40)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "geocode",
+      "description": "For an AI agent: convert a place name to coordinates. `q` is \"City,ST,Country\" (state/country optional). Returns lat/lon to feed into air_pollution or coordinate-based lookups.",
+      "method": "GET",
+      "path": "/geo/1.0/direct",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "City name, e.g. \"London,GB\"." },
+        "limit": { "type": "integer", "in": "query", "description": "Max matches (default 5)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "For an AI agent: convert coordinates to nearby place names.",
+      "method": "GET",
+      "path": "/geo/1.0/reverse",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "limit": { "type": "integer", "in": "query", "description": "Max names (default 5)." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "air_pollution",
+      "description": "For an AI agent: current air quality (AQI plus pollutant concentrations) at coordinates. Needs lat/lon (call geocode first if you only have a city name).",
+      "method": "GET",
+      "path": "/data/2.5/air_pollution",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "air_pollution_forecast",
+      "description": "For an AI agent: hourly air-quality forecast (next ~5 days) at coordinates.",
+      "method": "GET",
+      "path": "/data/2.5/air_pollution/forecast",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "onecall",
+      "description": "One Call API 3.0: current weather, minute/hourly/daily forecast, and weather alerts all in one response. Requires a One Call 3.0 plan subscription.",
+      "method": "GET",
+      "path": "/data/3.0/onecall",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial." },
+        "exclude": { "type": "string", "in": "query", "description": "Comma-separated: current,minutely,hourly,daily,alerts." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "find_cities",
+      "description": "Find cities by name. Returns matching city names, coordinates, and country codes.",
+      "method": "GET",
+      "path": "/data/2.5/find",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "City name to search for." },
+        "cnt": { "type": "integer", "in": "query", "description": "Number of results to return (default 10)." }
+      },
+      "required": ["q"]
+    }
+  ]
+}

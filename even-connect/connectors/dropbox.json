@@ -1,0 +1,271 @@
+{
+  "id": "dropbox",
+  "name": "Dropbox",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://api.dropboxapi.com",
+  "docs": "https://www.dropbox.com/developers/documentation/http/documentation",
+  "use_case": "List files in a folder, search files by name or content, and move files to organize your cloud storage.",
+  "domain": "dropboxapi.com",
+  "aliases": [
+    "files",
+    "storage",
+    "cloud drive",
+    "folders"
+  ],
+  "oauth": {
+    "provider": "Dropbox",
+    "scopes_note": "Read and manage your files and folders.",
+    "setup_note": "Bring your own Dropbox OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. token_access_type=offline is required to receive a refresh token.",
+    "authorize_url": "https://www.dropbox.com/oauth2/authorize",
+    "token_url": "https://api.dropbox.com/oauth2/token",
+    "scopes": "account_info.read files.metadata.read files.content.read files.content.write",
+    "token_auth_style": "basic",
+    "authorize_params": {
+      "token_access_type": "offline"
+    }
+  },
+  "key_guide": {
+    "url": "https://www.dropbox.com/developers/apps",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Dropbox's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Dropbox app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Dropbox to Even: call connect_begin(\"dropbox\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "DROPBOX_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_account",
+      "description": "Check the connection: returns the authenticated Dropbox account.",
+      "method": "POST",
+      "path": "/2/users/get_current_account",
+      "params": {}
+    },
+    {
+      "name": "list_folder",
+      "description": "List files and folders at a path. Use \"\" (empty string) for the root.",
+      "method": "POST",
+      "path": "/2/files/list_folder",
+      "body": "json",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "body",
+          "description": "Folder path, or \"\" for root."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "search",
+      "description": "Search files and folders by name or content.",
+      "method": "POST",
+      "path": "/2/files/search_v2",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "Search text."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a folder at the given path (e.g. /Reports/2024). Fails if it already exists.",
+      "method": "POST",
+      "path": "/2/files/create_folder_v2",
+      "body": "json",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "body",
+          "description": "Path of the folder to create, e.g. /Reports."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete a file or folder (and its contents) at a path.",
+      "method": "POST",
+      "path": "/2/files/delete_v2",
+      "body": "json",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "body",
+          "description": "Path of the file or folder to delete."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "move_file",
+      "description": "Move or rename a file or folder from one path to another.",
+      "method": "POST",
+      "path": "/2/files/move_v2",
+      "body": "json",
+      "params": {
+        "from_path": {
+          "type": "string",
+          "in": "body",
+          "description": "Current path."
+        },
+        "to_path": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination path."
+        }
+      },
+      "required": [
+        "from_path",
+        "to_path"
+      ]
+    },
+    {
+      "name": "get_metadata",
+      "description": "Get metadata (name, size, id, modified time) for a file or folder at a path.",
+      "method": "POST",
+      "path": "/2/files/get_metadata",
+      "body": "json",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "body",
+          "description": "Path of the file or folder."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "get_temporary_link",
+      "description": "Get a short-lived direct download URL for a file at a path.",
+      "method": "POST",
+      "path": "/2/files/get_temporary_link",
+      "body": "json",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "body",
+          "description": "Path of the file."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "get_space_usage",
+      "description": "Return the current account's storage space usage and allocation. Takes no arguments.",
+      "method": "POST",
+      "path": "/2/users/get_space_usage",
+      "params": {}
+    },
+    {
+      "name": "copy_file",
+      "description": "Copy a file or folder from one path to another.",
+      "method": "POST",
+      "path": "/2/files/copy_v2",
+      "body": "json",
+      "params": {
+        "from_path": {
+          "type": "string",
+          "in": "body",
+          "description": "Current path."
+        },
+        "to_path": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination path."
+        }
+      },
+      "required": [
+        "from_path",
+        "to_path"
+      ]
+    },
+    {
+      "name": "list_folder_continue",
+      "description": "Continue listing files with a cursor from a previous list_folder call (pagination).",
+      "method": "POST",
+      "path": "/2/files/list_folder/continue",
+      "body": "json",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "body",
+          "description": "Cursor from list_folder response."
+        }
+      },
+      "required": [
+        "cursor"
+      ]
+    },
+    {
+      "name": "download_file",
+      "description": "Download a file at a path. Returns the file contents.",
+      "method": "POST",
+      "path": "/2/files/download",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "header",
+          "description": "Dropbox-API-Arg header: JSON {\"path\": \"/file_path\"}."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "get_thumbnail",
+      "description": "Get a thumbnail for a file (image/video) at a path.",
+      "method": "POST",
+      "path": "/2/files/get_thumbnail",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "header",
+          "description": "Dropbox-API-Arg header: JSON {\"path\": \"/file_path\", \"format\": \"jpeg\", \"size\": \"w64h64\"}."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "list_shared_links",
+      "description": "List shared links for a file or folder, or all shared links.",
+      "method": "POST",
+      "path": "/2/sharing/list_shared_links",
+      "body": "json",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional path to list links for."
+        }
+      }
+    }
+  ]
+}

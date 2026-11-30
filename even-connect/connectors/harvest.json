@@ -1,0 +1,151 @@
+{
+  "id": "harvest",
+  "name": "Harvest",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.harvestapp.com",
+  "docs": "https://help.getharvest.com/api-v2/",
+  "use_case": "List your Harvest clients and projects, retrieve time entries for a date range, and analyze billable hours worked.",
+  "domain": "harvestapp.com",
+  "aliases": ["time tracking", "timesheet", "hours", "projects", "expenses"],
+  "key_guide": {
+    "url": "https://id.getharvest.com/developers",
+    "steps": [
+      "Go to Harvest ID -> Developers and create a Personal Access Token.",
+      "Copy the token. Also note your Account ID on the same page.",
+      "The token goes in the Authorization header as Bearer. The Account ID goes in Harvest-Account-Id header.",
+      "You must also set User-Agent in the headers config."
+    ],
+    "key_hint": "Personal Access Token"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Harvest to Even: call connect_begin(\"harvest\") on the even-connect MCP and walk me through it.",
+  "headers": {
+    "User-Agent": "Even Connect (https://even.dev)"
+  },
+  "auth": {
+    "kind": "multi",
+    "secret": "HARVEST_TOKEN",
+    "credentials": [
+      { "secret": "HARVEST_TOKEN", "label": "Personal access token", "in": "header", "header": "Authorization", "format": "Bearer {secret}" },
+      { "secret": "HARVEST_ACCOUNT_ID", "label": "Account ID", "in": "header", "header": "Harvest-Account-Id" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the credentials: returns who the token belongs to and which account.",
+      "method": "GET",
+      "path": "/v2/account/who_am_i",
+      "params": {}
+    },
+    {
+      "name": "list_clients",
+      "description": "List all clients, with optional pagination and filtering.",
+      "method": "GET",
+      "path": "/v2/clients",
+      "params": {
+        "is_active": { "type": "boolean", "in": "query", "description": "Filter by active status." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      }
+    },
+    {
+      "name": "list_projects",
+      "description": "List all projects, with optional filters.",
+      "method": "GET",
+      "path": "/v2/projects",
+      "params": {
+        "is_active": { "type": "boolean", "in": "query", "description": "Filter by active status." },
+        "client_id": { "type": "integer", "in": "query", "description": "Filter by client id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      }
+    },
+    {
+      "name": "list_time_entries",
+      "description": "List time entries. Filter by date range with from and to (required).",
+      "method": "GET",
+      "path": "/v2/time_entries",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "project_id": { "type": "integer", "in": "query", "description": "Filter by project id." },
+        "user_id": { "type": "integer", "in": "query", "description": "Filter by user id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      }
+    },
+    {
+      "name": "list_tasks",
+      "description": "List all tasks in the account.",
+      "method": "GET",
+      "path": "/v2/tasks",
+      "params": {
+        "is_active": { "type": "boolean", "in": "query", "description": "Filter by active status." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      }
+    },
+    {
+      "name": "create_time_entry",
+      "description": "Create a new time entry for a project and task. Specify project_id, task_id, and spent date.",
+      "method": "POST",
+      "path": "/v2/time_entries",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "integer", "in": "body", "description": "Project id." },
+        "task_id": { "type": "integer", "in": "body", "description": "Task id." },
+        "spent_date": { "type": "string", "in": "body", "description": "Date YYYY-MM-DD." },
+        "hours": { "type": "number", "in": "body", "description": "Number of hours to log." },
+        "notes": { "type": "string", "in": "body", "description": "Optional notes for the time entry." }
+      },
+      "required": ["project_id", "task_id", "spent_date"]
+    },
+    {
+      "name": "stop_timer",
+      "description": "Stop a running timer for a time entry by id.",
+      "method": "PATCH",
+      "path": "/v2/time_entries/{time_entry_id}/stop",
+      "params": {
+        "time_entry_id": { "type": "integer", "in": "path", "description": "Time entry id to stop." }
+      },
+      "required": ["time_entry_id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all active users in the account.",
+      "method": "GET",
+      "path": "/v2/users",
+      "params": {
+        "is_active": { "type": "boolean", "in": "query", "description": "Filter by active status." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      }
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices with optional filters by client or status.",
+      "method": "GET",
+      "path": "/v2/invoices",
+      "params": {
+        "client_id": { "type": "integer", "in": "query", "description": "Filter by client id." },
+        "state": { "type": "string", "in": "query", "description": "draft, open, paid, or closed." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      }
+    },
+    {
+      "name": "restart_timer",
+      "description": "Restart a stopped time entry by id.",
+      "method": "PATCH",
+      "path": "/v2/time_entries/{time_entry_id}/restart",
+      "params": {
+        "time_entry_id": { "type": "integer", "in": "path", "description": "Time entry id to restart." }
+      },
+      "required": ["time_entry_id"]
+    }
+  ]
+}

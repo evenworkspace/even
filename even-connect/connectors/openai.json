@@ -1,0 +1,262 @@
+{
+  "id": "openai",
+  "name": "OpenAI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.openai.com",
+  "docs": "https://platform.openai.com/docs/api-reference",
+  "use_case": "List OpenAI models, send messages to Claude, generate images, create embeddings, and run batch processing jobs.",
+  "domain": "openai.com",
+  "aliases": ["gpt", "llm", "chatgpt", "completion", "embedding"],
+  "key_guide": {
+    "url": "https://platform.openai.com/api-keys",
+    "steps": [
+      "Click 'Create new secret key'.",
+      "Scope it to a project if you use projects.",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "sk-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect OpenAI to Even: call connect_begin(\"openai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENAI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List models available to this key.",
+      "method": "GET",
+      "path": "/v1/models",
+      "params": {}
+    },
+    {
+      "name": "chat",
+      "description": "One-shot chat completion. `messages` is the standard [{role, content}] array.",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. gpt-4o-mini." },
+        "messages": { "type": "array", "in": "body", "description": "[{\"role\": \"user\", \"content\": \"...\"}]." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Response token cap." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "get_model",
+      "description": "Retrieve metadata for one model by id (owner, created).",
+      "method": "GET",
+      "path": "/v1/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id, e.g. gpt-4o-mini." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embedding vectors for text. `input` is a string or array of strings; `model` e.g. text-embedding-3-small.",
+      "method": "POST",
+      "path": "/v1/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model, e.g. text-embedding-3-small." },
+        "input": { "type": "string", "in": "body", "description": "Text, or an array of texts, to embed." },
+        "dimensions": { "type": "integer", "in": "body", "description": "Optional output vector size (v3 models)." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "generate_image",
+      "description": "Generate images from a text prompt. `model` e.g. gpt-image-1 or dall-e-3; `size` e.g. 1024x1024.",
+      "method": "POST",
+      "path": "/v1/images/generations",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text description of the desired image." },
+        "model": { "type": "string", "in": "body", "description": "Image model, e.g. gpt-image-1 or dall-e-3." },
+        "size": { "type": "string", "in": "body", "description": "Image size, e.g. 1024x1024." },
+        "n": { "type": "integer", "in": "body", "description": "Number of images to generate." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "create_moderation",
+      "description": "Classify whether text (or image) input is potentially harmful across OpenAI's policy categories.",
+      "method": "POST",
+      "path": "/v1/moderations",
+      "body": "json",
+      "params": {
+        "input": { "type": "string", "in": "body", "description": "Text to classify (or an array of inputs)." },
+        "model": { "type": "string", "in": "body", "description": "Moderation model, e.g. omni-moderation-latest." }
+      },
+      "required": ["input"]
+    },
+    {
+      "name": "transcribe_audio",
+      "description": "Transcribe speech to text. Multipart form upload: `file` is the audio file, `model` e.g. whisper-1 or gpt-4o-transcribe.",
+      "method": "POST",
+      "path": "/v1/audio/transcriptions",
+      "body": "form",
+      "params": {
+        "file": { "type": "string", "in": "body", "description": "Audio file to transcribe (multipart upload)." },
+        "model": { "type": "string", "in": "body", "description": "Transcription model, e.g. whisper-1." },
+        "language": { "type": "string", "in": "body", "description": "ISO-639-1 language hint, e.g. en (optional)." }
+      },
+      "required": ["file", "model"]
+    },
+    {
+      "name": "text_to_speech",
+      "description": "Synthesize speech audio from text. `input` is the text; `voice` e.g. alloy; returns audio bytes.",
+      "method": "POST",
+      "path": "/v1/audio/speech",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "TTS model, e.g. gpt-4o-mini-tts or tts-1." },
+        "input": { "type": "string", "in": "body", "description": "Text to speak." },
+        "voice": { "type": "string", "in": "body", "description": "Voice, e.g. alloy, echo, nova." }
+      },
+      "required": ["model", "input", "voice"]
+    },
+    {
+      "name": "list_files",
+      "description": "List files uploaded to your organization (for fine-tuning, batches, assistants).",
+      "method": "GET",
+      "path": "/v1/files",
+      "params": {
+        "purpose": { "type": "string", "in": "query", "description": "Filter by purpose, e.g. batch, fine-tune." }
+      }
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a file for later use. Multipart form: `file` is the content, `purpose` e.g. batch or fine-tune.",
+      "method": "POST",
+      "path": "/v1/files",
+      "body": "form",
+      "params": {
+        "file": { "type": "string", "in": "body", "description": "The file to upload (multipart)." },
+        "purpose": { "type": "string", "in": "body", "description": "Intended use, e.g. batch, fine-tune, assistants." }
+      },
+      "required": ["file", "purpose"]
+    },
+    {
+      "name": "create_batch",
+      "description": "Start an async batch job over a previously uploaded JSONL file. `input_file_id` is that file; `endpoint` is the target API, e.g. /v1/chat/completions.",
+      "method": "POST",
+      "path": "/v1/batches",
+      "body": "json",
+      "params": {
+        "input_file_id": { "type": "string", "in": "body", "description": "Id of the uploaded JSONL input file." },
+        "endpoint": { "type": "string", "in": "body", "description": "Target endpoint, e.g. /v1/chat/completions." },
+        "completion_window": { "type": "string", "in": "body", "description": "Time window, currently only \"24h\"." }
+      },
+      "required": ["input_file_id", "endpoint", "completion_window"]
+    },
+    {
+      "name": "list_batches",
+      "description": "List batch jobs and their status.",
+      "method": "GET",
+      "path": "/v1/batches",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max batches to return." }
+      }
+    },
+    {
+      "name": "get_file",
+      "description": "Get a single uploaded file by id.",
+      "method": "GET",
+      "path": "/v1/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File id." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete a previously uploaded file.",
+      "method": "DELETE",
+      "path": "/v1/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File id to delete." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "get_batch",
+      "description": "Get the status and details of a batch job.",
+      "method": "GET",
+      "path": "/v1/batches/{batch_id}",
+      "params": {
+        "batch_id": { "type": "string", "in": "path", "description": "Batch job id." }
+      },
+      "required": ["batch_id"]
+    },
+    {
+      "name": "cancel_batch",
+      "description": "Cancel a running batch job.",
+      "method": "POST",
+      "path": "/v1/batches/{batch_id}/cancel",
+      "params": {
+        "batch_id": { "type": "string", "in": "path", "description": "Batch job id to cancel." }
+      },
+      "required": ["batch_id"]
+    },
+    {
+      "name": "list_fine_tune_jobs",
+      "description": "List fine-tuning jobs.",
+      "method": "GET",
+      "path": "/v1/fine_tuning/jobs",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max jobs to return." }
+      }
+    },
+    {
+      "name": "create_fine_tune_job",
+      "description": "Start a fine-tuning job from a training file.",
+      "method": "POST",
+      "path": "/v1/fine_tuning/jobs",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Base model to fine-tune, e.g. gpt-4o-mini." },
+        "training_file": { "type": "string", "in": "body", "description": "File id of the uploaded training data (JSONL)." },
+        "suffix": { "type": "string", "in": "body", "description": "Optional model name suffix." }
+      },
+      "required": ["model", "training_file"]
+    },
+    {
+      "name": "get_fine_tune_job",
+      "description": "Get the status and details of a fine-tuning job.",
+      "method": "GET",
+      "path": "/v1/fine_tuning/jobs/{fine_tuning_job_id}",
+      "params": {
+        "fine_tuning_job_id": { "type": "string", "in": "path", "description": "Fine-tuning job id." }
+      },
+      "required": ["fine_tuning_job_id"]
+    },
+    {
+      "name": "cancel_fine_tune_job",
+      "description": "Cancel a running fine-tuning job.",
+      "method": "POST",
+      "path": "/v1/fine_tuning/jobs/{fine_tuning_job_id}/cancel",
+      "params": {
+        "fine_tuning_job_id": { "type": "string", "in": "path", "description": "Fine-tuning job id to cancel." }
+      },
+      "required": ["fine_tuning_job_id"]
+    },
+    {
+      "name": "list_fine_tune_events",
+      "description": "List events (log entries) from a fine-tuning job.",
+      "method": "GET",
+      "path": "/v1/fine_tuning/jobs/{fine_tuning_job_id}/events",
+      "params": {
+        "fine_tuning_job_id": { "type": "string", "in": "path", "description": "Fine-tuning job id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max events to return." }
+      },
+      "required": ["fine_tuning_job_id"]
+    }
+  ]
+}

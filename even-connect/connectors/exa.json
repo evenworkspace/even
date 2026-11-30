@@ -1,0 +1,91 @@
+{
+  "id": "exa",
+  "name": "Exa",
+  "version": "0.1.0",
+  "category": "search",
+  "base_url": "https://api.exa.ai",
+  "docs": "https://docs.exa.ai/reference",
+  "use_case": "Search the web semantically with Exa, fetch full content from results, and find similar pages using semantic similarity.",
+  "domain": "exa.ai",
+  "aliases": ["search", "web", "semantic", "embeddings", "content"],
+  "key_guide": {
+    "url": "https://dashboard.exa.ai/api-keys",
+    "steps": [
+      "Sign in to Exa and go to the API Keys page.",
+      "Copy your API key or create a new one."
+    ],
+    "key_hint": "sk-... (Exa API key)"
+  },
+  "connect_prompt": "Connect Exa to Even: call connect_begin(\"exa\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EXA_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Semantic search across the web. `query` is the natural language search term. Returns links and snippets.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Natural language query." },
+        "num_results": { "type": "integer", "in": "body", "description": "Number of results (1-50, default 10)." },
+        "use_autoprompt": { "type": "boolean", "in": "body", "description": "Let Exa optimize your query (default true)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_contents",
+      "description": "Fetch the full content of URLs. Accepts an array of `urls` or `ids` from search results.",
+      "method": "POST",
+      "path": "/contents",
+      "body": "json",
+      "params": {
+        "urls": { "type": "array", "in": "body", "description": "Array of URLs to fetch content for." },
+        "text_format": { "type": "string", "in": "body", "description": "text or html (default text)." }
+      },
+      "required": ["urls"]
+    },
+    {
+      "name": "similar_links",
+      "description": "Find pages similar to a given URL. Uses semantic similarity.",
+      "method": "POST",
+      "path": "/similar",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to find similar pages for." },
+        "num_results": { "type": "integer", "in": "body", "description": "Number of results (1-50)." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "answer",
+      "description": "For an AI agent: ask a question and get a direct answer generated from a live web search, with source citations. `query` is the question; set `text` true to include the full text of each cited source.",
+      "method": "POST",
+      "path": "/answer",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "The question to answer." },
+        "text": { "type": "boolean", "in": "body", "description": "Include full text of cited sources (default false)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "find_similar_links",
+      "description": "Find pages similar to a list of URLs. Returns semantically related links with their contents.",
+      "method": "POST",
+      "path": "/find-similar",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "A single URL to find similar pages for." },
+        "num_results": { "type": "integer", "in": "body", "description": "Number of results (1-50)." },
+        "exclude_source_domain": { "type": "boolean", "in": "body", "description": "Exclude results from the same domain (default true)." }
+      },
+      "required": ["url"]
+    }
+  ]
+}

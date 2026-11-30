@@ -1,0 +1,127 @@
+{
+  "id": "hellosign",
+  "name": "Dropbox Sign",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.hellosign.com",
+  "docs": "https://developers.hellosign.com/api/reference",
+  "use_case": "List signature requests in Dropbox Sign and send new requests to signers.",
+  "domain": "hellosign.com",
+  "aliases": ["esign", "signatures", "contracts", "docusign alternative", "hellosign"],
+  "key_guide": {
+    "url": "https://developers.hellosign.com/api/api-reference-authentication",
+    "steps": [
+      "Log in to Dropbox Sign and go to Settings > API.",
+      "Generate or copy your API key.",
+      "The API key is used as the username for basic auth with an empty password.",
+      "When prompted, enter your API key as the username and leave the password blank."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "list_signature_requests"
+  },
+  "connect_prompt": "Connect Dropbox Sign to Even: call connect_begin(\"hellosign\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "HELLOSIGN_API_KEY",
+    "username_label": "Dropbox Sign API key (the API key is the username; leave password blank)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_signature_requests",
+      "description": "List signature requests, newest first.",
+      "method": "GET",
+      "path": "/v3/signature_request/list",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 20)." }
+      }
+    },
+    {
+      "name": "get_signature_request",
+      "description": "Get a single signature request by its id.",
+      "method": "GET",
+      "path": "/v3/signature_request/{signature_request_id}",
+      "params": {
+        "signature_request_id": { "type": "string", "in": "path", "description": "The signature request id." }
+      },
+      "required": ["signature_request_id"]
+    },
+    {
+      "name": "send_signature_request",
+      "description": "Send a signature request. `signers` is an array of {email_address, name}.",
+      "method": "POST",
+      "path": "/v3/signature_request/send",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Title for the request." },
+        "subject": { "type": "string", "in": "body", "description": "Email subject line." },
+        "message": { "type": "string", "in": "body", "description": "Email body message." },
+        "signers": { "type": "array", "in": "body", "description": "[{\"email_address\":\"a@b.com\",\"name\":\"Alice\"}]." },
+        "files": { "type": "array", "in": "body", "description": "Array of file URLs or file data to send for signing." }
+      },
+      "required": ["signers", "files"]
+    },
+    {
+      "name": "list_templates",
+      "description": "List reusable templates.",
+      "method": "GET",
+      "path": "/v3/template/list",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_account",
+      "description": "Get the account details for the authenticated API key.",
+      "method": "GET",
+      "path": "/v3/account",
+      "params": {}
+    },
+    {
+      "name": "cancel_signature_request",
+      "description": "Cancel a signature request that has not been fully signed.",
+      "method": "POST",
+      "path": "/v3/signature_request/cancel/{signature_request_id}",
+      "params": {
+        "signature_request_id": { "type": "string", "in": "path", "description": "The signature request id to cancel." }
+      },
+      "required": ["signature_request_id"]
+    },
+    {
+      "name": "get_template",
+      "description": "Get details of a single reusable template by id.",
+      "method": "GET",
+      "path": "/v3/template/{template_id}",
+      "params": {
+        "template_id": { "type": "string", "in": "path", "description": "Template id from list_templates." }
+      },
+      "required": ["template_id"]
+    },
+    {
+      "name": "send_signature_request_with_template",
+      "description": "Send a signature request using a reusable template. `template_ids` is an array of template ids; `signers` is an array of {email_address, name, role}.",
+      "method": "POST",
+      "path": "/v3/signature_request/send_with_template",
+      "body": "json",
+      "params": {
+        "template_ids": { "type": "array", "in": "body", "description": "Array of template ids to use." },
+        "signers": { "type": "array", "in": "body", "description": "[{\"email_address\":\"a@b.com\",\"name\":\"Alice\",\"role\":\"Signer\"}]." },
+        "title": { "type": "string", "in": "body", "description": "Title for the request." }
+      },
+      "required": ["template_ids", "signers"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams in the account.",
+      "method": "GET",
+      "path": "/v3/team/list",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    }
+  ]
+}

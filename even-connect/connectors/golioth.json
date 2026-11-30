@@ -1,0 +1,127 @@
+{
+  "id": "golioth",
+  "name": "Golioth",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://api.golioth.io",
+  "docs": "https://docs.golioth.io/reference/management-api/",
+  "use_case": "List IoT projects and connected devices, retrieve latest data from a device, and check connection status.",
+  "domain": "golioth.io",
+  "aliases": ["iot", "embedded", "device-management", "firmware", "ota"],
+  "key_guide": {
+    "url": "https://console.golioth.io/",
+    "steps": [
+      "Log into the Golioth Console.",
+      "Go to API Keys in the project settings.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_projects", "arguments": {} },
+  "connect_prompt": "Connect Golioth to Even: call connect_begin(\"golioth\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOLIOTH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects the API key has access to.",
+      "method": "GET",
+      "path": "/v1/projects",
+      "params": {}
+    },
+    {
+      "name": "list_devices",
+      "description": "List all devices in a project.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/devices",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_device",
+      "description": "Get details of a specific device, including its connection status and metadata.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/devices/{device_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["project_id", "device_id"]
+    },
+    {
+      "name": "get_device_data",
+      "description": "Get the latest data from a device's stream. Returns the most recent values.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/devices/{device_id}/data",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max data points to return." }
+      },
+      "required": ["project_id", "device_id"]
+    },
+    {
+      "name": "create_device",
+      "description": "Register a new device in a project.",
+      "method": "POST",
+      "path": "/v1/projects/{project_id}/devices",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "name": { "type": "string", "in": "body", "description": "Device name." },
+        "tags": { "type": "array", "in": "body", "description": "Array of tag strings." }
+      },
+      "required": ["project_id", "name"]
+    },
+    {
+      "name": "delete_device",
+      "description": "Delete a device from a project.",
+      "method": "DELETE",
+      "path": "/v1/projects/{project_id}/devices/{device_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id to delete." }
+      },
+      "required": ["project_id", "device_id"]
+    },
+    {
+      "name": "list_blueprints",
+      "description": "List blueprints (device templates) available in a project.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/blueprints",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_firmware_releases",
+      "description": "List firmware releases (OTA) available in a project.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/firmware",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "post_lightdb_state",
+      "description": "Post a state update to a device's LightDB state endpoint.",
+      "method": "PUT",
+      "path": "/v1/projects/{project_id}/devices/{device_id}/state",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["project_id", "device_id"]
+    }
+  ]
+}

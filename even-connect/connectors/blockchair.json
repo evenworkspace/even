@@ -1,0 +1,130 @@
+{
+  "id": "blockchair",
+  "name": "Blockchair",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://api.blockchair.com",
+  "docs": "https://blockchair.com/api/docs",
+  "use_case": "Get Bitcoin network statistics and retrieve transaction history for a specific blockchain address.",
+  "domain": "blockchair.com",
+  "aliases": ["blockchair-api", "blockchair com", "blockchain stats", "chain stats"],
+  "key_guide": {
+    "url": "https://blockchair.com/api",
+    "steps": [
+      "Visit the Blockchair API page.",
+      "Use the free demo key key=demo for low-rate-limit testing.",
+      "Sign up for a paid plan for a dedicated key and higher limits."
+    ],
+    "key_hint": "your-blockchair-key or demo"
+  },
+  "verify": { "tool": "bitcoin_stats" },
+  "connect_prompt": "Connect Blockchair to Even: call connect_begin(\"blockchair\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BLOCKCHAIR_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "bitcoin_stats",
+      "description": "Get Bitcoin blockchain statistics including price, mempool size, transaction count, hash rate, and difficulty.",
+      "method": "GET",
+      "path": "/bitcoin/stats",
+      "params": {}
+    },
+    {
+      "name": "ethereum_stats",
+      "description": "Get Ethereum blockchain statistics including gas price, transaction count, and network activity.",
+      "method": "GET",
+      "path": "/ethereum/stats",
+      "params": {}
+    },
+    {
+      "name": "bitcoin_address",
+      "description": "Get a Bitcoin address dashboard with balance, transaction history, and UTXO data.",
+      "method": "GET",
+      "path": "/bitcoin/dashboards/address/{address}",
+      "params": {
+        "address": { "type": "string", "in": "path", "description": "Bitcoin address." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "ethereum_transaction",
+      "description": "Get details of an Ethereum transaction by hash.",
+      "method": "GET",
+      "path": "/ethereum/dashboards/transaction/{hash}",
+      "params": {
+        "hash": { "type": "string", "in": "path", "description": "Ethereum transaction hash." }
+      },
+      "required": ["hash"]
+    },
+    {
+      "name": "bitcoin_mempool",
+      "description": "Get current Bitcoin mempool state including unconfirmed transaction count and fees.",
+      "method": "GET",
+      "path": "/bitcoin/mempool",
+      "params": {}
+    },
+    {
+      "name": "bitcoin_transaction",
+      "description": "Get details of a Bitcoin transaction by hash.",
+      "method": "GET",
+      "path": "/bitcoin/dashboards/transaction/{hash}",
+      "params": {
+        "hash": { "type": "string", "in": "path", "description": "Bitcoin transaction hash." }
+      },
+      "required": ["hash"]
+    },
+    {
+      "name": "ethereum_address",
+      "description": "Get an Ethereum address dashboard with balance, transaction history, and token holdings.",
+      "method": "GET",
+      "path": "/ethereum/dashboards/address/{address}",
+      "params": {
+        "address": { "type": "string", "in": "path", "description": "Ethereum address (hex)." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "litecoin_stats",
+      "description": "Get Litecoin blockchain statistics including price, transaction count, and network difficulty.",
+      "method": "GET",
+      "path": "/litecoin/stats",
+      "params": {}
+    },
+    {
+      "name": "dogecoin_stats",
+      "description": "Get Dogecoin blockchain statistics including price, transaction count, and mempool data.",
+      "method": "GET",
+      "path": "/dogecoin/stats",
+      "params": {}
+    },
+    {
+      "name": "bitcoin_blocks",
+      "description": "List recent Bitcoin blocks with height, hash, timestamp, and transaction count.",
+      "method": "GET",
+      "path": "/bitcoin/blocks",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Number of blocks (default 10)." }
+      }
+    },
+    {
+      "name": "ethereum_blocks",
+      "description": "List recent Ethereum blocks with height, hash, timestamp, and transaction count.",
+      "method": "GET",
+      "path": "/ethereum/blocks",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Number of blocks (default 10)." }
+      }
+    },
+    {
+      "name": "bitcoin_cash_stats",
+      "description": "Get Bitcoin Cash blockchain statistics including transaction count and difficulty.",
+      "method": "GET",
+      "path": "/bitcoin-cash/stats",
+      "params": {}
+    }
+  ]
+}

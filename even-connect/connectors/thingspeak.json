@@ -1,0 +1,157 @@
+{
+  "id": "thingspeak",
+  "name": "ThingSpeak",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://api.thingspeak.com",
+  "docs": "https://www.mathworks.com/help/thingspeak/",
+  "use_case": "Read channel data from ThingSpeak sensors, write new data points to channels, and list channels for a user.",
+  "domain": "thingspeak.com",
+  "aliases": ["iot", "sensors", "data", "mathworks", "channel", "matlab"],
+  "key_guide": {
+    "url": "https://thingspeak.com/channels",
+    "steps": [
+      "Create a ThingSpeak account and open or create a channel.",
+      "Go to the API Keys tab for the channel.",
+      "Copy the Write API Key and Read API Key."
+    ],
+    "key_hint": "Write API Key / Read API Key"
+  },
+  "connect_prompt": "Connect ThingSpeak to Even: call connect_begin(\"thingspeak\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THINGSPEAK_READ_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "read_channel_feed",
+      "description": "Read the latest feed data from a public or readable channel.",
+      "method": "GET",
+      "path": "/channels/{channel_id}/feeds.json",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "The channel id number." },
+        "results": { "type": "integer", "in": "query", "description": "Number of entries to retrieve (max 8000)." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "read_channel_field",
+      "description": "Read data from a specific field of a channel.",
+      "method": "GET",
+      "path": "/channels/{channel_id}/fields/{field}.json",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "The channel id number." },
+        "field": { "type": "integer", "in": "path", "description": "Field number (1-8)." },
+        "results": { "type": "integer", "in": "query", "description": "Number of entries to retrieve." }
+      },
+      "required": ["channel_id", "field"]
+    },
+    {
+      "name": "write_channel_data",
+      "description": "Write data to a channel field. Requires a Write API Key.",
+      "method": "POST",
+      "path": "/update",
+      "body": "form",
+      "params": {
+        "api_key": { "type": "string", "in": "query", "description": "Channel Write API Key." },
+        "field1": { "type": "string", "in": "body", "description": "Value for field 1." },
+        "field2": { "type": "string", "in": "body", "description": "Value for field 2." },
+        "field3": { "type": "string", "in": "body", "description": "Value for field 3." }
+      },
+      "required": ["api_key"]
+    },
+    {
+      "name": "list_public_channels",
+      "description": "List publicly viewable channels for a user.",
+      "method": "GET",
+      "path": "/channels.json",
+      "params": {
+        "user": { "type": "string", "in": "query", "description": "ThingSpeak username." }
+      },
+      "required": ["user"]
+    },
+    {
+      "name": "get_channel",
+      "description": "Get details of a channel including field names, metadata, and tags.",
+      "method": "GET",
+      "path": "/channels/{channel_id}.json",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "Channel id." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "list_user_channels",
+      "description": "List all channels belonging to the authenticated user (requires read key).",
+      "method": "GET",
+      "path": "/channels.json",
+      "params": {
+        "api_key": { "type": "string", "in": "query", "description": "User read API key." }
+      },
+      "required": ["api_key"]
+    },
+    {
+      "name": "write_multiple_fields",
+      "description": "Write data to multiple channel fields in a single request.",
+      "method": "POST",
+      "path": "/update.json",
+      "body": "json",
+      "params": {
+        "api_key": { "type": "string", "in": "body", "description": "Write API key." },
+        "field1": { "type": "string", "in": "body", "description": "Value for field 1." },
+        "field2": { "type": "string", "in": "body", "description": "Value for field 2." },
+        "field3": { "type": "string", "in": "body", "description": "Value for field 3." },
+        "field4": { "type": "string", "in": "body", "description": "Value for field 4." },
+        "field5": { "type": "string", "in": "body", "description": "Value for field 5." },
+        "field6": { "type": "string", "in": "body", "description": "Value for field 6." },
+        "field7": { "type": "string", "in": "body", "description": "Value for field 7." },
+        "field8": { "type": "string", "in": "body", "description": "Value for field 8." },
+        "latitude": { "type": "number", "in": "body", "description": "Channel location latitude." },
+        "longitude": { "type": "number", "in": "body", "description": "Channel location longitude." },
+        "elevation": { "type": "number", "in": "body", "description": "Channel elevation." },
+        "status": { "type": "string", "in": "body", "description": "Status message." },
+        "twitter": { "type": "string", "in": "body", "description": "Twitter username to tweet." },
+        "tweet": { "type": "string", "in": "body", "description": "Tweet message." },
+        "created_at": { "type": "string", "in": "body", "description": "Timestamp for the data point (ISO 8601)." }
+      },
+      "required": ["api_key"]
+    },
+    {
+      "name": "get_channel_status",
+      "description": "Get the status of a channel (last entry time, entry count).",
+      "method": "GET",
+      "path": "/channels/{channel_id}/status.json",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "Channel id." },
+        "api_key": { "type": "string", "in": "query", "description": "Read API key." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "bulk_write_csv",
+      "description": "Upload multiple data points at once in CSV format.",
+      "method": "POST",
+      "path": "/channels/{channel_id}/bulk_update.csv",
+      "body": "form",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "Channel id." },
+        "csv_data": { "type": "string", "in": "body", "description": "CSV formatted data with created_at,field1,field2... columns." },
+        "api_key": { "type": "string", "in": "query", "description": "Write API key." }
+      },
+      "required": ["channel_id", "csv_data"]
+    },
+    {
+      "name": "clear_channel",
+      "description": "Delete all data from a channel (requires write API key).",
+      "method": "DELETE",
+      "path": "/channels/{channel_id}/feeds.json",
+      "params": {
+        "channel_id": { "type": "integer", "in": "path", "description": "Channel id." },
+        "api_key": { "type": "string", "in": "query", "description": "Write API key." }
+      },
+      "required": ["channel_id", "api_key"]
+    }
+  ]
+}

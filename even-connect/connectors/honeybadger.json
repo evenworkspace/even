@@ -1,0 +1,127 @@
+{
+  "id": "honeybadger",
+  "name": "Honeybadger",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://app.honeybadger.io/v2",
+  "docs": "https://docs.honeybadger.io/api/",
+  "use_case": "Honeybadger lists error monitoring projects, retrieves error groups with occurrence counts, and gets fault summaries.",
+  "domain": "honeybadger.io",
+  "aliases": ["errors", "exceptions", "bug-tracking", "error-monitoring", "uptime"],
+  "key_guide": {
+    "url": "https://app.honeybadger.io/users/edit",
+    "steps": [
+      "Log into Honeybadger and open your user profile.",
+      "Find the 'Auth Token' section and copy your personal auth token.",
+      "Enter the auth token as the username. Leave the password field blank."
+    ],
+    "key_hint": "Personal auth token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Honeybadger to Even: call connect_begin(\"honeybadger\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "HONEYBADGER_AUTH_TOKEN",
+    "username_label": "Personal auth token",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects in the Honeybadger account.",
+      "method": "GET",
+      "path": "/projects",
+      "params": {}
+    },
+    {
+      "name": "list_faults",
+      "description": "List faults (error groups) for a project, newest first.",
+      "method": "GET",
+      "path": "/projects/{project_id}/faults",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id (numeric)." },
+        "q": { "type": "string", "in": "query", "description": "Search query for fault messages." },
+        "order": { "type": "string", "in": "query", "description": "Sort order: newest (default), oldest, severity, frequency." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_notices",
+      "description": "List individual error occurrences (notices) for a fault.",
+      "method": "GET",
+      "path": "/projects/{project_id}/faults/{fault_id}/notices",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "fault_id": { "type": "string", "in": "path", "description": "Fault id." }
+      },
+      "required": ["project_id", "fault_id"]
+    },
+    {
+      "name": "fault_summary",
+      "description": "Get fault counts summary (total, by environment, by resolution status).",
+      "method": "GET",
+      "path": "/projects/{project_id}/faults/summary",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by id.",
+      "method": "GET",
+      "path": "/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id (numeric)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_deploys",
+      "description": "List deploys for a project.",
+      "method": "GET",
+      "path": "/projects/{project_id}/deploys",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id (numeric)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_deploy",
+      "description": "Record a new deployment for a project.",
+      "method": "POST",
+      "path": "/projects/{project_id}/deploys",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id (numeric)." },
+        "environment": { "type": "string", "in": "body", "description": "Deployment environment." },
+        "repository": { "type": "string", "in": "body", "description": "Repository URL." },
+        "revision": { "type": "string", "in": "body", "description": "Git revision SHA." },
+        "local_username": { "type": "string", "in": "body", "description": "Deployer name." }
+      },
+      "required": ["project_id", "environment", "revision"]
+    },
+    {
+      "name": "resolve_fault",
+      "description": "Mark a fault as resolved.",
+      "method": "PUT",
+      "path": "/projects/{project_id}/faults/{fault_id}/resolve",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "fault_id": { "type": "string", "in": "path", "description": "Fault id." }
+      },
+      "required": ["project_id", "fault_id"]
+    },
+    {
+      "name": "mute_fault",
+      "description": "Mute a fault so it stops sending notifications.",
+      "method": "PUT",
+      "path": "/projects/{project_id}/faults/{fault_id}/mute",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "fault_id": { "type": "string", "in": "path", "description": "Fault id." }
+      },
+      "required": ["project_id", "fault_id"]
+    }
+  ]
+}

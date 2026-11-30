@@ -1,0 +1,195 @@
+{
+  "id": "fitbit",
+  "name": "Fitbit",
+  "version": "0.1.0",
+  "category": "health-fitness",
+  "base_url": "https://api.fitbit.com/1/user/-",
+  "docs": "https://dev.fitbit.com/build/reference/web-api/",
+  "use_case": "Retrieve daily activity summary and sleep data from Fitbit to analyze health trends.",
+  "domain": "fitbit.com",
+  "aliases": [
+    "health",
+    "fitness",
+    "wearable",
+    "smartwatch",
+    "google",
+    "health"
+  ],
+  "oauth": {
+    "provider": "Fitbit (Google Health API)",
+    "scopes_note": "Read and write activity, sleep, heart rate, and profile data from Fitbit devices.",
+    "setup_note": "Bring your own Fitbit OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Fitbit's Web API is slated for sunset in September 2026.",
+    "authorize_url": "https://www.fitbit.com/oauth2/authorize",
+    "token_url": "https://api.fitbit.com/oauth2/token",
+    "scopes": "profile activity heartrate sleep weight nutrition",
+    "token_auth_style": "basic"
+  },
+  "key_guide": {
+    "url": "https://dev.fitbit.com/apps/new",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Fitbit's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Fitbit app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Fitbit to Even: call connect_begin(\"fitbit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "FITBIT_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_activity_summary",
+      "description": "Get daily activity summary for a date including steps, calories burned, distance, floors, and active minutes.",
+      "method": "GET",
+      "path": "/activities/date/{date}.json",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_sleep_log",
+      "description": "Get sleep log for a date including sleep stages, duration, and efficiency.",
+      "method": "GET",
+      "path": "/sleep/date/{date}.json",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_heart_rate_time_series",
+      "description": "Get intraday heart rate time series for a date. Returns 1-second resolution data.",
+      "method": "GET",
+      "path": "/heart/date/{date}/1d/1sec.json",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "start_time": {
+          "type": "string",
+          "in": "query",
+          "description": "Start time HH:mm."
+        },
+        "end_time": {
+          "type": "string",
+          "in": "query",
+          "description": "End time HH:mm."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_profile",
+      "description": "Get the authenticated user's profile including display name, birthday, and timezone.",
+      "method": "GET",
+      "path": "/profile.json",
+      "params": {}
+    },
+    {
+      "name": "get_body_weight_log",
+      "description": "Get body weight log entries for a date.",
+      "method": "GET",
+      "path": "/body/log/weight/date/{date}.json",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_body_fat_log",
+      "description": "Get body fat log entries for a date.",
+      "method": "GET",
+      "path": "/body/log/fat/date/{date}.json",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_food_log",
+      "description": "Get food log entries for a date including nutritional information.",
+      "method": "GET",
+      "path": "/foods/log/date/{date}.json",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_devices",
+      "description": "List the Fitbit devices linked to the user's account.",
+      "method": "GET",
+      "path": "/devices.json",
+      "params": {}
+    },
+    {
+      "name": "get_friends",
+      "description": "Get the user's Fitbit friends list.",
+      "method": "GET",
+      "path": "/friends.json",
+      "params": {}
+    },
+    {
+      "name": "get_badges",
+      "description": "Get the user's Fitbit badges.",
+      "method": "GET",
+      "path": "/badges.json",
+      "params": {}
+    },
+    {
+      "name": "get_water_log",
+      "description": "Get water consumption log entries for a date.",
+      "method": "GET",
+      "path": "/foods/log/water/date/{date}.json",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    }
+  ]
+}

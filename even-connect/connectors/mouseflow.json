@@ -1,0 +1,105 @@
+{
+  "id": "mouseflow",
+  "name": "Mouseflow",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api-us.mouseflow.com",
+  "docs": "https://api-docs.mouseflow.com",
+  "use_case": "List websites in Mouseflow and retrieve session recordings for date ranges.",
+  "domain": "mouseflow.com",
+  "aliases": ["session replay", "heatmaps", "recordings", "user behavior", "funnels"],
+  "key_guide": {
+    "url": "https://app.mouseflow.com/account/api",
+    "steps": [
+      "Log in to Mouseflow and click your profile picture, then select Account > API.",
+      "Copy your API token from the API key field.",
+      "Note your datacenter region (us or eu) for the correct API endpoint."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": { "tool": "list_websites" },
+  "connect_prompt": "Connect Mouseflow to Even: call connect_begin(\"mouseflow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MOUSEFLOW_API_TOKEN",
+    "username_label": "Mouseflow account email",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_websites",
+      "description": "List all websites configured in the Mouseflow account.",
+      "method": "GET",
+      "path": "/websites",
+      "params": {}
+    },
+    {
+      "name": "get_website",
+      "description": "Get details and settings for a specific website by id.",
+      "method": "GET",
+      "path": "/websites/{website_id}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website uuid." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "list_recordings",
+      "description": "List session recordings for a website, optionally filtered by date range.",
+      "method": "GET",
+      "path": "/websites/{website_id}/recordings",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website uuid." },
+        "fromDate": { "type": "string", "in": "query", "description": "Start date (ISO 8601 or YYYY-MM-DD)." },
+        "toDate": { "type": "string", "in": "query", "description": "End date (ISO 8601 or YYYY-MM-DD)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max recordings to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "get_recording",
+      "description": "Get metadata for a specific session recording.",
+      "method": "GET",
+      "path": "/websites/{website_id}/recordings/{recording_id}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website uuid." },
+        "recording_id": { "type": "string", "in": "path", "description": "Recording uuid." }
+      },
+      "required": ["website_id", "recording_id"]
+    },
+    {
+      "name": "delete_recording",
+      "description": "Delete a specific session recording.",
+      "method": "DELETE",
+      "path": "/websites/{website_id}/recordings/{recording_id}",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website uuid." },
+        "recording_id": { "type": "string", "in": "path", "description": "Recording uuid." }
+      },
+      "required": ["website_id", "recording_id"]
+    },
+    {
+      "name": "list_heatmaps",
+      "description": "List heatmaps for a website.",
+      "method": "GET",
+      "path": "/websites/{website_id}/heatmaps",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website uuid." }
+      },
+      "required": ["website_id"]
+    },
+    {
+      "name": "get_website_stats",
+      "description": "Get aggregate statistics for a website (page views, sessions, recordings).",
+      "method": "GET",
+      "path": "/websites/{website_id}/stats",
+      "params": {
+        "website_id": { "type": "string", "in": "path", "description": "Website uuid." },
+        "fromDate": { "type": "string", "in": "query", "description": "Start date (ISO 8601)." },
+        "toDate": { "type": "string", "in": "query", "description": "End date (ISO 8601)." }
+      },
+      "required": ["website_id"]
+    }
+  ]
+}

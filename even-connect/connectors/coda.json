@@ -1,0 +1,182 @@
+{
+  "id": "coda",
+  "name": "Coda",
+  "version": "0.1.0",
+  "category": "docs",
+  "base_url": "https://coda.io/apis/v1",
+  "docs": "https://coda.io/developers/apis/v1",
+  "use_case": "Retrieve all documents accessible to your API token, list tables in a document, and insert data into rows.",
+  "domain": "coda.io",
+  "aliases": ["docs", "tables", "wiki", "database", "pages"],
+  "key_guide": {
+    "url": "https://coda.io/account",
+    "steps": [
+      "Go to Coda > Account > API Settings.",
+      "Click 'Generate API Token', name it (e.g. even-connect).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "base64-encoded JWT"
+  },
+  "verify": { "tool": "list_docs" },
+  "connect_prompt": "Connect Coda to Even: call connect_begin(\"coda\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CODA_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_docs",
+      "description": "List documents the token can access.",
+      "method": "GET",
+      "path": "/docs",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-500)." },
+        "page_token": { "type": "string", "in": "query", "description": "Pagination token from a previous response." }
+      }
+    },
+    {
+      "name": "get_doc",
+      "description": "Get document metadata by id.",
+      "method": "GET",
+      "path": "/docs/{doc_id}",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." }
+      },
+      "required": ["doc_id"]
+    },
+    {
+      "name": "list_tables",
+      "description": "List tables in a document.",
+      "method": "GET",
+      "path": "/docs/{doc_id}/tables",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-500)." }
+      },
+      "required": ["doc_id"]
+    },
+    {
+      "name": "list_rows",
+      "description": "List rows in a table.",
+      "method": "GET",
+      "path": "/docs/{doc_id}/tables/{table_id}/rows",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "table_id": { "type": "string", "in": "path", "description": "Table id or name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-500)." }
+      },
+      "required": ["doc_id", "table_id"]
+    },
+    {
+      "name": "upsert_row",
+      "description": "Insert or update a row in a table. `rows` is an array of {cells: [{column, value}]} objects.",
+      "method": "POST",
+      "path": "/docs/{doc_id}/tables/{table_id}/rows",
+      "body": "json",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "table_id": { "type": "string", "in": "path", "description": "Table id or name." },
+        "rows": { "type": "array", "in": "body", "description": "Array of row objects: [{cells: [{column: 'col-name', value: 'val'}]}]." }
+      },
+      "required": ["doc_id", "table_id", "rows"]
+    },
+    {
+      "name": "get_table",
+      "description": "Get details of a specific table by id or name.",
+      "method": "GET",
+      "path": "/docs/{doc_id}/tables/{table_id}",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "table_id": { "type": "string", "in": "path", "description": "Table id or name." }
+      },
+      "required": ["doc_id", "table_id"]
+    },
+    {
+      "name": "get_row",
+      "description": "Get a single row by id.",
+      "method": "GET",
+      "path": "/docs/{doc_id}/tables/{table_id}/rows/{row_id}",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "table_id": { "type": "string", "in": "path", "description": "Table id or name." },
+        "row_id": { "type": "string", "in": "path", "description": "Row id." }
+      },
+      "required": ["doc_id", "table_id", "row_id"]
+    },
+    {
+      "name": "update_row",
+      "description": "Update an existing row by id. `row` is an object with cells to change.",
+      "method": "PUT",
+      "path": "/docs/{doc_id}/tables/{table_id}/rows/{row_id}",
+      "body": "json",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "table_id": { "type": "string", "in": "path", "description": "Table id or name." },
+        "row_id": { "type": "string", "in": "path", "description": "Row id." },
+        "row": { "type": "object", "in": "body", "description": "Row object with cells: {cells: [{column: 'col', value: 'val'}]}." }
+      },
+      "required": ["doc_id", "table_id", "row_id", "row"]
+    },
+    {
+      "name": "delete_row",
+      "description": "Delete a row by id.",
+      "method": "DELETE",
+      "path": "/docs/{doc_id}/tables/{table_id}/rows/{row_id}",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "table_id": { "type": "string", "in": "path", "description": "Table id or name." },
+        "row_id": { "type": "string", "in": "path", "description": "Row id to delete." }
+      },
+      "required": ["doc_id", "table_id", "row_id"]
+    },
+    {
+      "name": "list_columns",
+      "description": "List columns in a table.",
+      "method": "GET",
+      "path": "/docs/{doc_id}/tables/{table_id}/columns",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "table_id": { "type": "string", "in": "path", "description": "Table id or name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-500)." }
+      },
+      "required": ["doc_id", "table_id"]
+    },
+    {
+      "name": "list_doc_pages",
+      "description": "List pages in a document (not tables, but pages/sections).",
+      "method": "GET",
+      "path": "/docs/{doc_id}/pages",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-500)." }
+      },
+      "required": ["doc_id"]
+    },
+    {
+      "name": "get_doc_acl",
+      "description": "Get the ACL (sharing permissions) for a document.",
+      "method": "GET",
+      "path": "/docs/{doc_id}/acl",
+      "params": {
+        "doc_id": { "type": "string", "in": "path", "description": "Document id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-500)." }
+      },
+      "required": ["doc_id"]
+    },
+    {
+      "name": "create_doc",
+      "description": "Create a new empty document. Optionally specify a folder_id for the destination folder.",
+      "method": "POST",
+      "path": "/docs",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Document title." },
+        "folder_id": { "type": "string", "in": "body", "description": "Optional folder id / category name." }
+      },
+      "required": ["title"]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "id": "ashby",
+  "name": "Ashby",
+  "version": "0.1.0",
+  "category": "hr",
+  "base_url": "https://api.ashbyhq.com",
+  "docs": "https://developers.ashbyhq.com/",
+  "use_case": "Pull candidate and job listings from Ashby, review recent applications, and sync recruiting data into your workflow automation.",
+  "domain": "ashbyhq.com",
+  "aliases": ["ats", "recruiting", "hiring", "candidates", "jobs"],
+  "key_guide": {
+    "url": "https://app.ashbyhq.com/settings/api-keys",
+    "steps": [
+      "Log into Ashby and go to Settings > API Keys.",
+      "Create a new API key, select the needed permissions, and copy the key.",
+      "Paste the key into Even's connect flow."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Ashby to Even: call connect_begin(\"ashby\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ASHBY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_candidates",
+      "description": "List all candidates with pagination and incremental sync support.",
+      "method": "GET",
+      "path": "/candidate.list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "syncToken": { "type": "string", "in": "query", "description": "Token for incremental sync from last update." }
+      }
+    },
+    {
+      "name": "list_jobs",
+      "description": "List all jobs with optional filters.",
+      "method": "GET",
+      "path": "/job.list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "list_applications",
+      "description": "List applications with optional filters and pagination.",
+      "method": "GET",
+      "path": "/application.list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "syncToken": { "type": "string", "in": "query", "description": "Token for incremental sync." }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the organization.",
+      "method": "GET",
+      "path": "/user.list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_candidate",
+      "description": "Get detailed info on a single candidate by ID.",
+      "method": "GET",
+      "path": "/candidate.info",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Candidate ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_job",
+      "description": "Get detailed info on a single job posting by ID.",
+      "method": "GET",
+      "path": "/job.info",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Job ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_application",
+      "description": "Get detailed info on a single application by ID.",
+      "method": "GET",
+      "path": "/application.info",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Application ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_interview_schedules",
+      "description": "List interview schedules for an application.",
+      "method": "GET",
+      "path": "/interviewSchedule.list",
+      "params": {
+        "applicationId": { "type": "string", "in": "query", "description": "Application ID to filter by." }
+      },
+      "required": ["applicationId"]
+    },
+    {
+      "name": "list_departments",
+      "description": "List departments in the organization.",
+      "method": "GET",
+      "path": "/department.list",
+      "params": {}
+    },
+    {
+      "name": "list_locations",
+      "description": "List locations in the organization.",
+      "method": "GET",
+      "path": "/location.list",
+      "params": {}
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags in the organization.",
+      "method": "GET",
+      "path": "/tag.list",
+      "params": {}
+    }
+  ]
+}

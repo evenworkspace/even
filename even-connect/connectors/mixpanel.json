@@ -1,0 +1,146 @@
+{
+  "id": "mixpanel",
+  "name": "Mixpanel",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://mixpanel.com/api/2.0",
+  "docs": "https://docs.mixpanel.com/reference/overview",
+  "use_case": "Query event analytics in Mixpanel and run funnel analysis for conversions.",
+  "domain": "mixpanel.com",
+  "aliases": ["mixpanel", "analytics", "events", "funnels", "retention", "product"],
+  "key_guide": {
+    "url": "https://mixpanel.com/settings/projects",
+    "steps": [
+      "Open Project Settings, then Service Accounts or API Secret.",
+      "Create a Service Account with a username and password. Or copy your project's API Secret.",
+      "For a Service Account: enter the username in the first field and password in the second.",
+      "For an API Secret: enter it in the first field and leave the second blank."
+    ],
+    "key_hint": "Service account username:password or project API secret"
+  },
+  "verify": { "tool": "list_cohorts" },
+  "connect_prompt": "Connect Mixpanel to Even: call connect_begin(\"mixpanel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MIXPANEL_API_SECRET",
+    "username_label": "Service account username or project API secret",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_cohorts",
+      "description": "List all cohorts in the project.",
+      "method": "GET",
+      "path": "/cohorts/list",
+      "params": {}
+    },
+    {
+      "name": "query_insights",
+      "description": "Run an insights query: event counts, unique users, or formula over a time range.",
+      "method": "GET",
+      "path": "/insights",
+      "params": {
+        "event": { "type": "string", "in": "query", "description": "Event name to query." },
+        "from_date": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to_date": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "where": { "type": "string", "in": "query", "description": "Expression filter, e.g. properties[\"country\"] == \"US\"." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["event"]
+    },
+    {
+      "name": "query_engage",
+      "description": "Query user profiles matching a filter. Returns profile data including properties.",
+      "method": "GET",
+      "path": "/engage",
+      "params": {
+        "where": { "type": "string", "in": "query", "description": "Filter expression, e.g. properties[\"email\"] == \"a@b.com\"." },
+        "session_id": { "type": "string", "in": "query", "description": "Session id for pagination." },
+        "page": { "type": "integer", "in": "query", "description": "Page number (0-indexed)." }
+      }
+    },
+    {
+      "name": "query_funnels",
+      "description": "Run a funnel analysis: steps are comma-separated event names in order.",
+      "method": "GET",
+      "path": "/funnels",
+      "params": {
+        "step1": { "type": "string", "in": "query", "description": "First funnel step event name." },
+        "step2": { "type": "string", "in": "query", "description": "Second funnel step event name." },
+        "from_date": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to_date": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      }
+    },
+    {
+      "name": "export_events",
+      "description": "Export raw event data. Returns newline-delimited JSON. Use `from_date` and `to_date` for time range.",
+      "method": "GET",
+      "path": "/export",
+      "params": {
+        "event": { "type": "string", "in": "query", "description": "Comma-separated event names to filter." },
+        "from_date": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to_date": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "where": { "type": "string", "in": "query", "description": "Filter expression." }
+      },
+      "required": ["from_date", "to_date"]
+    },
+    {
+      "name": "query_retention",
+      "description": "Run a retention analysis: how many users come back after their first event.",
+      "method": "GET",
+      "path": "/retention",
+      "params": {
+        "born_event": { "type": "string", "in": "query", "description": "The 'born' event (user acquisition event)." },
+        "event": { "type": "string", "in": "query", "description": "The retention event (return event)." },
+        "from_date": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to_date": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["born_event", "event"]
+    },
+    {
+      "name": "list_annotations",
+      "description": "List all annotations (timeline events) for a project.",
+      "method": "GET",
+      "path": "/annotations",
+      "params": {
+        "from_date": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to_date": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      }
+    },
+    {
+      "name": "create_annotation",
+      "description": "Create an annotation (note on the timeline) for a specific date.",
+      "method": "POST",
+      "path": "/annotations",
+      "body": "json",
+      "params": {
+        "date": { "type": "string", "in": "body", "description": "Date string (YYYY-MM-DD)." },
+        "description": { "type": "string", "in": "body", "description": "Annotation text." }
+      },
+      "required": ["date", "description"]
+    },
+    {
+      "name": "get_cohort",
+      "description": "Get a single cohort's definition and metadata by cohort ID.",
+      "method": "GET",
+      "path": "/cohorts/{cohort_id}",
+      "params": {
+        "cohort_id": { "type": "string", "in": "path", "description": "Cohort ID." }
+      },
+      "required": ["cohort_id"]
+    },
+    {
+      "name": "query_addiction",
+      "description": "Run an addiction/trends query: how often users do an event (frequency over time).",
+      "method": "GET",
+      "path": "/addiction",
+      "params": {
+        "event": { "type": "string", "in": "query", "description": "Event name." },
+        "from_date": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to_date": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "unit": { "type": "string", "in": "query", "description": "Frequency unit: day, week, month." }
+      },
+      "required": ["event"]
+    }
+  ]
+}

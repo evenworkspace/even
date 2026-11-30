@@ -1,0 +1,138 @@
+{
+  "id": "flagsmith",
+  "name": "Flagsmith",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.flagsmith.com",
+  "docs": "https://docs.flagsmith.com/rest-api",
+  "use_case": "List all feature flag projects in Flagsmith and retrieve flags for environments.",
+  "domain": "flagsmith.com",
+  "aliases": ["feature flags", "remote config", "flag", "environment", "segments"],
+  "key_guide": {
+    "url": "https://app.flagsmith.com/settings/api-keys",
+    "steps": [
+      "Log in to Flagsmith, go to Settings > API Keys.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "Flagsmith API key"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Flagsmith to Even: call connect_begin(\"flagsmith\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FLAGSMITH_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "Check the token: list all projects.",
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "params": {}
+    },
+    {
+      "name": "list_environments",
+      "description": "List environments in a project.",
+      "method": "GET",
+      "path": "/api/v1/environments",
+      "params": {
+        "project": { "type": "integer", "in": "query", "description": "Project ID." }
+      },
+      "required": ["project"]
+    },
+    {
+      "name": "list_flags",
+      "description": "List feature flags in an environment.",
+      "method": "GET",
+      "path": "/api/v1/environments/{environment_api_key}/featurestates",
+      "params": {
+        "environment_api_key": { "type": "string", "in": "path", "description": "Environment API key." }
+      },
+      "required": ["environment_api_key"]
+    },
+    {
+      "name": "get_identities",
+      "description": "List identities (users) and their flag states in an environment.",
+      "method": "GET",
+      "path": "/api/v1/environments/{environment_api_key}/identities",
+      "params": {
+        "environment_api_key": { "type": "string", "in": "path", "description": "Environment API key." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["environment_api_key"]
+    },
+    {
+      "name": "list_segments",
+      "description": "List all segments in a project.",
+      "method": "GET",
+      "path": "/api/v1/projects/{project_id}/segments",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_flag",
+      "description": "Create a new feature flag in an environment.",
+      "method": "POST",
+      "path": "/api/v1/environments/{environment_api_key}/featurestates",
+      "body": "json",
+      "params": {
+        "environment_api_key": { "type": "string", "in": "path", "description": "Environment API key." },
+        "feature": { "type": "integer", "in": "body", "description": "Feature ID to enable/disable." },
+        "enabled": { "type": "boolean", "in": "body", "description": "Whether the flag is enabled." }
+      },
+      "required": ["environment_api_key", "feature"]
+    },
+    {
+      "name": "update_flag",
+      "description": "Update a feature flag state (enable/disable).",
+      "method": "PUT",
+      "path": "/api/v1/environments/{environment_api_key}/featurestates/{id}",
+      "body": "json",
+      "params": {
+        "environment_api_key": { "type": "string", "in": "path", "description": "Environment API key." },
+        "id": { "type": "integer", "in": "path", "description": "Feature state ID." },
+        "enabled": { "type": "boolean", "in": "body", "description": "New enabled state." }
+      },
+      "required": ["environment_api_key", "id"]
+    },
+    {
+      "name": "get_identity",
+      "description": "Get trait and flag data for a specific identity by identifier.",
+      "method": "GET",
+      "path": "/api/v1/environments/{environment_api_key}/identities/{identifier}",
+      "params": {
+        "environment_api_key": { "type": "string", "in": "path", "description": "Environment API key." },
+        "identifier": { "type": "string", "in": "path", "description": "Identity identifier (e.g. user email or UUID)." }
+      },
+      "required": ["environment_api_key", "identifier"]
+    },
+    {
+      "name": "create_identity",
+      "description": "Create a new identity in an environment with optional traits.",
+      "method": "POST",
+      "path": "/api/v1/environments/{environment_api_key}/identities",
+      "body": "json",
+      "params": {
+        "environment_api_key": { "type": "string", "in": "path", "description": "Environment API key." },
+        "identifier": { "type": "string", "in": "body", "description": "Unique identifier for the identity." },
+        "traits": { "type": "array", "in": "body", "description": "Optional array of trait objects." }
+      },
+      "required": ["environment_api_key", "identifier"]
+    },
+    {
+      "name": "list_features",
+      "description": "List all feature definitions in a project.",
+      "method": "GET",
+      "path": "/api/v1/projects/{project_id}/features",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    }
+  ]
+}

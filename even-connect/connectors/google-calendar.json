@@ -1,0 +1,195 @@
+{
+  "id": "google-calendar",
+  "name": "Google Calendar",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://www.googleapis.com",
+  "docs": "https://developers.google.com/calendar/api/v3/reference",
+  "use_case": "Create and manage Google Calendar events, check attendee availability across calendars, and move events between calendars.",
+  "domain": "google.com",
+  "aliases": ["calendar", "events", "schedule", "meetings", "google"],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Read and write your calendars and events.",
+    "setup_note": "Bring your own Google OAuth app (Desktop type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/calendar",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "In Google Cloud Console, create an OAuth client of type Desktop app (or add http://127.0.0.1 to its redirect URIs).",
+      "Enable the Google Calendar API for the project.",
+      "Copy the client ID and client secret into Even, then approve access on Google's page."
+    ]
+  },
+  "connect_prompt": "Connect Google Calendar to Even: call connect_begin(\"google-calendar\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GOOGLE_CALENDAR_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_calendars",
+      "description": "List the calendars on the account.",
+      "method": "GET",
+      "path": "/calendar/v3/users/me/calendarList",
+      "params": {}
+    },
+    {
+      "name": "list_events",
+      "description": "List upcoming events on a calendar. Use \"primary\" for the main calendar.",
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendar_id}/events",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "timeMin": { "type": "string", "in": "query", "description": "RFC 3339 lower bound, e.g. 2026-07-14T00:00:00Z." },
+        "maxResults": { "type": "integer", "in": "query", "description": "Max events (1-2500)." },
+        "singleEvents": { "type": "boolean", "in": "query", "description": "Expand recurring events into instances." },
+        "orderBy": { "type": "string", "in": "query", "description": "startTime (needs singleEvents=true) or updated." }
+      },
+      "required": ["calendar_id"]
+    },
+    {
+      "name": "create_event",
+      "description": "Create an event. `start` and `end` are objects like {\"dateTime\": \"2026-07-14T15:00:00Z\"} or {\"date\": \"2026-07-14\"}.",
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendar_id}/events",
+      "body": "json",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "summary": { "type": "string", "in": "body", "description": "Event title." },
+        "start": { "type": "object", "in": "body", "description": "{\"dateTime\": \"...\"} or {\"date\": \"...\"}." },
+        "end": { "type": "object", "in": "body", "description": "{\"dateTime\": \"...\"} or {\"date\": \"...\"}." },
+        "description": { "type": "string", "in": "body", "description": "Event details." },
+        "attendees": { "type": "array", "in": "body", "description": "[{\"email\": \"a@b.com\"}]." }
+      },
+      "required": ["calendar_id", "summary", "start", "end"]
+    },
+    {
+      "name": "get_event",
+      "description": "Get a single event by id from a calendar. Use \"primary\" for the main calendar.",
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendar_id}/events/{event_id}",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "event_id": { "type": "string", "in": "path", "description": "Event id." }
+      },
+      "required": ["calendar_id", "event_id"]
+    },
+    {
+      "name": "update_event",
+      "description": "Update an existing event (full replace). Supply the fields to set; `start`/`end` are objects like {\"dateTime\": \"2026-07-14T15:00:00Z\"}.",
+      "method": "PUT",
+      "path": "/calendar/v3/calendars/{calendar_id}/events/{event_id}",
+      "body": "json",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "event_id": { "type": "string", "in": "path", "description": "Event id." },
+        "summary": { "type": "string", "in": "body", "description": "Event title." },
+        "start": { "type": "object", "in": "body", "description": "{\"dateTime\": \"...\"} or {\"date\": \"...\"}." },
+        "end": { "type": "object", "in": "body", "description": "{\"dateTime\": \"...\"} or {\"date\": \"...\"}." },
+        "description": { "type": "string", "in": "body", "description": "Event details." }
+      },
+      "required": ["calendar_id", "event_id", "start", "end"]
+    },
+    {
+      "name": "delete_event",
+      "description": "Delete an event from a calendar.",
+      "method": "DELETE",
+      "path": "/calendar/v3/calendars/{calendar_id}/events/{event_id}",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "event_id": { "type": "string", "in": "path", "description": "Event id." }
+      },
+      "required": ["calendar_id", "event_id"]
+    },
+    {
+      "name": "move_event",
+      "description": "Move an event to a different calendar. `destination` is the target calendar id.",
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendar_id}/events/{event_id}/move",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Source calendar id." },
+        "event_id": { "type": "string", "in": "path", "description": "Event id." },
+        "destination": { "type": "string", "in": "query", "description": "Target calendar id to move the event to." }
+      },
+      "required": ["calendar_id", "event_id", "destination"]
+    },
+    {
+      "name": "list_colors",
+      "description": "List the color palette (calendar and event color ids) available to the account.",
+      "method": "GET",
+      "path": "/calendar/v3/colors",
+      "params": {}
+    },
+    {
+      "name": "freebusy_query",
+      "description": "Query free/busy blocks across calendars. `items` is an array like [{\"id\": \"primary\"}]; timeMin/timeMax are RFC 3339 timestamps.",
+      "method": "POST",
+      "path": "/calendar/v3/freeBusy",
+      "body": "json",
+      "params": {
+        "timeMin": { "type": "string", "in": "body", "description": "RFC 3339 start of the window." },
+        "timeMax": { "type": "string", "in": "body", "description": "RFC 3339 end of the window." },
+        "items": { "type": "array", "in": "body", "description": "Calendars to check, e.g. [{\"id\": \"primary\"}]." }
+      },
+      "required": ["timeMin", "timeMax", "items"]
+    },
+    {
+      "name": "get_calendar",
+      "description": "Get metadata for a specific calendar.",
+      "method": "GET",
+      "path": "/calendar/v3/calendars/{calendar_id}",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." }
+      },
+      "required": ["calendar_id"]
+    },
+    {
+      "name": "quick_add_event",
+      "description": "Create an event using natural language text.",
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendar_id}/events/quickAdd",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "text": { "type": "string", "in": "query", "description": "The natural language event text." }
+      },
+      "required": ["calendar_id", "text"]
+    },
+    {
+      "name": "import_event",
+      "description": "Import an event from an external source (e.g. iCal).",
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendar_id}/events/import",
+      "body": "json",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "iCalUID": { "type": "string", "in": "body", "description": "iCal unique ID." },
+        "summary": { "type": "string", "in": "body", "description": "Event title." },
+        "start": { "type": "object", "in": "body", "description": "{\"dateTime\": \"...\"} or {\"date\": \"...\"}." },
+        "end": { "type": "object", "in": "body", "description": "{\"dateTime\": \"...\"} or {\"date\": \"...\"}." }
+      },
+      "required": ["calendar_id", "iCalUID", "start", "end"]
+    },
+    {
+      "name": "watch_events",
+      "description": "Start watching for changes to events on a calendar via push notification.",
+      "method": "POST",
+      "path": "/calendar/v3/calendars/{calendar_id}/events/watch",
+      "body": "json",
+      "params": {
+        "calendar_id": { "type": "string", "in": "path", "description": "Calendar id, or \"primary\"." },
+        "id": { "type": "string", "in": "body", "description": "Your channel UUID." },
+        "type": { "type": "string", "in": "body", "description": "Set to web_hook." },
+        "address": { "type": "string", "in": "body", "description": "URL to receive notifications." }
+      },
+      "required": ["calendar_id", "id", "type", "address"]
+    }
+  ]
+}

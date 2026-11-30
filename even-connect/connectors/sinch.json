@@ -1,0 +1,125 @@
+{
+  "id": "sinch",
+  "name": "Sinch",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://sms.api.sinch.com",
+  "docs": "https://developers.sinch.com/docs",
+  "use_case": "Send SMS messages via Sinch and verify phone numbers using SMS or flash calls.",
+  "domain": "sinch.com",
+  "aliases": ["sms", "voice", "phone", "messaging", "verify"],
+  "key_guide": {
+    "url": "https://dashboard.sinch.com/settings/access-keys",
+    "steps": [
+      "Log into the Sinch dashboard and go to Settings > Access Keys.",
+      "Create a new access key or copy an existing one.",
+      "The service plan ID is the username; the API token is the password."
+    ],
+    "key_hint": "Service Plan ID + API Token"
+  },
+  "connect_prompt": "Connect Sinch to Even: call connect_begin(\"sinch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SINCH_API_TOKEN",
+    "username_label": "Service Plan ID",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message through Sinch. Specify the recipient, sender, and message body.",
+      "method": "POST",
+      "path": "/xms/v1/{service_plan_id}/batches",
+      "body": "json",
+      "params": {
+        "service_plan_id": { "type": "string", "in": "path", "description": "Your Sinch service plan ID." },
+        "to": { "type": "array", "in": "body", "description": "Array of recipient phone numbers in E.164." },
+        "from": { "type": "string", "in": "body", "description": "Sender number or short code." },
+        "body": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["service_plan_id", "to", "body"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get your Sinch account balance.",
+      "method": "GET",
+      "path": "/xms/v1/{service_plan_id}/balance",
+      "params": {
+        "service_plan_id": { "type": "string", "in": "path", "description": "Your Sinch service plan ID." }
+      },
+      "required": ["service_plan_id"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List delivered messages in a date range with optional pagination.",
+      "method": "GET",
+      "path": "/xms/v1/{service_plan_id}/batches",
+      "params": {
+        "service_plan_id": { "type": "string", "in": "path", "description": "Your Sinch service plan ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "from_date": { "type": "string", "in": "query", "description": "Filter by start date." }
+      },
+      "required": ["service_plan_id"]
+    },
+    {
+      "name": "start_verification",
+      "description": "Start a phone number verification by sending an SMS or flash call to the user.",
+      "method": "POST",
+      "path": "/verification/v1/verifications",
+      "body": "json",
+      "params": {
+        "identity": { "type": "object", "in": "body", "description": "Identity object with type and endpoint (phone number)." },
+        "method": { "type": "string", "in": "body", "description": "Verification method: sms or flashcall." }
+      },
+      "required": ["identity", "method"]
+    },
+    {
+      "name": "report_verification",
+      "description": "Report a verification code to confirm a phone number.",
+      "method": "POST",
+      "path": "/verification/v1/verifications/{identity}/report",
+      "body": "json",
+      "params": {
+        "identity": { "type": "string", "in": "path", "description": "Phone number identity in E.164." },
+        "code": { "type": "string", "in": "body", "description": "Verification code received by the user." }
+      },
+      "required": ["identity", "code"]
+    },
+    {
+      "name": "get_batch",
+      "description": "Get the details of a specific SMS batch by its id.",
+      "method": "GET",
+      "path": "/xms/v1/{service_plan_id}/batches/{batch_id}",
+      "params": {
+        "service_plan_id": { "type": "string", "in": "path", "description": "Your Sinch service plan ID." },
+        "batch_id": { "type": "string", "in": "path", "description": "Batch id." }
+      },
+      "required": ["service_plan_id", "batch_id"]
+    },
+    {
+      "name": "replace_batch",
+      "description": "Replace a batch's parameters (recipients, body, sender). All fields are replaced.",
+      "method": "POST",
+      "path": "/xms/v1/{service_plan_id}/batches/{batch_id}/replace",
+      "body": "json",
+      "params": {
+        "service_plan_id": { "type": "string", "in": "path", "description": "Your Sinch service plan ID." },
+        "batch_id": { "type": "string", "in": "path", "description": "Batch id to replace." },
+        "to": { "type": "array", "in": "body", "description": "New recipient phone numbers." },
+        "body": { "type": "string", "in": "body", "description": "New message text." }
+      },
+      "required": ["service_plan_id", "batch_id", "to", "body"]
+    },
+    {
+      "name": "cancel_batch",
+      "description": "Cancel a scheduled batch by its id.",
+      "method": "DELETE",
+      "path": "/xms/v1/{service_plan_id}/batches/{batch_id}",
+      "params": {
+        "service_plan_id": { "type": "string", "in": "path", "description": "Your Sinch service plan ID." },
+        "batch_id": { "type": "string", "in": "path", "description": "Batch id to cancel." }
+      },
+      "required": ["service_plan_id", "batch_id"]
+    }
+  ]
+}

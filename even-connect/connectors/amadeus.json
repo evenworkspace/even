@@ -1,0 +1,151 @@
+{
+  "id": "amadeus",
+  "name": "Amadeus Travel API",
+  "version": "0.1.0",
+  "category": "aviation",
+  "base_url": "https://test.api.amadeus.com",
+  "docs": "https://developers.amadeus.com",
+  "use_case": "Search for cheapest flights between cities on a date and find nearby departure airports.",
+  "domain": "amadeus.com",
+  "aliases": ["amadeus-travel", "amadeus api", "flight search", "travel api"],
+  "key_guide": {
+    "url": "https://developers.amadeus.com/self-service",
+    "steps": [
+      "Register at Amadeus for Developers (self-service).",
+      "Create a new app to get API Key (client_id) and API Secret (client_secret).",
+      "POST to /v1/security/oauth2/token with grant_type=client_credentials to get a Bearer token.",
+      "Use the token in the Authorization: Bearer header (expires in ~1799 seconds).",
+      "Switch to api.amadeus.com for production access."
+    ],
+    "key_hint": "self-service test key"
+  },
+  "verify": { "tool": "search_locations", "arguments": { "keyword": "LON", "subType": "AIRPORT" } },
+  "connect_prompt": "Connect Amadeus to Even: call connect_begin(\"amadeus\") on the even-connect MCP and walk me through it.",
+  "oauth": {
+    "provider": "Amadeus",
+    "scopes_note": "Client credentials grant. Access to flight search, airport data, and travel analytics APIs.",
+    "setup_note": "Register a self-service app at Amadeus for Developers to get client_id and client_secret."
+  },
+  "auth": {
+    "kind": "oauth2",
+    "secret": "AMADEUS_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_locations",
+      "description": "Autocomplete search for airports and cities by keyword.",
+      "method": "GET",
+      "path": "/v1/reference-data/locations",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Search keyword, e.g. LON, PARIS." },
+        "subType": { "type": "string", "in": "query", "description": "AIRPORT, CITY, or ANY." }
+      },
+      "required": ["keyword", "subType"]
+    },
+    {
+      "name": "search_flight_offers",
+      "description": "Get cheapest flight offers and prices between two cities on a given date.",
+      "method": "GET",
+      "path": "/v2/shopping/flight-offers",
+      "params": {
+        "originLocationCode": { "type": "string", "in": "query", "description": "Origin IATA code, e.g. JFK." },
+        "destinationLocationCode": { "type": "string", "in": "query", "description": "Destination IATA code, e.g. LHR." },
+        "departureDate": { "type": "string", "in": "query", "description": "Departure date YYYY-MM-DD." },
+        "adults": { "type": "integer", "in": "query", "description": "Number of adults (1-9)." },
+        "returnDate": { "type": "string", "in": "query", "description": "Return date for round trips." },
+        "currencyCode": { "type": "string", "in": "query", "description": "Currency code, e.g. USD." },
+        "max": { "type": "integer", "in": "query", "description": "Max offers to return." }
+      },
+      "required": ["originLocationCode", "destinationLocationCode", "departureDate", "adults"]
+    },
+    {
+      "name": "get_nearest_airport",
+      "description": "Find the nearest relevant airports within 500 km of given coordinates.",
+      "method": "GET",
+      "path": "/v1/reference-data/locations/airports",
+      "params": {
+        "latitude": { "type": "number", "in": "query", "description": "Latitude." },
+        "longitude": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["latitude", "longitude"]
+    },
+    {
+      "name": "search_flight_destinations",
+      "description": "Get the cheapest flight destinations from a given origin airport.",
+      "method": "GET",
+      "path": "/v1/shopping/flight-destinations",
+      "params": {
+        "origin": { "type": "string", "in": "query", "description": "Origin IATA code." },
+        "maxPrice": { "type": "integer", "in": "query", "description": "Max price filter." },
+        "departureDate": { "type": "string", "in": "query", "description": "Departure date." }
+      },
+      "required": ["origin"]
+    },
+    {
+      "name": "get_flight_price_analysis",
+      "description": "Get price analysis and forecast for a specific flight offer. Uses the flight offer ID from search_flight_offers.",
+      "method": "GET",
+      "path": "/v1/travel/analytics/air-traffic/booked",
+      "params": {
+        "originIataCode": { "type": "string", "in": "query", "description": "Origin IATA code." },
+        "destinationIataCode": { "type": "string", "in": "query", "description": "Destination IATA code." },
+        "departureDate": { "type": "string", "in": "query", "description": "Departure date YYYY-MM-DD." }
+      },
+      "required": ["originIataCode", "destinationIataCode"]
+    },
+    {
+      "name": "get_flight_offers_by_price",
+      "description": "Search flight offers sorted by price with a fixed origin/destination/date. Simpler than search_flight_offers but does not support all filters.",
+      "method": "POST",
+      "path": "/v1/shopping/flight-offers/pricing",
+      "body": "json",
+      "params": {
+        "originLocationCode": { "type": "string", "in": "body", "description": "Origin IATA code." },
+        "destinationLocationCode": { "type": "string", "in": "body", "description": "Destination IATA code." },
+        "departureDate": { "type": "string", "in": "body", "description": "Departure date YYYY-MM-DD." },
+        "adults": { "type": "integer", "in": "body", "description": "Number of adults." }
+      },
+      "required": ["originLocationCode", "destinationLocationCode", "departureDate"]
+    },
+    {
+      "name": "search_hotels",
+      "description": "Search for hotels in a city by IATA code.",
+      "method": "GET",
+      "path": "/v1/reference-data/locations/hotels/by-city",
+      "params": {
+        "cityCode": { "type": "string", "in": "query", "description": "IATA city code, e.g. PAR." }
+      },
+      "required": ["cityCode"]
+    },
+    {
+      "name": "get_hotel_offers",
+      "description": "Get hotel room offers by hotel ID, check-in, and check-out dates.",
+      "method": "GET",
+      "path": "/v2/shopping/hotel-offers",
+      "params": {
+        "hotelId": { "type": "string", "in": "query", "description": "Amadeus hotel ID." },
+        "checkInDate": { "type": "string", "in": "query", "description": "Check-in date YYYY-MM-DD." },
+        "checkOutDate": { "type": "string", "in": "query", "description": "Check-out date YYYY-MM-DD." },
+        "adults": { "type": "integer", "in": "query", "description": "Number of adults (1-9)." },
+        "currencyCode": { "type": "string", "in": "query", "description": "Currency, e.g. EUR." }
+      },
+      "required": ["hotelId", "checkInDate", "checkOutDate"]
+    },
+    {
+      "name": "confirm_booking",
+      "description": "Confirm a flight offer and create a booking. Requires a flight offer ID from search_flight_offers and traveler details.",
+      "method": "POST",
+      "path": "/v1/booking/flight-orders",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Always flight-order." },
+        "flightOffers": { "type": "array", "in": "body", "description": "Array of flight offers to book (as returned by search_flight_offers)." },
+        "travelers": { "type": "array", "in": "body", "description": "Array of traveler objects with id, dateOfBirth, name, contact." }
+      },
+      "required": ["type", "flightOffers", "travelers"]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "id": "june",
+  "name": "June",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.june.so",
+  "docs": "https://www.june.so/docs",
+  "use_case": "Track user events and page views in June to analyze product usage and customer behavior.",
+  "domain": "june.so",
+  "aliases": ["june", "analytics", "b2b", "product", "tracking", "sdk"],
+  "key_guide": {
+    "url": "https://analytics.june.so/settings/workspace",
+    "steps": [
+      "Open Workspace Settings and copy your Write Key.",
+      "Paste the write key."
+    ],
+    "key_hint": "Write key"
+  },
+  "connect_prompt": "Connect June to Even: call connect_begin(\"june\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JUNE_WRITE_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Basic {secret}"
+  },
+  "tools": [
+    {
+      "name": "track_event",
+      "description": "Track a behavior event for a user.",
+      "method": "POST",
+      "path": "/sdk/track",
+      "body": "json",
+      "params": {
+        "event": { "type": "string", "in": "body", "description": "Event name." },
+        "userId": { "type": "string", "in": "body", "description": "User identifier." },
+        "properties": { "type": "object", "in": "body", "description": "Event properties." }
+      },
+      "required": ["event", "userId"]
+    },
+    {
+      "name": "identify_user",
+      "description": "Identify a user and set their traits.",
+      "method": "POST",
+      "path": "/sdk/identify",
+      "body": "json",
+      "params": {
+        "userId": { "type": "string", "in": "body", "description": "User identifier." },
+        "traits": { "type": "object", "in": "body", "description": "User traits like email, name, company." }
+      },
+      "required": ["userId"]
+    },
+    {
+      "name": "track_page_view",
+      "description": "Track a page view for a user.",
+      "method": "POST",
+      "path": "/sdk/page",
+      "body": "json",
+      "params": {
+        "userId": { "type": "string", "in": "body", "description": "User identifier." },
+        "name": { "type": "string", "in": "body", "description": "Page name." },
+        "url": { "type": "string", "in": "body", "description": "Page URL." }
+      },
+      "required": ["userId"]
+    },
+    {
+      "name": "identify_group",
+      "description": "Identify a company or account group and set its traits.",
+      "method": "POST",
+      "path": "/sdk/group",
+      "body": "json",
+      "params": {
+        "groupId": { "type": "string", "in": "body", "description": "Group (company/account) identifier." },
+        "traits": { "type": "object", "in": "body", "description": "Group traits like name, plan, industry." }
+      },
+      "required": ["groupId"]
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "id": "swell",
+  "name": "Swell",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.swell.store",
+  "docs": "https://developers.swell.store/docs/api",
+  "use_case": "List products and categories from your Swell store, create shopping carts, and check product details and pricing.",
+  "domain": "swell.store",
+  "aliases": ["ecommerce", "store", "products", "checkout", "headless commerce"],
+  "key_guide": {
+    "url": "https://dashboard.swell.store/settings/keys",
+    "steps": [
+      "Log into your Swell dashboard and go to Settings > Keys.",
+      "Copy the Store ID and Secret API Key.",
+      "The first field is the Store ID; the second is the Secret API Key."
+    ],
+    "key_hint": "Store ID + Secret API Key"
+  },
+  "connect_prompt": "Connect Swell to Even: call connect_begin(\"swell\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SWELL_SECRET_KEY",
+    "username_label": "Store ID",
+    "header": "Authorization"
+  },
+  "verify": { "tool": "list_products" },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products in the store with optional search, category filter, and pagination.",
+      "method": "GET",
+      "path": "/api/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products (default 20)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "search": { "type": "string", "in": "query", "description": "Search term." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by its ID with full details including variants, images, and pricing.",
+      "method": "GET",
+      "path": "/api/products/{product_id}",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_categories",
+      "description": "List product categories in the store.",
+      "method": "GET",
+      "path": "/api/categories",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max categories." }
+      }
+    },
+    {
+      "name": "create_cart",
+      "description": "Create a new shopping cart and optionally add items with variant_id and quantity.",
+      "method": "POST",
+      "path": "/api/carts",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of items with product_id, variant_id, quantity." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create an order from a cart with shipping and billing details.",
+      "method": "POST",
+      "path": "/api/orders",
+      "body": "json",
+      "params": {
+        "cart_id": { "type": "string", "in": "body", "description": "Cart ID to create the order from." }
+      },
+      "required": ["cart_id"]
+    },
+    {
+      "name": "get_cart",
+      "description": "Retrieve a cart by ID.",
+      "method": "GET",
+      "path": "/api/carts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Cart ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_cart",
+      "description": "Update a cart by ID (add items, change shipping, etc.).",
+      "method": "PUT",
+      "path": "/api/carts/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Cart ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "Return a list of orders with filtering and pagination.",
+      "method": "GET",
+      "path": "/api/orders",
+      "params": {
+        "where": { "type": "object", "in": "query", "description": "Filter conditions." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 25)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Retrieve an order by ID.",
+      "method": "GET",
+      "path": "/api/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_order",
+      "description": "Update an order by ID (change status, shipping, etc.).",
+      "method": "PUT",
+      "path": "/api/orders/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_category",
+      "description": "Create a new product category.",
+      "method": "POST",
+      "path": "/api/categories",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Category name." },
+        "slug": { "type": "string", "in": "body", "description": "URL slug." },
+        "active": { "type": "boolean", "in": "body", "description": "Whether the category is active." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_accounts",
+      "description": "Return a list of customer accounts with filtering and pagination.",
+      "method": "GET",
+      "path": "/api/accounts",
+      "params": {
+        "where": { "type": "object", "in": "query", "description": "Filter conditions." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 25)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_account",
+      "description": "Create a new customer account.",
+      "method": "POST",
+      "path": "/api/accounts",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Account email." },
+        "name": { "type": "string", "in": "body", "description": "Full name." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "list_coupons",
+      "description": "List coupons/discounts with filtering and pagination.",
+      "method": "GET",
+      "path": "/api/coupons",
+      "params": {
+        "where": { "type": "object", "in": "query", "description": "Filter conditions." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_coupon",
+      "description": "Create a new coupon with discount rules.",
+      "method": "POST",
+      "path": "/api/coupons",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Coupon name." },
+        "active": { "type": "boolean", "in": "body", "description": "Whether active." },
+        "codes": { "type": "array", "in": "body", "description": "Array of coupon code strings." },
+        "discounts": { "type": "array", "in": "body", "description": "Array of discount rule objects." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

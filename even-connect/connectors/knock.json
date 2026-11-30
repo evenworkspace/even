@@ -1,0 +1,128 @@
+{
+  "id": "knock",
+  "name": "Knock",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.knock.app",
+  "docs": "https://docs.knock.app",
+  "use_case": "Trigger Knock notification workflows and manage user notification preferences for channels.",
+  "domain": "knock.app",
+  "aliases": ["notifications", "push", "in-app", "webhook", "multichannel"],
+  "key_guide": {
+    "url": "https://dashboard.knock.app/settings/api-keys",
+    "steps": [
+      "Log into the Knock dashboard and go to Settings > API Keys.",
+      "Copy your secret API key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "sk_..."
+  },
+  "connect_prompt": "Connect Knock to Even: call connect_begin(\"knock\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KNOCK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_workflows" },
+  "tools": [
+    {
+      "name": "list_workflows",
+      "description": "List notification workflows configured for the environment.",
+      "method": "GET",
+      "path": "/v1/workflows",
+      "params": {}
+    },
+    {
+      "name": "trigger_notification",
+      "description": "Trigger a notification workflow for a recipient. The workflow determines which channels are used (email, push, in-app, SMS).",
+      "method": "POST",
+      "path": "/v1/workflows/{workflow_key}/trigger",
+      "body": "json",
+      "params": {
+        "workflow_key": { "type": "string", "in": "path", "description": "The workflow key." },
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient actor IDs." },
+        "data": { "type": "object", "in": "body", "description": "Notification data payload." }
+      },
+      "required": ["workflow_key", "recipients"]
+    },
+    {
+      "name": "get_notifications",
+      "description": "Get a user's notifications feed with read/unread status and pagination.",
+      "method": "GET",
+      "path": "/v1/users/{user_id}/notifications",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." },
+        "status": { "type": "string", "in": "query", "description": "Filter: read, unread, seen, unseen." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "create_preference_set",
+      "description": "Create or update a user's channel preferences for which notification channels they receive.",
+      "method": "PUT",
+      "path": "/v1/users/{user_id}/preferences",
+      "body": "json",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." },
+        "workflows": { "type": "object", "in": "body", "description": "Workflow preference settings object." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "get_message",
+      "description": "Get details of a specific notification message by id.",
+      "method": "GET",
+      "path": "/v1/messages/{message_id}",
+      "params": {
+        "message_id": { "type": "string", "in": "path", "description": "Message id." }
+      },
+      "required": ["message_id"]
+    },
+    {
+      "name": "update_message",
+      "description": "Update a message's engagement status (read, seen, archived, etc.).",
+      "method": "PUT",
+      "path": "/v1/messages/{message_id}",
+      "body": "json",
+      "params": {
+        "message_id": { "type": "string", "in": "path", "description": "Message id." },
+        "read": { "type": "boolean", "in": "body", "description": "Mark as read." },
+        "seen": { "type": "boolean", "in": "body", "description": "Mark as seen." },
+        "archived": { "type": "boolean", "in": "body", "description": "Mark as archived." }
+      },
+      "required": ["message_id"]
+    },
+    {
+      "name": "create_bulk_triggers",
+      "description": "Trigger a notification workflow for many recipients in bulk.",
+      "method": "POST",
+      "path": "/v1/bulk/triggers",
+      "body": "json",
+      "params": {
+        "workflow_key": { "type": "string", "in": "body", "description": "The workflow key." },
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient actor IDs." },
+        "data": { "type": "object", "in": "body", "description": "Notification data payload." }
+      },
+      "required": ["workflow_key", "recipients"]
+    },
+    {
+      "name": "list_channels",
+      "description": "List available notification channels (email, push, sms, in-app, etc.).",
+      "method": "GET",
+      "path": "/v1/channels",
+      "params": {}
+    },
+    {
+      "name": "get_user_preferences",
+      "description": "Get a user's channel and workflow preferences.",
+      "method": "GET",
+      "path": "/v1/users/{user_id}/preferences",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    }
+  ]
+}

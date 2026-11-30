@@ -1,0 +1,131 @@
+{
+  "id": "shipstation",
+  "name": "ShipStation",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.shipstation.com/v2",
+  "docs": "https://docs.shipstation.com",
+  "use_case": "List shipments by date range, get shipping rates for orders, and purchase shipping labels through ShipStation.",
+  "domain": "shipstation.com",
+  "aliases": ["orders", "labels", "shipments", "fulfillment", "carriers"],
+  "key_guide": {
+    "url": "https://ss.shipstation.com/",
+    "steps": [
+      "Log in to your ShipStation account and navigate to Account Settings > API Settings.",
+      "Click 'Generate API Key' and copy the key shown.",
+      "Store it securely as it is only displayed once."
+    ],
+    "key_hint": "ShipStation API key"
+  },
+  "verify": { "tool": "list_products", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect ShipStation to Even: call connect_begin(\"shipstation\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHIPSTATION_API_KEY",
+    "in": "header",
+    "header": "API-Key"
+  },
+  "tools": [
+    {
+      "name": "list_shipments",
+      "description": "List shipments with optional filters by date, store, or status.",
+      "method": "GET",
+      "path": "/shipments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." },
+        "ship_date_start": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "ship_date_end": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "order_id": { "type": "integer", "in": "query", "description": "Filter by order ID." }
+      }
+    },
+    {
+      "name": "get_rates",
+      "description": "Get shipping rates for a shipment. Requires a shipment_id with address and parcel details.",
+      "method": "POST",
+      "path": "/rates",
+      "body": "json",
+      "params": {
+        "shipment_id": { "type": "string", "in": "body", "description": "Shipment ID to get rates for." },
+        "carrier_ids": { "type": "array", "in": "body", "description": "Optional list of carrier IDs to filter rates." }
+      },
+      "required": ["shipment_id"]
+    },
+    {
+      "name": "create_label",
+      "description": "Purchase a shipping label for a shipment using a rate ID.",
+      "method": "POST",
+      "path": "/labels",
+      "body": "json",
+      "params": {
+        "rate_id": { "type": "string", "in": "body", "description": "Rate ID from get_rates." },
+        "shipment_id": { "type": "string", "in": "body", "description": "Shipment ID." },
+        "label_layout": { "type": "string", "in": "body", "description": "4x6 or Letter." }
+      },
+      "required": ["rate_id", "shipment_id"]
+    },
+    {
+      "name": "list_products",
+      "description": "List products in the catalog.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "name": { "type": "string", "in": "query", "description": "Search by product name." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List sales orders, optionally filtered by date or status.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "order_date_start": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "order_date_end": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "order_status": { "type": "string", "in": "query", "description": "Filter: awaiting_shipment, on_hold, shipped, cancelled." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single sales order by id.",
+      "method": "GET",
+      "path": "/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new sales order in ShipStation.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "orderNumber": { "type": "string", "in": "body", "description": "Order number from your source system." },
+        "orderDate": { "type": "string", "in": "body", "description": "Order date (ISO 8601)." },
+        "orderStatus": { "type": "string", "in": "body", "description": "awaiting_shipment, on_hold, etc." },
+        "shipTo": { "type": "object", "in": "body", "description": "Shipping address object." },
+        "items": { "type": "array", "in": "body", "description": "Array of line item objects." }
+      },
+      "required": ["orderNumber", "orderDate", "shipTo", "items"]
+    },
+    {
+      "name": "list_carriers",
+      "description": "List carriers configured in the account.",
+      "method": "GET",
+      "path": "/carriers",
+      "params": {}
+    },
+    {
+      "name": "void_label",
+      "description": "Void a shipping label by its ID.",
+      "method": "POST",
+      "path": "/labels/{label_id}/void",
+      "params": {
+        "label_id": { "type": "string", "in": "path", "description": "Label ID to void." }
+      },
+      "required": ["label_id"]
+    }
+  ]
+}

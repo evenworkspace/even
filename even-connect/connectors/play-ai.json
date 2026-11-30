@@ -1,0 +1,115 @@
+{
+  "id": "play-ai",
+  "name": "PlayAI",
+  "version": "0.1.0",
+  "category": "voice-ai",
+  "base_url": "https://api.play.ai",
+  "docs": "https://docs.play.ai/api-reference",
+  "use_case": "Generate speech audio from text via PlayAI, clone custom voices, and retrieve text-to-speech synthesis history.",
+  "domain": "play.ai",
+  "aliases": ["text to speech", "tts", "voice synthesis", "audio generation", "voice cloning"],
+  "key_guide": {
+    "url": "https://play.ai/app/api-keys",
+    "steps": [
+      "Log in to PlayAI and go to the API Keys page.",
+      "Click Create API Key and optionally set a name.",
+      "Copy the API key and enter it as the Bearer token."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_voices" },
+  "connect_prompt": "Connect PlayAI to Even: call connect_begin(\"play-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PLAY_AI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_voices",
+      "description": "List all available voices including cloned voices.",
+      "method": "GET",
+      "path": "/v1/voices",
+      "params": {}
+    },
+    {
+      "name": "get_voice",
+      "description": "Get details about a specific voice by ID.",
+      "method": "GET",
+      "path": "/v1/voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice ID." }
+      },
+      "required": ["voice_id"]
+    },
+    {
+      "name": "generate_speech",
+      "description": "Generate speech audio from text using a voice.",
+      "method": "POST",
+      "path": "/v1/tts",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model name, e.g. PlayDialog or PlayHT." },
+        "text": { "type": "string", "in": "body", "description": "Text to synthesize." },
+        "voice": { "type": "string", "in": "body", "description": "Voice ID to use." },
+        "speed": { "type": "number", "in": "body", "description": "Speech speed multiplier (0.5-2.0)." },
+        "output_format": { "type": "string", "in": "body", "description": "Output audio format, e.g. mp3, wav." }
+      },
+      "required": ["model", "text", "voice"]
+    },
+    {
+      "name": "clone_voice",
+      "description": "Clone a voice from an audio file or URL.",
+      "method": "POST",
+      "path": "/v1/voices",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Voice name." },
+        "audio_url": { "type": "string", "in": "body", "description": "URL to audio sample for cloning." },
+        "description": { "type": "string", "in": "body", "description": "Voice description." }
+      },
+      "required": ["name", "audio_url"]
+    },
+    {
+      "name": "list_history",
+      "description": "List recent TTS generation history.",
+      "method": "GET",
+      "path": "/v1/history",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_history_item",
+      "description": "Get the details of a specific TTS generation history item by id, including the output audio URL.",
+      "method": "GET",
+      "path": "/v1/history/{history_id}",
+      "params": {
+        "history_id": { "type": "string", "in": "path", "description": "History item id." }
+      },
+      "required": ["history_id"]
+    },
+    {
+      "name": "delete_history_item",
+      "description": "Delete a TTS generation from the history. Irreversible.",
+      "method": "DELETE",
+      "path": "/v1/history/{history_id}",
+      "params": {
+        "history_id": { "type": "string", "in": "path", "description": "History item id." }
+      },
+      "required": ["history_id"]
+    },
+    {
+      "name": "delete_voice",
+      "description": "Delete a cloned voice by id. The voice will no longer be available for generation.",
+      "method": "DELETE",
+      "path": "/v1/voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice ID." }
+      },
+      "required": ["voice_id"]
+    }
+  ]
+}

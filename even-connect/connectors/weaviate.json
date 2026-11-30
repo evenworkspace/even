@@ -1,0 +1,161 @@
+{
+  "id": "weaviate",
+  "name": "Weaviate",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://your-instance.weaviate.cloud",
+  "base_url_secret": "WEAVIATE_URL",
+  "base_url_hint": "https://your-instance.weaviate.cloud (your Weaviate cluster URL)",
+  "docs": "https://weaviate.io/developers/weaviate/api/rest",
+  "use_case": "Query Weaviate vector database for semantic search, retrieve object collections, and find similar embeddings.",
+  "domain": "weaviate.io",
+  "aliases": ["vector database", "embeddings", "semantic search", "graph", "rag"],
+  "key_guide": {
+    "url": "https://console.weaviate.cloud/dashboard/keys",
+    "steps": [
+      "Log in to Weaviate Cloud Console, go to API Keys from the sidebar.",
+      "Click 'Create Key', name it, select permissions, and copy the key.",
+      "Enter your Weaviate cluster URL (e.g. https://your-instance.weaviate.cloud)."
+    ],
+    "key_hint": "Weaviate API key"
+  },
+  "verify": { "tool": "get_meta" },
+  "connect_prompt": "Connect Weaviate to Even: call connect_begin(\"weaviate\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WEAVIATE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_meta",
+      "description": "Check the connection: returns the Weaviate instance metadata (version, modules).",
+      "method": "GET",
+      "path": "/v1/meta",
+      "params": {}
+    },
+    {
+      "name": "list_classes",
+      "description": "List all classes (collections) in the schema.",
+      "method": "GET",
+      "path": "/v1/schema",
+      "params": {}
+    },
+    {
+      "name": "get_class",
+      "description": "Get the schema of a specific class.",
+      "method": "GET",
+      "path": "/v1/schema/{class_name}",
+      "params": {
+        "class_name": { "type": "string", "in": "path", "description": "Class name." }
+      },
+      "required": ["class_name"]
+    },
+    {
+      "name": "search_get",
+      "description": "Search objects with nearText or hybrid search. Provide a class name and query.",
+      "method": "POST",
+      "path": "/v1/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query string, e.g. { Get { ClassName( nearText: { concepts: [\"query\"] }) { property } } }." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_objects",
+      "description": "List objects in a class with pagination.",
+      "method": "GET",
+      "path": "/v1/objects",
+      "params": {
+        "class": { "type": "string", "in": "query", "description": "Class name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max objects to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "create_object",
+      "description": "Create a new object in a class.",
+      "method": "POST",
+      "path": "/v1/objects",
+      "body": "json",
+      "params": {
+        "class": { "type": "string", "in": "body", "description": "Class name." },
+        "properties": { "type": "object", "in": "body", "description": "Object properties as a JSON object." },
+        "id": { "type": "string", "in": "body", "description": "Optional UUID for the object." }
+      },
+      "required": ["class", "properties"]
+    },
+    {
+      "name": "update_object",
+      "description": "Update an existing object's properties (PATCH semantics).",
+      "method": "PATCH",
+      "path": "/v1/objects/{class_name}/{id}",
+      "body": "json",
+      "params": {
+        "class_name": { "type": "string", "in": "path", "description": "Class name." },
+        "id": { "type": "string", "in": "path", "description": "Object UUID." },
+        "properties": { "type": "object", "in": "body", "description": "Properties to update." }
+      },
+      "required": ["class_name", "id", "properties"]
+    },
+    {
+      "name": "delete_object",
+      "description": "Delete an object by class and id.",
+      "method": "DELETE",
+      "path": "/v1/objects/{class_name}/{id}",
+      "params": {
+        "class_name": { "type": "string", "in": "path", "description": "Class name." },
+        "id": { "type": "string", "in": "path", "description": "Object UUID to delete." }
+      },
+      "required": ["class_name", "id"]
+    },
+    {
+      "name": "create_class",
+      "description": "Create a new class (collection) with a vectorizer configuration.",
+      "method": "POST",
+      "path": "/v1/schema",
+      "body": "json",
+      "params": {
+        "class": { "type": "string", "in": "body", "description": "Class name." },
+        "properties": { "type": "array", "in": "body", "description": "Array of property definitions." },
+        "vectorizer": { "type": "string", "in": "body", "description": "Vectorizer module, e.g. text2vec-openai." }
+      },
+      "required": ["class"]
+    },
+    {
+      "name": "delete_class",
+      "description": "Delete a class (collection) and all its objects.",
+      "method": "DELETE",
+      "path": "/v1/schema/{class_name}",
+      "params": {
+        "class_name": { "type": "string", "in": "path", "description": "Class name to delete." }
+      },
+      "required": ["class_name"]
+    },
+    {
+      "name": "batch_create_objects",
+      "description": "Create multiple objects in one request across classes.",
+      "method": "POST",
+      "path": "/v1/batch/objects",
+      "body": "json",
+      "params": {
+        "objects": { "type": "array", "in": "body", "description": "Array of {class, properties, id} objects." }
+      },
+      "required": ["objects"]
+    },
+    {
+      "name": "get_object",
+      "description": "Get a single object by class and id.",
+      "method": "GET",
+      "path": "/v1/objects/{class_name}/{id}",
+      "params": {
+        "class_name": { "type": "string", "in": "path", "description": "Class name." },
+        "id": { "type": "string", "in": "path", "description": "Object UUID." }
+      },
+      "required": ["class_name", "id"]
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "id": "snyk",
+  "name": "Snyk",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.snyk.io",
+  "docs": "https://docs.snyk.io/snyk-api/",
+  "use_case": "Track code vulnerabilities with Snyk, list security issues across projects, and scan dependencies and containers.",
+  "domain": "snyk.io",
+  "aliases": ["security", "vulnerability", "dependencies", "container scanning", "iac"],
+  "connect_params": [
+    {
+      "name": "org_id",
+      "label": "Snyk Organization ID",
+      "hint": "app.snyk.io URL or Org Settings page (a UUID)"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://app.snyk.io/account/api-token",
+    "steps": [
+      "Log in to Snyk and go to Account Settings > General > API Token.",
+      "Click 'View' then copy the API token.",
+      "You also need your Organization ID from the Settings > General page."
+    ],
+    "key_hint": "snyk_... (API token)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Snyk to Even: call connect_begin(\"snyk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SNYK_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "token {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects in an organization.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/projects",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." }
+      },
+      "required": ["org_id", "version"]
+    },
+    {
+      "name": "list_orgs",
+      "description": "List organizations the token can access.",
+      "method": "GET",
+      "path": "/rest/orgs",
+      "params": {
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." }
+      },
+      "required": ["version"]
+    },
+    {
+      "name": "get_project_issues",
+      "description": "List issues (vulnerabilities) for a project.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/projects/{project_id}/issues",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "project_id": { "type": "string", "in": "path", "description": "Snyk Project ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." }
+      },
+      "required": ["org_id", "project_id", "version"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by ID.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/projects/{project_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "project_id": { "type": "string", "in": "path", "description": "Snyk Project ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." }
+      },
+      "required": ["org_id", "project_id", "version"]
+    },
+    {
+      "name": "list_targets",
+      "description": "List targets (repositories) in an organization.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/targets",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." }
+      },
+      "required": ["org_id", "version"]
+    },
+    {
+      "name": "list_collections",
+      "description": "List collections (groups of projects) in an organization.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/collections",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." }
+      },
+      "required": ["org_id", "version"]
+    },
+    {
+      "name": "get_collection",
+      "description": "Get details of a collection by id, including its projects.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/collections/{collection_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "collection_id": { "type": "string", "in": "path", "description": "Collection ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." }
+      },
+      "required": ["org_id", "collection_id", "version"]
+    },
+    {
+      "name": "list_org_issues",
+      "description": "List all issues across an organization with optional filters.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/issues",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "type": { "type": "string", "in": "query", "description": "package_vulnerability, license_rule, etc." }
+      },
+      "required": ["org_id", "version"]
+    },
+    {
+      "name": "list_containers",
+      "description": "List container images tracked by Snyk in an organization.",
+      "method": "GET",
+      "path": "/rest/orgs/{org_id}/container_images",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Snyk Organization ID." },
+        "version": { "type": "string", "in": "query", "description": "API version, e.g. 2024-10-15." }
+      },
+      "required": ["org_id", "version"]
+    }
+  ]
+}

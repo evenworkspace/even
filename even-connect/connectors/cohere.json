@@ -1,0 +1,148 @@
+{
+  "id": "cohere",
+  "name": "Cohere",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.cohere.com",
+  "docs": "https://docs.cohere.com/reference/about",
+  "use_case": "Embed documents with Cohere and rerank search results by relevance to user queries.",
+  "domain": "cohere.com",
+  "aliases": ["llm", "embeddings", "rerank", "generate", "nlp"],
+  "key_guide": {
+    "url": "https://dashboard.cohere.com/api-keys",
+    "steps": ["Open the API keys page.", "Copy your key (or create a new one)."],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Cohere to Even: call connect_begin(\"cohere\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COHERE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available models.",
+      "method": "GET",
+      "path": "/v1/models",
+      "params": {}
+    },
+    {
+      "name": "chat",
+      "description": "Chat with a Cohere model. `message` is the user turn; `model` e.g. command-r-plus.",
+      "method": "POST",
+      "path": "/v1/chat",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. command-r-plus." },
+        "message": { "type": "string", "in": "body", "description": "The user message." }
+      },
+      "required": ["message"]
+    },
+    {
+      "name": "embed",
+      "description": "Create embeddings for texts.",
+      "method": "POST",
+      "path": "/v1/embed",
+      "body": "json",
+      "params": {
+        "texts": { "type": "array", "in": "body", "description": "Array of strings to embed." },
+        "model": { "type": "string", "in": "body", "description": "Embedding model, e.g. embed-english-v3.0." },
+        "input_type": { "type": "string", "in": "body", "description": "search_document, search_query, classification, or clustering." }
+      },
+      "required": ["texts", "model", "input_type"]
+    },
+    {
+      "name": "rerank",
+      "description": "Rerank a list of documents by relevance to a query. Returns each document's index and relevance_score, best first.",
+      "method": "POST",
+      "path": "/v1/rerank",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Rerank model, e.g. rerank-english-v3.0." },
+        "query": { "type": "string", "in": "body", "description": "The search query to rank documents against." },
+        "documents": { "type": "array", "in": "body", "description": "Array of document strings to rerank." },
+        "top_n": { "type": "integer", "in": "body", "description": "Return only the top N documents." }
+      },
+      "required": ["model", "query", "documents"]
+    },
+    {
+      "name": "classify",
+      "description": "Classify texts into labels using few-shot examples. `inputs` are the texts; `examples` are {text, label} pairs that define the classes.",
+      "method": "POST",
+      "path": "/v1/classify",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. embed-english-v3.0." },
+        "inputs": { "type": "array", "in": "body", "description": "Array of texts to classify." },
+        "examples": { "type": "array", "in": "body", "description": "Array of {\"text\", \"label\"} labeled examples." }
+      },
+      "required": ["inputs", "examples"]
+    },
+    {
+      "name": "tokenize",
+      "description": "Split text into tokens for a given model. Returns token ids and token strings.",
+      "method": "POST",
+      "path": "/v1/tokenize",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to tokenize." },
+        "model": { "type": "string", "in": "body", "description": "Model whose tokenizer to use, e.g. command-r-plus." }
+      },
+      "required": ["text", "model"]
+    },
+    {
+      "name": "detokenize",
+      "description": "Reassemble token ids back into text for a given model.",
+      "method": "POST",
+      "path": "/v1/detokenize",
+      "body": "json",
+      "params": {
+        "tokens": { "type": "array", "in": "body", "description": "Array of integer token ids." },
+        "model": { "type": "string", "in": "body", "description": "Model whose tokenizer to use." }
+      },
+      "required": ["tokens", "model"]
+    },
+    {
+      "name": "get_model",
+      "description": "Get metadata for a single model (context length, endpoints supported, tokenizer).",
+      "method": "GET",
+      "path": "/v1/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id or name, e.g. command-r-plus." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "summarize",
+      "description": "Summarize a text. `text` is the content to summarize; `length` controls summary verbosity (short, medium, long).",
+      "method": "POST",
+      "path": "/v1/summarize",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to summarize." },
+        "length": { "type": "string", "in": "body", "description": "Summary length: short, medium, or long." },
+        "format": { "type": "string", "in": "body", "description": "Paragraph or bullets." },
+        "extractiveness": { "type": "string", "in": "body", "description": "low, medium, or high." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "generate",
+      "description": "Generate text for a prompt. `prompt` is the input text; `model` defaults to command.",
+      "method": "POST",
+      "path": "/v1/generate",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. command." },
+        "prompt": { "type": "string", "in": "body", "description": "Input prompt." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-5)." }
+      },
+      "required": ["prompt"]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "id": "toggl",
+  "name": "Toggl Track",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.track.toggl.com",
+  "docs": "https://engineering.toggl.com/docs/track/",
+  "use_case": "List workspaces and projects, retrieve time entries for a user, and manage project timesheets.",
+  "domain": "toggl.com",
+  "aliases": ["time tracking", "timesheet", "hours", "timer"],
+  "key_guide": {
+    "url": "https://track.toggl.com/profile",
+    "steps": [
+      "Log in to Toggl Track and go to your profile settings.",
+      "Scroll down to the API Token section and copy your token.",
+      "Use the API token as the username with 'api_token' as the password for Basic auth."
+    ],
+    "key_hint": "API token (32-char hex)"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Toggl Track to Even: call connect_begin(\"toggl\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "TOGGL_API_TOKEN",
+    "username_label": "API token (use token as username, api_token as password)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the credentials: returns the authenticated user's profile and workspaces.",
+      "method": "GET",
+      "path": "/api/v9/me",
+      "params": {
+        "with_related_data": { "type": "boolean", "in": "query", "description": "Include workspaces, projects, clients, etc." }
+      }
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List workspaces the user has access to.",
+      "method": "GET",
+      "path": "/api/v9/workspaces",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects in a workspace.",
+      "method": "GET",
+      "path": "/api/v9/workspaces/{workspace_id}/projects",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." },
+        "name": { "type": "string", "in": "query", "description": "Filter projects by name." },
+        "is_active": { "type": "boolean", "in": "query", "description": "Filter by active status." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "list_time_entries",
+      "description": "List the user's time entries, newest first.",
+      "method": "GET",
+      "path": "/api/v9/me/time_entries",
+      "params": {
+        "since": { "type": "integer", "in": "query", "description": "Unix timestamp filter (inclusive)." },
+        "before": { "type": "integer", "in": "query", "description": "Unix timestamp filter (exclusive)." },
+        "project_id": { "type": "integer", "in": "query", "description": "Filter by project id." }
+      }
+    },
+    {
+      "name": "get_workspace",
+      "description": "Get details of a specific workspace.",
+      "method": "GET",
+      "path": "/api/v9/workspaces/{workspace_id}",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "get_workspace_statistics",
+      "description": "Get statistics for a workspace, including member counts and total tracked time.",
+      "method": "GET",
+      "path": "/api/v9/workspaces/{workspace_id}/statistics",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "list_clients",
+      "description": "List clients in a workspace.",
+      "method": "GET",
+      "path": "/api/v9/workspaces/{workspace_id}/clients",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "create_client",
+      "description": "Create a new client in a workspace.",
+      "method": "POST",
+      "path": "/api/v9/workspaces/{workspace_id}/clients",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." },
+        "name": { "type": "string", "in": "body", "description": "Client name." }
+      },
+      "required": ["workspace_id", "name"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project in a workspace.",
+      "method": "POST",
+      "path": "/api/v9/workspaces/{workspace_id}/projects",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." },
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "client_id": { "type": "integer", "in": "body", "description": "Optional client id." },
+        "is_private": { "type": "boolean", "in": "body", "description": "Whether project is private." }
+      },
+      "required": ["workspace_id", "name"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags in a workspace.",
+      "method": "GET",
+      "path": "/api/v9/workspaces/{workspace_id}/tags",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "create_time_entry",
+      "description": "Create a new time entry (start timer or add manual entry).",
+      "method": "POST",
+      "path": "/api/v9/workspaces/{workspace_id}/time_entries",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "integer", "in": "path", "description": "The workspace id." },
+        "description": { "type": "string", "in": "body", "description": "Time entry description." },
+        "project_id": { "type": "integer", "in": "body", "description": "Optional project id." },
+        "start": { "type": "string", "in": "body", "description": "ISO 8601 start datetime." },
+        "duration": { "type": "integer", "in": "body", "description": "Duration in seconds. Negative for running timer." }
+      },
+      "required": ["workspace_id", "start", "duration"]
+    }
+  ]
+}

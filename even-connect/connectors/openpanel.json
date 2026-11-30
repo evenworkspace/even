@@ -1,0 +1,128 @@
+{
+  "id": "openpanel",
+  "name": "OpenPanel",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.openpanel.dev",
+  "docs": "https://openpanel.dev/docs/api/authentication",
+  "use_case": "Get live visitor count in OpenPanel and analyze top pages for date ranges.",
+  "domain": "openpanel.dev",
+  "aliases": ["web analytics", "product analytics", "events", "pageviews", "insights"],
+  "key_guide": {
+    "url": "https://openpanel.dev/dashboard/settings",
+    "steps": [
+      "Log in to OpenPanel and go to Dashboard > Settings.",
+      "Find your Client ID and Client Secret in the API section.",
+      "Use the Client ID and Client Secret as the two credentials."
+    ],
+    "key_hint": "Client ID + Client Secret"
+  },
+  "verify": { "tool": "get_live_visitors" },
+  "connect_prompt": "Connect OpenPanel to Even: call connect_begin(\"openpanel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "OPENPANEL_CLIENT_ID",
+    "credentials": [
+      {
+        "secret": "OPENPANEL_CLIENT_ID",
+        "label": "Client ID",
+        "in": "header",
+        "header": "openpanel-client-id",
+        "format": "{secret}"
+      },
+      {
+        "secret": "OPENPANEL_CLIENT_SECRET",
+        "label": "Client Secret",
+        "in": "header",
+        "header": "openpanel-client-secret",
+        "format": "{secret}"
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "get_live_visitors",
+      "description": "Get the number of live visitors on the site right now.",
+      "method": "GET",
+      "path": "/insights/{project_id}/live",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from the OpenPanel dashboard." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_metrics",
+      "description": "Get aggregated metrics like pageviews, visitors, and session counts.",
+      "method": "GET",
+      "path": "/insights/{project_id}/metrics",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "range": { "type": "string", "in": "query", "description": "Preset range, e.g. 24h, 7d, 30d." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_top_pages",
+      "description": "Get the most visited pages in a date range.",
+      "method": "GET",
+      "path": "/insights/{project_id}/pages",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_referrers",
+      "description": "Get top referrer sources for traffic.",
+      "method": "GET",
+      "path": "/insights/{project_id}/referrer",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_countries",
+      "description": "Get traffic breakdown by country for a date range.",
+      "method": "GET",
+      "path": "/insights/{project_id}/countries",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_events",
+      "description": "Get tracked event counts for a date range.",
+      "method": "GET",
+      "path": "/insights/{project_id}/events",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_sessions",
+      "description": "Get session analytics (sessions count, bounce rate, avg duration) for a date range.",
+      "method": "GET",
+      "path": "/insights/{project_id}/sessions",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id." },
+        "startDate": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "endDate": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["project_id"]
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "id": "pandadoc",
+  "name": "PandaDoc",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.pandadoc.com",
+  "docs": "https://developers.pandadoc.com/reference",
+  "use_case": "List documents from PandaDoc, create new documents from templates with recipients, and send for signature.",
+  "domain": "pandadoc.com",
+  "aliases": ["documents", "esign", "signatures", "proposals", "contracts"],
+  "key_guide": {
+    "url": "https://developers.pandadoc.com/reference/api-key-authentication-process",
+    "steps": [
+      "Log in to PandaDoc and go to your Account Settings.",
+      "Navigate to API Keys and generate a new API key.",
+      "The key is passed in the Authorization header as API-Key {key}."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "list_documents"
+  },
+  "connect_prompt": "Connect PandaDoc to Even: call connect_begin(\"pandadoc\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PANDADOC_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "API-Key {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_documents",
+      "description": "List all documents, newest first.",
+      "method": "GET",
+      "path": "/public/v1/documents",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "count": { "type": "integer", "in": "query", "description": "Items per page (default 10, max 100)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: draft, sent, completed, viewed, waiting_approval." }
+      }
+    },
+    {
+      "name": "get_document",
+      "description": "Get a single document by id.",
+      "method": "GET",
+      "path": "/public/v1/documents/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Document UUID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_document",
+      "description": "Create a document from a template or a file.",
+      "method": "POST",
+      "path": "/public/v1/documents",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Document name." },
+        "template_uuid": { "type": "string", "in": "body", "description": "Template UUID to base the document on." },
+        "recipients": { "type": "array", "in": "body", "description": "[{\"email\":\"signer@example.com\",\"role\":\"signer\"}]." },
+        "tokens": { "type": "array", "in": "body", "description": "[{\"name\":\"variable_name\",\"value\":\"value\"}] for template variables." }
+      },
+      "required": ["name", "template_uuid", "recipients"]
+    },
+    {
+      "name": "send_document",
+      "description": "Send a document for signing by all recipients.",
+      "method": "POST",
+      "path": "/public/v1/documents/{id}/send",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Document UUID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_templates",
+      "description": "List all document templates.",
+      "method": "GET",
+      "path": "/public/v1/templates",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "count": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_template",
+      "description": "Get a single document template by UUID, including its placeholders and fields.",
+      "method": "GET",
+      "path": "/public/v1/templates/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Template UUID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_document",
+      "description": "Delete a document by its UUID.",
+      "method": "DELETE",
+      "path": "/public/v1/documents/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Document UUID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List webhook subscriptions for document events.",
+      "method": "GET",
+      "path": "/public/v1/webhook-subscriptions",
+      "params": {}
+    },
+    {
+      "name": "create_webhook",
+      "description": "Create a webhook subscription to receive document status updates.",
+      "method": "POST",
+      "path": "/public/v1/webhook-subscriptions",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Webhook callback URL." },
+        "triggers": { "type": "array", "in": "body", "description": "Event triggers, e.g. document_state_changed." }
+      },
+      "required": ["url", "triggers"]
+    }
+  ]
+}

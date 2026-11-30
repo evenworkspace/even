@@ -1,0 +1,130 @@
+{
+  "id": "upstash",
+  "name": "Upstash",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://api.upstash.com",
+  "docs": "https://docs.upstash.com/redis/api",
+  "use_case": "List Redis databases from Upstash, create new serverless databases with regional configuration, and check usage metrics.",
+  "domain": "upstash.com",
+  "aliases": ["redis", "kafka", "qstash", "serverless", "vector"],
+  "key_guide": {
+    "url": "https://console.upstash.com/apikeys",
+    "steps": [
+      "Log in to Upstash Console, go to API Keys from the sidebar.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "Upstash API key"
+  },
+  "verify": { "tool": "list_databases" },
+  "connect_prompt": "Connect Upstash to Even: call connect_begin(\"upstash\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UPSTASH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_databases",
+      "description": "List all Redis databases in your Upstash account.",
+      "method": "GET",
+      "path": "/v2/redis/databases",
+      "params": {}
+    },
+    {
+      "name": "get_database",
+      "description": "Get details for a specific Redis database by id.",
+      "method": "GET",
+      "path": "/v2/redis/databases/{database_id}",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database ID." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "create_database",
+      "description": "Create a new Redis database.",
+      "method": "POST",
+      "path": "/v2/redis/databases",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Database name." },
+        "region": { "type": "string", "in": "body", "description": "Cloud region, e.g. us-east-1." },
+        "tls": { "type": "boolean", "in": "body", "description": "Enable TLS (true/false)." }
+      },
+      "required": ["name", "region"]
+    },
+    {
+      "name": "delete_database",
+      "description": "Delete a Redis database by id.",
+      "method": "DELETE",
+      "path": "/v2/redis/databases/{database_id}",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database ID." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "get_database_metrics",
+      "description": "Get usage metrics for a Redis database.",
+      "method": "GET",
+      "path": "/v2/redis/databases/{database_id}/metrics",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database ID." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "update_database",
+      "description": "Update a Redis database's configuration (name, tls).",
+      "method": "PUT",
+      "path": "/v2/redis/databases/{database_id}",
+      "body": "json",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database ID." },
+        "name": { "type": "string", "in": "body", "description": "New database name." },
+        "tls": { "type": "boolean", "in": "body", "description": "Enable TLS (true/false)." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "get_database_password",
+      "description": "Get the current password for a Redis database.",
+      "method": "GET",
+      "path": "/v2/redis/databases/{database_id}/password",
+      "params": {
+        "database_id": { "type": "string", "in": "path", "description": "Database ID." }
+      },
+      "required": ["database_id"]
+    },
+    {
+      "name": "list_regions",
+      "description": "List available cloud regions for creating databases.",
+      "method": "GET",
+      "path": "/v2/regions",
+      "params": {}
+    },
+    {
+      "name": "list_databases_kafka",
+      "description": "List all Kafka databases in your Upstash account.",
+      "method": "GET",
+      "path": "/v2/kafka/databases",
+      "params": {}
+    },
+    {
+      "name": "create_database_kafka",
+      "description": "Create a new Kafka database.",
+      "method": "POST",
+      "path": "/v2/kafka/databases",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Database name." },
+        "region": { "type": "string", "in": "body", "description": "Cloud region." }
+      },
+      "required": ["name", "region"]
+    }
+  ]
+}

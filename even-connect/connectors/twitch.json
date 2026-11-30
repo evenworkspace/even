@@ -1,0 +1,247 @@
+{
+  "id": "twitch",
+  "name": "Twitch",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.twitch.tv",
+  "docs": "https://dev.twitch.tv/docs/api/reference",
+  "use_case": "Get user and stream information from Twitch, retrieve live channel details, and search for channels by name.",
+  "domain": "twitch.tv",
+  "aliases": [
+    "streaming",
+    "live",
+    "streamers",
+    "esports"
+  ],
+  "oauth": {
+    "provider": "Twitch",
+    "scopes_note": "Read your Twitch user data, followers, and subscriptions.",
+    "setup_note": "Bring your own Twitch OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Stream, channel, game and video lookups are public and need no scope.",
+    "authorize_url": "https://id.twitch.tv/oauth2/authorize",
+    "token_url": "https://id.twitch.tv/oauth2/token",
+    "scopes": "user:read:email user:read:follows",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://dev.twitch.tv/console/apps",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Twitch's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Twitch app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Twitch to Even: call connect_begin(\"twitch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "TWITCH_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Client-Id": "CONNECT_TWITCH_CLIENT_ID"
+  },
+  "verify": {
+    "tool": "get_users",
+    "arguments": {}
+  },
+  "tools": [
+    {
+      "name": "get_users",
+      "description": "Check the connection or get user info. With no query params returns the authenticated user. Pass a comma-separated list of `id` or `login` values.",
+      "method": "GET",
+      "path": "/helix/users",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated user ids (max 100)."
+        },
+        "login": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated user login names (max 100)."
+        }
+      }
+    },
+    {
+      "name": "get_streams",
+      "description": "Get live stream information. Filter by user_id or user_login (comma-separated, max 100). Returns stream title, viewer count, game, and start time.",
+      "method": "GET",
+      "path": "/helix/streams",
+      "params": {
+        "user_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated user ids."
+        },
+        "user_login": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated user login names."
+        },
+        "first": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-100)."
+        }
+      }
+    },
+    {
+      "name": "get_followed_streams",
+      "description": "Get live streams from channels the authenticated user follows.",
+      "method": "GET",
+      "path": "/helix/streams/followed",
+      "params": {
+        "user_id": {
+          "type": "string",
+          "in": "query",
+          "description": "User id (required). The authenticated user's id."
+        },
+        "first": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-100)."
+        }
+      },
+      "required": [
+        "user_id"
+      ]
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Get channel information (title, category, language) for a broadcaster. Pass broadcaster_id.",
+      "method": "GET",
+      "path": "/helix/channels",
+      "params": {
+        "broadcaster_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Broadcaster user id."
+        }
+      },
+      "required": [
+        "broadcaster_id"
+      ]
+    },
+    {
+      "name": "search_channels",
+      "description": "Search for Twitch channels by name. Returns matching channels with their stream metadata.",
+      "method": "GET",
+      "path": "/helix/search/channels",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "first": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-100)."
+        },
+        "live_only": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Only return live channels."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_games",
+      "description": "Get game/category information by game id or name.",
+      "method": "GET",
+      "path": "/helix/games",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated game ids (max 100)."
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated game names (max 100)."
+        }
+      }
+    },
+    {
+      "name": "search_categories",
+      "description": "Search Twitch categories (games, IRL topics) by name.",
+      "method": "GET",
+      "path": "/helix/search/categories",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "first": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-100)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_videos",
+      "description": "Get video information by user, game, or video id. Returns title, duration, and view count.",
+      "method": "GET",
+      "path": "/helix/videos",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated video ids."
+        },
+        "user_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by user id."
+        },
+        "game_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by game id."
+        },
+        "first": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (1-100)."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "all, day, week, month (default all)."
+        }
+      }
+    },
+    {
+      "name": "get_followers",
+      "description": "Get followers of a broadcaster by user id.",
+      "method": "GET",
+      "path": "/helix/channels/followers",
+      "params": {
+        "broadcaster_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Broadcaster user id."
+        },
+        "first": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (1-100)."
+        }
+      },
+      "required": [
+        "broadcaster_id"
+      ]
+    }
+  ]
+}

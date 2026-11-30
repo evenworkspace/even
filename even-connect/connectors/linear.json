@@ -1,0 +1,168 @@
+{
+  "id": "linear",
+  "name": "Linear",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://api.linear.app",
+  "docs": "https://linear.app/developers/graphql",
+  "use_case": "Query your Linear issues, create new tickets, and add comments to track project work.",
+  "domain": "linear.app",
+  "aliases": ["issues", "tickets", "sprint", "roadmap", "project"],
+  "key_guide": {
+    "url": "https://linear.app/settings/account/security",
+    "steps": [
+      "Under 'Personal API keys', click 'New API key'.",
+      "Name it (e.g. 'Even') and create.",
+      "Copy the key; it is shown once. The first tool call validates it."
+    ],
+    "key_hint": "lin_api_..."
+  },
+  "connect_prompt": "Connect Linear to Even: call connect_begin(\"linear\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LINEAR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "graphql",
+      "description": "Run a Linear GraphQL query or mutation. Linear is GraphQL-only; common queries: `{ viewer { name } }`, `{ issues(first: 10, filter: {assignee: {isMe: {eq: true}}}) { nodes { identifier title state { name } } } }`.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL document." },
+        "variables": { "type": "object", "in": "body", "description": "GraphQL variables, if the query uses any." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "my_issues",
+      "description": "List issues assigned to the key's user (a canned GraphQL query for the most common ask).",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default my-issues query unless customizing.", "default": "{ issues(first: 25, filter: {assignee: {isMe: {eq: true}}, state: {type: {nin: [\"completed\", \"canceled\"]}}}) { nodes { identifier title priority state { name } url } } }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "viewer",
+      "description": "Return the authenticated user (a canned GraphQL query). Handy for verifying the API key.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default viewer query unless customizing.", "default": "{ viewer { id name email } }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams in the workspace with their ids and keys (a canned GraphQL query). You need a team id to create issues.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default teams query unless customizing.", "default": "{ teams { nodes { id name key } } }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects with their state and dates (a canned GraphQL query).",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default projects query unless customizing.", "default": "{ projects(first: 50) { nodes { id name state startDate targetDate } } }" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "create_issue",
+      "description": "Create an issue via GraphQL mutation. Pass `variables` with input.teamId (from list_teams) and input.title; optional input.description, input.priority, input.assigneeId.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default create-issue mutation unless customizing.", "default": "mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url } } }" },
+        "variables": { "type": "object", "in": "body", "description": "e.g. {\"input\": {\"teamId\": \"TEAM_ID\", \"title\": \"Issue title\"}}." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "create_comment",
+      "description": "Add a comment to an issue via GraphQL mutation. Pass `variables` with input.issueId and input.body (Markdown).",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default create-comment mutation unless customizing.", "default": "mutation CommentCreate($input: CommentCreateInput!) { commentCreate(input: $input) { success comment { id url } } }" },
+        "variables": { "type": "object", "in": "body", "description": "e.g. {\"input\": {\"issueId\": \"ISSUE_ID\", \"body\": \"Comment text\"}}." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "get_issue",
+      "description": "Get a single issue by its identifier (e.g. ENG-123).",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "query Issue($id: String!) { issue(id: $id) { id identifier title description state { name type } assignee { name } priority url } }" },
+        "variables": { "type": "object", "in": "body", "description": "{\"id\": \"ENG-123\"}" }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "update_issue",
+      "description": "Update an issue's properties via GraphQL mutation.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "mutation IssueUpdate($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { id identifier title } } }" },
+        "variables": { "type": "object", "in": "body", "description": "{\"id\": \"ISSUE_ID\", \"input\": {\"title\": \"New title\", \"priority\": 2}}" }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "list_workflow_states",
+      "description": "List workflow states (statuses) for a team.",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "query TeamStates($teamId: String!) { workflowStates(first: 50, filter: {team: {id: {eq: $teamId}}}) { nodes { id name type position } } }" },
+        "variables": { "type": "object", "in": "body", "description": "{\"teamId\": \"TEAM_ID\"}" }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "create_issue_relation",
+      "description": "Link two issues together (blocks, duplicate, relates to, etc.).",
+      "method": "POST",
+      "path": "/graphql",
+      "body": "json",
+      "headers": { "Content-Type": "application/json" },
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as default unless customizing.", "default": "mutation RelationCreate($input: IssueRelationCreateInput!) { issueRelationCreate(input: $input) { success issueRelation { id } } }" },
+        "variables": { "type": "object", "in": "body", "description": "{\"input\": {\"issueId\": \"SOURCE_ID\", \"relatedIssueId\": \"TARGET_ID\", \"type\": \"blocks\"}}" }
+      },
+      "required": ["query", "variables"]
+    }
+  ]
+}

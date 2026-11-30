@@ -1,0 +1,146 @@
+{
+  "id": "mono",
+  "name": "Mono",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.mono.co",
+  "docs": "https://docs.mono.co",
+  "use_case": "Fetch account identity information including name and BVN, retrieve account transactions with date filters.",
+  "domain": "mono.co",
+  "aliases": ["open banking", "africa", "nigeria", "financial data", "connect"],
+  "key_guide": {
+    "url": "https://app.mono.co/developers/api-keys",
+    "steps": [
+      "Log into the Mono dashboard and go to Developers > API Keys.",
+      "Click 'Create new key', give it a name, and copy the secret key.",
+      "The key starts with 'sk_' for live or 'test_sk_' for test mode."
+    ],
+    "key_hint": "sk_live_... or test_sk_..."
+  },
+  "verify": { "tool": "get_account_info" },
+  "connect_prompt": "Connect Mono to Even: call connect_begin(\"mono\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MONO_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_info",
+      "description": "Verify the API key by getting basic account information including your Mono account name and email.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "get_identity",
+      "description": "Fetch identity data (name, email, phone, bvn) for a connected Mono account by its account ID.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/identity",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID of the connected user." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_transactions",
+      "description": "Fetch transactions for a connected Mono account with optional date filtering and pagination.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/transactions",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID of the connected user." },
+        "start": { "type": "string", "in": "query", "description": "Start date, e.g. 2024-01-01." },
+        "end": { "type": "string", "in": "query", "description": "End date, e.g. 2024-12-31." },
+        "limit": { "type": "integer", "in": "query", "description": "Max transactions to return." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the real-time balance for a connected Mono account.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/balance",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID of the connected user." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "initiate_payment",
+      "description": "Initiate a payment from a connected Mono account to a debit or credit account.",
+      "method": "POST",
+      "path": "/payments/initiate",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Payment amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "account_id": { "type": "string", "in": "body", "description": "The Mono account ID to debit." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique payment reference." }
+      },
+      "required": ["amount", "currency", "account_id", "reference"]
+    },
+    {
+      "name": "list_accounts",
+      "description": "List all connected accounts for the authenticated user.",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_account",
+      "description": "Get details of a specific connected account by id.",
+      "method": "GET",
+      "path": "/accounts/{account_id}",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_account_income",
+      "description": "Get income data for a connected account, including estimated monthly income.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/income",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_statement",
+      "description": "Get an account statement as a PDF download URL.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/statement",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID." },
+        "period": { "type": "string", "in": "query", "description": "Statement period, e.g. \"6months\" or \"2024-01\"." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_auth_data",
+      "description": "Get authorization data (e.g. BVN) for a connected account.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/auth",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "list_recurring_transactions",
+      "description": "Get recurring transaction patterns for a connected account.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/recurring",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "The Mono account ID." }
+      },
+      "required": ["account_id"]
+    }
+  ]
+}

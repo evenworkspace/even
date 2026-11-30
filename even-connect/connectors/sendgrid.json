@@ -1,0 +1,171 @@
+{
+  "id": "sendgrid",
+  "name": "SendGrid",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.sendgrid.com",
+  "docs": "https://www.twilio.com/docs/sendgrid/api-reference",
+  "use_case": "Send transactional emails via SendGrid and list available email templates.",
+  "domain": "sendgrid.com",
+  "aliases": ["email", "smtp", "transactional", "campaigns"],
+  "key_guide": {
+    "url": "https://app.sendgrid.com/settings/api_keys",
+    "steps": [
+      "Click 'Create API Key'.",
+      "Choose 'Restricted Access' and grant Mail Send (plus read scopes you need).",
+      "Create and copy the key; it is shown once."
+    ],
+    "key_hint": "SG...."
+  },
+  "verify": { "tool": "profile" },
+  "connect_prompt": "Connect SendGrid to Even: call connect_begin(\"sendgrid\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SENDGRID_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "profile",
+      "description": "Check the key: returns the account profile.",
+      "method": "GET",
+      "path": "/v3/user/profile",
+      "params": {}
+    },
+    {
+      "name": "send_email",
+      "description": "Send an email. Uses the v3 mail/send shape: personalizations/from/subject/content are built from these flat params.",
+      "method": "POST",
+      "path": "/v3/mail/send",
+      "body": "json",
+      "params": {
+        "personalizations": { "type": "array", "in": "body", "description": "[{\"to\": [{\"email\": \"a@b.com\"}]}]." },
+        "from": { "type": "object", "in": "body", "description": "{\"email\": \"you@yourdomain.com\"} (verified sender)." },
+        "subject": { "type": "string", "in": "body", "description": "Subject line." },
+        "content": { "type": "array", "in": "body", "description": "[{\"type\": \"text/plain\", \"value\": \"...\"}]." }
+      },
+      "required": ["personalizations", "from", "subject", "content"]
+    },
+    {
+      "name": "email_stats",
+      "description": "Aggregate email stats (delivered, opens, bounces) by day.",
+      "method": "GET",
+      "path": "/v3/stats",
+      "params": {
+        "start_date": { "type": "string", "in": "query", "description": "YYYY-MM-DD." },
+        "end_date": { "type": "string", "in": "query", "description": "YYYY-MM-DD." }
+      },
+      "required": ["start_date"]
+    },
+    {
+      "name": "list_templates",
+      "description": "For an AI agent: list transactional email templates. Set generations=dynamic for Handlebars (dynamic) templates.",
+      "method": "GET",
+      "path": "/v3/templates",
+      "params": {
+        "generations": { "type": "string", "in": "query", "description": "legacy, dynamic, or 'legacy,dynamic'." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (1-200)." }
+      }
+    },
+    {
+      "name": "list_lists",
+      "description": "For an AI agent: list Marketing Campaigns contact lists with their ids and contact counts.",
+      "method": "GET",
+      "path": "/v3/marketing/lists",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (max 1000)." }
+      }
+    },
+    {
+      "name": "list_contacts",
+      "description": "For an AI agent: return the total billable contact count plus a sample (up to 50) of marketing contacts. For targeted lookups use the contacts search endpoint instead.",
+      "method": "GET",
+      "path": "/v3/marketing/contacts",
+      "params": {}
+    },
+    {
+      "name": "upsert_contacts",
+      "description": "For an AI agent: add or update marketing contacts (processed async). `contacts` is an array of {email, first_name, last_name, ...}. Optionally add them to list_ids.",
+      "method": "PUT",
+      "path": "/v3/marketing/contacts",
+      "body": "json",
+      "params": {
+        "contacts": { "type": "array", "in": "body", "description": "[{\"email\": \"a@b.com\", \"first_name\": \"A\"}]." },
+        "list_ids": { "type": "array", "in": "body", "description": "Optional list ids to add the contacts to." }
+      },
+      "required": ["contacts"]
+    },
+    {
+      "name": "list_bounces",
+      "description": "For an AI agent: list bounced addresses in a time window. start_time/end_time are Unix timestamps (seconds).",
+      "method": "GET",
+      "path": "/v3/suppression/bounces",
+      "params": {
+        "start_time": { "type": "integer", "in": "query", "description": "Unix timestamp (seconds)." },
+        "end_time": { "type": "integer", "in": "query", "description": "Unix timestamp (seconds)." }
+      }
+    },
+    {
+      "name": "list_verified_senders",
+      "description": "For an AI agent: list verified sender identities you can send email 'from'.",
+      "method": "GET",
+      "path": "/v3/verified_senders",
+      "params": {}
+    },
+    {
+      "name": "create_template",
+      "description": "Create a new transactional email template.",
+      "method": "POST",
+      "path": "/v3/templates",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Template name." },
+        "generation": { "type": "string", "in": "body", "description": "dynamic or legacy." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_template",
+      "description": "Get a single transactional template by its id.",
+      "method": "GET",
+      "path": "/v3/templates/{template_id}",
+      "params": {
+        "template_id": { "type": "string", "in": "path", "description": "Template ID." }
+      },
+      "required": ["template_id"]
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new Marketing Campaigns contact list.",
+      "method": "POST",
+      "path": "/v3/marketing/lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_list",
+      "description": "Get a single Marketing list by its id.",
+      "method": "GET",
+      "path": "/v3/marketing/lists/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "List ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_suppressions",
+      "description": "List all suppressions (unsubscribes, bounces, invalid emails).",
+      "method": "GET",
+      "path": "/v3/suppression/unsubscribes",
+      "params": {
+        "start_time": { "type": "integer", "in": "query", "description": "Unix timestamp (seconds)." },
+        "end_time": { "type": "integer", "in": "query", "description": "Unix timestamp (seconds)." }
+      }
+    }
+  ]
+}

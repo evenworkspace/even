@@ -1,0 +1,119 @@
+{
+  "id": "losant",
+  "name": "Losant",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://api.losant.com",
+  "docs": "https://docs.losant.com/rest-api/overview/",
+  "use_case": "List IoT devices in Losant and send sensor data to update device state.",
+  "domain": "losant.com",
+  "aliases": ["iot", "iot-platform", "device-management", "dashboards", "workflows"],
+  "key_guide": {
+    "url": "https://docs.losant.com/rest-api/overview/#obtaining-an-api-access-token",
+    "steps": [
+      "Register for a Losant account.",
+      "Create an Application API Token with the desired scopes.",
+      "Alternatively, authenticate a user account POST /auth/user to get a token."
+    ],
+    "key_hint": "Bearer access token"
+  },
+  "connect_prompt": "Connect Losant to Even: call connect_begin(\"losant\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LOSANT_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_applications" },
+  "tools": [
+    {
+      "name": "list_devices",
+      "description": "List all devices in an application. Returns device id, name, connection status, and attributes.",
+      "method": "GET",
+      "path": "/applications/{app_id}/devices",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "The application id." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "get_device",
+      "description": "Get details about a specific device including its attributes and connection status.",
+      "method": "GET",
+      "path": "/applications/{app_id}/devices/{device_id}",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "The application id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["app_id", "device_id"]
+    },
+    {
+      "name": "send_device_state",
+      "description": "Send state data to a device. The data field contains the sensor readings as key-value pairs.",
+      "method": "POST",
+      "path": "/applications/{app_id}/devices/{device_id}/state",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "The application id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "data": { "type": "object", "in": "body", "description": "Key-value pairs of sensor data." }
+      },
+      "required": ["app_id", "device_id", "data"]
+    },
+    {
+      "name": "list_applications",
+      "description": "List all applications available to the authenticated user.",
+      "method": "GET",
+      "path": "/applications",
+      "params": {}
+    },
+    {
+      "name": "get_device_state",
+      "description": "Get the most recent state (current attribute values) for a device.",
+      "method": "GET",
+      "path": "/applications/{app_id}/devices/{device_id}/state",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "The application id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id." }
+      },
+      "required": ["app_id", "device_id"]
+    },
+    {
+      "name": "create_device",
+      "description": "Create a new device in an application. `name` is required; optionally set `device_class` and `tags`.",
+      "method": "POST",
+      "path": "/applications/{app_id}/devices",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "The application id." },
+        "name": { "type": "string", "in": "body", "description": "Device name." },
+        "device_class": { "type": "string", "in": "body", "description": "Device class (e.g. standalone, gateway)." },
+        "tags": { "type": "array", "in": "body", "description": "Array of tag objects." }
+      },
+      "required": ["app_id", "name"]
+    },
+    {
+      "name": "list_workflows",
+      "description": "List workflows in an application.",
+      "method": "GET",
+      "path": "/applications/{app_id}/workflows",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "The application id." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "list_device_logs",
+      "description": "Get recent event logs for a specific device.",
+      "method": "GET",
+      "path": "/applications/{app_id}/devices/{device_id}/logs",
+      "params": {
+        "app_id": { "type": "string", "in": "path", "description": "The application id." },
+        "device_id": { "type": "string", "in": "path", "description": "The device id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max log entries to return." }
+      },
+      "required": ["app_id", "device_id"]
+    }
+  ]
+}

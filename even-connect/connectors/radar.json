@@ -1,0 +1,108 @@
+{
+  "id": "radar",
+  "name": "Radar",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.radar.io",
+  "docs": "https://radar.com/documentation/api",
+  "use_case": "Forward geocode addresses with Radar, reverse geocode coordinates, and calculate travel distances between locations.",
+  "domain": "radar.io",
+  "aliases": ["geocoding", "maps", "location", "tracking", "geofence"],
+  "key_guide": {
+    "url": "https://dashboard.radar.com/app/api-keys",
+    "steps": [
+      "Log into the Radar dashboard and go to API Keys.",
+      "Copy your publishable or secret API key.",
+      "The key is sent in the Authorization header."
+    ],
+    "key_hint": "prk_... or sk_..."
+  },
+  "connect_prompt": "Connect Radar to Even: call connect_begin(\"radar\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RADAR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "geocode_forward",
+      "description": "Forward geocode an address or place into latitude and longitude coordinates.",
+      "method": "GET",
+      "path": "/v1/geocode/forward",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Address or place query, e.g. 123 Main St, New York." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "geocode_reverse",
+      "description": "Reverse geocode coordinates into a human-readable address.",
+      "method": "GET",
+      "path": "/v1/geocode/reverse",
+      "params": {
+        "coordinates": { "type": "string", "in": "query", "description": "Coordinates, e.g. 40.7831,-73.9712." }
+      },
+      "required": ["coordinates"]
+    },
+    {
+      "name": "search_places",
+      "description": "Search for places near a location by category or search query.",
+      "method": "GET",
+      "path": "/v1/search/places",
+      "params": {
+        "near": { "type": "string", "in": "query", "description": "Center coordinates, e.g. 40.7831,-73.9712." },
+        "query": { "type": "string", "in": "query", "description": "Search query, e.g. coffee." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["near"]
+    },
+    {
+      "name": "route_distance",
+      "description": "Calculate distance and travel time between an origin and destination for a transport mode.",
+      "method": "GET",
+      "path": "/v1/route/distance",
+      "params": {
+        "origin": { "type": "string", "in": "query", "description": "Origin coordinates, e.g. 40.7831,-73.9712." },
+        "destination": { "type": "string", "in": "query", "description": "Destination coordinates." },
+        "mode": { "type": "string", "in": "query", "description": "Travel mode: car, foot, bike, or truck." }
+      },
+      "required": ["origin", "destination"]
+    },
+    {
+      "name": "autocomplete",
+      "description": "Autocomplete a partial address query. Returns suggested addresses with coordinates.",
+      "method": "GET",
+      "path": "/v1/search/autocomplete",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Partial address query." },
+        "limit": { "type": "integer", "in": "query", "description": "Max suggestions." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "geocode_ip",
+      "description": "Geolocate an IP address to approximate coordinates, city, and country.",
+      "method": "GET",
+      "path": "/v1/geocode/ip",
+      "params": {
+        "ip": { "type": "string", "in": "query", "description": "IP address to geolocate." }
+      }
+    },
+    {
+      "name": "create_geofence",
+      "description": "Create a geofence (circular region by center coordinates + radius, or by description). Returns the geofence id.",
+      "method": "POST",
+      "path": "/v1/geofences",
+      "body": "json",
+      "params": {
+        "description": { "type": "string", "in": "body", "description": "Friendly name for the geofence." },
+        "tag": { "type": "string", "in": "body", "description": "Tag to group geofences." },
+        "coordinates": { "type": "array", "in": "body", "description": "Center coords: [longitude, latitude]." },
+        "radius": { "type": "number", "in": "body", "description": "Radius in metres." }
+      },
+      "required": ["description", "tag", "coordinates", "radius"]
+    }
+  ]
+}

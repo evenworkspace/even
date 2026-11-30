@@ -1,0 +1,167 @@
+{
+  "id": "cronitor",
+  "name": "Cronitor",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://cronitor.io",
+  "docs": "https://cronitor.io/docs/api",
+  "use_case": "List all uptime monitors in Cronitor and retrieve recent events for a specific monitor.",
+  "domain": "cronitor.io",
+  "aliases": ["cron", "uptime", "monitor", "cron jobs", "heartbeat"],
+  "key_guide": {
+    "url": "https://cronitor.io/settings/api-keys",
+    "steps": [
+      "Log in to Cronitor, go to Settings > API Keys.",
+      "Click 'Create Key', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "cronitor_... (API key)"
+  },
+  "verify": { "tool": "list_monitors" },
+  "connect_prompt": "Connect Cronitor to Even: call connect_begin(\"cronitor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRONITOR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_monitors",
+      "description": "Check the token: list all monitors in the account.",
+      "method": "GET",
+      "path": "/api/v1/monitors",
+      "params": {}
+    },
+    {
+      "name": "get_monitor",
+      "description": "Get details of a specific monitor by key.",
+      "method": "GET",
+      "path": "/api/v1/monitors/{monitor_key}",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "Monitor key (name)." }
+      },
+      "required": ["monitor_key"]
+    },
+    {
+      "name": "get_monitor_events",
+      "description": "List recent events for a monitor.",
+      "method": "GET",
+      "path": "/api/v1/monitors/{monitor_key}/events",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "Monitor key." }
+      },
+      "required": ["monitor_key"]
+    },
+    {
+      "name": "create_monitor",
+      "description": "Create a new monitor (cron heartbeat, uptime check, or metric).",
+      "method": "POST",
+      "path": "/api/v1/monitors",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "cron_job, uptime, or metric." },
+        "name": { "type": "string", "in": "body", "description": "Display name." },
+        "schedule": { "type": "string", "in": "body", "description": "Cron expression, e.g. every 10 minutes." }
+      },
+      "required": ["type", "name"]
+    },
+    {
+      "name": "list_heartbeats",
+      "description": "List all heartbeat monitors.",
+      "method": "GET",
+      "path": "/api/v1/monitors",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "Filter by type: cron_job, uptime, metric." }
+      }
+    },
+    {
+      "name": "update_monitor",
+      "description": "Update an existing monitor's config (name, schedule, assertions).",
+      "method": "PUT",
+      "path": "/api/v1/monitors/{monitor_key}",
+      "body": "json",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "Monitor key." },
+        "name": { "type": "string", "in": "body", "description": "New display name." },
+        "schedule": { "type": "string", "in": "body", "description": "New cron expression." }
+      },
+      "required": ["monitor_key"]
+    },
+    {
+      "name": "delete_monitor",
+      "description": "Delete a monitor by key.",
+      "method": "DELETE",
+      "path": "/api/v1/monitors/{monitor_key}",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "Monitor key to delete." }
+      },
+      "required": ["monitor_key"]
+    },
+    {
+      "name": "pause_monitor",
+      "description": "Pause a monitor so it stops running.",
+      "method": "POST",
+      "path": "/api/v1/monitors/{monitor_key}/pause",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "Monitor key to pause." }
+      },
+      "required": ["monitor_key"]
+    },
+    {
+      "name": "unpause_monitor",
+      "description": "Unpause a paused monitor.",
+      "method": "POST",
+      "path": "/api/v1/monitors/{monitor_key}/unpause",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "Monitor key to unpause." }
+      },
+      "required": ["monitor_key"]
+    },
+    {
+      "name": "list_maintenance_windows",
+      "description": "List maintenance windows.",
+      "method": "GET",
+      "path": "/api/v1/maintenance",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_maintenance_window",
+      "description": "Create a maintenance window to suppress alerts.",
+      "method": "POST",
+      "path": "/api/v1/maintenance",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Maintenance name." },
+        "start": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "end": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["name", "start", "end"]
+    },
+    {
+      "name": "send_heartbeat",
+      "description": "Send a heartbeat event to confirm a cron job ran on time.",
+      "method": "GET",
+      "path": "/{monitor_key}",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "The monitor's unique key (not id)." },
+        "state": { "type": "string", "in": "query", "description": "Mark state: run, complete, fail, or log." },
+        "msg": { "type": "string", "in": "query", "description": "Optional message to attach." }
+      },
+      "required": ["monitor_key"]
+    },
+    {
+      "name": "list_check_assertions",
+      "description": "List assertions for an uptime check monitor.",
+      "method": "GET",
+      "path": "/api/v1/monitors/{monitor_key}/assertions",
+      "params": {
+        "monitor_key": { "type": "string", "in": "path", "description": "Monitor key." }
+      },
+      "required": ["monitor_key"]
+    }
+  ]
+}

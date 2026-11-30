@@ -1,0 +1,145 @@
+{
+  "id": "writer",
+  "name": "Writer",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.writer.com/v1",
+  "docs": "https://dev.writer.com/api",
+  "use_case": "Query available Writer models and send chat completion requests to Palmyra LLMs.",
+  "domain": "writer.com",
+  "aliases": ["llm", "palmyra", "generation", "enterprise"],
+  "key_guide": {
+    "url": "https://app.writer.com/a/account/api-keys",
+    "steps": [
+      "Sign in to Writer.",
+      "Go to Account > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "WRI-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Writer to Even: call connect_begin(\"writer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WRITER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request to Writer's Palmyra models. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. palmyra-x-004." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on Writer.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "text_completion",
+      "description": "Generate a completion from a raw prompt (non-chat) with a Palmyra model.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. palmyra-x-004." },
+        "prompt": { "type": "string", "in": "body", "description": "The prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "list_files",
+      "description": "List files uploaded for use with tools, knowledge graphs, and RAG.",
+      "method": "GET",
+      "path": "/files",
+      "params": {}
+    },
+    {
+      "name": "get_file",
+      "description": "Get metadata for one uploaded file by id.",
+      "method": "GET",
+      "path": "/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File id from list_files." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete one uploaded file by id.",
+      "method": "DELETE",
+      "path": "/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File id from list_files." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "list_graphs",
+      "description": "List Knowledge Graphs (collections of files Palmyra models can retrieve from).",
+      "method": "GET",
+      "path": "/graphs",
+      "params": {}
+    },
+    {
+      "name": "list_applications",
+      "description": "List the no-code applications built in Writer that can be run via the API.",
+      "method": "GET",
+      "path": "/applications",
+      "params": {}
+    },
+    {
+      "name": "create_file",
+      "description": "Upload a file to Writer for use with tools, Knowledge Graphs, and RAG.",
+      "method": "POST",
+      "path": "/files",
+      "body": "json",
+      "params": {
+        "content_type": { "type": "string", "in": "body", "description": "MIME type of the file." },
+        "content": { "type": "string", "in": "body", "description": "Base64-encoded file content." },
+        "filename": { "type": "string", "in": "body", "description": "File name with extension." }
+      },
+      "required": ["content_type", "content", "filename"]
+    },
+    {
+      "name": "create_graph",
+      "description": "Create a new Knowledge Graph for use with Palmyra models.",
+      "method": "POST",
+      "path": "/graphs",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Knowledge Graph name." },
+        "description": { "type": "string", "in": "body", "description": "Optional description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_model_engines",
+      "description": "List available model engines for text generation.",
+      "method": "GET",
+      "path": "/engines",
+      "params": {}
+    },
+    {
+      "name": "list_assistants",
+      "description": "List AI assistants configured in Writer.",
+      "method": "GET",
+      "path": "/assistants",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "id": "jitsu",
+  "name": "Jitsu",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://your-jitsu-domain.com",
+  "base_url_secret": "JITSU_URL",
+  "base_url_hint": "https://your-jitsu-domain.com (self-hosted or cloud)",
+  "docs": "https://jitsu.com/docs/sending-data/http",
+  "use_case": "Send tracking events to Jitsu analytics, configure data destinations, and ingest batch event data for analysis.",
+  "domain": "jitsu.com",
+  "aliases": ["events", "analytics", "data pipeline", "tracking", "ingestion"],
+  "key_guide": {
+    "url": "https://your-jitsu-domain.com/api/v1/workspaces",
+    "steps": [
+      "Log in to your Jitsu instance.",
+      "Go to Settings > API Keys to generate a management API token.",
+      "Copy the token and enter your Jitsu instance URL."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": { "tool": "list_workspaces" },
+  "connect_prompt": "Connect Jitsu to Even: call connect_begin(\"jitsu\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JITSU_API_TOKEN",
+    "in": "header",
+    "header": "X-Auth-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "List all workspaces accessible with the API token.",
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "params": {}
+    },
+    {
+      "name": "list_destinations",
+      "description": "List all configured data destinations across workspaces.",
+      "method": "GET",
+      "path": "/api/v1/destinations",
+      "params": {}
+    },
+    {
+      "name": "ingest_event",
+      "description": "Send a single tracking event to the event ingestion API. Use a write key for the writekey field.",
+      "method": "POST",
+      "path": "/api/v1/event",
+      "body": "json",
+      "params": {
+        "writekey": { "type": "string", "in": "body", "description": "Write key for the destination." },
+        "event_type": { "type": "string", "in": "body", "description": "Event type name." },
+        "eventn_ctx": { "type": "object", "in": "body", "description": "Event context and properties." }
+      },
+      "required": ["writekey", "event_type"]
+    },
+    {
+      "name": "ingest_batch",
+      "description": "Send batch events to the event ingestion API.",
+      "method": "POST",
+      "path": "/api/v1/events/batch",
+      "body": "json",
+      "params": {
+        "writekey": { "type": "string", "in": "body", "description": "Write key for the destination." },
+        "events": { "type": "array", "in": "body", "description": "Array of event objects." }
+      },
+      "required": ["writekey", "events"]
+    },
+    {
+      "name": "get_workspace",
+      "description": "Get details of a single workspace by id.",
+      "method": "GET",
+      "path": "/api/v1/workspaces/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Workspace id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_destination",
+      "description": "Create a new data destination configuration.",
+      "method": "POST",
+      "path": "/api/v1/destinations",
+      "body": "json",
+      "params": {
+        "destination": { "type": "object", "in": "body", "description": "Destination config object with type, connection settings, etc." }
+      },
+      "required": ["destination"]
+    },
+    {
+      "name": "delete_destination",
+      "description": "Delete a data destination by id.",
+      "method": "DELETE",
+      "path": "/api/v1/destinations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Destination id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_destination",
+      "description": "Update an existing data destination configuration.",
+      "method": "PUT",
+      "path": "/api/v1/destinations/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Destination id." },
+        "destination": { "type": "object", "in": "body", "description": "Updated destination config." }
+      },
+      "required": ["id", "destination"]
+    }
+  ]
+}

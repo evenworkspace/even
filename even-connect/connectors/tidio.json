@@ -1,0 +1,149 @@
+{
+  "id": "tidio",
+  "name": "Tidio",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.tidio.com",
+  "docs": "https://developers.tidio.com/reference",
+  "use_case": "List open conversations in Tidio and retrieve ticket details for resolution.",
+  "domain": "tidio.com",
+  "aliases": ["chat", "live chat", "support", "conversations", "messaging"],
+  "key_guide": {
+    "url": "https://developers.tidio.com/docs/openapi-authorization",
+    "steps": [
+      "Go to Tidio Panel > Developer > OpenAPI.",
+      "Enable OpenAPI access and generate credentials.",
+      "Copy the Client ID (first field) and Client Secret (second field).",
+      "The Client ID goes in X-Tidio-Openapi-Client-Id header; the Client Secret in X-Tidio-Openapi-Client-Secret."
+    ],
+    "key_hint": "Client ID + Client Secret"
+  },
+  "verify": {
+    "tool": "list_operators"
+  },
+  "connect_prompt": "Connect Tidio to Even: call connect_begin(\"tidio\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "TIDIO_CLIENT_ID",
+    "credentials": [
+      { "secret": "TIDIO_CLIENT_ID", "label": "Client ID", "in": "header", "header": "X-Tidio-Openapi-Client-Id" },
+      { "secret": "TIDIO_CLIENT_SECRET", "label": "Client Secret", "in": "header", "header": "X-Tidio-Openapi-Client-Secret" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_operators",
+      "description": "List all operators (chat agents) in the account.",
+      "method": "GET",
+      "path": "/operators",
+      "params": {
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "list_conversations",
+      "description": "List conversations, optionally filtered by status.",
+      "method": "GET",
+      "path": "/conversations",
+      "params": {
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." },
+        "status": { "type": "string", "in": "query", "description": "open, closed, or pending." }
+      }
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get a single conversation by id.",
+      "method": "GET",
+      "path": "/conversations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The conversation id (UUID)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_tickets",
+      "description": "List tickets with their details (without messages).",
+      "method": "GET",
+      "path": "/tickets",
+      "params": {
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." },
+        "status": { "type": "string", "in": "query", "description": "open or closed." }
+      }
+    },
+    {
+      "name": "get_ticket",
+      "description": "Get a single ticket with its messages.",
+      "method": "GET",
+      "path": "/tickets/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The ticket id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_ticket",
+      "description": "Create a new ticket.",
+      "method": "POST",
+      "path": "/tickets",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Ticket subject." },
+        "message": { "type": "string", "in": "body", "description": "Initial message." },
+        "department": { "type": "string", "in": "body", "description": "Department id." },
+        "priority": { "type": "string", "in": "body", "description": "low, medium, or high." }
+      },
+      "required": ["subject", "message"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List all messages in a conversation.",
+      "method": "GET",
+      "path": "/conversations/{id}/messages",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The conversation id (UUID)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message to an existing conversation.",
+      "method": "POST",
+      "path": "/conversations/{id}/messages",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The conversation id (UUID)." },
+        "content": { "type": "string", "in": "body", "description": "Message content." },
+        "type": { "type": "string", "in": "body", "description": "chat or ticket." }
+      },
+      "required": ["id", "content"]
+    },
+    {
+      "name": "close_conversation",
+      "description": "Close an open conversation.",
+      "method": "POST",
+      "path": "/conversations/{id}/close",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The conversation id (UUID)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags in the account.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {}
+    },
+    {
+      "name": "get_operator",
+      "description": "Get details of a specific operator by id.",
+      "method": "GET",
+      "path": "/operators/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Operator id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

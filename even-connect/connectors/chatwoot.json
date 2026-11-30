@@ -1,0 +1,153 @@
+{
+  "id": "chatwoot",
+  "name": "Chatwoot",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://app.chatwoot.com",
+  "base_url_secret": "CHATWOOT_URL",
+  "base_url_hint": "https://app.chatwoot.com (or your self-hosted URL)",
+  "docs": "https://developers.chatwoot.com/api-reference",
+  "use_case": "Chatwoot lists open support conversations, retrieves full message threads including all replies, and sends agent responses to customers.",
+  "domain": "chatwoot.com",
+  "aliases": ["support", "conversations", "helpdesk", "live chat", "customer service"],
+  "key_guide": {
+    "url": "https://developers.chatwoot.com/api-reference/introduction",
+    "steps": [
+      "Log in to Chatwoot, go to Profile Settings, and copy your access token.",
+      "The token is passed in the api_access_token header.",
+      "Your instance URL is https://app.chatwoot.com for Cloud, or your self-hosted URL."
+    ],
+    "key_hint": "User access token"
+  },
+  "verify": {
+    "tool": "list_accounts"
+  },
+  "connect_prompt": "Connect Chatwoot to Even: call connect_begin(\"chatwoot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CHATWOOT_TOKEN",
+    "in": "header",
+    "header": "api_access_token"
+  },
+  "tools": [
+    {
+      "name": "list_accounts",
+      "description": "List accounts the user has access to. Most users have one account.",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "params": {}
+    },
+    {
+      "name": "list_conversations",
+      "description": "List conversations in an account, newest first.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{account_id}/conversations",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "status": { "type": "string", "in": "query", "description": "open, resolved, or pending." },
+        "q": { "type": "string", "in": "query", "description": "Search query." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get conversation details including all messages.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{account_id}/conversations/{conversation_id}",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "conversation_id": { "type": "integer", "in": "path", "description": "The conversation id (numeric)." }
+      },
+      "required": ["account_id", "conversation_id"]
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message in a conversation.",
+      "method": "POST",
+      "path": "/api/v1/accounts/{account_id}/conversations/{conversation_id}/messages",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "conversation_id": { "type": "integer", "in": "path", "description": "The conversation id (numeric)." },
+        "content": { "type": "string", "in": "body", "description": "Message text." },
+        "message_type": { "type": "string", "in": "body", "description": "outgoing (agent) or incoming (contact)." },
+        "private": { "type": "boolean", "in": "body", "description": "True for internal note (private)." }
+      },
+      "required": ["account_id", "conversation_id", "content"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts in an account.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{account_id}/contacts",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "q": { "type": "string", "in": "query", "description": "Search query for contacts." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get details of a specific contact.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{account_id}/contacts/{contact_id}",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "contact_id": { "type": "integer", "in": "path", "description": "The contact id (numeric)." }
+      },
+      "required": ["account_id", "contact_id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a contact in an inbox.",
+      "method": "POST",
+      "path": "/api/v1/accounts/{account_id}/contacts",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "inbox_id": { "type": "integer", "in": "body", "description": "Inbox ID to create contact in." },
+        "name": { "type": "string", "in": "body", "description": "Contact name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "phone_number": { "type": "string", "in": "body", "description": "Contact phone number." }
+      },
+      "required": ["account_id", "inbox_id"]
+    },
+    {
+      "name": "resolve_conversation",
+      "description": "Resolve or reopen a conversation by toggling its status.",
+      "method": "POST",
+      "path": "/api/v1/accounts/{account_id}/conversations/{conversation_id}/toggle_status",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "conversation_id": { "type": "integer", "in": "path", "description": "The conversation id (numeric)." },
+        "status": { "type": "string", "in": "body", "description": "Set to resolved." }
+      },
+      "required": ["account_id", "conversation_id", "status"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams in an account.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{account_id}/teams",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "create_conversation",
+      "description": "Create a new conversation in an inbox.",
+      "method": "POST",
+      "path": "/api/v1/accounts/{account_id}/conversations",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "The account id (numeric)." },
+        "source_id": { "type": "string", "in": "body", "description": "Contact inbox source ID." },
+        "inbox_id": { "type": "integer", "in": "body", "description": "Inbox ID to create the conversation in." },
+        "additional_attributes": { "type": "object", "in": "body", "description": "Additional attributes for the conversation." }
+      },
+      "required": ["account_id", "source_id", "inbox_id"]
+    }
+  ]
+}

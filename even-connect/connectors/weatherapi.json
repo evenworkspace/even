@@ -1,0 +1,116 @@
+{
+  "id": "weatherapi",
+  "name": "WeatherAPI",
+  "version": "0.1.0",
+  "category": "weather",
+  "base_url": "https://api.weatherapi.com/v1",
+  "docs": "https://www.weatherapi.com/docs",
+  "use_case": "Get current weather and forecast for locations via WeatherAPI.",
+  "domain": "weatherapi.com",
+  "aliases": ["weather", "forecast", "climate", "temperature"],
+  "key_guide": {
+    "url": "https://www.weatherapi.com/my/",
+    "steps": [
+      "Sign up for a free (or paid) account.",
+      "Go to the My Account page and copy your API key."
+    ],
+    "key_hint": "40-char hex key"
+  },
+  "verify": { "tool": "current_weather" },
+  "connect_prompt": "Connect WeatherAPI to Even: call connect_begin(\"weatherapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WEATHERAPI_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "current_weather",
+      "description": "Get current weather for a location. `q` can be a city name, lat/lon, or zip.",
+      "method": "GET",
+      "path": "/current.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "City name, lat,lon, or zip code, e.g. London or 48.85,2.35." },
+        "aqi": { "type": "string", "in": "query", "description": "Set to 'yes' to include air quality data." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "forecast",
+      "description": "Get weather forecast for up to 14 days. `q` is the location. `days` is 1-14.",
+      "method": "GET",
+      "path": "/forecast.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location." },
+        "days": { "type": "integer", "in": "query", "description": "Forecast days (1-14, default 3)." },
+        "aqi": { "type": "string", "in": "query", "description": "Set to 'yes' to include air quality." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "search_location",
+      "description": "Search for locations by name.",
+      "method": "GET",
+      "path": "/search.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location name to search." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "astronomy",
+      "description": "Get astronomy data (sunrise, sunset, moon phase) for a location and date.",
+      "method": "GET",
+      "path": "/astronomy.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location." },
+        "dt": { "type": "string", "in": "query", "description": "Date YYYY-MM-DD." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "history",
+      "description": "Get historical weather data for up to the previous 7 days. `dt` is the date YYYY-MM-DD.",
+      "method": "GET",
+      "path": "/history.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location." },
+        "dt": { "type": "string", "in": "query", "description": "Date YYYY-MM-DD." }
+      },
+      "required": ["q", "dt"]
+    },
+    {
+      "name": "marine",
+      "description": "Get marine weather data (wave height, water temperature, etc.) for a location.",
+      "method": "GET",
+      "path": "/marine.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location." },
+        "days": { "type": "integer", "in": "query", "description": "Forecast days (1-7, default 3)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "timezone",
+      "description": "Get time zone data for a location.",
+      "method": "GET",
+      "path": "/timezone.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "sports",
+      "description": "Get sports weather data (premium). Returns football and cricket match conditions.",
+      "method": "GET",
+      "path": "/sports.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Location." }
+      },
+      "required": ["q"]
+    }
+  ]
+}

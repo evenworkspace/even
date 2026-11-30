@@ -1,0 +1,145 @@
+{
+  "id": "easypost",
+  "name": "EasyPost",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.easypost.com",
+  "docs": "https://www.easypost.com/docs/api",
+  "use_case": "Create a shipment with EasyPost and purchase a shipping label with rate selection.",
+  "domain": "easypost.com",
+  "aliases": ["rates", "labels", "tracking", "carriers", "postage", "multi-carrier"],
+  "key_guide": {
+    "url": "https://app.easypost.com/signup",
+    "steps": [
+      "Sign up or log in to your EasyPost account at app.easypost.com.",
+      "Go to Settings > API Keys and copy your Production or Test API key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "EZTK... or a test key"
+  },
+  "verify": { "tool": "list_shipments", "arguments": { "page_size": "1" } },
+  "connect_prompt": "Connect EasyPost to Even: call connect_begin(\"easypost\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EASYPOST_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_shipments",
+      "description": "List shipments with pagination. Returns all shipments created on the account.",
+      "method": "GET",
+      "path": "/v2/shipments",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (default 20, max 100)." },
+        "before_id": { "type": "string", "in": "query", "description": "Pagination cursor: return records before this ID." }
+      }
+    },
+    {
+      "name": "create_shipment",
+      "description": "Create a shipment with from/to addresses and parcel details, then retrieve live carrier rates.",
+      "method": "POST",
+      "path": "/v2/shipments",
+      "body": "json",
+      "params": {
+        "from_address": { "type": "object", "in": "body", "description": "Sender address {street1, city, state, zip, country}." },
+        "to_address": { "type": "object", "in": "body", "description": "Recipient address {street1, city, state, zip, country}." },
+        "parcel": { "type": "object", "in": "body", "description": "Parcel {length, width, height, weight, predefined_package}." }
+      },
+      "required": ["from_address", "to_address", "parcel"]
+    },
+    {
+      "name": "buy_shipment",
+      "description": "Purchase a shipping label by selecting a rate from a created shipment.",
+      "method": "POST",
+      "path": "/v2/shipments/{shipment_id}/buy",
+      "body": "json",
+      "params": {
+        "shipment_id": { "type": "string", "in": "path", "description": "Shipment ID from create_shipment." },
+        "rate": { "type": "object", "in": "body", "description": "The chosen rate object {id} from the shipment's rates list." }
+      },
+      "required": ["shipment_id", "rate"]
+    },
+    {
+      "name": "get_tracker",
+      "description": "Get tracking details for a tracker ID. Returns status, est delivery date, and checkpoint details.",
+      "method": "GET",
+      "path": "/v2/trackers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Tracker ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_parcels",
+      "description": "List saved parcel templates.",
+      "method": "GET",
+      "path": "/v2/parcels",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "create_address",
+      "description": "Create and verify an address.",
+      "method": "POST",
+      "path": "/v2/addresses",
+      "body": "json",
+      "params": {
+        "street1": { "type": "string", "in": "body", "description": "Street address." },
+        "city": { "type": "string", "in": "body", "description": "City." },
+        "state": { "type": "string", "in": "body", "description": "State or province." },
+        "zip": { "type": "string", "in": "body", "description": "Postal code." },
+        "country": { "type": "string", "in": "body", "description": "ISO country code." },
+        "company": { "type": "string", "in": "body", "description": "Company name." }
+      },
+      "required": ["street1", "city", "state", "zip"]
+    },
+    {
+      "name": "create_parcel",
+      "description": "Create a parcel template with predefined dimensions.",
+      "method": "POST",
+      "path": "/v2/parcels",
+      "body": "json",
+      "params": {
+        "length": { "type": "number", "in": "body", "description": "Length in inches." },
+        "width": { "type": "number", "in": "body", "description": "Width in inches." },
+        "height": { "type": "number", "in": "body", "description": "Height in inches." },
+        "weight": { "type": "number", "in": "body", "description": "Weight in ounces." },
+        "predefined_package": { "type": "string", "in": "body", "description": "Carrier predefined package type." }
+      },
+      "required": ["weight"]
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get details of a specific shipment by id.",
+      "method": "GET",
+      "path": "/v2/shipments/{shipment_id}",
+      "params": {
+        "shipment_id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["shipment_id"]
+    },
+    {
+      "name": "create_tracker",
+      "description": "Create a tracker for a carrier tracking number to receive status updates.",
+      "method": "POST",
+      "path": "/v2/trackers",
+      "body": "json",
+      "params": {
+        "tracking_code": { "type": "string", "in": "body", "description": "Carrier tracking number." },
+        "carrier": { "type": "string", "in": "body", "description": "Carrier name (e.g. USPS, UPS, FedEx)." }
+      },
+      "required": ["tracking_code"]
+    },
+    {
+      "name": "list_carrier_accounts",
+      "description": "List all carrier accounts configured on the EasyPost account.",
+      "method": "GET",
+      "path": "/v2/carrier_accounts",
+      "params": {}
+    }
+  ]
+}

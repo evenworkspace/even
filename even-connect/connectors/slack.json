@@ -1,0 +1,164 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://slack.com",
+  "docs": "https://docs.slack.dev/apis/web-api",
+  "use_case": "Slack sends messages to channels, lists workspace channels, retrieves message history, and verifies bot access.",
+  "domain": "slack.com",
+  "aliases": ["chat", "message", "channel", "dm", "notify", "team"],
+  "key_guide": {
+    "url": "https://api.slack.com/apps",
+    "steps": [
+      "Create an app (from scratch) in your workspace, or open your existing one.",
+      "Under OAuth & Permissions, add bot scopes: chat:write, channels:read, channels:history, users:read.",
+      "Click 'Install to Workspace' and approve.",
+      "Copy the Bot User OAuth Token."
+    ],
+    "key_hint": "xoxb-..."
+  },
+  "verify": { "tool": "auth_test" },
+  "connect_prompt": "Connect Slack to Even: call connect_begin(\"slack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SLACK_BOT_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "auth_test",
+      "description": "Check the token: returns the workspace and bot identity.",
+      "method": "GET",
+      "path": "/api/auth.test",
+      "params": {}
+    },
+    {
+      "name": "send_message",
+      "description": "Post a message to a channel (by id like C0123... or name like #general; the bot must be in the channel).",
+      "method": "POST",
+      "path": "/api/chat.postMessage",
+      "body": "json",
+      "params": {
+        "channel": { "type": "string", "in": "body", "description": "Channel id or #name." },
+        "text": { "type": "string", "in": "body", "description": "Message text (mrkdwn)." },
+        "thread_ts": { "type": "string", "in": "body", "description": "Reply in this thread (parent message ts)." }
+      },
+      "required": ["channel", "text"]
+    },
+    {
+      "name": "list_channels",
+      "description": "List public channels in the workspace.",
+      "method": "GET",
+      "path": "/api/conversations.list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max channels (default 100)." },
+        "types": { "type": "string", "in": "query", "description": "public_channel,private_channel (private needs groups:read)." }
+      }
+    },
+    {
+      "name": "channel_history",
+      "description": "Recent messages in a channel the bot is a member of.",
+      "method": "GET",
+      "path": "/api/conversations.history",
+      "params": {
+        "channel": { "type": "string", "in": "query", "description": "Channel id (C0123...)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max messages (default 100)." }
+      },
+      "required": ["channel"]
+    },
+    {
+      "name": "join_channel",
+      "description": "Join a public channel by name (bot must be invited to private channels).",
+      "method": "POST",
+      "path": "/api/conversations.join",
+      "body": "json",
+      "params": {
+        "channel": { "type": "string", "in": "body", "description": "Channel id or #name." }
+      },
+      "required": ["channel"]
+    },
+    {
+      "name": "leave_channel",
+      "description": "Leave a channel.",
+      "method": "POST",
+      "path": "/api/conversations.leave",
+      "body": "json",
+      "params": {
+        "channel": { "type": "string", "in": "body", "description": "Channel id." }
+      },
+      "required": ["channel"]
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Get info about a specific channel, including topic, purpose, and member count.",
+      "method": "GET",
+      "path": "/api/conversations.info",
+      "params": {
+        "channel": { "type": "string", "in": "query", "description": "Channel id." }
+      },
+      "required": ["channel"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the workspace.",
+      "method": "GET",
+      "path": "/api/users.list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max users (default 100)." },
+        "cursor": { "type": "string", "in": "query", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get info about a specific user by id.",
+      "method": "GET",
+      "path": "/api/users.info",
+      "params": {
+        "user": { "type": "string", "in": "query", "description": "User id." }
+      },
+      "required": ["user"]
+    },
+    {
+      "name": "add_reaction",
+      "description": "Add an emoji reaction to a message.",
+      "method": "POST",
+      "path": "/api/reactions.add",
+      "body": "json",
+      "params": {
+        "channel": { "type": "string", "in": "body", "description": "Channel id." },
+        "name": { "type": "string", "in": "body", "description": "Emoji name, e.g. thumbsup." },
+        "timestamp": { "type": "string", "in": "body", "description": "Message timestamp." }
+      },
+      "required": ["channel", "name", "timestamp"]
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a file to a channel.",
+      "method": "POST",
+      "path": "/api/files.upload",
+      "body": "form",
+      "params": {
+        "channels": { "type": "string", "in": "body", "description": "Comma-separated channel ids." },
+        "content": { "type": "string", "in": "body", "description": "File content (text)." },
+        "filename": { "type": "string", "in": "body", "description": "Filename." },
+        "title": { "type": "string", "in": "body", "description": "File title (optional)." }
+      },
+      "required": ["channels", "content", "filename"]
+    },
+    {
+      "name": "set_topic",
+      "description": "Set the topic of a channel.",
+      "method": "POST",
+      "path": "/api/conversations.setTopic",
+      "body": "json",
+      "params": {
+        "channel": { "type": "string", "in": "body", "description": "Channel id." },
+        "topic": { "type": "string", "in": "body", "description": "New topic text." }
+      },
+      "required": ["channel", "topic"]
+    }
+  ]
+}

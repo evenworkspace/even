@@ -1,0 +1,184 @@
+{
+  "id": "woocommerce",
+  "name": "WooCommerce",
+  "version": "0.1.0",
+  "category": "commerce",
+  "base_url": "https://example.com/wp-json/wc/v3",
+  "base_url_secret": "WOOCOMMERCE_URL",
+  "base_url_hint": "https://yoursite.com/wp-json/wc/v3",
+  "docs": "https://woocommerce.github.io/woocommerce-rest-api-docs",
+  "use_case": "List WooCommerce products and orders, retrieve product and order details by id, and search customer information.",
+  "domain": "woocommerce.com",
+  "aliases": ["woocommerce", "woo", "wordpress", "ecommerce", "shop", "store", "products"],
+  "key_guide": {
+    "url": "https://example.com/wp-admin/admin.php?page=wc-settings&tab=advanced&section=keys",
+    "steps": [
+      "Go to WooCommerce > Settings > Advanced > REST API and click Add Key.",
+      "Set the user, permissions (Read/Write), and generate the key.",
+      "Copy the Consumer Key and Consumer Secret values. The Consumer Secret is shown only once.",
+      "Enter your full store URL in the base URL field, for example https://mystore.com/wp-json/wc/v3."
+    ],
+    "key_hint": "Consumer Key (username) + Consumer Secret (password)"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect WooCommerce to Even: call connect_begin(\"woocommerce\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "WOOCOMMERCE_CONSUMER_SECRET",
+    "username_label": "WooCommerce Consumer Key",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products with optional filtering and pagination.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 10)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Product status (publish, draft, pending)." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by id.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Product id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders with optional filtering and pagination.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 10)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Order status (completed, processing, on-hold)." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by id.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Order id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product.",
+      "method": "POST",
+      "path": "/products",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "type": { "type": "string", "in": "body", "description": "simple, variable, etc." },
+        "regular_price": { "type": "string", "in": "body", "description": "Product regular price." },
+        "description": { "type": "string", "in": "body", "description": "Product description." },
+        "short_description": { "type": "string", "in": "body", "description": "Short description." },
+        "categories": { "type": "array", "in": "body", "description": "[{id: 123}]" },
+        "images": { "type": "array", "in": "body", "description": "[{src: https://...}]" }
+      },
+      "required": ["name", "regular_price"]
+    },
+    {
+      "name": "update_product",
+      "description": "Update an existing product by ID.",
+      "method": "PUT",
+      "path": "/products/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Product ID." },
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "regular_price": { "type": "string", "in": "body", "description": "Product regular price." },
+        "description": { "type": "string", "in": "body", "description": "Product description." },
+        "stock_status": { "type": "string", "in": "body", "description": "Stock status." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_product",
+      "description": "Delete a product by ID.",
+      "method": "DELETE",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Product ID." },
+        "force": { "type": "boolean", "in": "query", "description": "Permanently delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new order.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "payment_method": { "type": "string", "in": "body", "description": "Payment method." },
+        "payment_method_title": { "type": "string", "in": "body", "description": "Payment method title." },
+        "set_paid": { "type": "boolean", "in": "body", "description": "Mark as paid." },
+        "billing": { "type": "object", "in": "body", "description": "{first_name, last_name, address_1, city, state, postcode, country, email, phone}" },
+        "shipping": { "type": "object", "in": "body", "description": "Shipping address object." },
+        "line_items": { "type": "array", "in": "body", "description": "[{product_id, quantity}]" },
+        "customer_id": { "type": "integer", "in": "body", "description": "Customer ID." }
+      },
+      "required": ["payment_method_title", "billing", "line_items"]
+    },
+    {
+      "name": "update_order",
+      "description": "Update an existing order by ID.",
+      "method": "PUT",
+      "path": "/orders/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Order ID." },
+        "status": { "type": "string", "in": "body", "description": "completed, processing, on-hold, cancelled." },
+        "customer_note": { "type": "string", "in": "body", "description": "Customer note." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID.",
+      "method": "GET",
+      "path": "/customers/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." },
+        "username": { "type": "string", "in": "body", "description": "Customer username." },
+        "billing": { "type": "object", "in": "body", "description": "Billing address object." },
+        "shipping": { "type": "object", "in": "body", "description": "Shipping address object." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional filtering and pagination.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 10)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    }
+  ]
+}

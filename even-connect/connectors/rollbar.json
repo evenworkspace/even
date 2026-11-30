@@ -1,0 +1,124 @@
+{
+  "id": "rollbar",
+  "name": "Rollbar",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.rollbar.com",
+  "docs": "https://docs.rollbar.com/reference/",
+  "use_case": "Track errors and crashes across Rollbar projects, retrieve deployment history, and monitor application exceptions.",
+  "domain": "rollbar.com",
+  "aliases": ["error tracking", "crash reporting", "deploy tracking", "exceptions", "logging"],
+  "key_guide": {
+    "url": "https://rollbar.com/settings/account/api-tokens/",
+    "steps": [
+      "Log in to Rollbar, go to Settings > Account API Tokens.",
+      "Find or create an access token with read scope (and write if needed).",
+      "Copy the token and paste it."
+    ],
+    "key_hint": "Rollbar access token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Rollbar to Even: call connect_begin(\"rollbar\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ROLLBAR_ACCESS_TOKEN",
+    "in": "header",
+    "header": "X-Rollbar-Access-Token"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "Check the token: list all projects in the Rollbar account.",
+      "method": "GET",
+      "path": "/api/1/projects",
+      "params": {}
+    },
+    {
+      "name": "list_items",
+      "description": "List error items in a project, optionally filtered by environment and status.",
+      "method": "GET",
+      "path": "/api/1/items",
+      "params": {
+        "project_id": { "type": "integer", "in": "query", "description": "Project ID." },
+        "environment": { "type": "string", "in": "query", "description": "Environment, e.g. production." },
+        "status": { "type": "string", "in": "query", "description": "active, resolved, muted." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_item",
+      "description": "Get details for a specific item by id.",
+      "method": "GET",
+      "path": "/api/1/item/{item_id}",
+      "params": {
+        "item_id": { "type": "integer", "in": "path", "description": "Item ID." }
+      },
+      "required": ["item_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details for a specific project by id.",
+      "method": "GET",
+      "path": "/api/1/project/{project_id}",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_deploys",
+      "description": "List deploys for a project.",
+      "method": "GET",
+      "path": "/api/1/deploys",
+      "params": {
+        "project_id": { "type": "integer", "in": "query", "description": "Project ID." }
+      }
+    },
+    {
+      "name": "create_deploy",
+      "description": "Record a new deploy for a project.",
+      "method": "POST",
+      "path": "/api/1/deploy",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "integer", "in": "body", "description": "Project ID." },
+        "environment": { "type": "string", "in": "body", "description": "Environment name." },
+        "revision": { "type": "string", "in": "body", "description": "Git revision SHA." },
+        "local_username": { "type": "string", "in": "body", "description": "Local user who deployed." },
+        "comment": { "type": "string", "in": "body", "description": "Deploy comment." }
+      },
+      "required": ["project_id", "environment", "revision"]
+    },
+    {
+      "name": "resolve_item",
+      "description": "Resolve an item (change status).",
+      "method": "PATCH",
+      "path": "/api/1/item/{item_id}",
+      "body": "json",
+      "params": {
+        "item_id": { "type": "integer", "in": "path", "description": "Item ID." },
+        "status": { "type": "string", "in": "body", "description": "Set to resolved." }
+      },
+      "required": ["item_id", "status"]
+    },
+    {
+      "name": "get_project_access_tokens",
+      "description": "Get access tokens for a project.",
+      "method": "GET",
+      "path": "/api/1/project/{project_id}/access_tokens",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_occurrences",
+      "description": "List occurrences for an item.",
+      "method": "GET",
+      "path": "/api/1/occurrences",
+      "params": {
+        "item_id": { "type": "integer", "in": "query", "description": "Item ID." }
+      }
+    }
+  ]
+}

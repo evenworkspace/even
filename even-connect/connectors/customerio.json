@@ -1,0 +1,100 @@
+{
+  "id": "customerio",
+  "name": "Customer.io",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.customer.io/v1/api",
+  "docs": "https://docs.customer.io/api",
+  "use_case": "List customer segments and campaigns in Customer.io, retrieve campaign metrics, and manage your engagement audiences.",
+  "domain": "customer.io",
+  "aliases": ["customerio", "cio", "email", "push", "sms", "engagement", "cdp"],
+  "key_guide": {
+    "url": "https://fly.customer.io/workspaces/last/settings/api_credentials",
+    "steps": [
+      "Open Workspace Settings, then API Credentials.",
+      "Click Create Tracking API Key or create an App API key.",
+      "Copy the key. For App API, prefix it as a Bearer token in Authorization header.",
+      "Paste the key."
+    ],
+    "key_hint": "App API key or Tracking API key"
+  },
+  "verify": { "tool": "list_segments" },
+  "connect_prompt": "Connect Customer.io to Even: call connect_begin(\"customerio\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CUSTOMERIO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_segments",
+      "description": "List all segments in the workspace.",
+      "method": "GET",
+      "path": "/segments",
+      "params": {}
+    },
+    {
+      "name": "list_campaigns",
+      "description": "List all campaigns.",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {}
+    },
+    {
+      "name": "get_campaign_metrics",
+      "description": "Get metrics for a specific campaign.",
+      "method": "GET",
+      "path": "/campaigns/{campaign_id}/metrics",
+      "params": {
+        "campaign_id": { "type": "string", "in": "path", "description": "Campaign id." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "list_people",
+      "description": "List people (users) matching criteria.",
+      "method": "GET",
+      "path": "/people",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "start": { "type": "string", "in": "query", "description": "Pagination cursor from previous response." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by their id. Returns attributes, segment memberships, and engagement data.",
+      "method": "GET",
+      "path": "/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer identifier (UUID or email)." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "upsert_customer",
+      "description": "Create or update a customer by id. Pass attributes as key-value pairs in the body. Use email as customer_id for email-based identification.",
+      "method": "PUT",
+      "path": "/customers/{customer_id}",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer identifier (UUID or email)." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "delete_customer",
+      "description": "Permanently delete a customer and all their data.",
+      "method": "DELETE",
+      "path": "/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer identifier (UUID or email)." }
+      },
+      "required": ["customer_id"]
+    }
+  ]
+}

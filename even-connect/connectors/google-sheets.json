@@ -1,0 +1,290 @@
+{
+  "id": "google-sheets",
+  "name": "Google Sheets",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://sheets.googleapis.com",
+  "docs": "https://developers.google.com/sheets/api/reference/rest",
+  "use_case": "Read Google Sheets data by range, append new rows, and update cells in spreadsheets.",
+  "domain": "google.com",
+  "aliases": [
+    "spreadsheet",
+    "sheets",
+    "google",
+    "rows",
+    "cells"
+  ],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Read and write your Google Sheets.",
+    "setup_note": "Bring your own Google OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/spreadsheets",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Google Sheets to Even: call connect_begin(\"google-sheets\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GOOGLE_SHEETS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_spreadsheet",
+      "description": "Fetch a spreadsheet's metadata and sheet list.",
+      "method": "GET",
+      "path": "/v4/spreadsheets/{spreadsheet_id}",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id (from its URL)."
+        }
+      },
+      "required": [
+        "spreadsheet_id"
+      ]
+    },
+    {
+      "name": "read_values",
+      "description": "Read a cell range in A1 notation, e.g. Sheet1!A1:C10.",
+      "method": "GET",
+      "path": "/v4/spreadsheets/{spreadsheet_id}/values/{range}",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id."
+        },
+        "range": {
+          "type": "string",
+          "in": "path",
+          "description": "A1 range, e.g. Sheet1!A1:C10."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "range"
+      ]
+    },
+    {
+      "name": "append_values",
+      "description": "Append rows after the last row of a range. `values` is an array of row arrays.",
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheet_id}/values/{range}:append",
+      "body": "json",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id."
+        },
+        "range": {
+          "type": "string",
+          "in": "path",
+          "description": "A1 range to append into, e.g. Sheet1!A1."
+        },
+        "valueInputOption": {
+          "type": "string",
+          "in": "query",
+          "description": "RAW or USER_ENTERED."
+        },
+        "values": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of row arrays, e.g. [[\"a\", \"b\"]]."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "range",
+        "valueInputOption",
+        "values"
+      ]
+    },
+    {
+      "name": "update_values",
+      "description": "Overwrite the cells in a range. `range` is A1 notation; `values` is an array of row arrays sized to the range.",
+      "method": "PUT",
+      "path": "/v4/spreadsheets/{spreadsheet_id}/values/{range}",
+      "body": "json",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id."
+        },
+        "range": {
+          "type": "string",
+          "in": "path",
+          "description": "A1 range to write, e.g. Sheet1!A1:C3."
+        },
+        "valueInputOption": {
+          "type": "string",
+          "in": "query",
+          "description": "RAW or USER_ENTERED."
+        },
+        "values": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of row arrays, e.g. [[\"a\", \"b\"]]."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "range",
+        "valueInputOption",
+        "values"
+      ]
+    },
+    {
+      "name": "clear_values",
+      "description": "Clear the values in a range (keeps formatting). `range` is A1 notation.",
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheet_id}/values/{range}:clear",
+      "body": "json",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id."
+        },
+        "range": {
+          "type": "string",
+          "in": "path",
+          "description": "A1 range to clear, e.g. Sheet1!A1:C10."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "range"
+      ]
+    },
+    {
+      "name": "batch_get_values",
+      "description": "Read several A1 ranges in one call. Pass `ranges` once per range as a repeated query param.",
+      "method": "GET",
+      "path": "/v4/spreadsheets/{spreadsheet_id}/values:batchGet",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id."
+        },
+        "ranges": {
+          "type": "array",
+          "in": "query",
+          "description": "A1 ranges to read, e.g. [\"Sheet1!A1:B2\", \"Sheet2!A1\"]."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "ranges"
+      ]
+    },
+    {
+      "name": "create_spreadsheet",
+      "description": "Create a new spreadsheet. `properties` sets the title; `sheets` optionally defines initial tabs. Returns the new spreadsheetId.",
+      "method": "POST",
+      "path": "/v4/spreadsheets",
+      "body": "json",
+      "params": {
+        "properties": {
+          "type": "object",
+          "in": "body",
+          "description": "Spreadsheet properties, e.g. {\"title\": \"My sheet\"}."
+        },
+        "sheets": {
+          "type": "array",
+          "in": "body",
+          "description": "Optional array of sheet definitions."
+        }
+      }
+    },
+    {
+      "name": "batch_update",
+      "description": "Apply structural changes in one call: add/delete sheets, format cells, merge, etc. `requests` is an array of Request objects per the Sheets API.",
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheet_id}:batchUpdate",
+      "body": "json",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id."
+        },
+        "requests": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of Request objects, e.g. [{\"addSheet\": {\"properties\": {\"title\": \"Tab2\"}}}]."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "requests"
+      ]
+    },
+    {
+      "name": "get_sheet",
+      "description": "Fetch a single sheet's metadata by spreadsheet and sheet id.",
+      "method": "GET",
+      "path": "/v4/spreadsheets/{spreadsheet_id}/sheets/{sheet_id}",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Spreadsheet id."
+        },
+        "sheet_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Sheet id (gid)."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "sheet_id"
+      ]
+    },
+    {
+      "name": "copy_sheet",
+      "description": "Copy a sheet to another spreadsheet. Returns the new sheet properties.",
+      "method": "POST",
+      "path": "/v4/spreadsheets/{spreadsheet_id}/sheets/{sheet_id}:copyTo",
+      "body": "json",
+      "params": {
+        "spreadsheet_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Source spreadsheet id."
+        },
+        "sheet_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Sheet id to copy."
+        },
+        "destination_spreadsheet_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination spreadsheet id."
+        }
+      },
+      "required": [
+        "spreadsheet_id",
+        "sheet_id",
+        "destination_spreadsheet_id"
+      ]
+    }
+  ]
+}

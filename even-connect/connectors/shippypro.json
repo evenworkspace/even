@@ -1,0 +1,172 @@
+{
+  "id": "shippypro",
+  "name": "ShippyPro",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.shippypro.com/v1",
+  "docs": "https://api.shippypro.com/docs",
+  "use_case": "ShippyPro creates shipments with multiple carriers, calculates shipping rates, and tracks shipment delivery status.",
+  "domain": "shippypro.com",
+  "aliases": ["multi-carrier", "shipping", "logistics", "courier", "tracking"],
+  "key_guide": {
+    "url": "https://app.shippypro.com/settings/api",
+    "steps": [
+      "Log into your ShippyPro dashboard.",
+      "Go to Settings > API Integration and click 'Generate API Key'.",
+      "Copy the API key and paste it here."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": { "tool": "list_carriers" },
+  "connect_prompt": "Connect ShippyPro to Even: call connect_begin(\"shippypro\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHIPPYPRO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_carriers",
+      "description": "List all integrated carriers available on your ShippyPro account.",
+      "method": "GET",
+      "path": "/carriers",
+      "params": {}
+    },
+    {
+      "name": "create_shipment",
+      "description": "Create a new shipment and generate a shipping label.",
+      "method": "POST",
+      "path": "/shipments",
+      "body": "json",
+      "params": {
+        "carrier_id": { "type": "string", "in": "body", "description": "Carrier to ship with." },
+        "from_address": { "type": "object", "in": "body", "description": "Sender address object." },
+        "to_address": { "type": "object", "in": "body", "description": "Recipient address object." },
+        "parcel": { "type": "object", "in": "body", "description": "Parcel dimensions and weight." },
+        "reference": { "type": "string", "in": "body", "description": "Your internal order reference." }
+      },
+      "required": ["carrier_id", "from_address", "to_address", "parcel"]
+    },
+    {
+      "name": "get_rates",
+      "description": "Get shipping rates for a specific shipment by ID.",
+      "method": "POST",
+      "path": "/shipments/{id}/rates",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." },
+        "carrier_ids": { "type": "array", "in": "body", "description": "Optional list of carrier IDs to filter rates." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "track_shipment",
+      "description": "Track a shipment by its ID for the latest status and location.",
+      "method": "GET",
+      "path": "/shipments/{id}/tracking",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders synced from your sales channels.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "status": { "type": "string", "in": "query", "description": "Filter by order status." }
+      }
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get a shipment by ID.",
+      "method": "GET",
+      "path": "/shipments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_shipment",
+      "description": "Cancel a shipment by ID.",
+      "method": "DELETE",
+      "path": "/shipments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Shipment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get an order by ID.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new order from a sales channel.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your internal order reference." },
+        "channel": { "type": "string", "in": "body", "description": "Sales channel name." },
+        "items": { "type": "array", "in": "body", "description": "Order items with sku, quantity, and price." },
+        "shipping_address": { "type": "object", "in": "body", "description": "Shipping address object." }
+      },
+      "required": ["reference", "items"]
+    },
+    {
+      "name": "update_order",
+      "description": "Update an existing order by ID.",
+      "method": "PUT",
+      "path": "/orders/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." },
+        "reference": { "type": "string", "in": "body", "description": "Your internal order reference." },
+        "items": { "type": "array", "in": "body", "description": "Order items with sku, quantity, and price." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_order",
+      "description": "Delete an order by ID.",
+      "method": "DELETE",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_tracking_webhook",
+      "description": "Create a webhook to receive tracking updates.",
+      "method": "POST",
+      "path": "/webhooks/tracking",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Webhook callback URL." },
+        "events": { "type": "array", "in": "body", "description": "Array of event types to subscribe to." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List all registered webhooks.",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {}
+    }
+  ]
+}

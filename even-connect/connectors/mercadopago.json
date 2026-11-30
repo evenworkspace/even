@@ -1,0 +1,129 @@
+{
+  "id": "mercadopago",
+  "name": "Mercado Pago",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.mercadopago.com",
+  "docs": "https://www.mercadopago.com.br/developers/en/reference",
+  "use_case": "List available payment methods in Mercado Pago, create a payment charge, and process full or partial refunds.",
+  "domain": "mercadopago.com",
+  "aliases": ["payments", "latin-america", "brazil", "argentina", "checkout", "billing"],
+  "key_guide": {
+    "url": "https://www.mercadopago.com/developers/en/docs/your-integrations/credentials",
+    "steps": [
+      "Log into your Mercado Pago account and go to Your Integrations > Credentials.",
+      "Copy your Access Token (use the test token while developing).",
+      "Paste the access token."
+    ],
+    "key_hint": "APP_USR-... or TEST-..."
+  },
+  "verify": { "tool": "list_payment_methods" },
+  "connect_prompt": "Connect Mercado Pago to Even: call connect_begin(\"mercadopago\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MERCADOPAGO_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_payment_methods",
+      "description": "List available payment methods in the user's country. Returns methods with their IDs and payment type IDs.",
+      "method": "GET",
+      "path": "/v1/payment_methods",
+      "params": {}
+    },
+    {
+      "name": "get_payment",
+      "description": "Get the details of a specific payment by its ID.",
+      "method": "GET",
+      "path": "/v1/payments/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "The payment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_payment",
+      "description": "Create a new payment (charge) with transaction amount, payer, and payment method.",
+      "method": "POST",
+      "path": "/v1/payments",
+      "body": "json",
+      "params": {
+        "transaction_amount": { "type": "number", "in": "body", "description": "Amount of the payment." },
+        "description": { "type": "string", "in": "body", "description": "Payment description." },
+        "payment_method_id": { "type": "string", "in": "body", "description": "Payment method ID from list_payment_methods." },
+        "payer_email": { "type": "string", "in": "body", "description": "Payer email address." }
+      },
+      "required": ["transaction_amount", "payment_method_id", "payer_email"]
+    },
+    {
+      "name": "refund_payment",
+      "description": "Refund a payment by its ID. Returns the refund status and ID.",
+      "method": "POST",
+      "path": "/v1/payments/{id}/refunds",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "The payment ID to refund." },
+        "amount": { "type": "number", "in": "body", "description": "Partial refund amount. Omit for full refund." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer with email and optional metadata. Returns the customer ID for future payments.",
+      "method": "POST",
+      "path": "/v1/customers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email address." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "search_payments",
+      "description": "Search payments with filters. Supports filtering by date, status, payment method, and external reference.",
+      "method": "GET",
+      "path": "/v1/payments/search",
+      "params": {
+        "sort": { "type": "string", "in": "query", "description": "date_created or last_modified." },
+        "criteria": { "type": "string", "in": "query", "description": "desc or asc." },
+        "external_reference": { "type": "string", "in": "query", "description": "Filter by your external reference." },
+        "range": { "type": "string", "in": "query", "description": "Date range, e.g. date_created:2026-01-01,2026-06-30." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get details of a customer by customer id.",
+      "method": "GET",
+      "path": "/v1/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer id." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "create_preference",
+      "description": "Create a checkout preference (payment link). Returns a checkout URL you can redirect a buyer to. `items` describes the purchase.",
+      "method": "POST",
+      "path": "/v1/checkout/preferences",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of objects with title, quantity, currency_id, unit_price." },
+        "payer_email": { "type": "string", "in": "body", "description": "Optional payer email." },
+        "back_urls": { "type": "object", "in": "body", "description": "{\"success\":\"https://...\",\"failure\":\"...\",\"pending\":\"...\"}." }
+      },
+      "required": ["items"]
+    },
+    {
+      "name": "list_merchant_orders",
+      "description": "List merchant orders with optional date range and status filters.",
+      "method": "GET",
+      "path": "/v1/merchant_orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    }
+  ]
+}

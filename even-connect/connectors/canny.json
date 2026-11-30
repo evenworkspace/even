@@ -1,0 +1,166 @@
+{
+  "id": "canny",
+  "name": "Canny",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://canny.io",
+  "docs": "https://developers.canny.io/api-reference",
+  "use_case": "List Canny feedback boards, retrieve feature requests and their vote counts, and search user feedback across posts.",
+  "domain": "canny.io",
+  "aliases": ["feedback", "feature requests", "changelog", "product"],
+  "key_guide": {
+    "url": "https://canny.io/settings/api",
+    "steps": [
+      "Log in to your Canny account.",
+      "Go to Settings -> API Keys.",
+      "Create a new secret key or copy the existing one.",
+      "Pass it in the x-api-key header (or as the apiKey POST parameter)."
+    ],
+    "key_hint": "Secret API key"
+  },
+  "verify": {
+    "tool": "list_boards"
+  },
+  "connect_prompt": "Connect Canny to Even: call connect_begin(\"canny\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CANNY_API_KEY",
+    "in": "header",
+    "header": "x-api-key"
+  },
+  "tools": [
+    {
+      "name": "list_boards",
+      "description": "Check the credentials: returns all boards in the account.",
+      "method": "GET",
+      "path": "/api/v1/boards",
+      "params": {}
+    },
+    {
+      "name": "list_posts",
+      "description": "List posts (feature requests) on a board.",
+      "method": "GET",
+      "path": "/api/v1/posts",
+      "params": {
+        "board_id": { "type": "string", "in": "query", "description": "Board id to list posts from." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." },
+        "skip": { "type": "integer", "in": "query", "description": "Number to skip." }
+      }
+    },
+    {
+      "name": "get_post",
+      "description": "Get a single post by its id.",
+      "method": "GET",
+      "path": "/api/v1/posts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The post id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List users in the company.",
+      "method": "GET",
+      "path": "/api/v1/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." },
+        "skip": { "type": "integer", "in": "query", "description": "Number to skip." }
+      }
+    },
+    {
+      "name": "create_post",
+      "description": "Create a new post (feature request).",
+      "method": "POST",
+      "path": "/api/v1/posts",
+      "body": "json",
+      "params": {
+        "board_id": { "type": "string", "in": "body", "description": "Board id to post to." },
+        "title": { "type": "string", "in": "body", "description": "Post title." },
+        "details": { "type": "string", "in": "body", "description": "Post details." },
+        "author_id": { "type": "string", "in": "body", "description": "User id of the author." }
+      },
+      "required": ["board_id", "title"]
+    },
+    {
+      "name": "update_post",
+      "description": "Update a post's title, details, or status.",
+      "method": "PUT",
+      "path": "/api/v1/posts/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Post id." },
+        "title": { "type": "string", "in": "body", "description": "Updated title." },
+        "status": { "type": "string", "in": "body", "description": "Status: open, under_review, planned, in_progress, completed, declined." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_post",
+      "description": "Delete a post by id.",
+      "method": "DELETE",
+      "path": "/api/v1/posts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Post id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_user",
+      "description": "Create or update a user.",
+      "method": "POST",
+      "path": "/api/v1/users",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "User email (required)." },
+        "name": { "type": "string", "in": "body", "description": "User display name." },
+        "userID": { "type": "string", "in": "body", "description": "Your internal user ID." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get a single user by id.",
+      "method": "GET",
+      "path": "/api/v1/users/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "User id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_vote",
+      "description": "Add a vote to a post from a user.",
+      "method": "POST",
+      "path": "/api/v1/votes",
+      "body": "json",
+      "params": {
+        "post_id": { "type": "string", "in": "body", "description": "Post id to vote on." },
+        "user_id": { "type": "string", "in": "body", "description": "User id casting the vote." }
+      },
+      "required": ["post_id", "user_id"]
+    },
+    {
+      "name": "create_comment",
+      "description": "Add a comment to a post.",
+      "method": "POST",
+      "path": "/api/v1/comments",
+      "body": "json",
+      "params": {
+        "post_id": { "type": "string", "in": "body", "description": "Post id." },
+        "author_id": { "type": "string", "in": "body", "description": "User id of the comment author." },
+        "value": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["post_id", "author_id", "value"]
+    },
+    {
+      "name": "list_changelog_entries",
+      "description": "List changelog entries.",
+      "method": "GET",
+      "path": "/api/v1/changelog_entries",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "skip": { "type": "integer", "in": "query", "description": "Number to skip." }
+      }
+    }
+  ]
+}

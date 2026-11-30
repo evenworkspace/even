@@ -1,0 +1,188 @@
+{
+  "id": "auth0",
+  "name": "Auth0",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://your-tenant.auth0.com",
+  "base_url_secret": "AUTH0_DOMAIN",
+  "base_url_hint": "https://your-tenant.auth0.com (your Auth0 tenant domain)",
+  "docs": "https://auth0.com/docs/api/management/v2",
+  "use_case": "Query Auth0 users by role, retrieve connection settings, and audit recent login events for security compliance reviews.",
+  "domain": "auth0.com",
+  "aliases": ["identity", "sso", "user management", "authentication", "oidc"],
+  "key_guide": {
+    "url": "https://your-tenant.auth0.com/dashboard/settings/apis",
+    "steps": [
+      "Log in to Auth0 Dashboard, go to Applications > APIs > Auth0 Management API.",
+      "Click 'Machine to Machine Applications', authorize your app, and copy the token.",
+      "Or create a Machine-to-Machine app and get Client ID + Client Secret.",
+      "Enter your Auth0 tenant domain (e.g. https://your-tenant.auth0.com)."
+    ],
+    "key_hint": "Client ID + Client Secret (M2M app)"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Auth0 to Even: call connect_begin(\"auth0\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AUTH0_MANAGEMENT_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_users",
+      "description": "Check the token: list all users in the Auth0 tenant.",
+      "method": "GET",
+      "path": "/api/v2/users",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Lucene query for filtering users." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 50)." },
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields to include." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get details of a specific user by id.",
+      "method": "GET",
+      "path": "/api/v2/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID (e.g. auth0|...)." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "list_clients",
+      "description": "List all applications (clients) in the tenant.",
+      "method": "GET",
+      "path": "/api/v2/clients",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "list_connections",
+      "description": "List all identity provider connections.",
+      "method": "GET",
+      "path": "/api/v2/connections",
+      "params": {
+        "strategy": { "type": "string", "in": "query", "description": "Filter by strategy, e.g. google-oauth2." }
+      }
+    },
+    {
+      "name": "list_roles",
+      "description": "List all roles defined in the tenant.",
+      "method": "GET",
+      "path": "/api/v2/roles",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_logs",
+      "description": "Get tenant log events (logins, signups, API calls).",
+      "method": "GET",
+      "path": "/api/v2/logs",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field, e.g. date:-1." }
+      }
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user in the Auth0 tenant with email, password, and connection.",
+      "method": "POST",
+      "path": "/api/v2/users",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "User email." },
+        "password": { "type": "string", "in": "body", "description": "User password." },
+        "connection": { "type": "string", "in": "body", "description": "Database connection name, e.g. Username-Password-Authentication." },
+        "name": { "type": "string", "in": "body", "description": "User display name." }
+      },
+      "required": ["email", "password", "connection"]
+    },
+    {
+      "name": "update_user",
+      "description": "Update a user's metadata, email, or app_metadata by user_id. Send only the fields to change.",
+      "method": "PATCH",
+      "path": "/api/v2/users/{user_id}",
+      "body": "json",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id (e.g. auth0|...)." },
+        "email": { "type": "string", "in": "body", "description": "New email." },
+        "blocked": { "type": "boolean", "in": "body", "description": "Block or unblock the user." },
+        "user_metadata": { "type": "object", "in": "body", "description": "Custom user metadata." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "delete_user",
+      "description": "Permanently delete a user by user_id.",
+      "method": "DELETE",
+      "path": "/api/v2/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "get_client",
+      "description": "Get details of a single application (client) by its id.",
+      "method": "GET",
+      "path": "/api/v2/clients/{client_id}",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Client id." }
+      },
+      "required": ["client_id"]
+    },
+    {
+      "name": "create_role",
+      "description": "Create a new role in the tenant with a name and optional description.",
+      "method": "POST",
+      "path": "/api/v2/roles",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Role name." },
+        "description": { "type": "string", "in": "body", "description": "Role description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_role",
+      "description": "Get details of a specific role by id.",
+      "method": "GET",
+      "path": "/api/v2/roles/{role_id}",
+      "params": {
+        "role_id": { "type": "string", "in": "path", "description": "Role id." }
+      },
+      "required": ["role_id"]
+    },
+    {
+      "name": "assign_user_roles",
+      "description": "Assign one or more roles to a user.",
+      "method": "POST",
+      "path": "/api/v2/users/{user_id}/roles",
+      "body": "json",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "roles": { "type": "array", "in": "body", "description": "Array of role ids to assign." }
+      },
+      "required": ["user_id", "roles"]
+    },
+    {
+      "name": "get_connection",
+      "description": "Get details of a specific identity provider connection by id.",
+      "method": "GET",
+      "path": "/api/v2/connections/{connection_id}",
+      "params": {
+        "connection_id": { "type": "string", "in": "path", "description": "Connection id." }
+      },
+      "required": ["connection_id"]
+    }
+  ]
+}

@@ -1,0 +1,380 @@
+{
+  "id": "youtube",
+  "name": "YouTube (Data API v3)",
+  "version": "0.2.0",
+  "category": "media",
+  "base_url": "https://www.googleapis.com",
+  "docs": "https://developers.google.com/youtube/v3/docs",
+  "use_case": "Search YouTube videos and add them to playlists programmatically.",
+  "domain": "youtube.com",
+  "aliases": [
+    "video",
+    "youtube data",
+    "channels",
+    "google"
+  ],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Manage your YouTube videos, playlists, subscriptions, and channel data.",
+    "setup_note": "Bring your own Google OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/youtube.force-ssl",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect YouTube to Even: call connect_begin(\"youtube\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "YOUTUBE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_channel_info",
+    "arguments": {
+      "mine": "true"
+    }
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search YouTube videos, channels, and playlists. `q` is the search term. `type` can be video, channel, or playlist (comma-separated). Use `maxResults` to limit results (max 50).",
+      "method": "GET",
+      "path": "/youtube/v3/search",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated resource parts, e.g. snippet. Default snippet."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "video, channel, playlist (comma-separated)."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (0-50, default 5)."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "date, rating, relevance, title, viewCount."
+        },
+        "channelId": {
+          "type": "string",
+          "in": "query",
+          "description": "Restrict to a specific channel."
+        },
+        "regionCode": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code."
+        }
+      },
+      "required": [
+        "part",
+        "q"
+      ]
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Fetch channel details. Use mine=true for the authenticated user's channel, or specify an id. Requires part=snippet,statistics,contentDetails.",
+      "method": "GET",
+      "path": "/youtube/v3/channels",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,statistics,contentDetails,brandingSettings."
+        },
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Channel id (comma-separated for multiple)."
+        },
+        "mine": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true for the authenticated user's channel."
+        }
+      },
+      "required": [
+        "part"
+      ]
+    },
+    {
+      "name": "list_playlists",
+      "description": "List playlists for a channel, or the authenticated user's playlists (mine=true).",
+      "method": "GET",
+      "path": "/youtube/v3/playlists",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,contentDetails,player."
+        },
+        "channelId": {
+          "type": "string",
+          "in": "query",
+          "description": "Channel id to list playlists from."
+        },
+        "mine": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true for the authenticated user's playlists."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (0-50)."
+        }
+      },
+      "required": [
+        "part"
+      ]
+    },
+    {
+      "name": "create_playlist",
+      "description": "Create a new playlist for the authenticated user. `snippet` is an object with `title` (required) and optional `description`; `status` is an object with `privacyStatus` (public, unlisted, or private, defaults to private). Example snippet: {\"title\": \"My mix\", \"description\": \"Cool tracks\"}.",
+      "method": "POST",
+      "path": "/youtube/v3/playlists",
+      "body": "json",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,status. Use snippet,status."
+        },
+        "snippet": {
+          "type": "object",
+          "in": "body",
+          "description": "Object: {\"title\": \"...\", \"description\": \"...\"}. Title is required."
+        },
+        "status": {
+          "type": "object",
+          "in": "body",
+          "description": "Object: {\"privacyStatus\": \"private\" | \"unlisted\" | \"public\"}. Optional, defaults to private."
+        }
+      },
+      "required": [
+        "part",
+        "snippet"
+      ]
+    },
+    {
+      "name": "update_playlist",
+      "description": "Update a playlist's title, description, or privacy status. `id` is the playlist id, `snippet` is an object with optional `title`/`description`, `status` is an object with optional `privacyStatus`. Only pass the fields you want to change.",
+      "method": "PUT",
+      "path": "/youtube/v3/playlists",
+      "body": "json",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,status. Use snippet,status."
+        },
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "Playlist id to update (from list_playlists)."
+        },
+        "snippet": {
+          "type": "object",
+          "in": "body",
+          "description": "Object: {\"title\": \"...\", \"description\": \"...\"}."
+        },
+        "status": {
+          "type": "object",
+          "in": "body",
+          "description": "Object: {\"privacyStatus\": \"private\" | \"unlisted\" | \"public\"}."
+        }
+      },
+      "required": [
+        "part",
+        "id",
+        "snippet"
+      ]
+    },
+    {
+      "name": "delete_playlist",
+      "description": "Delete a playlist and remove all of its videos. The playlist `id` comes from list_playlists.",
+      "method": "DELETE",
+      "path": "/youtube/v3/playlists",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Playlist id to delete."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_playlist_items",
+      "description": "List videos in a playlist. `playlistId` is required. Use `maxResults` to limit (max 50).",
+      "method": "GET",
+      "path": "/youtube/v3/playlistItems",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,contentDetails,status."
+        },
+        "playlistId": {
+          "type": "string",
+          "in": "query",
+          "description": "Playlist id."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (0-50)."
+        },
+        "pageToken": {
+          "type": "string",
+          "in": "query",
+          "description": "Token for the next result page."
+        }
+      },
+      "required": [
+        "part",
+        "playlistId"
+      ]
+    },
+    {
+      "name": "get_video_details",
+      "description": "Fetch video details (title, description, statistics, tags) by id. Pass comma-separated ids for multiple videos.",
+      "method": "GET",
+      "path": "/youtube/v3/videos",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,statistics,contentDetails,player."
+        },
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Video id (comma-separated for multiple)."
+        }
+      },
+      "required": [
+        "part",
+        "id"
+      ]
+    },
+    {
+      "name": "add_playlist_item",
+      "description": "Add a video to a playlist. `snippet` must carry playlistId and resourceId: {\"playlistId\": \"PL...\", \"resourceId\": {\"kind\": \"youtube#video\", \"videoId\": \"...\"}}. Optionally add \"position\" to place it at a specific spot.",
+      "method": "POST",
+      "path": "/youtube/v3/playlistItems",
+      "body": "json",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet. Use snippet."
+        },
+        "snippet": {
+          "type": "object",
+          "in": "body",
+          "description": "Object: {\"playlistId\": \"PL...\", \"position\": 0, \"resourceId\": {\"kind\": \"youtube#video\", \"videoId\": \"...\"}}."
+        }
+      },
+      "required": [
+        "part",
+        "snippet"
+      ]
+    },
+    {
+      "name": "delete_playlist_item",
+      "description": "Remove a video from a playlist by its playlistItem id.",
+      "method": "DELETE",
+      "path": "/youtube/v3/playlistItems",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "PlaylistItem id (from list_playlist_items)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "update_playlist_item",
+      "description": "Update a playlist item, typically to reorder it within a playlist. `id` is the playlistItem id, `snippet` carries the new `position` (and playlistId/resourceId if moving between playlists). Example snippet: {\"position\": 0}.",
+      "method": "PUT",
+      "path": "/youtube/v3/playlistItems",
+      "body": "json",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,contentDetails. Use snippet."
+        },
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "PlaylistItem id (from list_playlist_items)."
+        },
+        "snippet": {
+          "type": "object",
+          "in": "body",
+          "description": "Object: {\"position\": 0, \"playlistId\": \"PL...\", \"resourceId\": {\"kind\": \"youtube#video\", \"videoId\": \"...\"}}. position is zero-based."
+        }
+      },
+      "required": [
+        "part",
+        "id",
+        "snippet"
+      ]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List the authenticated user's channel subscriptions. Returns channel id, title, and thumbnails.",
+      "method": "GET",
+      "path": "/youtube/v3/subscriptions",
+      "params": {
+        "part": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated parts: snippet,contentDetails."
+        },
+        "mine": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true for the authenticated user's subscriptions."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (0-50)."
+        }
+      },
+      "required": [
+        "part",
+        "mine"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "id": "foxy-io",
+  "name": "Foxy.io",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.foxycart.com",
+  "docs": "https://api.foxycart.com/docs",
+  "use_case": "Foxy.io lists ecommerce transactions and recurring subscriptions, retrieves customer details, and manages subscriber information.",
+  "domain": "foxycart.com",
+  "aliases": ["ecommerce", "cart", "foxycart", "subscriptions", "checkout"],
+  "key_guide": {
+    "url": "https://admin.foxy.io/settings/api",
+    "steps": [
+      "Log into your Foxy admin dashboard at admin.foxy.io.",
+      "Go to Settings > API and click 'Create API Key'.",
+      "Copy the generated API secret key; it is shown only once."
+    ],
+    "key_hint": "API secret key"
+  },
+  "verify": { "tool": "list_transactions" },
+  "connect_prompt": "Connect Foxy.io to Even: call connect_begin(\"foxy-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FOXY_API_SECRET",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_transactions",
+      "description": "List transactions (orders) with optional date range and pagination.",
+      "method": "GET",
+      "path": "/transactions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 20)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "date_filter": { "type": "string", "in": "query", "description": "Filter by date (ISO 8601)." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional search and pagination.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 20)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "q": { "type": "string", "in": "query", "description": "Search by name or email." }
+      }
+    },
+    {
+      "name": "list_products",
+      "description": "List products in the store catalog with optional pagination.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 20)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID with full details including addresses and subscriptions.",
+      "method": "GET",
+      "path": "/customers/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List recurring subscriptions with optional status filter and pagination.",
+      "method": "GET",
+      "path": "/subscriptions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 20)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status (active, canceled, past_due)." }
+      }
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get a single transaction by id.",
+      "method": "GET",
+      "path": "/transactions/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Transaction ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by id.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by id.",
+      "method": "GET",
+      "path": "/subscriptions/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_subscription",
+      "description": "Update a subscription (change plan, pause, etc.).",
+      "method": "PATCH",
+      "path": "/subscriptions/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Subscription ID." },
+        "status": { "type": "string", "in": "body", "description": "active, canceled, paused." },
+        "product_name": { "type": "string", "in": "body", "description": "Product name for subscription." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel a subscription immediately or at period end.",
+      "method": "POST",
+      "path": "/subscriptions/{id}/cancel",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Subscription ID." },
+        "at_period_end": { "type": "boolean", "in": "body", "description": "Cancel at period end (default true)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." },
+        "email": { "type": "string", "in": "body", "description": "Email address." }
+      },
+      "required": ["first_name", "last_name", "email"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update a customer's details.",
+      "method": "PATCH",
+      "path": "/customers/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Customer ID." },
+        "first_name": { "type": "string", "in": "body", "description": "Updated first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Updated last name." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a new recurring subscription for a customer.",
+      "method": "POST",
+      "path": "/subscriptions",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "integer", "in": "body", "description": "Customer ID." },
+        "product_name": { "type": "string", "in": "body", "description": "Product name for subscription." },
+        "price": { "type": "number", "in": "body", "description": "Recurring price." }
+      },
+      "required": ["customer_id", "product_name", "price"]
+    }
+  ]
+}

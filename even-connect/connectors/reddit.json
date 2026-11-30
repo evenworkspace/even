@@ -1,0 +1,295 @@
+{
+  "id": "reddit",
+  "name": "Reddit",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://oauth.reddit.com",
+  "docs": "https://www.reddit.com/dev/api",
+  "use_case": "List subreddits the user is subscribed to and fetch hot posts from subreddits.",
+  "domain": "reddit.com",
+  "aliases": [
+    "discussion",
+    "forums",
+    "subreddit",
+    "posts",
+    "comments"
+  ],
+  "oauth": {
+    "provider": "Reddit",
+    "scopes_note": "Read your Reddit account, posts, and subscribed subreddits.",
+    "setup_note": "Bring your own Reddit OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Reddit gates new OAuth app approvals; duration=permanent is required for a refresh token.",
+    "authorize_url": "https://www.reddit.com/api/v1/authorize",
+    "token_url": "https://www.reddit.com/api/v1/access_token",
+    "scopes": "identity read mysubreddits",
+    "token_auth_style": "basic",
+    "authorize_params": {
+      "duration": "permanent"
+    }
+  },
+  "key_guide": {
+    "url": "https://www.reddit.com/prefs/apps",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Reddit's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Reddit app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Reddit to Even: call connect_begin(\"reddit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "REDDIT_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_my_identity"
+  },
+  "tools": [
+    {
+      "name": "get_my_identity",
+      "description": "Check the connection: returns the authenticated Reddit user's identity (name, comment karma, link karma).",
+      "method": "GET",
+      "path": "/api/v1/me",
+      "params": {}
+    },
+    {
+      "name": "list_my_subreddits",
+      "description": "List subreddits the authenticated user is subscribed to. Use subscriber=true for subscribed (default) or contributor/moderator for other views.",
+      "method": "GET",
+      "path": "/subreddits/mine/subscriber",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (default 25, max 100)."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Fullname of last item for pagination."
+        }
+      }
+    },
+    {
+      "name": "get_hot_posts",
+      "description": "Get hot posts from a subreddit. Use \"popular\" or \"all\" for the front page.",
+      "method": "GET",
+      "path": "/r/{subreddit}/hot",
+      "params": {
+        "subreddit": {
+          "type": "string",
+          "in": "path",
+          "description": "Subreddit name (without r/)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (default 25, max 100)."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Fullname of last item for pagination."
+        },
+        "g": {
+          "type": "string",
+          "in": "query",
+          "description": "Global listing: GLOBAL, US, AR, etc."
+        }
+      },
+      "required": [
+        "subreddit"
+      ]
+    },
+    {
+      "name": "search_subreddits",
+      "description": "Search subreddits by name or topic.",
+      "method": "GET",
+      "path": "/api/subreddit_autocomplete_v2",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "include_over_18": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include NSFW results."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_post_comments",
+      "description": "Get comments from a post. Use the post's fullname (e.g. t3_abc123) or article ID. Returns the post and its comment tree.",
+      "method": "GET",
+      "path": "/r/{subreddit}/comments/{article_id}",
+      "params": {
+        "subreddit": {
+          "type": "string",
+          "in": "path",
+          "description": "Subreddit name."
+        },
+        "article_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Post id (the base36 id, e.g. abc123)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max comments (default 25, max 500)."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "confidence, top, new, controversial, or old."
+        },
+        "depth": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max nesting depth."
+        }
+      },
+      "required": [
+        "subreddit",
+        "article_id"
+      ]
+    },
+    {
+      "name": "get_new_posts",
+      "description": "Get new (rising new) posts from a subreddit.",
+      "method": "GET",
+      "path": "/r/{subreddit}/new",
+      "params": {
+        "subreddit": {
+          "type": "string",
+          "in": "path",
+          "description": "Subreddit name (without r/)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (default 25, max 100)."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Fullname of last item for pagination."
+        }
+      },
+      "required": [
+        "subreddit"
+      ]
+    },
+    {
+      "name": "get_top_posts",
+      "description": "Get top posts from a subreddit for a given time period.",
+      "method": "GET",
+      "path": "/r/{subreddit}/top",
+      "params": {
+        "subreddit": {
+          "type": "string",
+          "in": "path",
+          "description": "Subreddit name (without r/)."
+        },
+        "t": {
+          "type": "string",
+          "in": "query",
+          "description": "hour, day, week, month, year, or all."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (default 25, max 100)."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Fullname of last item for pagination."
+        }
+      },
+      "required": [
+        "subreddit"
+      ]
+    },
+    {
+      "name": "get_subreddit_info",
+      "description": "Get details about a subreddit including subscriber count, description, and rules.",
+      "method": "GET",
+      "path": "/r/{subreddit}/about",
+      "params": {
+        "subreddit": {
+          "type": "string",
+          "in": "path",
+          "description": "Subreddit name (without r/)."
+        }
+      },
+      "required": [
+        "subreddit"
+      ]
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get a Reddit user's public profile and karma.",
+      "method": "GET",
+      "path": "/user/{username}/about",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "Reddit username."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "submit_post",
+      "description": "Submit a new text or link post to a subreddit. `title` and `subreddit` are required.",
+      "method": "POST",
+      "path": "/api/submit",
+      "params": {
+        "sr": {
+          "type": "string",
+          "in": "query",
+          "description": "Subreddit name (without r/)."
+        },
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "Post title."
+        },
+        "kind": {
+          "type": "string",
+          "in": "query",
+          "description": "self for text post, link for URL post."
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Post body text for self posts."
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "URL for link posts."
+        }
+      },
+      "required": [
+        "sr",
+        "title"
+      ]
+    }
+  ]
+}

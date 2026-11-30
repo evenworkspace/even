@@ -1,0 +1,130 @@
+{
+  "id": "bitwarden",
+  "name": "Bitwarden",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api.bitwarden.com",
+  "docs": "https://bitwarden.com/help/api/",
+  "use_case": "List Bitwarden vault collections and cipher items, then retrieve organization members for access audits and provisioning.",
+  "domain": "bitwarden.com",
+  "aliases": ["password manager", "secrets", "vault", "credentials", "passwords"],
+  "key_guide": {
+    "url": "https://vault.bitwarden.com/#/settings/security/api-keys",
+    "steps": [
+      "Log in to the Bitwarden web vault, go to Settings > Security > API Keys.",
+      "Click 'View API Key' and copy the client_id and client_secret.",
+      "The client_id is the first field; the client_secret is the second."
+    ],
+    "key_hint": "Client ID + Client Secret"
+  },
+  "verify": { "tool": "list_collections" },
+  "connect_prompt": "Connect Bitwarden to Even: call connect_begin(\"bitwarden\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "BITWARDEN_CLIENT_SECRET",
+    "username_label": "Client ID (organization.xxx or user.xxx)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_collections",
+      "description": "Check the token: list all collections in the vault.",
+      "method": "GET",
+      "path": "/api/collections",
+      "params": {}
+    },
+    {
+      "name": "list_items",
+      "description": "List all items in the vault (passwords, notes, cards).",
+      "method": "GET",
+      "path": "/api/ciphers",
+      "params": {
+        "collectionId": { "type": "string", "in": "query", "description": "Filter by collection ID." }
+      }
+    },
+    {
+      "name": "get_item",
+      "description": "Get details of a specific vault item (cipher) by id.",
+      "method": "GET",
+      "path": "/api/ciphers/{cipher_id}",
+      "params": {
+        "cipher_id": { "type": "string", "in": "path", "description": "Cipher/item ID." }
+      },
+      "required": ["cipher_id"]
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations the user belongs to.",
+      "method": "GET",
+      "path": "/api/organizations",
+      "params": {}
+    },
+    {
+      "name": "list_members",
+      "description": "List members of an organization.",
+      "method": "GET",
+      "path": "/api/organizations/{org_id}/members",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["org_id"]
+    },
+    {
+      "name": "get_collection",
+      "description": "Get details of a specific collection by id.",
+      "method": "GET",
+      "path": "/api/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection ID." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of a specific organization.",
+      "method": "GET",
+      "path": "/api/organizations/{org_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["org_id"]
+    },
+    {
+      "name": "list_organization_collections",
+      "description": "List collections within an organization.",
+      "method": "GET",
+      "path": "/api/organizations/{org_id}/collections",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["org_id"]
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects (Bitwarden Secrets Manager) for an organization.",
+      "method": "GET",
+      "path": "/api/projects",
+      "params": {
+        "organizationId": { "type": "string", "in": "query", "description": "Organization ID to filter by." }
+      }
+    },
+    {
+      "name": "create_item",
+      "description": "Create a new vault item (cipher).",
+      "method": "POST",
+      "path": "/api/ciphers",
+      "body": "json",
+      "params": {
+        "type": { "type": "integer", "in": "body", "description": "Cipher type: 1=login, 2=note, 3=card, 4=identity." },
+        "name": { "type": "string", "in": "body", "description": "Name of the item." },
+        "notes": { "type": "string", "in": "body", "description": "Notes for the item." },
+        "folderId": { "type": "string", "in": "body", "description": "Folder ID to place the item in." },
+        "favorite": { "type": "boolean", "in": "body", "description": "Whether the item is a favorite." },
+        "organizationId": { "type": "string", "in": "body", "description": "Organization ID for org-owned items." },
+        "collectionIds": { "type": "array", "in": "body", "description": "Collection IDs to assign the item to." },
+        "login": { "type": "object", "in": "body", "description": "Login details: {username, password, uris}." }
+      },
+      "required": ["type", "name", "login"]
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "id": "workos",
+  "name": "WorkOS",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api.workos.com",
+  "docs": "https://workos.com/docs/reference",
+  "use_case": "List all WorkOS organizations and retrieve users in user management system.",
+  "domain": "workos.com",
+  "aliases": ["identity", "sso", "auth", "directory sync", "user management"],
+  "key_guide": {
+    "url": "https://dashboard.workos.com/api-keys",
+    "steps": [
+      "Log in to WorkOS Dashboard, go to API Keys from the sidebar.",
+      "Click 'Create API Key', name it, select environment, and copy the key.",
+      "Paste the key (starts with sk_... for live or sk_test_... for test)."
+    ],
+    "key_hint": "sk_... (secret API key)"
+  },
+  "verify": { "tool": "list_organizations" },
+  "connect_prompt": "Connect WorkOS to Even: call connect_begin(\"workos\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WORKOS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_organizations",
+      "description": "Check the token: list all organizations configured in WorkOS.",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details for a specific organization by id.",
+      "method": "GET",
+      "path": "/organizations/{organization_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List users in the WorkOS user management system.",
+      "method": "GET",
+      "path": "/user_management/users",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get details for a specific user by id.",
+      "method": "GET",
+      "path": "/user_management/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "list_directory_sync",
+      "description": "List directory sync connections.",
+      "method": "GET",
+      "path": "/directories",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user in the WorkOS user management system with email and optional password.",
+      "method": "POST",
+      "path": "/user_management/users",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "User email (required)." },
+        "password": { "type": "string", "in": "body", "description": "Optional password." },
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "delete_user",
+      "description": "Permanently delete a user by id.",
+      "method": "DELETE",
+      "path": "/user_management/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User ID to delete." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "create_organization",
+      "description": "Create a new organization with domains and optional name.",
+      "method": "POST",
+      "path": "/organizations",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Organization name." },
+        "domains": { "type": "array", "in": "body", "description": "Array of domain objects." }
+      },
+      "required": ["name", "domains"]
+    },
+    {
+      "name": "delete_organization",
+      "description": "Permanently delete an organization by id.",
+      "method": "DELETE",
+      "path": "/organizations/{organization_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID to delete." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "list_directory_groups",
+      "description": "List directory groups for a directory sync connection.",
+      "method": "GET",
+      "path": "/directories/{directory_id}/groups",
+      "params": {
+        "directory_id": { "type": "string", "in": "path", "description": "Directory ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["directory_id"]
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "id": "sparkpost",
+  "name": "SparkPost",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.sparkpost.com/api/v1",
+  "docs": "https://developers.sparkpost.com/api",
+  "use_case": "SparkPost sends transactional emails, tracks delivery events and opens, and retrieves email metrics and webhooks.",
+  "domain": "sparkpost.com",
+  "aliases": ["sparkpost", "email", "transactional", "deliverability", "message"],
+  "key_guide": {
+    "url": "https://app.sparkpost.com/account/api-keys",
+    "steps": [
+      "Open Account, then API Keys.",
+      "Click Create API Key, grant Transmissions: Read/Write, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "64-char hex string"
+  },
+  "verify": { "tool": "get_account" },
+  "connect_prompt": "Connect SparkPost to Even: call connect_begin(\"sparkpost\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPARKPOST_API_KEY",
+    "in": "header",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Check the credentials: returns account id, company name, and status.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "send_transmission",
+      "description": "Send an email transmission. `recipients` is an array of address objects. `content` has from, subject, html/text.",
+      "method": "POST",
+      "path": "/transmissions",
+      "body": "json",
+      "params": {
+        "recipients": { "type": "array", "in": "body", "description": "[{\"address\": {\"email\": \"a@b.com\"}}]." },
+        "content": { "type": "object", "in": "body", "description": "{\"from\": {\"name\": \"Sender\", \"email\": \"s@d.com\"}, \"subject\": \"...\", \"html\": \"...\"}." },
+        "options": { "type": "object", "in": "body", "description": "Optional: {\"open_tracking\": true, \"click_tracking\": true}." },
+        "campaign_id": { "type": "string", "in": "body", "description": "Optional campaign id for grouping metrics." }
+      },
+      "required": ["recipients", "content"]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List all webhooks configured on the account.",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {
+        "timezone": { "type": "string", "in": "query", "description": "Timezone for timestamps, e.g. America/New_York." }
+      }
+    },
+    {
+      "name": "get_message_events",
+      "description": "Retrieve events (deliveries, opens, clicks, bounces, etc.) over a time range.",
+      "method": "GET",
+      "path": "/events/message",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Start datetime in RFC 3339 format." },
+        "to": { "type": "string", "in": "query", "description": "End datetime in RFC 3339 format." },
+        "events": { "type": "string", "in": "query", "description": "Comma-separated event types: delivery, open, click, bounce, spam_complaint." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 1000)." }
+      },
+      "required": ["from", "to"]
+    },
+    {
+      "name": "get_deliverability_metrics",
+      "description": "Get deliverability metrics (targeted, sent, accepted, bounced, etc.) aggregated over a time range.",
+      "method": "GET",
+      "path": "/metrics/deliverability",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Start datetime in RFC 3339 format." },
+        "to": { "type": "string", "in": "query", "description": "End datetime in RFC 3339 format." },
+        "metrics": { "type": "string", "in": "query", "description": "Comma-separated: count_targeted, count_sent, count_accepted, count_bounce, count_open, count_click." }
+      },
+      "required": ["from", "to"]
+    },
+    {
+      "name": "get_transmission",
+      "description": "Get the status and details of a previously sent transmission by its id.",
+      "method": "GET",
+      "path": "/transmissions/{transmission_id}",
+      "params": {
+        "transmission_id": { "type": "string", "in": "path", "description": "Transmission ID." }
+      },
+      "required": ["transmission_id"]
+    },
+    {
+      "name": "get_webhook",
+      "description": "Get details of a specific webhook by its id.",
+      "method": "GET",
+      "path": "/webhooks/{webhook_id}",
+      "params": {
+        "webhook_id": { "type": "string", "in": "path", "description": "Webhook ID." }
+      },
+      "required": ["webhook_id"]
+    },
+    {
+      "name": "create_webhook",
+      "description": "Create a new webhook endpoint. `target` is the URL to send events to; `events` is an array of event types.",
+      "method": "POST",
+      "path": "/webhooks",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Webhook name." },
+        "target": { "type": "string", "in": "body", "description": "Webhook target URL." },
+        "events": { "type": "array", "in": "body", "description": "Array of event types, e.g. delivery, open, click." }
+      },
+      "required": ["name", "target", "events"]
+    },
+    {
+      "name": "list_templates",
+      "description": "List email templates stored in the account.",
+      "method": "GET",
+      "path": "/templates",
+      "params": {}
+    },
+    {
+      "name": "list_suppressions",
+      "description": "List suppressed recipients (bounces, spam complaints, unsubscribes).",
+      "method": "GET",
+      "path": "/suppression-list",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Start datetime in RFC 3339 format." },
+        "to": { "type": "string", "in": "query", "description": "End datetime in RFC 3339 format." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 1000)." }
+      }
+    },
+    {
+      "name": "upsert_suppression",
+      "description": "Add or update an entry in the suppression list. `recipients` is an array of objects with address, type (non_transactional, non_commercial), and description.",
+      "method": "POST",
+      "path": "/suppression-list",
+      "body": "json",
+      "params": {
+        "recipients": { "type": "array", "in": "body", "description": "[{\"address\":{\"email\":\"a@b.com\"},\"type\":\"non_commercial\",\"description\":\"Unsubscribed\"}]." }
+      },
+      "required": ["recipients"]
+    },
+    {
+      "name": "list_sending_ips",
+      "description": "List dedicated sending IPs assigned to the account with their status and pool assignments.",
+      "method": "GET",
+      "path": "/sending-ips",
+      "params": {}
+    }
+  ]
+}

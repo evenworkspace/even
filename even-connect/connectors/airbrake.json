@@ -1,0 +1,164 @@
+{
+  "id": "airbrake",
+  "name": "Airbrake",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.airbrake.io",
+  "docs": "https://docs.airbrake.io/api/",
+  "use_case": "Monitor error groups in Airbrake projects, investigate notices, and record deploys to track production releases.",
+  "domain": "airbrake.io",
+  "aliases": ["errors", "exceptions", "bug-tracking", "error-monitoring", "deploys"],
+  "key_guide": {
+    "url": "https://airbrake.io/users/edit",
+    "steps": [
+      "Log into Airbrake and go to your user settings (or project settings for a project key).",
+      "Under 'API Key' copy your user API key (for read access to all projects).",
+      "Use the user key for read operations; project keys are for deploys and error submission."
+    ],
+    "key_hint": "User API key (starts with a UUID-like string)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Airbrake to Even: call connect_begin(\"airbrake\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AIRBRAKE_USER_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects with stats (notice count, resolved and unresolved groups).",
+      "method": "GET",
+      "path": "/api/v4/projects",
+      "params": {}
+    },
+    {
+      "name": "list_groups",
+      "description": "List error groups for a project, paginated.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/groups",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id (numeric)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "archived": { "type": "boolean", "in": "query", "description": "Filter to archived groups." },
+        "muted": { "type": "boolean", "in": "query", "description": "Filter to muted groups." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_notices",
+      "description": "List individual error notices for a group.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/groups/{group_id}/notices",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "group_id": { "type": "integer", "in": "path", "description": "Error group id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max notices per page." }
+      },
+      "required": ["project_id", "group_id"]
+    },
+    {
+      "name": "create_deploy",
+      "description": "Record a deploy (release tracking).",
+      "method": "POST",
+      "path": "/api/v4/projects/{project_id}/deploys",
+      "body": "form",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "environment": { "type": "string", "in": "body", "description": "Deploy environment, e.g. production." },
+        "revision": { "type": "string", "in": "body", "description": "Git SHA or version tag." },
+        "repository": { "type": "string", "in": "body", "description": "Repository URL." }
+      },
+      "required": ["project_id", "environment", "revision"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a single project by id.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id (numeric)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_group",
+      "description": "Get details of a single error group by id.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/groups/{group_id}",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "group_id": { "type": "integer", "in": "path", "description": "Error group id." }
+      },
+      "required": ["project_id", "group_id"]
+    },
+    {
+      "name": "resolve_group",
+      "description": "Mark an error group as resolved.",
+      "method": "PUT",
+      "path": "/api/v4/projects/{project_id}/groups/{group_id}/resolve",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "group_id": { "type": "integer", "in": "path", "description": "Error group id." }
+      },
+      "required": ["project_id", "group_id"]
+    },
+    {
+      "name": "mute_group",
+      "description": "Mute notifications for an error group.",
+      "method": "PUT",
+      "path": "/api/v4/projects/{project_id}/groups/{group_id}/mute",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "group_id": { "type": "integer", "in": "path", "description": "Error group id." }
+      },
+      "required": ["project_id", "group_id"]
+    },
+    {
+      "name": "unmute_group",
+      "description": "Unmute notifications for an error group.",
+      "method": "DELETE",
+      "path": "/api/v4/projects/{project_id}/groups/{group_id}/mute",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "group_id": { "type": "integer", "in": "path", "description": "Error group id." }
+      },
+      "required": ["project_id", "group_id"]
+    },
+    {
+      "name": "list_deploys",
+      "description": "List deploys for a project, newest first.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/deploys",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_notice",
+      "description": "Get details for a single error notice.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/groups/{group_id}/notices/{notice_id}",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "Project id." },
+        "group_id": { "type": "integer", "in": "path", "description": "Error group id." },
+        "notice_id": { "type": "integer", "in": "path", "description": "Notice id." }
+      },
+      "required": ["project_id", "group_id", "notice_id"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project.",
+      "method": "POST",
+      "path": "/api/v4/projects",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

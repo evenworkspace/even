@@ -1,0 +1,134 @@
+{
+  "id": "tomtom",
+  "name": "TomTom",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.tomtom.com",
+  "docs": "https://developer.tomtom.com/apis",
+  "use_case": "Geocode locations with TomTom and calculate routes between multiple waypoints.",
+  "domain": "tomtom.com",
+  "aliases": ["maps", "geocoding", "navigation", "traffic", "location"],
+  "key_guide": {
+    "url": "https://developer.tomtom.com/user/me/apps",
+    "steps": [
+      "Log into the TomTom Developer portal and create or select an app.",
+      "Copy the API Key from your app dashboard.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "geocode", "arguments": { "q": "Nairobi" } },
+  "connect_prompt": "Connect TomTom to Even: call connect_begin(\"tomtom\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TOMTOM_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "geocode",
+      "description": "Forward geocode a location query into coordinates and address details.",
+      "method": "GET",
+      "path": "/search/2/geocode/{q}.json",
+      "params": {
+        "q": { "type": "string", "in": "path", "description": "Location query, e.g. Nairobi, Kenya." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode coordinates into a human-readable address.",
+      "method": "GET",
+      "path": "/search/2/reverseGeocode/{lat},{lng}.json",
+      "params": {
+        "lat": { "type": "number", "in": "path", "description": "Latitude." },
+        "lng": { "type": "number", "in": "path", "description": "Longitude." }
+      },
+      "required": ["lat", "lng"]
+    },
+    {
+      "name": "search_poi",
+      "description": "Search for points of interest near a location. Returns places with names, categories, and coordinates.",
+      "method": "GET",
+      "path": "/search/2/search/{query}.json",
+      "params": {
+        "query": { "type": "string", "in": "path", "description": "Search query, e.g. coffee shop." },
+        "lat": { "type": "number", "in": "query", "description": "Center latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Center longitude." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "traffic_incidents",
+      "description": "Get traffic incidents within a bounding box or around a point.",
+      "method": "GET",
+      "path": "/traffic/4/incidentDetail/{bbox}/{ext}/json",
+      "params": {
+        "bbox": { "type": "string", "in": "path", "description": "Bounding box: southLat,southLng,northLat,northLng." },
+        "ext": { "type": "string", "in": "path", "description": "Extent size (s1 for small or full)." }
+      },
+      "required": ["bbox", "ext"]
+    },
+    {
+      "name": "calculate_route",
+      "description": "Calculate a route between two points with optional waypoints. Returns distance, travel time, and instructions.",
+      "method": "GET",
+      "path": "/routing/1/calculateRoute/{source}:{destination}/json",
+      "params": {
+        "source": { "type": "string", "in": "path", "description": "Origin coordinates: lat,lng." },
+        "destination": { "type": "string", "in": "path", "description": "Destination coordinates: lat,lng." }
+      },
+      "required": ["source", "destination"]
+    },
+    {
+      "name": "route_matrix",
+      "description": "Calculate a matrix of routes from an origin to multiple destinations. Returns distances and travel times.",
+      "method": "POST",
+      "path": "/routing/1/routeMatrix/{sourceLat},{sourceLng}:{destLat},{destLng}/json",
+      "body": "json",
+      "params": {
+        "sourceLat": { "type": "number", "in": "path", "description": "Origin latitude." },
+        "sourceLng": { "type": "number", "in": "path", "description": "Origin longitude." },
+        "destLat": { "type": "number", "in": "path", "description": "Destination latitude." },
+        "destLng": { "type": "number", "in": "path", "description": "Destination longitude." }
+      },
+      "required": ["sourceLat", "sourceLng", "destLat", "destLng"]
+    },
+    {
+      "name": "timezone_info",
+      "description": "Get timezone information for a given set of coordinates.",
+      "method": "GET",
+      "path": "/timezone/timezoneInfo/json",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "address_lookup",
+      "description": "Look up an address by its free-form text. Returns normalized address and coordinates.",
+      "method": "GET",
+      "path": "/search/2/address/{q}.json",
+      "params": {
+        "q": { "type": "string", "in": "path", "description": "Free-form address query." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "traffic_flow",
+      "description": "Get real-time traffic flow data for a point on the map.",
+      "method": "GET",
+      "path": "/traffic/4/flowSegmentData/absolute/json",
+      "params": {
+        "point": { "type": "string", "in": "query", "description": "Coordinates: lat,lng." },
+        "zoom": { "type": "integer", "in": "query", "description": "Zoom level (0-18)." }
+      },
+      "required": ["point"]
+    }
+  ]
+}

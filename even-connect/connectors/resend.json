@@ -1,0 +1,191 @@
+{
+  "id": "resend",
+  "name": "Resend",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.resend.com",
+  "docs": "https://resend.com/docs/api-reference",
+  "use_case": "Send an email using a verified domain, list sending domains with verification status, and manage contact audiences.",
+  "domain": "resend.com",
+  "aliases": ["email", "smtp", "transactional", "newsletter"],
+  "key_guide": {
+    "url": "https://resend.com/api-keys",
+    "steps": [
+      "Click 'Create API Key'.",
+      "Choose 'Sending access' scope (full access only if you manage domains too).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "re_..."
+  },
+  "verify": { "tool": "list_domains" },
+  "connect_prompt": "Connect Resend to Even: call connect_begin(\"resend\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RESEND_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "send_email",
+      "description": "Send an email. `from` must use a verified domain. `html` and `text` are the body alternatives; provide at least one.",
+      "method": "POST",
+      "path": "/emails",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Sender, e.g. \"Even <hello@even.dev>\"." },
+        "to": { "type": "string", "in": "body", "description": "Recipient email address." },
+        "subject": { "type": "string", "in": "body", "description": "Subject line." },
+        "html": { "type": "string", "in": "body", "description": "HTML body." },
+        "text": { "type": "string", "in": "body", "description": "Plain-text body." }
+      },
+      "required": ["from", "to", "subject"]
+    },
+    {
+      "name": "get_email",
+      "description": "Fetch a sent email's status and metadata by id.",
+      "method": "GET",
+      "path": "/emails/{email_id}",
+      "params": {
+        "email_id": { "type": "string", "in": "path", "description": "The email id returned by send_email." }
+      },
+      "required": ["email_id"]
+    },
+    {
+      "name": "list_domains",
+      "description": "List sending domains and their verification status.",
+      "method": "GET",
+      "path": "/domains",
+      "params": {}
+    },
+    {
+      "name": "get_domain",
+      "description": "Get a single sending domain by id, including its DNS records and verification status.",
+      "method": "GET",
+      "path": "/domains/{domain_id}",
+      "params": {
+        "domain_id": { "type": "string", "in": "path", "description": "Domain id from list_domains." }
+      },
+      "required": ["domain_id"]
+    },
+    {
+      "name": "list_audiences",
+      "description": "List audiences (contact lists) in the account.",
+      "method": "GET",
+      "path": "/audiences",
+      "params": {}
+    },
+    {
+      "name": "create_audience",
+      "description": "Create a new audience (contact list). Returns the audience id.",
+      "method": "POST",
+      "path": "/audiences",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Audience name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts within an audience.",
+      "method": "GET",
+      "path": "/audiences/{audience_id}/contacts",
+      "params": {
+        "audience_id": { "type": "string", "in": "path", "description": "Audience id." }
+      },
+      "required": ["audience_id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Add a contact to an audience. `email` is required; set `unsubscribed` to control marketing consent.",
+      "method": "POST",
+      "path": "/audiences/{audience_id}/contacts",
+      "body": "json",
+      "params": {
+        "audience_id": { "type": "string", "in": "path", "description": "Audience id to add the contact to." },
+        "email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "first_name": { "type": "string", "in": "body", "description": "First name (optional)." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name (optional)." },
+        "unsubscribed": { "type": "boolean", "in": "body", "description": "Whether the contact is unsubscribed." }
+      },
+      "required": ["audience_id", "email"]
+    },
+    {
+      "name": "list_api_keys",
+      "description": "List the account's API keys (metadata only, not the secret values).",
+      "method": "GET",
+      "path": "/api-keys",
+      "params": {}
+    },
+    {
+      "name": "update_contact",
+      "description": "Update a contact's details within an audience.",
+      "method": "PATCH",
+      "path": "/audiences/{audience_id}/contacts/{contact_id}",
+      "body": "json",
+      "params": {
+        "audience_id": { "type": "string", "in": "path", "description": "Audience id." },
+        "contact_id": { "type": "string", "in": "path", "description": "Contact id." },
+        "first_name": { "type": "string", "in": "body", "description": "Updated first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Updated last name." },
+        "unsubscribed": { "type": "boolean", "in": "body", "description": "Unsubscribe status." }
+      },
+      "required": ["audience_id", "contact_id"]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Remove a contact from an audience.",
+      "method": "DELETE",
+      "path": "/audiences/{audience_id}/contacts/{contact_id}",
+      "params": {
+        "audience_id": { "type": "string", "in": "path", "description": "Audience id." },
+        "contact_id": { "type": "string", "in": "path", "description": "Contact id to delete." }
+      },
+      "required": ["audience_id", "contact_id"]
+    },
+    {
+      "name": "get_audience",
+      "description": "Get a single audience by id.",
+      "method": "GET",
+      "path": "/audiences/{audience_id}",
+      "params": {
+        "audience_id": { "type": "string", "in": "path", "description": "Audience id." }
+      },
+      "required": ["audience_id"]
+    },
+    {
+      "name": "delete_audience",
+      "description": "Delete an audience and all its contacts.",
+      "method": "DELETE",
+      "path": "/audiences/{audience_id}",
+      "params": {
+        "audience_id": { "type": "string", "in": "path", "description": "Audience id to delete." }
+      },
+      "required": ["audience_id"]
+    },
+    {
+      "name": "create_domain",
+      "description": "Create a new sending domain. Must verify DNS records before sending.",
+      "method": "POST",
+      "path": "/domains",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Domain name, e.g. example.com." },
+        "region": { "type": "string", "in": "body", "description": "us-east-1 or eu-west-1." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_domain",
+      "description": "Delete a sending domain by id.",
+      "method": "DELETE",
+      "path": "/domains/{domain_id}",
+      "params": {
+        "domain_id": { "type": "string", "in": "path", "description": "Domain id from list_domains." }
+      },
+      "required": ["domain_id"]
+    }
+  ]
+}

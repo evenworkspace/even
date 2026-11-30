@@ -1,0 +1,176 @@
+{
+  "id": "scraperapi",
+  "name": "ScraperAPI",
+  "version": "0.1.0",
+  "category": "web",
+  "base_url": "https://api.scraperapi.com",
+  "docs": "https://docs.scraperapi.com/",
+  "use_case": "Scrape web pages with ScraperAPI proxy, search Google and Amazon, retrieve structured product information.",
+  "domain": "scraperapi.com",
+  "aliases": ["scraping", "proxy", "crawler", "web", "html"],
+  "key_guide": {
+    "url": "https://dashboard.scraperapi.com/",
+    "steps": ["Sign in to the dashboard.", "Copy your API key."],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "account" },
+  "connect_prompt": "Connect ScraperAPI to Even: call connect_begin(\"scraperapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCRAPERAPI_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "account",
+      "description": "Check the key: returns request quota and usage.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "scrape",
+      "description": "Fetch a page's rendered HTML through the proxy.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "URL to scrape." },
+        "render": { "type": "boolean", "in": "query", "description": "Run JavaScript before returning HTML." },
+        "country_code": { "type": "string", "in": "query", "description": "Proxy country, e.g. us, gb." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "google_search",
+      "description": "Structured Google search results as JSON (organic results, ads, related). `query` is the search text; `country_code` sets the geo.",
+      "method": "GET",
+      "path": "/structured/google/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "tld": { "type": "string", "in": "query", "description": "Google domain TLD, e.g. com, co.uk." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "amazon_search",
+      "description": "Structured Amazon search results as JSON for a query.",
+      "method": "GET",
+      "path": "/structured/amazon/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter Amazon marketplace country, e.g. us." },
+        "tld": { "type": "string", "in": "query", "description": "Amazon domain TLD, e.g. com, co.uk." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "amazon_product",
+      "description": "Structured Amazon product details as JSON for a product ASIN.",
+      "method": "GET",
+      "path": "/structured/amazon/product",
+      "params": {
+        "asin": { "type": "string", "in": "query", "description": "Amazon product ASIN." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter marketplace country, e.g. us." },
+        "tld": { "type": "string", "in": "query", "description": "Amazon domain TLD, e.g. com." }
+      },
+      "required": ["asin"]
+    },
+    {
+      "name": "google_product",
+      "description": "Structured Google product search results as JSON.",
+      "method": "GET",
+      "path": "/structured/google/product",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "domain": { "type": "string", "in": "query", "description": "Google domain, e.g. google.com." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "google_news",
+      "description": "Structured Google News search results as JSON.",
+      "method": "GET",
+      "path": "/structured/google/news",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "tld": { "type": "string", "in": "query", "description": "Google domain TLD, e.g. com." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "google_places",
+      "description": "Structured Google Places search results as JSON.",
+      "method": "GET",
+      "path": "/structured/google/places",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "domain": { "type": "string", "in": "query", "description": "Google domain, e.g. google.com." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "google_jobs",
+      "description": "Structured Google Jobs search results as JSON.",
+      "method": "GET",
+      "path": "/structured/google/jobs",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "domain": { "type": "string", "in": "query", "description": "Google domain, e.g. google.com." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "google_shopping",
+      "description": "Structured Google Shopping search results as JSON.",
+      "method": "GET",
+      "path": "/structured/google/shopping",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "domain": { "type": "string", "in": "query", "description": "Google domain, e.g. google.com." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "scrape_batch",
+      "description": "Scrape multiple URLs in a single batch request.",
+      "method": "GET",
+      "path": "/batch",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "Comma-separated list of URLs to scrape." },
+        "render": { "type": "boolean", "in": "query", "description": "Run JavaScript before returning HTML." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "marketplace_walmart",
+      "description": "Structured Walmart search results as JSON.",
+      "method": "GET",
+      "path": "/structured/walmart/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "domain": { "type": "string", "in": "query", "description": "Walmart domain, e.g. walmart.com." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "marketplace_target",
+      "description": "Structured Target search results as JSON.",
+      "method": "GET",
+      "path": "/structured/target/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country, e.g. us." },
+        "domain": { "type": "string", "in": "query", "description": "Target domain, e.g. target.com." }
+      },
+      "required": ["query"]
+    }
+  ]
+}

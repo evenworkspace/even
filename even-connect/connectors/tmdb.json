@@ -1,0 +1,150 @@
+{
+  "id": "tmdb",
+  "name": "TMDB (The Movie Database)",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://api.themoviedb.org/3",
+  "docs": "https://developer.themoviedb.org/docs/getting-started",
+  "use_case": "Search for movies by title, get trending movies for the day, and discover films by genre.",
+  "domain": "themoviedb.org",
+  "aliases": ["themoviedb", "movie database", "movies api", "tv shows api"],
+  "key_guide": {
+    "url": "https://www.themoviedb.org/settings/api",
+    "steps": [
+      "Create a TMDB account and log in.",
+      "Go to Settings > API.",
+      "Request an API Key (choose Developer).",
+      "Copy your API Key (v3 auth) or API Read Access Token (v3 auth)."
+    ],
+    "key_hint": "your-tmdb-api-key"
+  },
+  "verify": { "tool": "trending_movies", "arguments": { "time_window": "day" } },
+  "connect_prompt": "Connect TMDB to Even: call connect_begin(\"tmdb\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TMDB_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "trending_movies",
+      "description": "Get trending movies on TMDB (daily or weekly). No search required.",
+      "method": "GET",
+      "path": "/trending/movie/{time_window}",
+      "params": {
+        "time_window": { "type": "string", "in": "path", "description": "day or week." },
+        "language": { "type": "string", "in": "query", "description": "Language code, e.g. en-US." }
+      },
+      "required": ["time_window"]
+    },
+    {
+      "name": "search_movie",
+      "description": "Search for movies by title.",
+      "method": "GET",
+      "path": "/search/movie",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Movie title to search." },
+        "include_adult": { "type": "boolean", "in": "query", "description": "Include adult content (default false)." },
+        "language": { "type": "string", "in": "query", "description": "Language code." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "year": { "type": "integer", "in": "query", "description": "Filter by release year." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "movie_details",
+      "description": "Get full details for a movie by its TMDB ID.",
+      "method": "GET",
+      "path": "/movie/{movie_id}",
+      "params": {
+        "movie_id": { "type": "integer", "in": "path", "description": "TMDB movie ID." },
+        "language": { "type": "string", "in": "query", "description": "Language code." },
+        "append_to_response": { "type": "string", "in": "query", "description": "Comma-separated extras: credits,videos,recommendations." }
+      },
+      "required": ["movie_id"]
+    },
+    {
+      "name": "search_tv",
+      "description": "Search for TV shows by name.",
+      "method": "GET",
+      "path": "/search/tv",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "TV show title to search." },
+        "first_air_date_year": { "type": "integer", "in": "query", "description": "Filter by first air year." },
+        "language": { "type": "string", "in": "query", "description": "Language code." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "discover_movie",
+      "description": "Discover movies by genre, certification, vote count, and other filters.",
+      "method": "GET",
+      "path": "/discover/movie",
+      "params": {
+        "sort_by": { "type": "string", "in": "query", "description": "popularity.desc, vote_average.desc, etc." },
+        "with_genres": { "type": "string", "in": "query", "description": "Comma-separated genre IDs." },
+        "include_adult": { "type": "boolean", "in": "query", "description": "Default false." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "language": { "type": "string", "in": "query", "description": "Language code." }
+      }
+    },
+    {
+      "name": "tv_details",
+      "description": "Get full details for a TV show by its TMDB ID.",
+      "method": "GET",
+      "path": "/tv/{tv_id}",
+      "params": {
+        "tv_id": { "type": "integer", "in": "path", "description": "TMDB TV show ID." },
+        "language": { "type": "string", "in": "query", "description": "Language code." },
+        "append_to_response": { "type": "string", "in": "query", "description": "Comma-separated extras: credits,videos,recommendations." }
+      },
+      "required": ["tv_id"]
+    },
+    {
+      "name": "search_person",
+      "description": "Search for people (actors, directors) by name.",
+      "method": "GET",
+      "path": "/search/person",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Person name to search." },
+        "include_adult": { "type": "boolean", "in": "query", "description": "Include adult content." },
+        "language": { "type": "string", "in": "query", "description": "Language code." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "trending_tv",
+      "description": "Get trending TV shows on TMDB (daily or weekly).",
+      "method": "GET",
+      "path": "/trending/tv/{time_window}",
+      "params": {
+        "time_window": { "type": "string", "in": "path", "description": "day or week." },
+        "language": { "type": "string", "in": "query", "description": "Language code." }
+      },
+      "required": ["time_window"]
+    },
+    {
+      "name": "genre_list",
+      "description": "Get the list of movie and TV genres and their IDs. Useful for building discover filters.",
+      "method": "GET",
+      "path": "/genre/movie/list",
+      "params": {
+        "language": { "type": "string", "in": "query", "description": "Language code." }
+      }
+    },
+    {
+      "name": "movie_credits",
+      "description": "Get the cast and crew for a movie by its TMDB ID.",
+      "method": "GET",
+      "path": "/movie/{movie_id}/credits",
+      "params": {
+        "movie_id": { "type": "integer", "in": "path", "description": "TMDB movie ID." },
+        "language": { "type": "string", "in": "query", "description": "Language code." }
+      },
+      "required": ["movie_id"]
+    }
+  ]
+}

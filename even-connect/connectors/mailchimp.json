@@ -1,0 +1,177 @@
+{
+  "id": "mailchimp",
+  "name": "Mailchimp",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://us1.api.mailchimp.com/3.0",
+  "base_url_secret": "MAILCHIMP_URL",
+  "base_url_hint": "https://us1.api.mailchimp.com/3.0 (replace us1 with your datacenter, e.g. us2, us5, eu1)",
+  "docs": "https://mailchimp.com/developer/marketing/api",
+  "use_case": "List email audiences, add or update subscriber in list, and fetch recent email campaigns.",
+  "domain": "mailchimp.com",
+  "aliases": ["mailchimp", "email", "marketing", "audience", "campaign", "mandrill"],
+  "key_guide": {
+    "url": "https://admin.mailchimp.com/account/api",
+    "steps": [
+      "Open Account, Extras, then API keys.",
+      "Create a new key and copy it. The key includes a dash and your datacenter (e.g. abc123-us1).",
+      "Your base URL uses the datacenter: https://<dc>.api.mailchimp.com/3.0.",
+      "Paste the full key."
+    ],
+    "key_hint": "abc123-us1 (key-datacenter format)"
+  },
+  "verify": { "tool": "ping" },
+  "connect_prompt": "Connect Mailchimp to Even: call connect_begin(\"mailchimp\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MAILCHIMP_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "apikey {secret}"
+  },
+  "tools": [
+    {
+      "name": "ping",
+      "description": "Check the credentials: returns account info and the API key's datacenter.",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "list_lists",
+      "description": "List all audience lists (formerly called lists) on the account.",
+      "method": "GET",
+      "path": "/lists",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Number of lists to return (default 10, max 1000)." },
+        "offset": { "type": "integer", "in": "query", "description": "Zero-indexed offset for pagination." }
+      }
+    },
+    {
+      "name": "list_members",
+      "description": "List members of a specific audience list.",
+      "method": "GET",
+      "path": "/lists/{list_id}/members",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "The audience list id." },
+        "count": { "type": "integer", "in": "query", "description": "Number of members to return (default 10, max 1000)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: subscribed, unsubscribed, cleaned, pending, transactional." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "add_member",
+      "description": "Add or update a member in an audience list. Uses email as the subscriber hash for upsert behavior.",
+      "method": "PUT",
+      "path": "/lists/{list_id}/members/{subscriber_hash}",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "The audience list id." },
+        "subscriber_hash": { "type": "string", "in": "path", "description": "MD5 hash of the lowercase email address." },
+        "email_address": { "type": "string", "in": "body", "description": "Email address." },
+        "status": { "type": "string", "in": "body", "description": "subscribed, unsubscribed, cleaned, or pending." },
+        "merge_fields": { "type": "object", "in": "body", "description": "Merge field values like {\"FNAME\": \"John\", \"LNAME\": \"Doe\"}." }
+      },
+      "required": ["list_id", "subscriber_hash", "email_address", "status"]
+    },
+    {
+      "name": "list_campaigns",
+      "description": "List campaigns, newest first.",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Number of campaigns to return (default 10, max 1000)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: save, paused, schedule, sending, sent." }
+      }
+    },
+    {
+      "name": "get_list",
+      "description": "Get details of a specific audience list by id.",
+      "method": "GET",
+      "path": "/lists/{list_id}",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "The audience list id." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get details of a specific campaign by id.",
+      "method": "GET",
+      "path": "/campaigns/{campaign_id}",
+      "params": {
+        "campaign_id": { "type": "string", "in": "path", "description": "Campaign id." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "create_campaign",
+      "description": "Create a new campaign. Requires `type` (regular, plaintext, absplit, rss, variate) and a `recipients` object with list_id.",
+      "method": "POST",
+      "path": "/campaigns",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "regular, plaintext, absplit, rss, or variate." },
+        "recipients": { "type": "object", "in": "body", "description": "{\"list_id\": \"...\"}." },
+        "settings": { "type": "object", "in": "body", "description": "{\"subject_line\": \"...\", \"title\": \"...\", \"from_name\": \"...\", \"reply_to\": \"...\"}." }
+      },
+      "required": ["type", "recipients"]
+    },
+    {
+      "name": "list_merge_fields",
+      "description": "List merge tags (custom fields) for a list, e.g. FNAME, LNAME.",
+      "method": "GET",
+      "path": "/lists/{list_id}/merge-fields",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "The audience list id." },
+        "count": { "type": "integer", "in": "query", "description": "Number to return (default 10, max 1000)." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "list_segments",
+      "description": "List segments (static or dynamic groups) within an audience list.",
+      "method": "GET",
+      "path": "/lists/{list_id}/segments",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "The audience list id." },
+        "type": { "type": "string", "in": "query", "description": "saved or static." },
+        "count": { "type": "integer", "in": "query", "description": "Number to return (default 10, max 1000)." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "list_reports",
+      "description": "List campaign reports with opens, clicks, and bounces.",
+      "method": "GET",
+      "path": "/reports",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Number of reports (default 10, max 1000)." }
+      }
+    },
+    {
+      "name": "delete_member",
+      "description": "Permanently delete a member from an audience list. Uses the MD5 hash of the lowercase email.",
+      "method": "DELETE",
+      "path": "/lists/{list_id}/members/{subscriber_hash}",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "The audience list id." },
+        "subscriber_hash": { "type": "string", "in": "path", "description": "MD5 hash of the lowercase email address." }
+      },
+      "required": ["list_id", "subscriber_hash"]
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new audience list. `name` and `contact` (contact company info) are required.",
+      "method": "POST",
+      "path": "/lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name." },
+        "contact": { "type": "object", "in": "body", "description": "{\"company\": \"Acme\", \"address1\": \"123 Main\", \"city\": \"NYC\", \"country\": \"US\"}." },
+        "permission_reminder": { "type": "string", "in": "body", "description": "Permission reminder text." }
+      },
+      "required": ["name", "contact"]
+    }
+  ]
+}

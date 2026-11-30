@@ -1,0 +1,159 @@
+{
+  "id": "quip",
+  "name": "Quip",
+  "version": "0.1.0",
+  "category": "docs",
+  "base_url": "https://platform.quip.com",
+  "docs": "https://quip.com/dev/automation/documentation/current",
+  "use_case": "Get recent threads accessed, search documents by keywords, and create new collaborative document.",
+  "domain": "quip.com",
+  "aliases": ["documents", "spreadsheets", "chat", "collaboration", "salesforce"],
+  "key_guide": {
+    "url": "https://quip.com/dev/token",
+    "steps": [
+      "Visit the Quip personal access token page at https://quip.com/dev/token.",
+      "Generate a new access token and copy it.",
+      "The token goes in the Authorization header as Bearer {token}."
+    ],
+    "key_hint": "Personal access token"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect Quip to Even: call connect_begin(\"quip\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "QUIP_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Verify the access token: returns the authenticated user.",
+      "method": "GET",
+      "path": "/1/oauth/verify_token",
+      "params": {}
+    },
+    {
+      "name": "get_recent_threads",
+      "description": "List threads the user has recently accessed, newest first.",
+      "method": "GET",
+      "path": "/1/threads/recent",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max threads to return (default 10)." }
+      }
+    },
+    {
+      "name": "get_thread",
+      "description": "Get a thread by its 11-character id.",
+      "method": "GET",
+      "path": "/1/threads/{thread_id}",
+      "params": {
+        "thread_id": { "type": "string", "in": "path", "description": "The 11-character thread id." }
+      },
+      "required": ["thread_id"]
+    },
+    {
+      "name": "search_threads",
+      "description": "Search threads by query. Searches document content and titles.",
+      "method": "GET",
+      "path": "/1/threads/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "create_document",
+      "description": "Create a new document. `content` is the initial document body.",
+      "method": "POST",
+      "path": "/1/threads/create-document",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Document title." },
+        "content": { "type": "string", "in": "body", "description": "Document body text." },
+        "format": { "type": "string", "in": "body", "description": "markdown or html." }
+      },
+      "required": ["title"]
+    },
+    {
+      "name": "edit_document",
+      "description": "Edit an existing document by replacing its content.",
+      "method": "POST",
+      "path": "/1/threads/edit-document",
+      "body": "json",
+      "params": {
+        "thread_id": { "type": "string", "in": "body", "description": "The 11-character thread id of the document to edit." },
+        "content": { "type": "string", "in": "body", "description": "New document body text." },
+        "format": { "type": "string", "in": "body", "description": "markdown or html." },
+        "section_id": { "type": "string", "in": "body", "description": "Section id to edit (optional, replaces entire document if omitted)." }
+      },
+      "required": ["thread_id", "content"]
+    },
+    {
+      "name": "add_thread_members",
+      "description": "Add members to a thread.",
+      "method": "POST",
+      "path": "/1/threads/add-members",
+      "body": "json",
+      "params": {
+        "thread_id": { "type": "string", "in": "body", "description": "The 11-character thread id." },
+        "member_ids": { "type": "array", "in": "body", "description": "Array of user ids to add." },
+        "admin_ids": { "type": "array", "in": "body", "description": "Array of user ids to add as admins." }
+      },
+      "required": ["thread_id", "member_ids"]
+    },
+    {
+      "name": "get_folder",
+      "description": "Get a folder by its id.",
+      "method": "GET",
+      "path": "/1/folders/{folder_id}",
+      "params": {
+        "folder_id": { "type": "string", "in": "path", "description": "Folder id." }
+      },
+      "required": ["folder_id"]
+    },
+    {
+      "name": "list_folders",
+      "description": "List all folders the user can access.",
+      "method": "GET",
+      "path": "/1/folders",
+      "params": {}
+    },
+    {
+      "name": "get_shared_links",
+      "description": "Get thread details via a shared link id.",
+      "method": "GET",
+      "path": "/1/links/thread",
+      "params": {
+        "shared_link_id": { "type": "string", "in": "query", "description": "Shared link id." }
+      },
+      "required": ["shared_link_id"]
+    },
+    {
+      "name": "list_documents",
+      "description": "List threads in a folder by folder id, or all documents accessible to the user.",
+      "method": "GET",
+      "path": "/1/threads",
+      "params": {
+        "folder_id": { "type": "string", "in": "query", "description": "Folder id to list threads in." },
+        "count": { "type": "integer", "in": "query", "description": "Max threads to return." }
+      }
+    },
+    {
+      "name": "create_spreadsheet",
+      "description": "Create a new spreadsheet. `content` is a CSV or TSV string.",
+      "method": "POST",
+      "path": "/1/threads/create-spreadsheet",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Spreadsheet title." },
+        "content": { "type": "string", "in": "body", "description": "CSV or TSV content." },
+        "format": { "type": "string", "in": "body", "description": "csv or tsv." }
+      },
+      "required": ["title", "content"]
+    }
+  ]
+}

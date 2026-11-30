@@ -1,0 +1,155 @@
+{
+  "id": "deepgram",
+  "name": "Deepgram",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.deepgram.com",
+  "docs": "https://developers.deepgram.com/reference",
+  "use_case": "Transcribe audio from a public URL with Deepgram, synthesize text to speech, and analyze text for sentiment and topics.",
+  "domain": "deepgram.com",
+  "aliases": ["speech to text", "transcription", "audio", "voice", "stt"],
+  "key_guide": {
+    "url": "https://console.deepgram.com/",
+    "steps": ["Open the Deepgram console.", "Under API Keys, create a key and copy it."],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Deepgram to Even: call connect_begin(\"deepgram\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEPGRAM_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List projects on the account.",
+      "method": "GET",
+      "path": "/v1/projects",
+      "params": {}
+    },
+    {
+      "name": "transcribe_url",
+      "description": "Transcribe audio from a public URL. Options like model and language go in the query.",
+      "method": "POST",
+      "path": "/v1/listen",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Public URL of the audio file." },
+        "model": { "type": "string", "in": "query", "description": "Model, e.g. nova-2." },
+        "language": { "type": "string", "in": "query", "description": "Language code, e.g. en." },
+        "smart_format": { "type": "boolean", "in": "query", "description": "Apply smart formatting." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get one project by id (name, settings, default model).",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_project_keys",
+      "description": "List the API keys that belong to a project.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/keys",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_project_usage",
+      "description": "Get an aggregated usage summary (hours, requests) for a project. `start`/`end` are YYYY-MM-DD.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/usage",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "start": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_project_balances",
+      "description": "List the outstanding credit balances for a project.",
+      "method": "GET",
+      "path": "/v1/projects/{project_id}/balances",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "text_to_speech",
+      "description": "Synthesize speech (Aura TTS) from text; returns audio. Pick a voice with the `model` query param, e.g. aura-2-thalia-en.",
+      "method": "POST",
+      "path": "/v1/speak",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "The text to speak." },
+        "model": { "type": "string", "in": "query", "description": "Voice/model, e.g. aura-2-thalia-en." },
+        "encoding": { "type": "string", "in": "query", "description": "Audio encoding, e.g. linear16, mp3." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "analyze_text",
+      "description": "Run text intelligence (summarize, topics, sentiment, intents) over text or a URL. Turn features on via query flags like summarize=true. Pass either text or url in the body.",
+      "method": "POST",
+      "path": "/v1/read",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Raw text to analyze (or pass url instead)." },
+        "url": { "type": "string", "in": "body", "description": "Public URL of a text document to analyze." },
+        "summarize": { "type": "boolean", "in": "query", "description": "Return a summary." },
+        "topics": { "type": "boolean", "in": "query", "description": "Detect topics." },
+        "sentiment": { "type": "boolean", "in": "query", "description": "Analyze sentiment." },
+        "language": { "type": "string", "in": "query", "description": "Language code, e.g. en." }
+      }
+    },
+    {
+      "name": "update_project",
+      "description": "Update a project's name and company settings.",
+      "method": "PATCH",
+      "path": "/v1/projects/{project_id}",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "name": { "type": "string", "in": "body", "description": "New project name." },
+        "company": { "type": "string", "in": "body", "description": "Company name." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_project_key",
+      "description": "Create a new API key for a project with specified scopes.",
+      "method": "POST",
+      "path": "/v1/projects/{project_id}/keys",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "comment": { "type": "string", "in": "body", "description": "A comment or label for the key." },
+        "scopes": { "type": "array", "in": "body", "description": "e.g. [usage, admin]." }
+      },
+      "required": ["project_id", "scopes"]
+    },
+    {
+      "name": "delete_project_key",
+      "description": "Delete an API key from a project.",
+      "method": "DELETE",
+      "path": "/v1/projects/{project_id}/keys/{key_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project id from list_projects." },
+        "key_id": { "type": "string", "in": "path", "description": "Key id from list_project_keys." }
+      },
+      "required": ["project_id", "key_id"]
+    }
+  ]
+}

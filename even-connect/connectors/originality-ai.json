@@ -1,0 +1,79 @@
+{
+  "id": "originality-ai",
+  "name": "Originality AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.originality.ai/api/v3",
+  "docs": "https://docs.originality.ai",
+  "use_case": "Scan text content for AI-generated material, analyze a URL, and check your remaining credit balance.",
+  "domain": "originality.ai",
+  "aliases": ["ai detection", "plagiarism", "fact checking", "llm detector"],
+  "key_guide": {
+    "url": "https://app.originality.ai/api-keys",
+    "steps": [
+      "Sign in to Originality AI.",
+      "Go to Settings > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "or-..."
+  },
+  "verify": { "tool": "get_credit_balance" },
+  "connect_prompt": "Connect Originality AI to Even: call connect_begin(\"originality-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ORIGINALITY_API_KEY",
+    "in": "header",
+    "header": "X-OAI-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "scan_text",
+      "description": "Scan text for AI-generated content. `content` is the text to scan.",
+      "method": "POST",
+      "path": "/scan",
+      "body": "json",
+      "params": {
+        "content": { "type": "string", "in": "body", "description": "Text content to scan for AI generation." }
+      },
+      "required": ["content"]
+    },
+    {
+      "name": "scan_url",
+      "description": "Scan a URL's content for AI-generated text.",
+      "method": "POST",
+      "path": "/scan-url",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to scan." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "get_credit_balance",
+      "description": "Get the remaining credit balance on the account.",
+      "method": "GET",
+      "path": "/credit-balance",
+      "params": {}
+    },
+    {
+      "name": "get_scan_result",
+      "description": "Get the result of a previous scan by its ID.",
+      "method": "GET",
+      "path": "/scan/{scan_id}",
+      "params": {
+        "scan_id": { "type": "string", "in": "path", "description": "Scan ID from a scan_text or scan_url response." }
+      },
+      "required": ["scan_id"]
+    },
+    {
+      "name": "get_scan_history",
+      "description": "List recent scans and their results.",
+      "method": "GET",
+      "path": "/history",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      }
+    }
+  ]
+}

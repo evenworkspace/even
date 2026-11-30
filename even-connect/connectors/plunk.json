@@ -1,0 +1,136 @@
+{
+  "id": "plunk",
+  "name": "Plunk",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.useplunk.com",
+  "docs": "https://docs.useplunk.com/api-reference",
+  "use_case": "Send transactional emails with Plunk, track contact events for automations, and manage your subscriber list.",
+  "domain": "useplunk.com",
+  "aliases": ["email", "transactional", "events", "marketing"],
+  "key_guide": {
+    "url": "https://app.useplunk.com/settings/api",
+    "steps": ["Open Settings, then API Keys.", "Copy the secret key (starts with sk_)."],
+    "key_hint": "sk_... secret key"
+  },
+  "connect_prompt": "Connect Plunk to Even: call connect_begin(\"plunk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PLUNK_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_contacts" },
+  "tools": [
+    {
+      "name": "send_email",
+      "description": "Send a transactional email.",
+      "method": "POST",
+      "path": "/v1/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient email." },
+        "subject": { "type": "string", "in": "body", "description": "Subject line." },
+        "body": { "type": "string", "in": "body", "description": "HTML or text body." }
+      },
+      "required": ["to", "subject", "body"]
+    },
+    {
+      "name": "track_event",
+      "description": "Track a contact event (used to trigger automations).",
+      "method": "POST",
+      "path": "/v1/track",
+      "body": "json",
+      "params": {
+        "event": { "type": "string", "in": "body", "description": "Event name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "data": { "type": "object", "in": "body", "description": "Optional event data." }
+      },
+      "required": ["event", "email"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List all contacts in the project.",
+      "method": "GET",
+      "path": "/v1/contacts",
+      "params": {}
+    },
+    {
+      "name": "get_contact",
+      "description": "Get one contact by its id.",
+      "method": "GET",
+      "path": "/v1/contacts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "count_contacts",
+      "description": "Get the total number of contacts in the project.",
+      "method": "GET",
+      "path": "/v1/contacts/count",
+      "params": {}
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a contact by email. `subscribed` sets marketing consent; `data` holds custom fields.",
+      "method": "POST",
+      "path": "/v1/contacts",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "subscribed": { "type": "boolean", "in": "body", "description": "Whether the contact is subscribed to marketing." },
+        "data": { "type": "object", "in": "body", "description": "Custom field values." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "subscribe_contact",
+      "description": "Subscribe a contact to marketing emails, by id.",
+      "method": "POST",
+      "path": "/v1/contacts/subscribe",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "body", "description": "Contact id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "unsubscribe_contact",
+      "description": "Unsubscribe a contact from marketing emails, by id.",
+      "method": "POST",
+      "path": "/v1/contacts/unsubscribe",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "body", "description": "Contact id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Delete a contact by its id.",
+      "method": "DELETE",
+      "path": "/v1/contacts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update a contact's email, subscribed status, or custom data.",
+      "method": "PUT",
+      "path": "/v1/contacts/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact id." },
+        "email": { "type": "string", "in": "body", "description": "New email address." },
+        "subscribed": { "type": "boolean", "in": "body", "description": "Marketing subscription status." },
+        "data": { "type": "object", "in": "body", "description": "Custom field values." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

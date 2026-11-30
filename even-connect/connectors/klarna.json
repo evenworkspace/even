@@ -1,0 +1,164 @@
+{
+  "id": "klarna",
+  "name": "Klarna",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.klarna.com",
+  "docs": "https://docs.klarna.com/",
+  "use_case": "List Klarna orders and capture authorized orders for payment settlement.",
+  "domain": "klarna.com",
+  "aliases": ["payments", "europe", "checkout", "bnpl", "billing", "invoicing"],
+  "key_guide": {
+    "url": "https://www.klarna.com/merchant/dashboard/credentials/",
+    "steps": [
+      "Log into the Klarna merchant dashboard and go to Credentials.",
+      "Copy your Merchant ID and Shared Secret / Password.",
+      "Use the Merchant ID as the username and the Shared Secret as the password."
+    ],
+    "key_hint": "Merchant ID + Shared Secret"
+  },
+  "verify": { "tool": "list_orders" },
+  "connect_prompt": "Connect Klarna to Even: call connect_begin(\"klarna\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "KLARNA_SHARED_SECRET",
+    "username_label": "Merchant ID (EID)"
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List orders with optional status filtering and date range.",
+      "method": "GET",
+      "path": "/merchant/v1/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." },
+        "status": { "type": "string", "in": "query", "description": "Order status filter." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get the full details of an order by its Klarna order ID.",
+      "method": "GET",
+      "path": "/merchant/v1/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The Klarna order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "create_credit_session",
+      "description": "Create a new Klarna credit session (payment session) for the hosted checkout.",
+      "method": "POST",
+      "path": "/payments/v1/sessions",
+      "body": "json",
+      "params": {
+        "purchase_country": { "type": "string", "in": "body", "description": "Country code, e.g. SE or DE." },
+        "purchase_currency": { "type": "string", "in": "body", "description": "Currency code, e.g. SEK." },
+        "locale": { "type": "string", "in": "body", "description": "Locale, e.g. en-SE." },
+        "order_amount": { "type": "integer", "in": "body", "description": "Order amount in cents." },
+        "order_tax_amount": { "type": "integer", "in": "body", "description": "Order tax amount in cents." },
+        "order_lines": { "type": "array", "in": "body", "description": "Array of order lines with name, quantity, unit_price, tax_rate, total_amount." },
+        "merchant_reference1": { "type": "string", "in": "body", "description": "Your order reference ID." }
+      },
+      "required": ["purchase_country", "purchase_currency", "locale", "order_amount", "order_lines"]
+    },
+    {
+      "name": "capture_order",
+      "description": "Capture (charge) an authorized order by its order ID with the amount to capture.",
+      "method": "POST",
+      "path": "/merchant/v1/orders/{order_id}/captures",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The Klarna order ID to capture." },
+        "captured_amount": { "type": "integer", "in": "body", "description": "Amount to capture in cents." },
+        "description": { "type": "string", "in": "body", "description": "Description of the capture." }
+      },
+      "required": ["order_id", "captured_amount"]
+    },
+    {
+      "name": "refund_order",
+      "description": "Refund a captured order by order ID with the refund amount.",
+      "method": "POST",
+      "path": "/merchant/v1/orders/{order_id}/refunds",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The Klarna order ID to refund." },
+        "refund_amount": { "type": "integer", "in": "body", "description": "Amount to refund in cents." },
+        "description": { "type": "string", "in": "body", "description": "Refund description." }
+      },
+      "required": ["order_id", "refund_amount"]
+    },
+    {
+      "name": "get_capture",
+      "description": "Get the details of a specific capture by capture id.",
+      "method": "GET",
+      "path": "/merchant/v1/orders/{order_id}/captures/{capture_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The Klarna order ID." },
+        "capture_id": { "type": "string", "in": "path", "description": "The capture ID." }
+      },
+      "required": ["order_id", "capture_id"]
+    },
+    {
+      "name": "list_captures",
+      "description": "List all captures for an order.",
+      "method": "GET",
+      "path": "/merchant/v1/orders/{order_id}/captures",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The Klarna order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "list_refunds",
+      "description": "List all refunds for an order.",
+      "method": "GET",
+      "path": "/merchant/v1/orders/{order_id}/refunds",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The Klarna order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_credit_session",
+      "description": "Get details of a credit session by session id.",
+      "method": "GET",
+      "path": "/payments/v1/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "The credit session ID." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "release_authorization",
+      "description": "Release the authorization for an order (cancel without capture).",
+      "method": "POST",
+      "path": "/merchant/v1/orders/{order_id}/release",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to release." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "void_order",
+      "description": "Void an active order that has not yet been captured.",
+      "method": "POST",
+      "path": "/merchant/v1/orders/{order_id}/void",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The order ID to void." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_refund",
+      "description": "Get the details of a specific refund by refund id.",
+      "method": "GET",
+      "path": "/merchant/v1/orders/{order_id}/refunds/{refund_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "The Klarna order ID." },
+        "refund_id": { "type": "string", "in": "path", "description": "The refund ID." }
+      },
+      "required": ["order_id", "refund_id"]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "id": "filestack",
+  "name": "Filestack",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://www.filestackapi.com",
+  "docs": "https://www.filestack.com/docs/api/file/",
+  "use_case": "Analyze uploaded file metadata and EXIF data, run AI tagging and content moderation checks, and assess file safety.",
+  "domain": "filestackapi.com",
+  "aliases": ["file upload", "cdn", "image processing", "media management", "content ingestion"],
+  "key_guide": {
+    "url": "https://dev.filestack.com/portal/keys/",
+    "steps": [
+      "Log in to the Filestack Developer Portal.",
+      "Go to Keys to find your API Key.",
+      "Copy the API Key and enter it as the credential value."
+    ],
+    "key_hint": "API Key (e.g., Axxx...)"
+  },
+  "verify": { "tool": "get_tags" },
+  "connect_prompt": "Connect Filestack to Even: call connect_begin(\"filestack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FILESTACK_API_KEY",
+    "in": "query",
+    "key": "key"
+  },
+  "tools": [
+    {
+      "name": "get_tags",
+      "description": "Get AI-powered tags for a file by its handle.",
+      "method": "GET",
+      "path": "/api/tags/{handle}",
+      "params": {
+        "handle": { "type": "string", "in": "path", "description": "File handle." }
+      },
+      "required": ["handle"]
+    },
+    {
+      "name": "get_avatars",
+      "description": "Get avatar face detection data for a file.",
+      "method": "GET",
+      "path": "/api/avatars/{handle}",
+      "params": {
+        "handle": { "type": "string", "in": "path", "description": "File handle." }
+      },
+      "required": ["handle"]
+    },
+    {
+      "name": "get_safe",
+      "description": "Check if a file passes content moderation (safe for work).",
+      "method": "GET",
+      "path": "/api/safe/{handle}",
+      "params": {
+        "handle": { "type": "string", "in": "path", "description": "File handle." }
+      },
+      "required": ["handle"]
+    },
+    {
+      "name": "get_metadata",
+      "description": "Get metadata about an uploaded file including EXIF and dimensions.",
+      "method": "GET",
+      "path": "/api/file/{handle}",
+      "params": {
+        "handle": { "type": "string", "in": "path", "description": "File handle." },
+        "metadata": { "type": "boolean", "in": "query", "description": "Include metadata." }
+      }
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete a file by its handle.",
+      "method": "DELETE",
+      "path": "/api/file/{handle}",
+      "params": {
+        "handle": { "type": "string", "in": "path", "description": "File handle to delete." }
+      },
+      "required": ["handle"]
+    },
+    {
+      "name": "get_file",
+      "description": "Get or download a file by its handle. Returns the file content.",
+      "method": "GET",
+      "path": "/api/file/{handle}",
+      "params": {
+        "handle": { "type": "string", "in": "path", "description": "File handle." }
+      },
+      "required": ["handle"]
+    }
+  ]
+}

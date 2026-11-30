@@ -1,0 +1,118 @@
+{
+  "id": "bland-ai",
+  "name": "Bland AI",
+  "version": "0.1.0",
+  "category": "voice-ai",
+  "base_url": "https://api.bland.ai",
+  "docs": "https://docs.bland.ai/api-reference",
+  "use_case": "Initiate outbound AI voice calls to customers via Bland AI and retrieve transcripts.",
+  "domain": "bland.ai",
+  "aliases": ["voice ai", "phone calls", "ai calling", "telephony", "conversation ai"],
+  "key_guide": {
+    "url": "https://app.bland.ai/dashboard/api-keys",
+    "steps": [
+      "Log in to the Bland AI Dashboard.",
+      "Go to the API Keys section.",
+      "Copy your API key and enter it as the Authorization header value."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_calls" },
+  "connect_prompt": "Connect Bland AI to Even: call connect_begin(\"bland-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BLAND_AI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_calls",
+      "description": "List all recent calls with status, duration, and summary.",
+      "method": "GET",
+      "path": "/v1/calls",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Calls per page." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: completed, queued, in-progress." }
+      }
+    },
+    {
+      "name": "create_call",
+      "description": "Initiate a new AI-powered outbound phone call.",
+      "method": "POST",
+      "path": "/v1/calls",
+      "body": "json",
+      "params": {
+        "phone_number": { "type": "string", "in": "body", "description": "Destination phone number." },
+        "task": { "type": "string", "in": "body", "description": "Task or instructions for the AI agent." },
+        "voice": { "type": "string", "in": "body", "description": "Voice ID to use." },
+        "from": { "type": "string", "in": "body", "description": "Caller phone number." },
+        "first_sentence": { "type": "string", "in": "body", "description": "First sentence the AI says." }
+      },
+      "required": ["phone_number", "task"]
+    },
+    {
+      "name": "get_call",
+      "description": "Get full call details, transcript, and analysis by call ID.",
+      "method": "GET",
+      "path": "/v1/calls/{call_id}",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "get_recording",
+      "description": "Get the recording URL and download link for a completed call.",
+      "method": "GET",
+      "path": "/v1/calls/{call_id}/recording",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "list_voices",
+      "description": "List available voices including custom cloned voices.",
+      "method": "GET",
+      "path": "/v1/voices",
+      "params": {}
+    },
+    {
+      "name": "stop_call",
+      "description": "Stop a currently running call by call ID.",
+      "method": "POST",
+      "path": "/v1/calls/{call_id}/stop",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call ID to stop." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "create_batch_calls",
+      "description": "Initiate multiple AI calls in batch with the same task but different phone numbers.",
+      "method": "POST",
+      "path": "/v1/batches",
+      "body": "json",
+      "params": {
+        "phone_numbers": { "type": "array", "in": "body", "description": "Array of phone numbers to call." },
+        "task": { "type": "string", "in": "body", "description": "Task or instructions for the AI agent." },
+        "voice": { "type": "string", "in": "body", "description": "Voice ID to use." },
+        "from": { "type": "string", "in": "body", "description": "Caller phone number." }
+      },
+      "required": ["phone_numbers", "task"]
+    },
+    {
+      "name": "get_analytics",
+      "description": "Get analytics data for calls within a date range.",
+      "method": "GET",
+      "path": "/v1/analytics",
+      "params": {
+        "start_date": { "type": "string", "in": "query", "description": "Start date, e.g. 2025-01-01." },
+        "end_date": { "type": "string", "in": "query", "description": "End date, e.g. 2025-01-31." }
+      }
+    }
+  ]
+}

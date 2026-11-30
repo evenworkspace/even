@@ -1,0 +1,140 @@
+{
+  "id": "drip",
+  "name": "Drip",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.getdrip.com/v2",
+  "docs": "https://developer.drip.com",
+  "use_case": "Pull email campaigns and subscribers from Drip, create or update subscriber records with custom fields for ecommerce automation.",
+  "domain": "getdrip.com",
+  "aliases": ["drip", "email", "ecommerce", "marketing", "automation", "crm"],
+  "connect_params": [
+    {
+      "name": "account_id",
+      "label": "Drip Account ID",
+      "hint": "Drip dashboard URL, the numeric ID from the path"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://www.getdrip.com/user/edit",
+    "steps": [
+      "Open Account, then Settings, then API Token.",
+      "Copy your API token (starts with your account id followed by an underscore).",
+      "Paste the token."
+    ],
+    "key_hint": "ACCOUNT_ID_TOKEN (account id underscore token)"
+  },
+  "verify": { "tool": "list_campaigns" },
+  "connect_prompt": "Connect Drip to Even: call connect_begin(\"drip\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DRIP_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_campaigns",
+      "description": "List all email campaigns (series).",
+      "method": "GET",
+      "path": "/{account_id}/campaigns",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers, paginated. Use `status` to filter by active or active_or_unsubscribed.",
+      "method": "GET",
+      "path": "/{account_id}/subscribers",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." },
+        "status": { "type": "string", "in": "query", "description": "active, active_or_unsubscribed, or all." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "create_or_update_subscriber",
+      "description": "Create or update a subscriber by email. Use `custom_fields` for extra data like {\"first_name\": \"John\"}.",
+      "method": "POST",
+      "path": "/{account_id}/subscribers",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." },
+        "subscribers": { "type": "array", "in": "body", "description": "[{\"email\": \"a@b.com\", \"custom_fields\": {...}}]." }
+      },
+      "required": ["account_id", "subscribers"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags on the account.",
+      "method": "GET",
+      "path": "/{account_id}/tags",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "get_subscriber",
+      "description": "Get a single subscriber by email or id.",
+      "method": "GET",
+      "path": "/{account_id}/subscribers/{subscriber_id}",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." },
+        "subscriber_id": { "type": "string", "in": "path", "description": "Email or subscriber id." }
+      },
+      "required": ["account_id", "subscriber_id"]
+    },
+    {
+      "name": "remove_subscriber",
+      "description": "Remove a subscriber by email or id.",
+      "method": "DELETE",
+      "path": "/{account_id}/subscribers/{subscriber_id}",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." },
+        "subscriber_id": { "type": "string", "in": "path", "description": "Email or subscriber id to remove." }
+      },
+      "required": ["account_id", "subscriber_id"]
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get a single campaign by id.",
+      "method": "GET",
+      "path": "/{account_id}/campaigns/{campaign_id}",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." },
+        "campaign_id": { "type": "string", "in": "path", "description": "Campaign id." }
+      },
+      "required": ["account_id", "campaign_id"]
+    },
+    {
+      "name": "subscribe_to_campaign",
+      "description": "Subscribe a user to an email campaign by campaign id.",
+      "method": "POST",
+      "path": "/{account_id}/campaigns/{campaign_id}/subscribe",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." },
+        "campaign_id": { "type": "string", "in": "path", "description": "Campaign id." },
+        "email": { "type": "string", "in": "body", "description": "Subscriber email to add to the campaign." }
+      },
+      "required": ["account_id", "campaign_id", "email"]
+    },
+    {
+      "name": "create_tag",
+      "description": "Create a new tag on the account.",
+      "method": "POST",
+      "path": "/{account_id}/tags",
+      "body": "json",
+      "params": {
+        "account_id": { "type": "string", "in": "path", "description": "Your Drip account id (numeric)." },
+        "tags": { "type": "array", "in": "body", "description": "[{\"name\": \"VIP\"}]." }
+      },
+      "required": ["account_id", "tags"]
+    }
+  ]
+}

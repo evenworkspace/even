@@ -1,0 +1,127 @@
+{
+  "id": "singlestore",
+  "name": "SingleStore",
+  "version": "0.1.0",
+  "category": "databases",
+  "base_url": "https://api.singlestore.com",
+  "docs": "https://docs.singlestore.com/api-reference/",
+  "use_case": "List workspaces and their status, create new database workspace, and pause running workspace.",
+  "domain": "singlestore.com",
+  "aliases": ["memsql", "cloud database", "sql", "managed db", "workspaces"],
+  "key_guide": {
+    "url": "https://portal.singlestore.com/account/api-keys",
+    "steps": [
+      "Log in to the SingleStore Portal.",
+      "Go to Account > API Keys and click Create API Key.",
+      "Copy the API key (Management Key) and use it as the password with your email as the username."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_workspaces" },
+  "connect_prompt": "Connect SingleStore to Even: call connect_begin(\"singlestore\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SINGLESTORE_API_KEY",
+    "username_label": "Email address",
+    "password_label": "API key"
+  },
+  "tools": [
+    {
+      "name": "list_workspaces",
+      "description": "List all workspaces and their statuses.",
+      "method": "GET",
+      "path": "/v1/workspaces",
+      "params": {}
+    },
+    {
+      "name": "get_workspace",
+      "description": "Get details of a specific workspace by id.",
+      "method": "GET",
+      "path": "/v1/workspaces/{workspace_id}",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "create_workspace",
+      "description": "Create a new workspace with specified configurations.",
+      "method": "POST",
+      "path": "/v1/workspaces",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Workspace name." },
+        "region": { "type": "string", "in": "body", "description": "Cloud region, e.g. us-east-1." },
+        "size": { "type": "string", "in": "body", "description": "Workspace size, e.g. S-1, M-4, L-16." }
+      },
+      "required": ["name", "region", "size"]
+    },
+    {
+      "name": "pause_workspace",
+      "description": "Pause a running workspace to save costs.",
+      "method": "POST",
+      "path": "/v1/workspaces/{workspace_id}/pause",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "resume_workspace",
+      "description": "Resume a paused workspace.",
+      "method": "POST",
+      "path": "/v1/workspaces/{workspace_id}/resume",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "delete_workspace",
+      "description": "Permanently delete a workspace by its id.",
+      "method": "DELETE",
+      "path": "/v1/workspaces/{workspace_id}",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "list_regions",
+      "description": "List available cloud regions for creating new workspaces.",
+      "method": "GET",
+      "path": "/v1/regions",
+      "params": {}
+    },
+    {
+      "name": "list_sizes",
+      "description": "List available workspace sizes (e.g. S-1, M-4, L-16) with their specs and pricing.",
+      "method": "GET",
+      "path": "/v1/sizes",
+      "params": {}
+    },
+    {
+      "name": "get_workspace_databases",
+      "description": "List databases inside a workspace.",
+      "method": "GET",
+      "path": "/v1/workspaces/{workspace_id}/databases",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace id." }
+      },
+      "required": ["workspace_id"]
+    },
+    {
+      "name": "update_workspace",
+      "description": "Update workspace name or size. Changing size triggers a resize operation.",
+      "method": "PATCH",
+      "path": "/v1/workspaces/{workspace_id}",
+      "body": "json",
+      "params": {
+        "workspace_id": { "type": "string", "in": "path", "description": "Workspace id." },
+        "name": { "type": "string", "in": "body", "description": "New workspace name." },
+        "size": { "type": "string", "in": "body", "description": "New size, e.g. M-4." }
+      },
+      "required": ["workspace_id"]
+    }
+  ]
+}

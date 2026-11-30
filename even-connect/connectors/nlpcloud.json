@@ -1,0 +1,152 @@
+{
+  "id": "nlpcloud",
+  "name": "NLP Cloud",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.nlpcloud.io/v1",
+  "docs": "https://nlpcloud.com/docs",
+  "use_case": "Extract named entities from text and analyze sentiment with NLP Cloud.",
+  "domain": "nlpcloud.io",
+  "aliases": ["nlp", "ner", "classification", "sentiment", "summarization"],
+  "key_guide": {
+    "url": "https://nlpcloud.com/token",
+    "steps": [
+      "Sign in to NLP Cloud.",
+      "Go to the Token page.",
+      "Copy your API token."
+    ],
+    "key_hint": "60-char token"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect NLP Cloud to Even: call connect_begin(\"nlpcloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NLPCLOUD_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token {secret}"
+  },
+  "tools": [
+    {
+      "name": "entities",
+      "description": "Extract named entities from text. `text` is the content to analyze. `model` specifies the model (e.g. en_core_web_lg or bart-large-mnli).",
+      "method": "POST",
+      "path": "/{model}/entities",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id, e.g. en_core_web_lg." },
+        "text": { "type": "string", "in": "body", "description": "Text to extract entities from." }
+      },
+      "required": ["model", "text"]
+    },
+    {
+      "name": "classification",
+      "description": "Classify text into categories. `text` is the content. `model` specifies the model.",
+      "method": "POST",
+      "path": "/{model}/classification",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." },
+        "text": { "type": "string", "in": "body", "description": "Text to classify." }
+      },
+      "required": ["model", "text"]
+    },
+    {
+      "name": "sentiment",
+      "description": "Analyze sentiment of text. `text` is the content. `model` specifies the model.",
+      "method": "POST",
+      "path": "/{model}/sentiment",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." },
+        "text": { "type": "string", "in": "body", "description": "Text to analyze sentiment of." }
+      },
+      "required": ["model", "text"]
+    },
+    {
+      "name": "summarization",
+      "description": "Summarize a longer text. `text` is the content to summarize. `model` specifies the model.",
+      "method": "POST",
+      "path": "/{model}/summarization",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." },
+        "text": { "type": "string", "in": "body", "description": "Text to summarize." }
+      },
+      "required": ["model", "text"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available NLP models.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "generation",
+      "description": "Generate text from a prompt with a model like finetuned-llama-3-70b.",
+      "method": "POST",
+      "path": "/{model}/generation",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." },
+        "text": { "type": "string", "in": "body", "description": "Text to generate from." },
+        "max_length": { "type": "integer", "in": "body", "description": "Max tokens to generate." }
+      },
+      "required": ["model", "text"]
+    },
+    {
+      "name": "chatbot",
+      "description": "Chat with a conversational model.",
+      "method": "POST",
+      "path": "/{model}/chatbot",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." },
+        "input": { "type": "string", "in": "body", "description": "User message." },
+        "context": { "type": "string", "in": "body", "description": "Optional conversation context." },
+        "history": { "type": "array", "in": "body", "description": "Optional history of previous messages." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "semantic_similarity",
+      "description": "Compute semantic similarity between two texts.",
+      "method": "POST",
+      "path": "/{model}/semantic_similarity",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." },
+        "texts": { "type": "array", "in": "body", "description": "Array containing two strings to compare." }
+      },
+      "required": ["model", "texts"]
+    },
+    {
+      "name": "question",
+      "description": "Ask a question about a context passage.",
+      "method": "POST",
+      "path": "/{model}/question",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." },
+        "context": { "type": "string", "in": "body", "description": "Passage to answer from." },
+        "question": { "type": "string", "in": "body", "description": "Question to answer." }
+      },
+      "required": ["model", "context", "question"]
+    },
+    {
+      "name": "translation",
+      "description": "Translate text from one language to another.",
+      "method": "POST",
+      "path": "/{model}/translation",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id, e.g. facebook/nllb-200-distilled-600m." },
+        "text": { "type": "string", "in": "body", "description": "Text to translate." },
+        "source_lang": { "type": "string", "in": "body", "description": "Source language code." },
+        "target_lang": { "type": "string", "in": "body", "description": "Target language code." }
+      },
+      "required": ["model", "text", "target_lang"]
+    }
+  ]
+}

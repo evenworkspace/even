@@ -1,0 +1,132 @@
+{
+  "id": "sapling",
+  "name": "Sapling",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.sapling.ai/api/v1",
+  "docs": "https://sapling.ai/docs/api",
+  "use_case": "Check text for grammar and spelling issues, get autocomplete suggestions, and detect likely AI-generated content.",
+  "domain": "sapling.ai",
+  "aliases": ["grammar", "writing", "autocomplete", "text", "spelling"],
+  "key_guide": {
+    "url": "https://sapling.ai/dashboard/api-keys",
+    "steps": [
+      "Sign in to Sapling.",
+      "Go to Dashboard > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "sapling_..."
+  },
+  "verify": { "tool": "health" },
+  "connect_prompt": "Connect Sapling to Even: call connect_begin(\"sapling\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SAPLING_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "grammar_check",
+      "description": "Check text for grammar, spelling, and style issues. `text` is the content to check. Returns edits and suggestions.",
+      "method": "POST",
+      "path": "/edits",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to check for grammar issues." },
+        "session_id": { "type": "string", "in": "body", "description": "Session id for context." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "autocomplete",
+      "description": "Get text autocomplete suggestions. `text` is the partial text to complete.",
+      "method": "POST",
+      "path": "/autocomplete",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Partial text to get completions for." },
+        "session_id": { "type": "string", "in": "body", "description": "Session id for context." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "health",
+      "description": "Check API health and key validity.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    },
+    {
+      "name": "spellcheck",
+      "description": "For an AI agent: spelling-only check (no grammar or style). `text` is the content; returns misspellings with suggested corrections.",
+      "method": "POST",
+      "path": "/spellcheck",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to spellcheck." },
+        "session_id": { "type": "string", "in": "body", "description": "Session id for context." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "detect_ai",
+      "description": "For an AI agent: estimate how likely `text` was AI-generated. Returns an overall score plus per-sentence scores.",
+      "method": "POST",
+      "path": "/aidetect",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to analyze for AI authorship." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "get_edits",
+      "description": "Get grammar and style edits for a text with more detailed response than grammar_check.",
+      "method": "POST",
+      "path": "/edits",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to check for edits." },
+        "session_id": { "type": "string", "in": "body", "description": "Session id for context." },
+        "edit_types": { "type": "string", "in": "body", "description": "Comma-separated: grammar, spelling, punctuation, style." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "summarize",
+      "description": "Summarize a longer text into a shorter version.",
+      "method": "POST",
+      "path": "/summarize",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to summarize." },
+        "session_id": { "type": "string", "in": "body", "description": "Session id for context." },
+        "max_sentences": { "type": "integer", "in": "body", "description": "Max sentences in summary." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "rewrite",
+      "description": "Rewrite a sentence or phrase for clarity, tone, or formality.",
+      "method": "POST",
+      "path": "/rewrite",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to rewrite." },
+        "session_id": { "type": "string", "in": "body", "description": "Session id." },
+        "tone": { "type": "string", "in": "body", "description": "Desired tone: professional, friendly, formal, casual." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "get_user_status",
+      "description": "Get account status including usage limits and remaining credits.",
+      "method": "GET",
+      "path": "/user-status",
+      "params": {
+        "key": { "type": "string", "in": "query", "description": "Your API key (attached automatically)." }
+      }
+    }
+  ]
+}

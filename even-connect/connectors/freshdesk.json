@@ -1,0 +1,178 @@
+{
+  "id": "freshdesk",
+  "name": "Freshdesk",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://your-domain.freshdesk.com",
+  "base_url_secret": "FRESHDESK_SITE_URL",
+  "base_url_hint": "https://your-domain.freshdesk.com",
+  "docs": "https://developers.freshdesk.com/api/",
+  "use_case": "Create support tickets in Freshdesk, search existing issues by keywords, and list customer contacts by email.",
+  "domain": "freshdesk.com",
+  "aliases": ["support", "tickets", "helpdesk", "customer service"],
+  "key_guide": {
+    "url": "https://support.freshdesk.com/support/solutions/articles/225435-where-can-i-find-my-api-key-",
+    "steps": [
+      "Log in to Freshdesk and click your profile picture, then select Profile Settings.",
+      "Your API key is shown on the right pane; copy it.",
+      "Your subdomain URL is https://your-domain.freshdesk.com.",
+      "Freshdesk uses the API key as the basic auth username; enter any value for the password."
+    ],
+    "key_hint": "Freshdesk API key"
+  },
+  "verify": {
+    "tool": "list_tickets"
+  },
+  "connect_prompt": "Connect Freshdesk to Even: call connect_begin(\"freshdesk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "FRESHDESK_API_KEY",
+    "username_label": "Freshdesk API key (used as the basic auth username; enter any password value)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_tickets",
+      "description": "List tickets. Use filters to narrow results.",
+      "method": "GET",
+      "path": "/api/v2/tickets",
+      "params": {
+        "filter": { "type": "string", "in": "query", "description": "Predefined filter: new_and_my_open, watching, spam, deleted." },
+        "order_by": { "type": "string", "in": "query", "description": "created_at, due_by, updated_at, or status." }
+      }
+    },
+    {
+      "name": "get_ticket",
+      "description": "Get a single ticket by its numeric id.",
+      "method": "GET",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id (numeric)." },
+        "include": { "type": "string", "in": "query", "description": "Embed: stats, requester, description." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "create_ticket",
+      "description": "Create a new ticket.",
+      "method": "POST",
+      "path": "/api/v2/tickets",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Ticket subject." },
+        "description": { "type": "string", "in": "body", "description": "Ticket description." },
+        "email": { "type": "string", "in": "body", "description": "Requester email." },
+        "priority": { "type": "integer", "in": "body", "description": "1=low, 2=medium, 3=high, 4=urgent." },
+        "status": { "type": "integer", "in": "body", "description": "2=open, 3=pending, 4=resolved, 5=closed." }
+      },
+      "required": ["subject", "description"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List all contacts (customers).",
+      "method": "GET",
+      "path": "/api/v2/contacts",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Filter by exact email." }
+      }
+    },
+    {
+      "name": "search_tickets",
+      "description": "Search tickets by query string.",
+      "method": "GET",
+      "path": "/api/v2/search/tickets",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "\"subject:hello AND status:2\" (Freshdesk search syntax)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "update_ticket",
+      "description": "Update a ticket's fields (status, priority, group, etc.).",
+      "method": "PUT",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "body": "json",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id (numeric)." },
+        "status": { "type": "integer", "in": "body", "description": "2=open, 3=pending, 4=resolved, 5=closed." },
+        "priority": { "type": "integer", "in": "body", "description": "1=low, 2=medium, 3=high, 4=urgent." },
+        "group_id": { "type": "integer", "in": "body", "description": "Assign to a group." },
+        "responder_id": { "type": "integer", "in": "body", "description": "Assign to an agent." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "delete_ticket",
+      "description": "Permanently delete a ticket.",
+      "method": "DELETE",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id to delete." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact (customer).",
+      "method": "POST",
+      "path": "/api/v2/contacts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Contact full name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "phone": { "type": "string", "in": "body", "description": "Contact phone number." },
+        "description": { "type": "string", "in": "body", "description": "Contact description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id.",
+      "method": "GET",
+      "path": "/api/v2/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id (numeric)." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "search_contacts",
+      "description": "Search contacts by query string.",
+      "method": "GET",
+      "path": "/api/v2/search/contacts",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query, e.g. \"email:john@example.com\"." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_conversations",
+      "description": "List all conversations (replies and notes) on a ticket.",
+      "method": "GET",
+      "path": "/api/v2/tickets/{ticket_id}/conversations",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "create_note",
+      "description": "Add a private note to a ticket.",
+      "method": "POST",
+      "path": "/api/v2/tickets/{ticket_id}/notes",
+      "body": "json",
+      "params": {
+        "ticket_id": { "type": "integer", "in": "path", "description": "Ticket id." },
+        "body": { "type": "string", "in": "body", "description": "Note body text." }
+      },
+      "required": ["ticket_id", "body"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List all agent groups.",
+      "method": "GET",
+      "path": "/api/v2/groups",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "id": "microsoft-teams",
+  "name": "Microsoft Teams (Graph)",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://graph.microsoft.com",
+  "docs": "https://learn.microsoft.com/en-us/graph/api/resources/teams-api-overview",
+  "use_case": "Retrieve Teams channel and chat messages, and send messages to team channels.",
+  "domain": "microsoft.com",
+  "aliases": [
+    "chat",
+    "teams",
+    "microsoft",
+    "channels",
+    "messages",
+    "office 365"
+  ],
+  "oauth": {
+    "provider": "Microsoft",
+    "scopes_note": "Read your Teams, channels, chats, and messages.",
+    "setup_note": "Bring your own Microsoft OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "token_url": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "scopes": "offline_access User.Read Team.ReadBasic.All Channel.ReadBasic.All ChannelMessage.Read.All ChannelMessage.Send Chat.ReadWrite",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Microsoft's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Microsoft Entra app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Microsoft Teams to Even: call connect_begin(\"microsoft-teams\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "TEAMS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "list_joined_teams"
+  },
+  "tools": [
+    {
+      "name": "list_joined_teams",
+      "description": "Check the connection and list all Teams the authenticated user is a member of. Returns team id, displayName, description.",
+      "method": "GET",
+      "path": "/v1.0/me/joinedTeams",
+      "params": {}
+    },
+    {
+      "name": "list_channels",
+      "description": "List channels in a team. Use the team id from list_joined_teams.",
+      "method": "GET",
+      "path": "/v1.0/teams/{team_id}/channels",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      },
+      "required": [
+        "team_id"
+      ]
+    },
+    {
+      "name": "get_channel_messages",
+      "description": "Get messages in a team channel. Returns the message content, sender, and timestamps.",
+      "method": "GET",
+      "path": "/v1.0/teams/{team_id}/channels/{channel_id}/messages",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "channel_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Channel id (or \"19:...\" format)."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max messages per page."
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id"
+      ]
+    },
+    {
+      "name": "list_chats",
+      "description": "List the authenticated user's 1:1 and group chats (outside of teams). Returns chat id, topic, chatType.",
+      "method": "GET",
+      "path": "/v1.0/me/chats",
+      "params": {
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      }
+    },
+    {
+      "name": "get_chat_messages",
+      "description": "Get messages in a chat. Use the chat id from list_chats. Returns message content, sender, and timestamps.",
+      "method": "GET",
+      "path": "/v1.0/chats/{chat_id}/messages",
+      "params": {
+        "chat_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Chat id."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max messages."
+        }
+      },
+      "required": [
+        "chat_id"
+      ]
+    },
+    {
+      "name": "send_channel_message",
+      "description": "Send a new message to a team channel. `body` is an object with content and contentType (text or html).",
+      "method": "POST",
+      "path": "/v1.0/teams/{team_id}/channels/{channel_id}/messages",
+      "body": "json",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "channel_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Channel id."
+        },
+        "body": {
+          "type": "object",
+          "in": "body",
+          "description": "Message body: {\"content\": \"Hello\", \"contentType\": \"text\"}."
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id",
+        "body"
+      ]
+    },
+    {
+      "name": "get_team",
+      "description": "Get details of a specific team by id.",
+      "method": "GET",
+      "path": "/v1.0/teams/{team_id}",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        }
+      },
+      "required": [
+        "team_id"
+      ]
+    },
+    {
+      "name": "list_team_members",
+      "description": "List members of a team.",
+      "method": "GET",
+      "path": "/v1.0/teams/{team_id}/members",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      },
+      "required": [
+        "team_id"
+      ]
+    },
+    {
+      "name": "list_channel_members",
+      "description": "List members of a specific channel.",
+      "method": "GET",
+      "path": "/v1.0/teams/{team_id}/channels/{channel_id}/members",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "channel_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Channel id."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id"
+      ]
+    },
+    {
+      "name": "create_channel",
+      "description": "Create a new channel in a team.",
+      "method": "POST",
+      "path": "/v1.0/teams/{team_id}/channels",
+      "body": "json",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "displayName": {
+          "type": "string",
+          "in": "body",
+          "description": "Channel display name."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Channel description."
+        },
+        "membershipType": {
+          "type": "string",
+          "in": "body",
+          "description": "standard or private."
+        }
+      },
+      "required": [
+        "team_id",
+        "displayName"
+      ]
+    },
+    {
+      "name": "send_chat_message",
+      "description": "Send a message in a 1:1 or group chat.",
+      "method": "POST",
+      "path": "/v1.0/chats/{chat_id}/messages",
+      "body": "json",
+      "params": {
+        "chat_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Chat id."
+        },
+        "body": {
+          "type": "object",
+          "in": "body",
+          "description": "Message body: {\"content\": \"Hello\", \"contentType\": \"text\"}."
+        }
+      },
+      "required": [
+        "chat_id",
+        "body"
+      ]
+    },
+    {
+      "name": "reply_to_channel_message",
+      "description": "Reply to an existing message in a channel.",
+      "method": "POST",
+      "path": "/v1.0/teams/{team_id}/channels/{channel_id}/messages/{message_id}/replies",
+      "body": "json",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "channel_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Channel id."
+        },
+        "message_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Message id to reply to."
+        },
+        "body": {
+          "type": "object",
+          "in": "body",
+          "description": "Message body: {\"content\": \"Reply text\", \"contentType\": \"text\"}."
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id",
+        "message_id",
+        "body"
+      ]
+    },
+    {
+      "name": "list_installed_apps",
+      "description": "List apps installed in a team.",
+      "method": "GET",
+      "path": "/v1.0/teams/{team_id}/installedApps",
+      "params": {
+        "team_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Team id."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      },
+      "required": [
+        "team_id"
+      ]
+    }
+  ]
+}

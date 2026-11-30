@@ -1,0 +1,156 @@
+{
+  "id": "uptimerobot",
+  "name": "UptimeRobot",
+  "version": "0.2.0",
+  "category": "monitoring",
+  "base_url": "https://api.uptimerobot.com",
+  "docs": "https://uptimerobot.com/api/",
+  "use_case": "UptimeRobot lists monitoring endpoints, retrieves monitor status and configuration, and gets response time logs.",
+  "domain": "uptimerobot.com",
+  "aliases": ["uptime", "monitoring", "status", "heartbeat", "ping"],
+  "key_guide": {
+    "url": "https://uptimerobot.com/dashboard#mySettings",
+    "steps": [
+      "Log in to UptimeRobot, go to My Settings from the user menu.",
+      "Under 'API Settings', find your Main API Key and copy it.",
+      "Paste the key."
+    ],
+    "key_hint": "ur... (API key)"
+  },
+  "verify": { "tool": "get_account_details" },
+  "connect_prompt": "Connect UptimeRobot to Even: call connect_begin(\"uptimerobot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "signed",
+    "signer": "signUptimeRobot",
+    "secret": "UPTIMEROBOT_API_KEY"
+  },
+  "tools": [
+    {
+      "name": "get_account_details",
+      "description": "Check the token: returns account info and usage limits.",
+      "method": "POST",
+      "path": "/v2/getAccountDetails",
+      "body": "form",
+      "params": {}
+    },
+    {
+      "name": "list_monitors",
+      "description": "List all monitors with their current status.",
+      "method": "POST",
+      "path": "/v2/getMonitors",
+      "body": "form",
+      "params": {
+        "offset": { "type": "integer", "in": "body", "description": "Offset for pagination." },
+        "limit": { "type": "integer", "in": "body", "description": "Number of monitors (max 50)." },
+        "monitors": { "type": "string", "in": "body", "description": "Comma-separated monitor IDs." }
+      }
+    },
+    {
+      "name": "get_monitor",
+      "description": "Get details for a specific monitor by id.",
+      "method": "POST",
+      "path": "/v2/getMonitors",
+      "body": "form",
+      "params": {
+        "monitors": { "type": "string", "in": "body", "description": "Single monitor ID." }
+      },
+      "required": ["monitors"]
+    },
+    {
+      "name": "list_alert_contacts",
+      "description": "List alert contacts configured in the account.",
+      "method": "POST",
+      "path": "/v2/getAlertContacts",
+      "body": "form",
+      "params": {
+        "offset": { "type": "integer", "in": "body", "description": "Offset." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_monitor_logs",
+      "description": "Get response time logs for a monitor.",
+      "method": "POST",
+      "path": "/v2/getMResponseTimes",
+      "body": "form",
+      "params": {
+        "monitor": { "type": "string", "in": "body", "description": "Monitor ID." }
+      },
+      "required": ["monitor"]
+    },
+    {
+      "name": "create_monitor",
+      "description": "Create a new uptime monitor.",
+      "method": "POST",
+      "path": "/v2/newMonitor",
+      "body": "form",
+      "params": {
+        "friendly_name": { "type": "string", "in": "body", "description": "Monitor display name." },
+        "url": { "type": "string", "in": "body", "description": "URL to monitor." },
+        "type": { "type": "integer", "in": "body", "description": "Monitor type: 1=HTTP, 2=Keyword, 3=Ping, 4=Port." },
+        "interval": { "type": "integer", "in": "body", "description": "Check interval in minutes." }
+      },
+      "required": ["friendly_name", "url", "type"]
+    },
+    {
+      "name": "edit_monitor",
+      "description": "Update a monitor's friendly name, URL, interval or other settings.",
+      "method": "POST",
+      "path": "/v2/editMonitor",
+      "body": "form",
+      "params": {
+        "id": { "type": "integer", "in": "body", "description": "Monitor ID." },
+        "friendly_name": { "type": "string", "in": "body", "description": "New friendly name." },
+        "url": { "type": "string", "in": "body", "description": "New URL." },
+        "interval": { "type": "integer", "in": "body", "description": "New check interval." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_monitor",
+      "description": "Delete a monitor by id.",
+      "method": "POST",
+      "path": "/v2/deleteMonitor",
+      "body": "form",
+      "params": {
+        "id": { "type": "integer", "in": "body", "description": "Monitor ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "reset_monitor",
+      "description": "Reset a monitor's stats and logs by id.",
+      "method": "POST",
+      "path": "/v2/resetMonitor",
+      "body": "form",
+      "params": {
+        "id": { "type": "integer", "in": "body", "description": "Monitor ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_alert_contact",
+      "description": "Add a new alert contact (email, SMS, webhook, etc.).",
+      "method": "POST",
+      "path": "/v2/newAlertContact",
+      "body": "form",
+      "params": {
+        "friendly_name": { "type": "string", "in": "body", "description": "Contact display name." },
+        "type": { "type": "integer", "in": "body", "description": "2=SMS, 3=email, 4=webhook, 5=Pushbullet, etc." },
+        "value": { "type": "string", "in": "body", "description": "Contact value (email, phone, webhook URL)." }
+      },
+      "required": ["friendly_name", "type", "value"]
+    },
+    {
+      "name": "delete_alert_contact",
+      "description": "Delete an alert contact by id.",
+      "method": "POST",
+      "path": "/v2/deleteAlertContact",
+      "body": "form",
+      "params": {
+        "id": { "type": "integer", "in": "body", "description": "Alert contact ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

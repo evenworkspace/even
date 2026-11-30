@@ -1,0 +1,129 @@
+{
+  "id": "churnkey",
+  "name": "Churnkey",
+  "version": "0.1.0",
+  "category": "subscription-billing",
+  "base_url": "https://api.churnkey.co",
+  "docs": "https://docs.churnkey.co/reference",
+  "use_case": "List customers in Churnkey and initiate a cancellation retention flow process.",
+  "domain": "churnkey.co",
+  "aliases": ["churn", "retention", "cancellation", "analytics", "subscriptions"],
+  "key_guide": {
+    "url": "https://app.churnkey.co",
+    "steps": [
+      "Log into your Churnkey dashboard.",
+      "Navigate to Settings, then API Keys.",
+      "Create an API key and copy it."
+    ],
+    "key_hint": "Churnkey API key"
+  },
+  "verify": { "tool": "list_customers" },
+  "connect_prompt": "Connect Churnkey to Even: call connect_begin(\"churnkey\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CHURNKEY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List customers with optional pagination and filters.",
+      "method": "GET",
+      "path": "/v1/customers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID.",
+      "method": "GET",
+      "path": "/v1/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_cancellations",
+      "description": "List cancellations with optional date range filters.",
+      "method": "GET",
+      "path": "/v1/cancellations",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "create_cancellation",
+      "description": "Create a new cancellation flow for a customer.",
+      "method": "POST",
+      "path": "/v1/cancellations",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Customer ID to start cancellation for." },
+        "reason": { "type": "string", "in": "body", "description": "Cancellation reason." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "list_events",
+      "description": "List events with optional date range filters.",
+      "method": "GET",
+      "path": "/v1/events",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_cancellation",
+      "description": "Get a single cancellation flow by ID.",
+      "method": "GET",
+      "path": "/v1/cancellations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Cancellation ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_event",
+      "description": "Get a single event by ID.",
+      "method": "GET",
+      "path": "/v1/events/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Event ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update customer properties by ID.",
+      "method": "PUT",
+      "path": "/v1/customers/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "name": { "type": "string", "in": "body", "description": "Customer display name." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_event",
+      "description": "Create a custom event for a customer.",
+      "method": "POST",
+      "path": "/v1/events",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "Customer ID." },
+        "event": { "type": "string", "in": "body", "description": "Event name." },
+        "properties": { "type": "object", "in": "body", "description": "Event properties." }
+      },
+      "required": ["customer_id", "event"]
+    }
+  ]
+}

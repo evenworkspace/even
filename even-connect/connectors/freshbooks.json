@@ -1,0 +1,381 @@
+{
+  "id": "freshbooks",
+  "name": "FreshBooks",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.freshbooks.com",
+  "docs": "https://www.freshbooks.com/api/start",
+  "use_case": "Retrieve invoices and clients for your accounting system, list expenses and estimates from an account.",
+  "domain": "freshbooks.com",
+  "aliases": [
+    "freshbooks",
+    "freshbooks api",
+    "accounting",
+    "invoices",
+    "expenses",
+    "finance"
+  ],
+  "connect_params": [
+    {
+      "name": "account_id",
+      "label": "FreshBooks Account ID (Business ID)",
+      "hint": "FreshBooks URL after /o/ (a 5-7 digit number)"
+    }
+  ],
+  "oauth": {
+    "provider": "FreshBooks",
+    "scopes_note": "Read and write invoices, clients, expenses, time entries, and accounting reports.",
+    "setup_note": "Bring your own FreshBooks OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. FreshBooks requires an https redirect URI, so the loopback callback may be rejected: check your app settings.",
+    "authorize_url": "https://auth.freshbooks.com/oauth/authorize/",
+    "token_url": "https://api.freshbooks.com/auth/oauth/token",
+    "scopes": "user:profile:read user:invoices:read user:invoices:write user:clients:read user:clients:write user:expenses:read user:expenses:write user:estimates:read",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://my.freshbooks.com/#/developer",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on FreshBooks' page in Even's browser."
+    ]
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect FreshBooks to Even: call connect_begin(\"freshbooks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "FRESHBOOKS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Get the authenticated user profile.",
+      "method": "GET",
+      "path": "/auth/api/v1/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices for a given account id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/invoices/invoices",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (default 30)."
+        }
+      },
+      "required": [
+        "account_id"
+      ]
+    },
+    {
+      "name": "list_clients",
+      "description": "List clients for a given account id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/clients/clients",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "account_id"
+      ]
+    },
+    {
+      "name": "list_expenses",
+      "description": "List expenses for a given account id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/expenses/expenses",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "account_id"
+      ]
+    },
+    {
+      "name": "list_estimates",
+      "description": "List estimates for a given account id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/estimates/estimates",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "account_id"
+      ]
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get a single invoice by id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/invoices/invoices/{invoice_id}",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "invoice_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Invoice id."
+        }
+      },
+      "required": [
+        "account_id",
+        "invoice_id"
+      ]
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create a new invoice.",
+      "method": "POST",
+      "path": "/accounting/account/{account_id}/invoices/invoices",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "invoice": {
+          "type": "object",
+          "in": "body",
+          "description": "Invoice object with clientid, lines, and date."
+        }
+      },
+      "required": [
+        "account_id",
+        "invoice"
+      ]
+    },
+    {
+      "name": "get_client",
+      "description": "Get a single client by id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/clients/clients/{client_id}",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "client_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Client id."
+        }
+      },
+      "required": [
+        "account_id",
+        "client_id"
+      ]
+    },
+    {
+      "name": "create_client",
+      "description": "Create a new client.",
+      "method": "POST",
+      "path": "/accounting/account/{account_id}/clients/clients",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "client": {
+          "type": "object",
+          "in": "body",
+          "description": "Client object with email, name, organization."
+        }
+      },
+      "required": [
+        "account_id",
+        "client"
+      ]
+    },
+    {
+      "name": "get_expense",
+      "description": "Get a single expense by id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/expenses/expenses/{expense_id}",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "expense_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Expense id."
+        }
+      },
+      "required": [
+        "account_id",
+        "expense_id"
+      ]
+    },
+    {
+      "name": "create_expense",
+      "description": "Create a new expense.",
+      "method": "POST",
+      "path": "/accounting/account/{account_id}/expenses/expenses",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "expense": {
+          "type": "object",
+          "in": "body",
+          "description": "Expense object with amount, categoryid, date."
+        }
+      },
+      "required": [
+        "account_id",
+        "expense"
+      ]
+    },
+    {
+      "name": "get_estimate",
+      "description": "Get a single estimate by id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/estimates/estimates/{estimate_id}",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "estimate_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Estimate id."
+        }
+      },
+      "required": [
+        "account_id",
+        "estimate_id"
+      ]
+    },
+    {
+      "name": "create_estimate",
+      "description": "Create a new estimate.",
+      "method": "POST",
+      "path": "/accounting/account/{account_id}/estimates/estimates",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "estimate": {
+          "type": "object",
+          "in": "body",
+          "description": "Estimate object with clientid, lines, and date."
+        }
+      },
+      "required": [
+        "account_id",
+        "estimate"
+      ]
+    },
+    {
+      "name": "list_time_entries",
+      "description": "List time entries for a given account id.",
+      "method": "GET",
+      "path": "/accounting/account/{account_id}/time_entries/time_entries",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "account_id"
+      ]
+    },
+    {
+      "name": "create_time_entry",
+      "description": "Create a new time entry.",
+      "method": "POST",
+      "path": "/accounting/account/{account_id}/time_entries/time_entries",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "FreshBooks account id."
+        },
+        "time_entry": {
+          "type": "object",
+          "in": "body",
+          "description": "Time entry object with staffid, projectid, duration, date."
+        }
+      },
+      "required": [
+        "account_id",
+        "time_entry"
+      ]
+    },
+    {
+      "name": "list_businesses",
+      "description": "List businesses (accounts) accessible to the authenticated user.",
+      "method": "GET",
+      "path": "/auth/api/v1/users/me/businesses",
+      "params": {}
+    }
+  ]
+}

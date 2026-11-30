@@ -1,0 +1,156 @@
+{
+  "id": "activecampaign",
+  "name": "ActiveCampaign",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://your-account.api-us1.com/api/3",
+  "base_url_secret": "ACTIVECAMPAIGN_URL",
+  "base_url_hint": "https://your-account.api-us1.com/api/3 (replace your-account and api-us1 with your details)",
+  "docs": "https://developers.activecampaign.com/reference/overview",
+  "use_case": "Find prospects by email, create contact records in ActiveCampaign, and tag them by industry for segmented campaigns.",
+  "domain": "activecampaign.com",
+  "aliases": ["activecampaign", "email", "marketing", "crm", "automation", "contacts"],
+  "key_guide": {
+    "url": "https://your-account.activehosted.com/app/settings/developer",
+    "steps": [
+      "Open Settings, then Developer page.",
+      "Copy your API URL (e.g. https://your-account.api-us1.com) and append /api/3.",
+      "Copy your API Access Token (the Api-Token). Paste it as the key."
+    ],
+    "key_hint": "API Access Token"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect ActiveCampaign to Even: call connect_begin(\"activecampaign\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ACTIVECAMPAIGN_API_TOKEN",
+    "in": "header",
+    "header": "Api-Token"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List all contacts, with optional email filter.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Filter by exact email address." },
+        "limit": { "type": "integer", "in": "query", "description": "Max contacts to return (default 20, max 100)." },
+        "offset": { "type": "integer", "in": "query", "description": "Zero-indexed offset for pagination." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by id.",
+      "method": "GET",
+      "path": "/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact. `email` is required.",
+      "method": "POST",
+      "path": "/contacts",
+      "body": "json",
+      "params": {
+        "contact": { "type": "object", "in": "body", "description": "Contact object with email (required), firstName, lastName, phone, etc." }
+      },
+      "required": ["contact"]
+    },
+    {
+      "name": "list_lists",
+      "description": "List all contact lists.",
+      "method": "GET",
+      "path": "/lists",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max lists to return." }
+      }
+    },
+    {
+      "name": "list_deals",
+      "description": "List deals in the CRM pipeline.",
+      "method": "GET",
+      "path": "/deals",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max deals to return." }
+      }
+    },
+    {
+      "name": "add_tag_to_contact",
+      "description": "Add a tag to a contact. `tag` is the tag id.",
+      "method": "POST",
+      "path": "/contactTags",
+      "body": "json",
+      "params": {
+        "contactTag": { "type": "object", "in": "body", "description": "{\"contact\": <id>, \"tag\": <tag_id>}." }
+      },
+      "required": ["contactTag"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update an existing contact's fields. Pass contact object with fields to update.",
+      "method": "PUT",
+      "path": "/contacts/{contact_id}",
+      "body": "json",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." },
+        "contact": { "type": "object", "in": "body", "description": "Contact fields to update (email, firstName, lastName, phone, etc.)." }
+      },
+      "required": ["contact_id", "contact"]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Delete a contact by id. Permanent.",
+      "method": "DELETE",
+      "path": "/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags defined in the account.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max tags to return." }
+      }
+    },
+    {
+      "name": "create_deal",
+      "description": "Create a new deal in the CRM pipeline.",
+      "method": "POST",
+      "path": "/deals",
+      "body": "json",
+      "params": {
+        "deal": { "type": "object", "in": "body", "description": "Deal object with title, contact, value, currency, pipeline, etc." }
+      },
+      "required": ["deal"]
+    },
+    {
+      "name": "create_note",
+      "description": "Create a note and optionally attach it to a contact, deal, or other resource.",
+      "method": "POST",
+      "path": "/notes",
+      "body": "json",
+      "params": {
+        "note": { "type": "object", "in": "body", "description": "Note object with content and optionally relid and reltype." }
+      },
+      "required": ["note"]
+    },
+    {
+      "name": "list_contact_automations",
+      "description": "List automations a contact is subscribed to.",
+      "method": "GET",
+      "path": "/contacts/{contact_id}/automations",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    }
+  ]
+}

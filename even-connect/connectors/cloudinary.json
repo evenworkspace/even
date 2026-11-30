@@ -1,0 +1,131 @@
+{
+  "id": "cloudinary",
+  "name": "Cloudinary",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.cloudinary.com/v1_1/{cloud_name}",
+  "base_url_secret": "CLOUDINARY_CLOUD_NAME",
+  "base_url_hint": "https://api.cloudinary.com/v1_1/YOUR_CLOUD_NAME",
+  "docs": "https://cloudinary.com/documentation/admin_api",
+  "use_case": "List your Cloudinary asset folders and tags, retrieve usage statistics, and purge cached assets after updates.",
+  "domain": "cloudinary.com",
+  "aliases": ["images", "video", "media", "assets", "cdn", "transformations"],
+  "key_guide": {
+    "url": "https://console.cloudinary.com/settings/api-keys",
+    "steps": [
+      "Log in to Cloudinary Console, open Settings > API Keys.",
+      "Copy the Cloud name, API Key, and API Secret.",
+      "The Cloud name identifies your product environment; the key and secret authenticate API calls."
+    ],
+    "key_hint": "Cloud name + API Key + API Secret"
+  },
+  "verify": { "tool": "get_usage" },
+  "connect_prompt": "Connect Cloudinary to Even: call connect_begin(\"cloudinary\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CLOUDINARY_API_SECRET",
+    "username_label": "Cloudinary API Key"
+  },
+  "tools": [
+    {
+      "name": "list_resources",
+      "description": "List uploaded resources (assets) of a given type - image, video, or raw.",
+      "method": "GET",
+      "path": "/resources/{resource_type}",
+      "params": {
+        "resource_type": { "type": "string", "in": "path", "description": "Asset type: image, video, or raw (default image)." },
+        "max_results": { "type": "integer", "in": "query", "description": "Max results per page (default 10, max 500)." },
+        "prefix": { "type": "string", "in": "query", "description": "Filter by public ID prefix." },
+        "next_cursor": { "type": "string", "in": "query", "description": "Cursor for the next page of results." }
+      },
+      "required": ["resource_type"]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get account usage details: storage, bandwidth, credits, and resource counts.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {
+        "date": { "type": "string", "in": "query", "description": "Get usage for a specific date (YYYY-MM-DD)." }
+      }
+    },
+    {
+      "name": "list_folders",
+      "description": "List all root-level asset folders (max 2000).",
+      "method": "GET",
+      "path": "/folders",
+      "params": {
+        "max_results": { "type": "integer", "in": "query", "description": "Max folders (default 10, max 500)." },
+        "next_cursor": { "type": "string", "in": "query", "description": "Cursor for the next page." }
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags in the product environment.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "max_results": { "type": "integer", "in": "query", "description": "Max tags (default 10, max 500)." },
+        "next_cursor": { "type": "string", "in": "query", "description": "Cursor for the next page." }
+      }
+    },
+    {
+      "name": "list_resources_by_tag",
+      "description": "List all resources with a specific tag.",
+      "method": "GET",
+      "path": "/resources/{resource_type}/tags/{tag}",
+      "params": {
+        "resource_type": { "type": "string", "in": "path", "description": "Asset type: image, video, or raw." },
+        "tag": { "type": "string", "in": "path", "description": "Tag name to filter by." },
+        "max_results": { "type": "integer", "in": "query", "description": "Max results (default 10, max 500)." },
+        "next_cursor": { "type": "string", "in": "query", "description": "Cursor for the next page." }
+      },
+      "required": ["resource_type", "tag"]
+    },
+    {
+      "name": "get_resource",
+      "description": "Get details of a single resource by its public ID.",
+      "method": "GET",
+      "path": "/resources/{resource_type}/{public_id}",
+      "params": {
+        "resource_type": { "type": "string", "in": "path", "description": "Asset type: image, video, or raw." },
+        "public_id": { "type": "string", "in": "path", "description": "Public ID of the resource." },
+        "exif": { "type": "boolean", "in": "query", "description": "Include EXIF metadata." }
+      },
+      "required": ["resource_type", "public_id"]
+    },
+    {
+      "name": "delete_resources",
+      "description": "Delete one or more resources by their public IDs.",
+      "method": "DELETE",
+      "path": "/resources/{resource_type}",
+      "body": "json",
+      "params": {
+        "resource_type": { "type": "string", "in": "path", "description": "Asset type." },
+        "public_ids": { "type": "array", "in": "body", "description": "Array of public IDs to delete." },
+        "invalidate": { "type": "boolean", "in": "body", "description": "Invalidate CDN cache." }
+      },
+      "required": ["resource_type", "public_ids"]
+    },
+    {
+      "name": "list_upload_mappings",
+      "description": "List upload mappings (folder-to-template mappings) for the product environment.",
+      "method": "GET",
+      "path": "/upload_mappings",
+      "params": {
+        "max_results": { "type": "integer", "in": "query", "description": "Max results (default 10, max 500)." },
+        "next_cursor": { "type": "string", "in": "query", "description": "Cursor for the next page." }
+      }
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a subfolder under the root assets folder.",
+      "method": "POST",
+      "path": "/folders/{folder_path}",
+      "params": {
+        "folder_path": { "type": "string", "in": "path", "description": "Folder path to create, e.g. my_folder or path/to/folder." }
+      },
+      "required": ["folder_path"]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "anyscale",
+  "name": "Anyscale",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.endpoints.anyscale.com/v1",
+  "docs": "https://docs.anyscale.com/getting-started",
+  "use_case": "Anyscale lists deployed models, runs chat completions on your endpoints, and generates embeddings for semantic search.",
+  "domain": "anyscale.com",
+  "aliases": ["ray", "serve", "inference", "llm", "endpoints"],
+  "key_guide": {
+    "url": "https://console.anyscale.com",
+    "steps": [
+      "Sign in to Anyscale.",
+      "Go to Endpoints and select your endpoint.",
+      "Copy the API key shown for the endpoint."
+    ],
+    "key_hint": "anyscale-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Anyscale to Even: call connect_begin(\"anyscale\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ANYSCALE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available models on your Anyscale endpoint.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id deployed on your endpoint." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings for one or more texts (OpenAI-compatible). `input` is a string or array of strings; `model` is an embedding model deployed on your endpoint (e.g. thenlper/gte-large).",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id deployed on your endpoint." },
+        "input": { "type": "array", "in": "body", "description": "String or array of strings to embed." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "text_completion",
+      "description": "Text completion (OpenAI-compatible legacy endpoint). `prompt` is the text to complete.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "The prompt to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in response." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "stream_chat_completion",
+      "description": "Stream a chat completion. Same as chat_completion but returns Server-Sent Events.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "stream": { "type": "boolean", "in": "body", "description": "Set to true for streaming." }
+      },
+      "required": ["model", "messages"]
+    }
+  ]
+}

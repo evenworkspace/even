@@ -1,0 +1,104 @@
+{
+  "id": "heap",
+  "name": "Heap",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://heapanalytics.com/api",
+  "docs": "https://developers.heap.io/reference/api-reference-overview",
+  "use_case": "Track custom events in Heap and add user properties for audience segmentation.",
+  "domain": "heapanalytics.com",
+  "aliases": ["heap", "analytics", "events", "product", "autocapture", "session"],
+  "key_guide": {
+    "url": "https://heapanalytics.com/app/settings/integrations",
+    "steps": [
+      "Open Settings, then Integrations, then API Keys.",
+      "Create an API key or copy your existing app id.",
+      "Paste the key. For self-hosted EU data, use https://c.eu.heap-api.com as the base URL."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect Heap to Even: call connect_begin(\"heap\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HEAP_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "track_event",
+      "description": "Send a custom event for a user identified by email or user_id.",
+      "method": "POST",
+      "path": "/track",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "body", "description": "Heap workspace app id." },
+        "identity": { "type": "string", "in": "body", "description": "User email or identity." },
+        "event": { "type": "string", "in": "body", "description": "Event name." },
+        "properties": { "type": "object", "in": "body", "description": "Event properties as key-value pairs." }
+      },
+      "required": ["app_id", "identity", "event"]
+    },
+    {
+      "name": "add_user_properties",
+      "description": "Add or update user properties for a user.",
+      "method": "POST",
+      "path": "/add_user_properties",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "body", "description": "Heap workspace app id." },
+        "identity": { "type": "string", "in": "body", "description": "User email or identity." },
+        "properties": { "type": "object", "in": "body", "description": "User properties to set." }
+      },
+      "required": ["app_id", "identity", "properties"]
+    },
+    {
+      "name": "identify",
+      "description": "Identify a user and link their sessions across devices.",
+      "method": "POST",
+      "path": "/identify",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "body", "description": "Heap workspace app id." },
+        "identity": { "type": "string", "in": "body", "description": "The user identity to link." }
+      },
+      "required": ["app_id", "identity"]
+    },
+    {
+      "name": "add_account_properties",
+      "description": "Add or update account-level properties (B2B), grouping users under an account.",
+      "method": "POST",
+      "path": "/add_account_properties",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "body", "description": "Heap workspace app id." },
+        "account_id": { "type": "string", "in": "body", "description": "The account identifier to attach properties to." },
+        "properties": { "type": "object", "in": "body", "description": "Account properties to set, e.g. {\"plan\": \"enterprise\"}." }
+      },
+      "required": ["app_id", "account_id", "properties"]
+    },
+    {
+      "name": "track_event_batch",
+      "description": "Send multiple events in a single batch request for efficiency.",
+      "method": "POST",
+      "path": "/track",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "string", "in": "body", "description": "Heap workspace app id." },
+        "events": { "type": "array", "in": "body", "description": "Array of {identity, event, properties} event objects." }
+      },
+      "required": ["app_id", "events"]
+    },
+    {
+      "name": "get_user_properties",
+      "description": "Get properties associated with a user identity.",
+      "method": "GET",
+      "path": "/user_properties/{identity}",
+      "params": {
+        "identity": { "type": "string", "in": "path", "description": "User email or identity." }
+      },
+      "required": ["identity"]
+    }
+  ]
+}

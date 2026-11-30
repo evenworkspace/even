@@ -1,0 +1,81 @@
+{
+  "id": "inflow",
+  "name": "inFlow",
+  "version": "0.1.0",
+  "category": "inventory",
+  "base_url": "https://api.inflowinventory.com",
+  "docs": "https://developer.inflowinventory.com",
+  "use_case": "Search the inventory for products by SKU, list sales orders with status filters, check stock levels.",
+  "domain": "inflowinventory.com",
+  "aliases": ["inventory management", "stock control", "warehouse", "order management", "barcode"],
+  "key_guide": {
+    "url": "https://app.inflowinventory.com",
+    "steps": [
+      "Log in to your inFlow account and go to Dashboard > API keys.",
+      "Click Generate API Key and copy the key shown.",
+      "Store the key securely as it is only displayed once."
+    ],
+    "key_hint": "inFlow API key"
+  },
+  "verify": { "tool": "list_products", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect inFlow to Even: call connect_begin(\"inflow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INFLOW_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products in the inventory with optional search and filters.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "search": { "type": "string", "in": "query", "description": "Search by product name or SKU." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List sales orders with optional status and date filters.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by order status." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get detailed information about a specific product by ID.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_inventory",
+      "description": "List current stock levels and quantities for all products.",
+      "method": "GET",
+      "path": "/inventory",
+      "params": {
+        "product_id": { "type": "string", "in": "query", "description": "Filter by product ID." },
+        "warehouse_id": { "type": "string", "in": "query", "description": "Filter by warehouse ID." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers in the system with optional search filter.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "search": { "type": "string", "in": "query", "description": "Search by customer name or email." }
+      }
+    }
+  ]
+}

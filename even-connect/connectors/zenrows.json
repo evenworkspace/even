@@ -1,0 +1,38 @@
+{
+  "id": "zenrows",
+  "name": "ZenRows",
+  "version": "0.1.0",
+  "category": "web",
+  "base_url": "https://api.zenrows.com",
+  "docs": "https://docs.zenrows.com/",
+  "use_case": "Scrape websites through ZenRows proxy, render JavaScript, and use residential proxies to bypass anti-bot systems.",
+  "domain": "zenrows.com",
+  "aliases": ["scraping", "proxy", "anti-bot", "web", "html"],
+  "key_guide": {
+    "url": "https://app.zenrows.com/register",
+    "steps": ["Sign in to the dashboard.", "Copy your API key from the request builder or account page."],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect ZenRows to Even: call connect_begin(\"zenrows\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ZENROWS_API_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "scrape",
+      "description": "Fetch a page through the proxy, with optional JavaScript rendering and premium proxies.",
+      "method": "GET",
+      "path": "/v1/",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "URL to scrape." },
+        "js_render": { "type": "boolean", "in": "query", "description": "Render JavaScript." },
+        "premium_proxy": { "type": "boolean", "in": "query", "description": "Use residential proxies." },
+        "proxy_country": { "type": "string", "in": "query", "description": "Two-letter country code." }
+      },
+      "required": ["url"]
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "id": "omnisend",
+  "name": "Omnisend",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.omnisend.com",
+  "docs": "https://api-docs.omnisend.com/reference",
+  "use_case": "Manage ecommerce contacts and products in Omnisend, create campaigns, and track customer orders and email status.",
+  "domain": "omnisend.com",
+  "aliases": ["email", "ecommerce", "sms", "contacts", "marketing"],
+  "key_guide": {
+    "url": "https://app.omnisend.com/settings/integrations/api-keys",
+    "steps": ["Open Settings, Integrations, then API keys.", "Create a key and copy it."],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect Omnisend to Even: call connect_begin(\"omnisend\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OMNISEND_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List contacts.",
+      "method": "GET",
+      "path": "/v3/contacts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max contacts (max 250)." },
+        "status": { "type": "string", "in": "query", "description": "subscribed, unsubscribed, or nonSubscribed." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a contact.",
+      "method": "POST",
+      "path": "/v3/contacts",
+      "body": "json",
+      "params": {
+        "identifiers": { "type": "array", "in": "body", "description": "[{\"type\": \"email\", \"id\": \"a@b.com\", \"channels\": {\"email\": {\"status\": \"subscribed\"}}}]." },
+        "firstName": { "type": "string", "in": "body", "description": "First name." }
+      },
+      "required": ["identifiers"]
+    },
+    {
+      "name": "list_campaigns",
+      "description": "List campaigns.",
+      "method": "GET",
+      "path": "/v3/campaigns",
+      "params": {}
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by its Omnisend contact id.",
+      "method": "GET",
+      "path": "/v3/contacts/{contactID}",
+      "params": {
+        "contactID": { "type": "string", "in": "path", "description": "Omnisend contact id." }
+      },
+      "required": ["contactID"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update a contact by id. Send only the fields to change (e.g. firstName, lastName, tags, or channel status).",
+      "method": "PATCH",
+      "path": "/v3/contacts/{contactID}",
+      "body": "json",
+      "params": {
+        "contactID": { "type": "string", "in": "path", "description": "Omnisend contact id." },
+        "firstName": { "type": "string", "in": "body", "description": "First name." },
+        "lastName": { "type": "string", "in": "body", "description": "Last name." },
+        "tags": { "type": "array", "in": "body", "description": "Array of tag strings." }
+      },
+      "required": ["contactID"]
+    },
+    {
+      "name": "list_products",
+      "description": "List products in the store catalog.",
+      "method": "GET",
+      "path": "/v3/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products (max 250)." }
+      }
+    },
+    {
+      "name": "create_product",
+      "description": "Add a product to the catalog. `productID`, `title`, and `status` are required; `variants` describes SKUs/prices.",
+      "method": "POST",
+      "path": "/v3/products",
+      "body": "json",
+      "params": {
+        "productID": { "type": "string", "in": "body", "description": "Your product id." },
+        "title": { "type": "string", "in": "body", "description": "Product title." },
+        "status": { "type": "string", "in": "body", "description": "inStock, outOfStock, or notAvailable." },
+        "variants": { "type": "array", "in": "body", "description": "Array of variant objects (id, title, price)." }
+      },
+      "required": ["productID", "title"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders recorded in Omnisend.",
+      "method": "GET",
+      "path": "/v3/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders (max 250)." }
+      }
+    },
+    {
+      "name": "create_campaign",
+      "description": "Create a new email campaign with name, recipient groups, and content.",
+      "method": "POST",
+      "path": "/v3/campaigns",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Campaign name." },
+        "type": { "type": "string", "in": "body", "description": "regular or triggered." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get details of a single campaign by its ID.",
+      "method": "GET",
+      "path": "/v3/campaigns/{campaignID}",
+      "params": {
+        "campaignID": { "type": "string", "in": "path", "description": "Campaign id." }
+      },
+      "required": ["campaignID"]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Permanently delete a contact by its Omnisend contact id.",
+      "method": "DELETE",
+      "path": "/v3/contacts/{contactID}",
+      "params": {
+        "contactID": { "type": "string", "in": "path", "description": "Omnisend contact id." }
+      },
+      "required": ["contactID"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get details of a single product by its product id.",
+      "method": "GET",
+      "path": "/v3/products/{productID}",
+      "params": {
+        "productID": { "type": "string", "in": "path", "description": "Your product id." }
+      },
+      "required": ["productID"]
+    },
+    {
+      "name": "update_product",
+      "description": "Update a product's title, status, or variants by product id.",
+      "method": "PATCH",
+      "path": "/v3/products/{productID}",
+      "body": "json",
+      "params": {
+        "productID": { "type": "string", "in": "path", "description": "Your product id." },
+        "title": { "type": "string", "in": "body", "description": "Product title." },
+        "status": { "type": "string", "in": "body", "description": "inStock, outOfStock, or notAvailable." }
+      },
+      "required": ["productID"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create an order record in Omnisend with email, currency, and order items.",
+      "method": "POST",
+      "path": "/v3/orders",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. USD." },
+        "orderNumber": { "type": "string", "in": "body", "description": "Order number from your system." },
+        "orderSum": { "type": "number", "in": "body", "description": "Total order sum." }
+      },
+      "required": ["email", "currency"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get details of a single order by its ID.",
+      "method": "GET",
+      "path": "/v3/orders/{orderID}",
+      "params": {
+        "orderID": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["orderID"]
+    }
+  ]
+}

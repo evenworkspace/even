@@ -1,0 +1,140 @@
+{
+  "id": "openpay",
+  "name": "OpenPay",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.openpay.mx",
+  "docs": "https://www.openpay.mx/en/docs/api/",
+  "use_case": "Create a charge with OpenPay for a customer and refund it if the transaction fails.",
+  "domain": "openpay.mx",
+  "aliases": ["payments", "mexico", "latin-america", "gateway", "merchant"],
+  "key_guide": {
+    "url": "https://dashboard.openpay.mx/keys",
+    "steps": [
+      "Log into the OpenPay dashboard and go to API Keys.",
+      "Copy your Merchant ID and Private Key.",
+      "The Merchant ID is your username; the Private Key is your password."
+    ],
+    "key_hint": "Merchant ID + Private Key"
+  },
+  "verify": { "tool": "list_charges" },
+  "connect_prompt": "Connect OpenPay to Even: call connect_begin(\"openpay\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "OPENPAY_PRIVATE_KEY",
+    "username_label": "Merchant ID"
+  },
+  "tools": [
+    {
+      "name": "list_charges",
+      "description": "List charges for this merchant, newest first.",
+      "method": "GET",
+      "path": "/v1/{merchant_id}/charges",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      },
+      "required": ["merchant_id"]
+    },
+    {
+      "name": "create_charge",
+      "description": "Create a new charge to capture payment from a customer.",
+      "method": "POST",
+      "path": "/v1/{merchant_id}/charges",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "source_id": { "type": "string", "in": "body", "description": "Token or card ID for the charge." },
+        "amount": { "type": "number", "in": "body", "description": "Charge amount." },
+        "description": { "type": "string", "in": "body", "description": "Charge description." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. MXN." }
+      },
+      "required": ["merchant_id", "source_id", "amount", "description"]
+    },
+    {
+      "name": "get_charge",
+      "description": "Get the details of a specific charge by transaction ID.",
+      "method": "GET",
+      "path": "/v1/{merchant_id}/charges/{transaction_id}",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "The charge transaction ID." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    },
+    {
+      "name": "capture_charge",
+      "description": "Capture a previously pre-authorized charge.",
+      "method": "POST",
+      "path": "/v1/{merchant_id}/charges/{transaction_id}/capture",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "The charge transaction ID to capture." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    },
+    {
+      "name": "refund_charge",
+      "description": "Refund a charge, fully or partially, by transaction ID.",
+      "method": "POST",
+      "path": "/v1/{merchant_id}/charges/{transaction_id}/refund",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "The charge transaction ID to refund." },
+        "amount": { "type": "number", "in": "body", "description": "Refund amount. Omit for full refund." },
+        "description": { "type": "string", "in": "body", "description": "Refund reason." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List all customers for this merchant.",
+      "method": "GET",
+      "path": "/v1/{merchant_id}/customers",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["merchant_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer record.",
+      "method": "POST",
+      "path": "/v1/{merchant_id}/customers",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." }
+      },
+      "required": ["merchant_id", "name"]
+    },
+    {
+      "name": "create_payout",
+      "description": "Make a payout (withdrawal) to a bank account or card.",
+      "method": "POST",
+      "path": "/v1/{merchant_id}/payouts",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "amount": { "type": "number", "in": "body", "description": "Payout amount." },
+        "description": { "type": "string", "in": "body", "description": "Payout description." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. MXN." }
+      },
+      "required": ["merchant_id", "amount", "description"]
+    },
+    {
+      "name": "list_fees",
+      "description": "List fees applied to a specific charge transaction.",
+      "method": "GET",
+      "path": "/v1/{merchant_id}/charges/{transaction_id}/fees",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your OpenPay Merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "The charge transaction ID." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    }
+  ]
+}

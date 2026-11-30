@@ -1,0 +1,117 @@
+{
+  "id": "peopledatalabs",
+  "name": "People Data Labs",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.peopledatalabs.com",
+  "docs": "https://docs.peopledatalabs.com/docs/reference",
+  "use_case": "Enrich people profiles by email and enrich companies by domain with PDL.",
+  "domain": "peopledatalabs.com",
+  "aliases": ["data enrichment", "people", "company", "lead generation", "prospecting"],
+  "key_guide": {
+    "url": "https://www.peopledatalabs.com/account/api-keys",
+    "steps": [
+      "Log into People Data Labs and go to Account > API Keys.",
+      "Copy your API key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect People Data Labs to Even: call connect_begin(\"peopledatalabs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PDL_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key"
+  },
+  "tools": [
+    {
+      "name": "person_enrich",
+      "description": "Enrich a person by email, LinkedIn URL, or phone. Returns name, location, job history, education, and social profiles.",
+      "method": "GET",
+      "path": "/v5/person/enrich",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to look up." },
+        "profile": { "type": "string", "in": "query", "description": "LinkedIn profile URL." },
+        "phone": { "type": "string", "in": "query", "description": "Phone number with country code." }
+      }
+    },
+    {
+      "name": "person_search",
+      "description": "Search for people by SQL or Elasticsearch query. Returns matching profiles with full work history.",
+      "method": "POST",
+      "path": "/v5/person/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Elasticsearch query object for searching people." },
+        "size": { "type": "integer", "in": "body", "description": "Number of results to return (default 10, max 100)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "company_enrich",
+      "description": "Enrich a company by domain or name. Returns description, location, revenue, employee count, industry, and social profiles.",
+      "method": "GET",
+      "path": "/v5/company/enrich",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain, e.g. stripe.com." },
+        "name": { "type": "string", "in": "query", "description": "Company name." }
+      }
+    },
+    {
+      "name": "company_search",
+      "description": "Search for companies by Elasticsearch query. Returns company profiles with funding and employee data.",
+      "method": "POST",
+      "path": "/v5/company/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Elasticsearch query object for searching companies." },
+        "size": { "type": "integer", "in": "body", "description": "Number of results to return." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "person_identify",
+      "description": "Identify a person with minimal data (name + company or location). Returns the best matching PDL ID.",
+      "method": "GET",
+      "path": "/v5/person/identify",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Person's full name." },
+        "company": { "type": "string", "in": "query", "description": "Company name where they work." }
+      }
+    },
+    {
+      "name": "person_bulk_enrich",
+      "description": "Bulk enrich multiple people by their IDs or emails.",
+      "method": "GET",
+      "path": "/v5/person/bulk",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated PDL person IDs." },
+        "emails": { "type": "string", "in": "query", "description": "Comma-separated email addresses." }
+      }
+    },
+    {
+      "name": "job_search",
+      "description": "Search for job postings by company, title, or location.",
+      "method": "POST",
+      "path": "/v5/job/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Elasticsearch query object for searching jobs." },
+        "size": { "type": "integer", "in": "body", "description": "Number of results (default 10, max 100)." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "cleaner",
+      "description": "Clean and standardize company names.",
+      "method": "GET",
+      "path": "/v5/cleaner/companies",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Company name to clean." },
+        "location": { "type": "string", "in": "query", "description": "Optional location hint." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

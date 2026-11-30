@@ -1,0 +1,188 @@
+{
+  "id": "ecwid",
+  "name": "Ecwid",
+  "version": "0.1.0",
+  "category": "commerce",
+  "base_url": "https://app.ecwid.com/api/v3/{store_id}",
+  "base_url_secret": "ECWID_URL",
+  "base_url_hint": "https://app.ecwid.com/api/v3/YOUR_STORE_ID",
+  "docs": "https://docs.ecwid.com/api-reference",
+  "use_case": "List products and orders in your Ecwid store, retrieve customer transactions, and sync inventory management.",
+  "domain": "ecwid.com",
+  "aliases": ["ecwid", "lightspeed", "ecommerce", "shop", "store", "products", "cart"],
+  "key_guide": {
+    "url": "https://my.ecwid.com/cp/backend/settings/api",
+    "steps": [
+      "Open your Ecwid control panel, go to Settings, then API.",
+      "Generate a public API key or create an OAuth app.",
+      "Copy your store id from the URL bar (the number after /cp/).",
+      "Enter your full base URL, for example https://app.ecwid.com/api/v3/12345678."
+    ],
+    "key_hint": "OAuth access token or public API key"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect Ecwid to Even: call connect_begin(\"ecwid\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ECWID_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "Search and list products with optional filters.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Search keyword." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 100)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by id.",
+      "method": "GET",
+      "path": "/products/{product_id}",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product id." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders with optional filtering and pagination.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 100)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "payment_status": { "type": "string", "in": "query", "description": "Filter by payment status (PAID, AWAITING_PAYMENT)." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by id.",
+      "method": "GET",
+      "path": "/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_store_profile",
+      "description": "Get the store profile and general settings.",
+      "method": "GET",
+      "path": "/profile",
+      "params": {}
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product in the store.",
+      "method": "POST",
+      "path": "/products",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "price": { "type": "number", "in": "body", "description": "Product price." },
+        "sku": { "type": "string", "in": "body", "description": "Product SKU." },
+        "quantity": { "type": "integer", "in": "body", "description": "Stock quantity." },
+        "categoryIds": { "type": "array", "in": "body", "description": "Category ids to assign.", "items": { "type": "integer" } },
+        "description": { "type": "string", "in": "body", "description": "Product description (HTML)." }
+      },
+      "required": ["name", "price"]
+    },
+    {
+      "name": "update_product",
+      "description": "Update an existing product.",
+      "method": "PUT",
+      "path": "/products/{product_id}",
+      "body": "json",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product id." },
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "price": { "type": "number", "in": "body", "description": "Product price." },
+        "sku": { "type": "string", "in": "body", "description": "Product SKU." },
+        "quantity": { "type": "integer", "in": "body", "description": "Stock quantity." },
+        "description": { "type": "string", "in": "body", "description": "Product description (HTML)." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "delete_product",
+      "description": "Delete a product from the store.",
+      "method": "DELETE",
+      "path": "/products/{product_id}",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product id." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "update_order",
+      "description": "Update an existing order (status, tracking, notes).",
+      "method": "PUT",
+      "path": "/orders/{order_id}",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order id." },
+        "fulfillment_status": { "type": "string", "in": "body", "description": "Fulfillment status: AWAITING_PROCESSING, PROCESSING, SHIPPED, DELIVERED, WILL_NOT_DELIVER, RETURNED." },
+        "tracking_number": { "type": "string", "in": "body", "description": "Tracking number." },
+        "carrier_id": { "type": "string", "in": "body", "description": "Carrier id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "Search and list customers with optional filters.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "keyword": { "type": "string", "in": "query", "description": "Search keyword." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 100)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id.",
+      "method": "GET",
+      "path": "/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "integer", "in": "path", "description": "Customer id." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "billing_address": { "type": "object", "in": "body", "description": "Billing address object." },
+        "shipping_address": { "type": "object", "in": "body", "description": "Shipping address object." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update an existing customer.",
+      "method": "PUT",
+      "path": "/customers/{customer_id}",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "integer", "in": "path", "description": "Customer id." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "billing_address": { "type": "object", "in": "body", "description": "Billing address object." }
+      },
+      "required": ["customer_id"]
+    }
+  ]
+}

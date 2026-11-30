@@ -1,0 +1,163 @@
+{
+  "id": "asaas",
+  "name": "Asaas",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.asaas.com",
+  "docs": "https://docs.asaas.com/",
+  "use_case": "Create Asaas customers and process charges, then refund transactions as needed for your service.",
+  "domain": "asaas.com",
+  "aliases": ["payments", "brazil", "latin-america", "subscriptions", "billing"],
+  "key_guide": {
+    "url": "https://app.asaas.com/config/api",
+    "steps": [
+      "Log into the Asaas dashboard and go to Configuracoes > API.",
+      "Copy your API Key.",
+      "The key is sent in the access_token header."
+    ],
+    "key_hint": "API Key"
+  },
+  "verify": { "tool": "list_customers" },
+  "connect_prompt": "Connect Asaas to Even: call connect_begin(\"asaas\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ASAAS_API_KEY",
+    "in": "header",
+    "header": "access_token"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List customers with optional pagination.",
+      "method": "GET",
+      "path": "/v3/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer with name, email, and CPF/CNPJ.",
+      "method": "POST",
+      "path": "/v3/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "cpfCnpj": { "type": "string", "in": "body", "description": "Customer CPF or CNPJ." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "mobilePhone": { "type": "string", "in": "body", "description": "Customer mobile phone." }
+      },
+      "required": ["name", "cpfCnpj", "email"]
+    },
+    {
+      "name": "create_payment",
+      "description": "Create a new payment (charge) for a customer. Amount is in cents (BRL).",
+      "method": "POST",
+      "path": "/v3/payments",
+      "body": "json",
+      "params": {
+        "customer": { "type": "string", "in": "body", "description": "Customer ID." },
+        "billingType": { "type": "string", "in": "body", "description": "Billing type: BOLETO, CREDIT_CARD, PIX." },
+        "value": { "type": "number", "in": "body", "description": "Payment amount." },
+        "dueDate": { "type": "string", "in": "body", "description": "Due date in YYYY-MM-DD format." },
+        "description": { "type": "string", "in": "body", "description": "Payment description." }
+      },
+      "required": ["customer", "billingType", "value", "dueDate"]
+    },
+    {
+      "name": "get_payment",
+      "description": "Get the details of a specific payment by ID.",
+      "method": "GET",
+      "path": "/v3/payments/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payment ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "refund_payment",
+      "description": "Refund a payment by its ID.",
+      "method": "POST",
+      "path": "/v3/payments/{id}/refund",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The payment ID to refund." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID with full details.",
+      "method": "GET",
+      "path": "/v3/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update a customer's name, email, phone, or other fields.",
+      "method": "PUT",
+      "path": "/v3/customers/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID." },
+        "name": { "type": "string", "in": "body", "description": "Updated full name." },
+        "email": { "type": "string", "in": "body", "description": "Updated email." },
+        "mobilePhone": { "type": "string", "in": "body", "description": "Updated mobile phone." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_customer",
+      "description": "Delete a customer by ID.",
+      "method": "DELETE",
+      "path": "/v3/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_payments",
+      "description": "List payments with optional status filter, customer filter, and pagination.",
+      "method": "GET",
+      "path": "/v3/payments",
+      "params": {
+        "customer": { "type": "string", "in": "query", "description": "Filter by customer ID." },
+        "status": { "type": "string", "in": "query", "description": "Filter: PENDING, RECEIVED, CONFIRMED, OVERDUE, REFUNDED." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a recurring subscription for a customer with billing type and value.",
+      "method": "POST",
+      "path": "/v3/subscriptions",
+      "body": "json",
+      "params": {
+        "customer": { "type": "string", "in": "body", "description": "Customer ID." },
+        "billingType": { "type": "string", "in": "body", "description": "Billing type: BOLETO, CREDIT_CARD, PIX." },
+        "value": { "type": "number", "in": "body", "description": "Subscription amount." },
+        "nextDueDate": { "type": "string", "in": "body", "description": "Next due date in YYYY-MM-DD." },
+        "cycle": { "type": "string", "in": "body", "description": "Cycle: MONTHLY, YEARLY, WEEKLY." },
+        "description": { "type": "string", "in": "body", "description": "Subscription description." }
+      },
+      "required": ["customer", "billingType", "value", "nextDueDate", "cycle"]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions with optional status filter and pagination.",
+      "method": "GET",
+      "path": "/v3/subscriptions",
+      "params": {
+        "customer": { "type": "string", "in": "query", "description": "Filter by customer ID." },
+        "status": { "type": "string", "in": "query", "description": "Filter: ACTIVE, INACTIVE, EXPIRED." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    }
+  ]
+}

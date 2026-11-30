@@ -1,0 +1,160 @@
+{
+  "id": "whoop",
+  "name": "Whoop",
+  "version": "0.1.0",
+  "category": "health-fitness",
+  "base_url": "https://api.prod.whoop.com/developer",
+  "docs": "https://developer.whoop.com/docs/introduction",
+  "use_case": "Retrieve your Whoop workouts, sleep sessions, and recovery scores to analyze your fitness and health trends.",
+  "domain": "whoop.com",
+  "aliases": [
+    "health",
+    "fitness",
+    "wearable",
+    "recovery",
+    "strain",
+    "sleep"
+  ],
+  "oauth": {
+    "provider": "Whoop",
+    "scopes_note": "Read recovery, sleep, workout, cycle, and profile data from the Whoop strap.",
+    "setup_note": "WILL NOT CONNECT through Even's loopback callback: WHOOP rejects http loopback redirect URIs (it accepts only https URLs or a custom app scheme). The endpoints below are correct and ready if Even gains an https callback, but registering http://127.0.0.1:<even-bridge-port>/connect/callback will fail today. The 'offline' scope is required for a refresh token.",
+    "authorize_url": "https://api.prod.whoop.com/oauth/oauth2/auth",
+    "token_url": "https://api.prod.whoop.com/oauth/oauth2/token",
+    "scopes": "read:profile read:workout read:sleep read:recovery read:cycles offline",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://developer-dashboard.whoop.com/",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Whoop's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Whoop app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Whoop to Even: call connect_begin(\"whoop\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "WHOOP_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_workouts",
+      "description": "Get all workouts for the user, sorted by start time descending. Returns strain score, max heart rate, and calories burned.",
+      "method": "GET",
+      "path": "/v2/activity/workout",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 start time filter."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 end time filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (default 25)."
+        }
+      }
+    },
+    {
+      "name": "get_sleep",
+      "description": "Get all sleep sessions for the user. Returns sleep stages, respiratory rate, heart rate, and recovery data.",
+      "method": "GET",
+      "path": "/v2/activity/sleep",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 start time filter."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 end time filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (default 25)."
+        }
+      }
+    },
+    {
+      "name": "get_recovery",
+      "description": "Get all recovery scores for the user. Includes HRV, resting heart rate, SpO2, and skin temperature.",
+      "method": "GET",
+      "path": "/v2/recovery",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 start time filter."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 end time filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (default 25)."
+        }
+      }
+    },
+    {
+      "name": "get_profile",
+      "description": "Get the user's profile information including email, name, and body measurements.",
+      "method": "GET",
+      "path": "/v2/user/profile",
+      "params": {}
+    },
+    {
+      "name": "get_cycles",
+      "description": "Get cycle data (menstrual cycle phases, start and end times) for the user.",
+      "method": "GET",
+      "path": "/v2/cycle",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 start time filter."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 end time filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (default 25)."
+        }
+      }
+    },
+    {
+      "name": "get_recent_workout",
+      "description": "Get a single workout by id. Includes strain score, max heart rate, calories burned, and zone/split metrics.",
+      "method": "GET",
+      "path": "/v2/activity/workout/{workout_id}",
+      "params": {
+        "workout_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Workout id from get_workouts."
+        }
+      },
+      "required": [
+        "workout_id"
+      ]
+    }
+  ]
+}

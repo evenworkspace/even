@@ -1,0 +1,124 @@
+{
+  "id": "okra",
+  "name": "Okra",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.okra.ng",
+  "docs": "https://docs.okra.ng",
+  "use_case": "List Nigerian banks in Okra and fetch customer transactions and balance.",
+  "domain": "okra.ng",
+  "aliases": ["open banking", "africa", "nigeria", "financial data", "connect"],
+  "key_guide": {
+    "url": "https://dashboard.okra.ng/settings/keys",
+    "steps": [
+      "Log into the Okra dashboard and go to Settings > API Keys.",
+      "Copy your secret key.",
+      "For sandbox testing use the sandbox base URL: https://api.okra.ng/sandbox."
+    ],
+    "key_hint": "Secret key"
+  },
+  "verify": { "tool": "list_banks" },
+  "connect_prompt": "Connect Okra to Even: call connect_begin(\"okra\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OKRA_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_banks",
+      "description": "List all supported banks in Nigeria available for connectivity. Returns bank codes and names.",
+      "method": "GET",
+      "path": "/v2/banks",
+      "params": {}
+    },
+    {
+      "name": "get_identity",
+      "description": "Fetch identity data for a connected Okra account by its customer ID. Returns name, phone, email, and bvn.",
+      "method": "GET",
+      "path": "/v2/identity/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer ID from a connected account." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_transactions",
+      "description": "Fetch transactions for a connected account with optional date range filtering.",
+      "method": "GET",
+      "path": "/v2/transactions/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer ID." },
+        "from": { "type": "string", "in": "query", "description": "Start date, e.g. 2024-01-01." },
+        "to": { "type": "string", "in": "query", "description": "End date, e.g. 2024-12-31." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the real-time balance for a connected account.",
+      "method": "GET",
+      "path": "/v2/balance/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer ID." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_account_statement",
+      "description": "Get an account statement for a connected account as a PDF or JSON by date range.",
+      "method": "GET",
+      "path": "/v2/statement/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer ID." },
+        "from": { "type": "string", "in": "query", "description": "Start date, e.g. 2024-01-01." },
+        "to": { "type": "string", "in": "query", "description": "End date, e.g. 2024-12-31." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_auth",
+      "description": "Get account authentication info (account number, bank details) for a connected account.",
+      "method": "GET",
+      "path": "/v2/auth/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer ID." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_income",
+      "description": "Get income data (employer, salary, pay history) for a connected account.",
+      "method": "GET",
+      "path": "/v2/income/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer ID." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List all customers (connected accounts) with pagination.",
+      "method": "GET",
+      "path": "/v2/customers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "initiate_connection",
+      "description": "Initiate a new connection process for a customer. Returns an auth link to present to the user.",
+      "method": "POST",
+      "path": "/v2/connect/initiate",
+      "body": "json",
+      "params": {
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code from list_banks." },
+        "customer": { "type": "string", "in": "body", "description": "Customer identifier (phone or email)." }
+      },
+      "required": ["bank_code", "customer"]
+    }
+  ]
+}

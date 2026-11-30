@@ -1,0 +1,144 @@
+{
+  "id": "sumsub",
+  "name": "Sumsub",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.sumsub.com",
+  "docs": "https://docs.sumsub.com/reference",
+  "use_case": "Create a new applicant in Sumsub for identity verification and check required documents.",
+  "domain": "sumsub.com",
+  "aliases": ["kyc", "identity", "verification", "aml", "compliance", "sumsub"],
+  "key_guide": {
+    "url": "https://cockpit.sumsub.com/",
+    "steps": [
+      "Log into the Sumsub Dashboard (Cockpit).",
+      "Open the Developer menu and create an App Token.",
+      "Copy the app token and secret key when shown (shown once only).",
+      "The app token is the X-App-Token header value."
+    ],
+    "key_hint": "App token (X-App-Token)"
+  },
+  "connect_prompt": "Connect Sumsub to Even: call connect_begin(\"sumsub\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SUMSUB_APP_TOKEN",
+    "in": "header",
+    "header": "X-App-Token"
+  },
+  "verify": { "tool": "list_applicants" },
+  "tools": [
+    {
+      "name": "list_applicants",
+      "description": "List applicants. Paginated; use offset and limit for pagination.",
+      "method": "GET",
+      "path": "/resources/applicants",
+      "params": {
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." }
+      }
+    },
+    {
+      "name": "get_applicant",
+      "description": "Get applicant data and status by applicant id.",
+      "method": "GET",
+      "path": "/resources/applicants/{applicant_id}/one",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "The applicant identifier." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "create_applicant",
+      "description": "Create a new applicant for verification. Requires externalUserId and levelName.",
+      "method": "POST",
+      "path": "/resources/applicants?levelName={level_name}",
+      "body": "json",
+      "params": {
+        "level_name": { "type": "string", "in": "path", "description": "Verification level name configured in the Dashboard." },
+        "externalUserId": { "type": "string", "in": "body", "description": "Your unique identifier for this person." },
+        "email": { "type": "string", "in": "body", "description": "Email address." },
+        "phone": { "type": "string", "in": "body", "description": "Phone number." }
+      },
+      "required": ["level_name", "externalUserId"]
+    },
+    {
+      "name": "get_required_id_docs",
+      "description": "Get the status of required ID documents for an applicant.",
+      "method": "GET",
+      "path": "/resources/applicants/{applicant_id}/requiredIdDocs",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "The applicant identifier." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "request_applicant_check",
+      "description": "Request a check for an applicant, moving their status to pending.",
+      "method": "POST",
+      "path": "/resources/applicants/{applicant_id}/status/pending",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "The applicant identifier." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "create_access_token",
+      "description": "Create an SDK access token for a given applicant or level. Used to initialise the Sumsub SDK on the client side for KYC flows.",
+      "method": "POST",
+      "path": "/resources/accessTokens",
+      "body": "json",
+      "params": {
+        "userId": { "type": "string", "in": "body", "description": "Your unique user id (externalUserId)." },
+        "levelName": { "type": "string", "in": "body", "description": "Verification level name." },
+        "ttlInSecs": { "type": "integer", "in": "body", "description": "Token TTL in seconds (default 3600)." }
+      },
+      "required": ["userId"]
+    },
+    {
+      "name": "get_applicant_status",
+      "description": "Get the current verification status and review result for an applicant.",
+      "method": "GET",
+      "path": "/resources/applicants/{applicant_id}/status",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "The applicant identifier." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "add_document",
+      "description": "Add an ID document image to an applicant. `docType` is the document type (e.g. PASSPORT, ID_CARD). The image is sent as multipart form data.",
+      "method": "POST",
+      "path": "/resources/applicants/{applicant_id}/info/idDoc",
+      "body": "json",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "The applicant identifier." },
+        "docType": { "type": "string", "in": "body", "description": "Document type: PASSPORT, ID_CARD, DRIVERS_LICENSE, etc." },
+        "metadata": { "type": "string", "in": "body", "description": "JSON string of metadata about the document." }
+      },
+      "required": ["applicant_id", "docType"]
+    },
+    {
+      "name": "update_applicant",
+      "description": "Update an applicant's info (email, phone, or other params) before the verification flow completes.",
+      "method": "POST",
+      "path": "/resources/applicants/{applicant_id}/info",
+      "body": "json",
+      "params": {
+        "applicant_id": { "type": "string", "in": "path", "description": "The applicant identifier." },
+        "email": { "type": "string", "in": "body", "description": "Updated email." },
+        "phone": { "type": "string", "in": "body", "description": "Updated phone." }
+      },
+      "required": ["applicant_id"]
+    },
+    {
+      "name": "get_image",
+      "description": "Retrieve an image (as base64 or URL) from the applicant's documents by the image id. Use the image id returned from add_document or from the applicant's document list.",
+      "method": "GET",
+      "path": "/resources/inspections/-/images/{image_id}",
+      "params": {
+        "image_id": { "type": "string", "in": "path", "description": "Image id (UUID)." }
+      },
+      "required": ["image_id"]
+    }
+  ]
+}

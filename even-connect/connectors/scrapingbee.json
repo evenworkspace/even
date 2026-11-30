@@ -1,0 +1,93 @@
+{
+  "id": "scrapingbee",
+  "name": "ScrapingBee",
+  "version": "0.1.0",
+  "category": "web",
+  "base_url": "https://app.scrapingbee.com",
+  "docs": "https://www.scrapingbee.com/documentation/",
+  "use_case": "Scrape website HTML through proxies and capture screenshots for web automation.",
+  "domain": "scrapingbee.com",
+  "aliases": ["scraping", "proxy", "headless", "web", "html"],
+  "key_guide": {
+    "url": "https://app.scrapingbee.com/account/manage-account",
+    "steps": ["Sign in and open your account.", "Copy your API key."],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "usage" },
+  "connect_prompt": "Connect ScrapingBee to Even: call connect_begin(\"scrapingbee\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCRAPINGBEE_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "usage",
+      "description": "Check the key: returns credit usage.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    },
+    {
+      "name": "scrape",
+      "description": "Fetch a page's HTML through the proxy, optionally rendering JavaScript.",
+      "method": "GET",
+      "path": "/api/v1/",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "URL to scrape." },
+        "render_js": { "type": "boolean", "in": "query", "description": "Render JavaScript (default true)." },
+        "country_code": { "type": "string", "in": "query", "description": "Proxy country code." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "google_search",
+      "description": "Scrape Google search results as structured JSON via the Google Search API. `search` is the query; `country_code` (default us), `language`, `device` (desktop/mobile), and `page` refine it.",
+      "method": "GET",
+      "path": "/api/v1/store/google",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search query, e.g. best coffee shops." },
+        "country_code": { "type": "string", "in": "query", "description": "Two-letter country code (default us)." },
+        "language": { "type": "string", "in": "query", "description": "Language code (default en)." },
+        "device": { "type": "string", "in": "query", "description": "desktop or mobile." },
+        "page": { "type": "integer", "in": "query", "description": "Results page number." }
+      },
+      "required": ["search"]
+    },
+    {
+      "name": "screenshot",
+      "description": "Capture a screenshot of a page through the proxy. `url` is the target; set `screenshot_full_page` for the entire page instead of just the viewport.",
+      "method": "GET",
+      "path": "/api/v1/",
+      "params": {
+        "url": { "type": "string", "in": "query", "description": "URL to screenshot." },
+        "screenshot": { "type": "boolean", "in": "query", "description": "Must be true to return an image." },
+        "screenshot_full_page": { "type": "boolean", "in": "query", "description": "Capture the full page, not just the viewport." },
+        "window_width": { "type": "integer", "in": "query", "description": "Viewport width in pixels." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "amazon_search",
+      "description": "Search Amazon products and get structured results (title, price, rating, availability).",
+      "method": "GET",
+      "path": "/api/v1/store/amazon",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Amazon search query, e.g. Sony headphones." },
+        "country_code": { "type": "string", "in": "query", "description": "Amazon domain country code (default us)." }
+      },
+      "required": ["search"]
+    },
+    {
+      "name": "linkedin_search",
+      "description": "Search LinkedIn for public profiles and companies. Returns structured results with name, headline, and URL.",
+      "method": "GET",
+      "path": "/api/v1/store/linkedin",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "LinkedIn search query." }
+      },
+      "required": ["search"]
+    }
+  ]
+}

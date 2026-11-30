@@ -1,0 +1,138 @@
+{
+  "id": "airtable",
+  "name": "Airtable",
+  "version": "0.1.0",
+  "category": "database",
+  "base_url": "https://api.airtable.com",
+  "docs": "https://airtable.com/developers/web/api",
+  "use_case": "List products from a table, create new order records with customer data, and update status fields as shipments progress.",
+  "domain": "airtable.com",
+  "aliases": ["spreadsheet", "table", "records", "crm", "database"],
+  "key_guide": {
+    "url": "https://airtable.com/create/tokens",
+    "steps": [
+      "Click 'Create new token'.",
+      "Add scopes data.records:read, data.records:write, and schema.bases:read.",
+      "Grant access to the bases you want agents to use, then create and copy the token."
+    ],
+    "key_hint": "pat..."
+  },
+  "verify": { "tool": "list_bases" },
+  "connect_prompt": "Connect Airtable to Even: call connect_begin(\"airtable\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AIRTABLE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_bases",
+      "description": "List bases the token can access.",
+      "method": "GET",
+      "path": "/v0/meta/bases",
+      "params": {}
+    },
+    {
+      "name": "list_records",
+      "description": "List records from a table. Table can be a name or tbl id.",
+      "method": "GET",
+      "path": "/v0/{base_id}/{table}",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." },
+        "table": { "type": "string", "in": "path", "description": "Table name or id." },
+        "maxRecords": { "type": "integer", "in": "query", "description": "Max records to return." },
+        "filterByFormula": { "type": "string", "in": "query", "description": "Airtable formula filter, e.g. {Status}='Open'." }
+      },
+      "required": ["base_id", "table"]
+    },
+    {
+      "name": "create_record",
+      "description": "Create one record. `fields` is an object of column name to value.",
+      "method": "POST",
+      "path": "/v0/{base_id}/{table}",
+      "body": "json",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." },
+        "table": { "type": "string", "in": "path", "description": "Table name or id." },
+        "fields": { "type": "object", "in": "body", "description": "Column values, e.g. {\"Name\": \"Acme\", \"Status\": \"Open\"}." }
+      },
+      "required": ["base_id", "table", "fields"]
+    },
+    {
+      "name": "update_record",
+      "description": "Update fields on one record (PATCH semantics: only given fields change).",
+      "method": "PATCH",
+      "path": "/v0/{base_id}/{table}/{record_id}",
+      "body": "json",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." },
+        "table": { "type": "string", "in": "path", "description": "Table name or id." },
+        "record_id": { "type": "string", "in": "path", "description": "Record id (rec...)." },
+        "fields": { "type": "object", "in": "body", "description": "Column values to change." }
+      },
+      "required": ["base_id", "table", "record_id", "fields"]
+    },
+    {
+      "name": "delete_record",
+      "description": "Delete a single record by record id.",
+      "method": "DELETE",
+      "path": "/v0/{base_id}/{table}/{record_id}",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." },
+        "table": { "type": "string", "in": "path", "description": "Table name or id." },
+        "record_id": { "type": "string", "in": "path", "description": "Record id (rec...)." }
+      },
+      "required": ["base_id", "table", "record_id"]
+    },
+    {
+      "name": "get_record",
+      "description": "Get a single record by record id.",
+      "method": "GET",
+      "path": "/v0/{base_id}/{table}/{record_id}",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." },
+        "table": { "type": "string", "in": "path", "description": "Table name or id." },
+        "record_id": { "type": "string", "in": "path", "description": "Record id (rec...)." }
+      },
+      "required": ["base_id", "table", "record_id"]
+    },
+    {
+      "name": "create_records",
+      "description": "Create up to 10 records in one request. `records` is an array of {fields} objects.",
+      "method": "POST",
+      "path": "/v0/{base_id}/{table}",
+      "body": "json",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." },
+        "table": { "type": "string", "in": "path", "description": "Table name or id." },
+        "records": { "type": "array", "in": "body", "description": "Array of {fields} objects, max 10." }
+      },
+      "required": ["base_id", "table", "records"]
+    },
+    {
+      "name": "update_records",
+      "description": "Update up to 10 records in one request. `records` is an array of {id, fields} objects.",
+      "method": "PATCH",
+      "path": "/v0/{base_id}/{table}",
+      "body": "json",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." },
+        "table": { "type": "string", "in": "path", "description": "Table name or id." },
+        "records": { "type": "array", "in": "body", "description": "Array of {id, fields} objects, max 10." }
+      },
+      "required": ["base_id", "table", "records"]
+    },
+    {
+      "name": "list_table_fields",
+      "description": "Get the schema of a specific table, including field names and types.",
+      "method": "GET",
+      "path": "/v0/meta/bases/{base_id}/tables",
+      "params": {
+        "base_id": { "type": "string", "in": "path", "description": "Base id (app...)." }
+      },
+      "required": ["base_id"]
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "id": "sportmonks",
+  "name": "Sportmonks",
+  "version": "0.1.0",
+  "category": "sports",
+  "base_url": "https://api.sportmonks.com/v3/football",
+  "docs": "https://docs.sportmonks.com/v3",
+  "use_case": "Get live football scores, retrieve league standings by season, and search for teams to access player rosters.",
+  "domain": "sportmonks.com",
+  "aliases": ["sportmonks-api", "sportmonks-football", "live scores", "football data"],
+  "key_guide": {
+    "url": "https://my.sportmonks.com/register",
+    "steps": [
+      "Register for a free Sportmonks account.",
+      "Go to API > Tokens in your dashboard.",
+      "Create a named API token and copy it.",
+      "Send as api_token query param or in Authorization header."
+    ],
+    "key_hint": "your-sportmonks-token"
+  },
+  "verify": { "tool": "get_livescores" },
+  "connect_prompt": "Connect Sportmonks to Even: call connect_begin(\"sportmonks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPORTMONKS_API_TOKEN",
+    "in": "query",
+    "query": "api_token"
+  },
+  "tools": [
+    {
+      "name": "get_livescores",
+      "description": "Get all currently live football scores. Returns matches 15 minutes before to 15 minutes after play.",
+      "method": "GET",
+      "path": "/livescores",
+      "params": {}
+    },
+    {
+      "name": "get_leagues",
+      "description": "Get all football leagues available in your subscription.",
+      "method": "GET",
+      "path": "/leagues",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_fixtures_by_date",
+      "description": "Get all fixtures scheduled for a specific date.",
+      "method": "GET",
+      "path": "/fixtures/date/{date}",
+      "params": {
+        "date": { "type": "string", "in": "path", "description": "Date in YYYY-MM-DD format." }
+      },
+      "required": ["date"]
+    },
+    {
+      "name": "get_standings_by_season",
+      "description": "Get league standings for a specific season by season ID.",
+      "method": "GET",
+      "path": "/standings/seasons/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Season ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search_teams",
+      "description": "Search football teams by name.",
+      "method": "GET",
+      "path": "/teams/search/{query}",
+      "params": {
+        "query": { "type": "string", "in": "path", "description": "Team name to search." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_team",
+      "description": "Get a single team by its id, including squad, coach, and venue info.",
+      "method": "GET",
+      "path": "/teams/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Team id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_seasons",
+      "description": "Get all football seasons available in your subscription.",
+      "method": "GET",
+      "path": "/seasons",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_fixture",
+      "description": "Get a single fixture by its id, including scores, events, and lineups.",
+      "method": "GET",
+      "path": "/fixtures/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Fixture id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_topscorers",
+      "description": "Get the top scorers for a specific season by season ID.",
+      "method": "GET",
+      "path": "/topscorers/seasons/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Season id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_transfers",
+      "description": "Get transfers by date or team.",
+      "method": "GET",
+      "path": "/transfers",
+      "params": {
+        "date": { "type": "string", "in": "query", "description": "Filter by date in YYYY-MM-DD format." },
+        "team_id": { "type": "integer", "in": "query", "description": "Filter by team id." }
+      }
+    },
+    {
+      "name": "get_countries",
+      "description": "Get all countries with league data.",
+      "method": "GET",
+      "path": "/countries",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_venues",
+      "description": "Get all venues (stadiums) available in your subscription.",
+      "method": "GET",
+      "path": "/venues",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    }
+  ]
+}

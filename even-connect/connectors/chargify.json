@@ -1,0 +1,130 @@
+{
+  "id": "chargify",
+  "name": "Chargify (Maxio)",
+  "version": "0.1.0",
+  "category": "subscription-billing",
+  "base_url": "https://your-subdomain.chargify.com",
+  "base_url_secret": "CHARGIFY_URL",
+  "base_url_hint": "https://your-subdomain.chargify.com",
+  "docs": "https://developers.chargify.com/docs/api-docs",
+  "use_case": "List active subscriptions from Chargify, retrieve customer and invoice details, and track your recurring billing.",
+  "domain": "chargify.com",
+  "aliases": ["maxio", "subscriptions", "billing", "saas", "recurring"],
+  "key_guide": {
+    "url": "https://www.chargify.com/login",
+    "steps": [
+      "Log into your Chargify admin dashboard.",
+      "Navigate to Settings and locate your API key.",
+      "Copy the API key and your subdomain. The subdomain is the first part of your Chargify URL."
+    ],
+    "key_hint": "Chargify API key"
+  },
+  "verify": { "tool": "list_subscriptions" },
+  "connect_prompt": "Connect Chargify to Even: call connect_begin(\"chargify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CHARGIFY_API_KEY",
+    "username_label": "API key (used as password; username can be anything)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions with optional state and product filters.",
+      "method": "GET",
+      "path": "/subscriptions.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (max 200)." },
+        "state": { "type": "string", "in": "query", "description": "Filter: active, canceled, past_due, trialing, paused." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional search and pagination.",
+      "method": "GET",
+      "path": "/customers.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (max 200)." },
+        "q": { "type": "string", "in": "query", "description": "Search query for customer." }
+      }
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by its ID.",
+      "method": "GET",
+      "path": "/subscriptions/{id}.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices for a subscription.",
+      "method": "GET",
+      "path": "/invoices.json",
+      "params": {
+        "subscription_id": { "type": "string", "in": "query", "description": "Subscription ID to filter by." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "list_products",
+      "description": "List all products with optional pagination.",
+      "method": "GET",
+      "path": "/products.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (max 200)." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID with billing portal link and payment details.",
+      "method": "GET",
+      "path": "/customers/{id}.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer record with contact details.",
+      "method": "POST",
+      "path": "/customers.json",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." },
+        "email": { "type": "string", "in": "body", "description": "Email address." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique reference code." }
+      },
+      "required": ["first_name", "last_name", "email"]
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get a single invoice by its ID with line items and payments.",
+      "method": "GET",
+      "path": "/invoices/{id}.json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Invoice ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel a subscription immediately or at period end.",
+      "method": "POST",
+      "path": "/subscriptions/{id}/cancel.json",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription ID." },
+        "cancellation_message": { "type": "string", "in": "body", "description": "Reason for cancellation." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

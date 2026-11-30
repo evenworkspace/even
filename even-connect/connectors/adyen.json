@@ -1,0 +1,157 @@
+{
+  "id": "adyen",
+  "name": "Adyen",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://checkout-test.adyen.com",
+  "docs": "https://docs.adyen.com/api-explorer/",
+  "use_case": "Process card payments through Adyen, retrieve available payment methods for a merchant, and capture authorized transactions.",
+  "domain": "adyen.com",
+  "aliases": ["payments", "checkout", "credit card", "acquiring", "merchant"],
+  "key_guide": {
+    "url": "https://ca-test.adyen.com/ca/ca/config/api_credentials_new.shtml",
+    "steps": [
+      "Log into the Adyen Customer Area and go to Developers > API Credentials.",
+      "Create a new credential or use an existing one. Copy the API key (starts with AQE...).",
+      "For production use the live Customer Area: https://ca-live.adyen.com."
+    ],
+    "key_hint": "AQE... (test) or AQ... (live)"
+  },
+  "connect_prompt": "Connect Adyen to Even: call connect_begin(\"adyen\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ADYEN_API_KEY",
+    "in": "header",
+    "header": "x-API-key"
+  },
+  "tools": [
+    {
+      "name": "list_payment_methods",
+      "description": "Get available payment methods for a merchant account. Returns methods with details like brands, funding sources, and input details.",
+      "method": "POST",
+      "path": "/v72/paymentMethods",
+      "body": "json",
+      "params": {
+        "merchantAccount": { "type": "string", "in": "body", "description": "Your Adyen merchant account name." }
+      },
+      "required": ["merchantAccount"]
+    },
+    {
+      "name": "make_payment",
+      "description": "Start a payment transaction. Send amount, currency, reference, and payment method data.",
+      "method": "POST",
+      "path": "/v72/payments",
+      "body": "json",
+      "params": {
+        "merchantAccount": { "type": "string", "in": "body", "description": "Your Adyen merchant account name." },
+        "amount_value": { "type": "integer", "in": "body", "description": "Amount in minor units, e.g. 1000 for 10.00." },
+        "amount_currency": { "type": "string", "in": "body", "description": "Three-letter currency code, e.g. USD." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique reference for this payment." },
+        "paymentMethod_type": { "type": "string", "in": "body", "description": "Payment method type, e.g. scheme, ideal." },
+        "paymentMethod_encryptedCardNumber": { "type": "string", "in": "body", "description": "Encrypted card number." },
+        "paymentMethod_encryptedExpiryMonth": { "type": "string", "in": "body", "description": "Encrypted expiry month." },
+        "paymentMethod_encryptedExpiryYear": { "type": "string", "in": "body", "description": "Encrypted expiry year." },
+        "paymentMethod_encryptedSecurityCode": { "type": "string", "in": "body", "description": "Encrypted security code." }
+      },
+      "required": ["merchantAccount", "amount_value", "amount_currency", "reference"]
+    },
+    {
+      "name": "capture_payment",
+      "description": "Capture an authorised payment by its original pspReference.",
+      "method": "POST",
+      "path": "/v72/payments/{pspReference}/captures",
+      "body": "json",
+      "params": {
+        "pspReference": { "type": "string", "in": "path", "description": "The pspReference of the authorised payment." },
+        "merchantAccount": { "type": "string", "in": "body", "description": "Your merchant account name." },
+        "amount_value": { "type": "integer", "in": "body", "description": "Capture amount in minor units." },
+        "amount_currency": { "type": "string", "in": "body", "description": "Capture currency code." }
+      },
+      "required": ["pspReference", "merchantAccount", "amount_value", "amount_currency"]
+    },
+    {
+      "name": "refund_payment",
+      "description": "Refund a captured payment by its original pspReference.",
+      "method": "POST",
+      "path": "/v72/payments/{pspReference}/refunds",
+      "body": "json",
+      "params": {
+        "pspReference": { "type": "string", "in": "path", "description": "The pspReference of the payment to refund." },
+        "merchantAccount": { "type": "string", "in": "body", "description": "Your merchant account name." },
+        "amount_value": { "type": "integer", "in": "body", "description": "Refund amount in minor units." },
+        "amount_currency": { "type": "string", "in": "body", "description": "Refund currency code." }
+      },
+      "required": ["pspReference", "merchantAccount", "amount_value", "amount_currency"]
+    },
+    {
+      "name": "create_payment_link",
+      "description": "Create a shareable payment link for one-off or recurring payments.",
+      "method": "POST",
+      "path": "/v72/paymentLinks",
+      "body": "json",
+      "params": {
+        "merchantAccount": { "type": "string", "in": "body", "description": "Your merchant account name." },
+        "amount_value": { "type": "integer", "in": "body", "description": "Amount in minor units." },
+        "amount_currency": { "type": "string", "in": "body", "description": "Currency code." },
+        "reference": { "type": "string", "in": "body", "description": "Your reference for this link." }
+      },
+      "required": ["merchantAccount", "amount_value", "amount_currency", "reference"]
+    },
+    {
+      "name": "get_payment",
+      "description": "Get the details of a payment by its pspReference.",
+      "method": "GET",
+      "path": "/v72/payments/{pspReference}",
+      "params": {
+        "pspReference": { "type": "string", "in": "path", "description": "The pspReference of the payment." }
+      },
+      "required": ["pspReference"]
+    },
+    {
+      "name": "cancel_payment",
+      "description": "Cancel an authorised payment.",
+      "method": "POST",
+      "path": "/v72/payments/{pspReference}/cancels",
+      "body": "json",
+      "params": {
+        "pspReference": { "type": "string", "in": "path", "description": "The pspReference of the payment to cancel." },
+        "merchantAccount": { "type": "string", "in": "body", "description": "Your merchant account name." }
+      },
+      "required": ["pspReference", "merchantAccount"]
+    },
+    {
+      "name": "get_payment_link",
+      "description": "Get a payment link by its linkId.",
+      "method": "GET",
+      "path": "/v72/paymentLinks/{linkId}",
+      "params": {
+        "linkId": { "type": "string", "in": "path", "description": "The link ID." }
+      },
+      "required": ["linkId"]
+    },
+    {
+      "name": "modify_payment_link",
+      "description": "Update the status of a payment link.",
+      "method": "PATCH",
+      "path": "/v72/paymentLinks/{linkId}",
+      "body": "json",
+      "params": {
+        "linkId": { "type": "string", "in": "path", "description": "The link ID." },
+        "status": { "type": "string", "in": "body", "description": "New status for the link, e.g. expired." }
+      },
+      "required": ["linkId"]
+    },
+    {
+      "name": "list_stored_payment_methods",
+      "description": "Get stored payment methods for a shopper.",
+      "method": "POST",
+      "path": "/v72/storedPaymentMethods",
+      "body": "json",
+      "params": {
+        "merchantAccount": { "type": "string", "in": "body", "description": "Your merchant account name." },
+        "shopperReference": { "type": "string", "in": "body", "description": "The shopper reference." }
+      },
+      "required": ["merchantAccount"]
+    }
+  ]
+}

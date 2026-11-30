@@ -1,0 +1,179 @@
+{
+  "id": "braintree",
+  "name": "Braintree",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.braintreegateway.com",
+  "docs": "https://developer.paypal.com/braintree/docs/reference/general/api-overview",
+  "use_case": "Generate client token for payment processing, create transaction with payment method nonce, and search past transactions.",
+  "domain": "braintreegateway.com",
+  "aliases": ["payments", "credit card", "merchant", "paypal", "checkout"],
+  "key_guide": {
+    "url": "https://www.braintreepayments.com/control-panel",
+    "steps": [
+      "Log into the Braintree Control Panel and go to Settings > API Keys.",
+      "Copy the Public Key and the Private Key.",
+      "The username is the Public Key; the password is the Private Key."
+    ],
+    "key_hint": "Private Key"
+  },
+  "connect_prompt": "Connect Braintree to Even: call connect_begin(\"braintree\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "BRAINTREE_PRIVATE_KEY",
+    "username_label": "Public Key",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "generate_client_token",
+      "description": "Generate a client token for initializing the Braintree client SDK on the frontend.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/client_token",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your Braintree merchant ID." },
+        "version": { "type": "integer", "in": "body", "description": "Client token version, usually 2." }
+      },
+      "required": ["merchant_id"]
+    },
+    {
+      "name": "create_transaction",
+      "description": "Create and submit a transaction for settlement. Send amount, payment method nonce, and optional customer details.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/transactions",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your Braintree merchant ID." },
+        "transaction_amount": { "type": "string", "in": "body", "description": "Transaction amount, e.g. 10.00." },
+        "transaction_payment_method_nonce": { "type": "string", "in": "body", "description": "Payment method nonce from the client." }
+      },
+      "required": ["merchant_id", "transaction_amount", "transaction_payment_method_nonce"]
+    },
+    {
+      "name": "submit_for_settlement",
+      "description": "Submit an authorized transaction for settlement by its transaction ID.",
+      "method": "PUT",
+      "path": "/merchants/{merchant_id}/transactions/{transaction_id}/submit_for_settlement",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your Braintree merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "The transaction ID to settle." },
+        "amount": { "type": "string", "in": "body", "description": "Settlement amount, e.g. 10.00." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    },
+    {
+      "name": "void_transaction",
+      "description": "Void an authorized transaction by its transaction ID before settlement.",
+      "method": "PUT",
+      "path": "/merchants/{merchant_id}/transactions/{transaction_id}/void",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your Braintree merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "The transaction ID to void." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    },
+    {
+      "name": "search_transactions",
+      "description": "Search transactions by date range, amount, or status.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/transactions/advanced_search",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Your Braintree merchant ID." },
+        "start_date": { "type": "string", "in": "body", "description": "Start date for the search, e.g. 2024-01-01." },
+        "end_date": { "type": "string", "in": "body", "description": "End date for the search, e.g. 2024-12-31." }
+      },
+      "required": ["merchant_id"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get details of a single transaction by id.",
+      "method": "GET",
+      "path": "/merchants/{merchant_id}/transactions/{transaction_id}",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction ID." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer record.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/customers",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Merchant ID." },
+        "first_name": { "type": "string", "in": "body", "description": "Customer first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Customer last name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "phone": { "type": "string", "in": "body", "description": "Customer phone." }
+      },
+      "required": ["merchant_id"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get details of a customer by id.",
+      "method": "GET",
+      "path": "/merchants/{merchant_id}/customers/{customer_id}",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Merchant ID." },
+        "customer_id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["merchant_id", "customer_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "Search customers by criteria.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/customers/advanced_search",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Merchant ID." },
+        "email": { "type": "string", "in": "body", "description": "Search by email." }
+      },
+      "required": ["merchant_id"]
+    },
+    {
+      "name": "create_merchant_account",
+      "description": "Create a sub-merchant account for marketplace platforms.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/merchant_accounts",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Merchant ID." },
+        "individual": { "type": "object", "in": "body", "description": "Individual details object." },
+        "funding": { "type": "object", "in": "body", "description": "Funding details object." },
+        "tos_accepted": { "type": "boolean", "in": "body", "description": "Terms of service accepted." }
+      },
+      "required": ["merchant_id"]
+    },
+    {
+      "name": "refund_transaction",
+      "description": "Refund a settled transaction by id.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/transactions/{transaction_id}/refund",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Merchant ID." },
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction ID to refund." },
+        "amount": { "type": "string", "in": "query", "description": "Refund amount (partial refund)." }
+      },
+      "required": ["merchant_id", "transaction_id"]
+    },
+    {
+      "name": "create_payment_method",
+      "description": "Create a payment method (credit card or PayPal) from a nonce.",
+      "method": "POST",
+      "path": "/merchants/{merchant_id}/payment_methods",
+      "body": "json",
+      "params": {
+        "merchant_id": { "type": "string", "in": "path", "description": "Merchant ID." },
+        "payment_method_nonce": { "type": "string", "in": "body", "description": "Nonce from client SDK." },
+        "customer_id": { "type": "string", "in": "body", "description": "Customer to attach to." }
+      },
+      "required": ["merchant_id", "payment_method_nonce"]
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "id": "blynk",
+  "name": "Blynk",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://blynk.cloud",
+  "docs": "https://docs.blynk.io/",
+  "use_case": "Read sensor values from Blynk devices, update actuator states, and log events for device notifications.",
+  "domain": "blynk.cloud",
+  "aliases": ["iot", "hardware", "smart-home", "diy", "automation"],
+  "key_guide": {
+    "url": "https://blynk.cloud/dashboard/",
+    "steps": [
+      "Log into Blynk Console.",
+      "Open the device info to find the device auth token.",
+      "Copy the token to authenticate requests."
+    ],
+    "key_hint": "Device auth token (32 hex chars)"
+  },
+  "verify": { "tool": "is_device_connected", "arguments": { "token": "setup" } },
+  "connect_prompt": "Connect Blynk to Even: call connect_begin(\"blynk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BLYNK_AUTH_TOKEN",
+    "in": "query",
+    "query": "token"
+  },
+  "tools": [
+    {
+      "name": "get_datastream_value",
+      "description": "Get the current value of a datastream/pin from a device.",
+      "method": "GET",
+      "path": "/external/api/get",
+      "params": {
+        "pin": { "type": "string", "in": "query", "description": "The datastream or pin name (e.g. v0, d5, a0)." }
+      },
+      "required": ["pin"]
+    },
+    {
+      "name": "update_datastream",
+      "description": "Update a datastream value on a device.",
+      "method": "GET",
+      "path": "/external/api/update",
+      "params": {
+        "pin": { "type": "string", "in": "query", "description": "The datastream or pin name." },
+        "value": { "type": "string", "in": "query", "description": "The value to set (number or string)." }
+      },
+      "required": ["pin", "value"]
+    },
+    {
+      "name": "is_device_connected",
+      "description": "Check if the device is currently connected and online.",
+      "method": "GET",
+      "path": "/external/api/isHardwareConnected",
+      "params": {
+        "token": { "type": "string", "in": "query", "description": "Device auth token (optional if using the main auth)." }
+      }
+    },
+    {
+      "name": "log_event",
+      "description": "For an AI agent: log an event on the device timeline, which triggers any notification linked to it. `code` is the event code defined in the Blynk template; `description` is an optional message shown with the event.",
+      "method": "GET",
+      "path": "/external/api/logEvent",
+      "params": {
+        "code": { "type": "string", "in": "query", "description": "Event code defined in the device template, e.g. temp_alert." },
+        "description": { "type": "string", "in": "query", "description": "Optional message shown with the event." }
+      },
+      "required": ["code"]
+    },
+    {
+      "name": "get_all_datastreams",
+      "description": "Get the current values of all datastreams on the device at once.",
+      "method": "GET",
+      "path": "/external/api/getAll",
+      "params": {}
+    },
+    {
+      "name": "batch_update_datastreams",
+      "description": "Update multiple datastream values at once. The body is a JSON object mapping pin names to values, e.g. {\"v0\": 25, \"v1\": \"on\"}.",
+      "method": "POST",
+      "path": "/external/api/bridge/updateAll",
+      "body": "json",
+      "params": {
+        "values": { "type": "object", "in": "body", "description": "JSON object mapping pin names to values, e.g. {\"v0\": 25}." }
+      },
+      "required": ["values"]
+    },
+    {
+      "name": "get_device_token_details",
+      "description": "Get the device metadata associated with an auth token, including name and template info.",
+      "method": "GET",
+      "path": "/external/api/device",
+      "params": {}
+    },
+    {
+      "name": "get_device_dashboard_url",
+      "description": "Get the device dashboard URL you can open in a browser.",
+      "method": "GET",
+      "path": "/external/api/device/dashboard",
+      "params": {}
+    }
+  ]
+}

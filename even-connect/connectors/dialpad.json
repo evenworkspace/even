@@ -1,0 +1,151 @@
+{
+  "id": "dialpad",
+  "name": "Dialpad",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://dialpad.com",
+  "docs": "https://developers.dialpad.com/docs",
+  "use_case": "List all team members, retrieve recent call logs from Dialpad, and send text messages to phone numbers.",
+  "domain": "dialpad.com",
+  "aliases": ["phone", "calls", "voip", "conferencing", "voice"],
+  "key_guide": {
+    "url": "https://developers.dialpad.com/docs/authentication-basics",
+    "steps": [
+      "Log in to Dialpad as an administrator and go to Account Settings > API.",
+      "Generate a new API key and copy it.",
+      "The key is passed as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key / Bearer token"
+  },
+  "verify": {
+    "tool": "get_company"
+  },
+  "connect_prompt": "Connect Dialpad to Even: call connect_begin(\"dialpad\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DIALPAD_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_company",
+      "description": "Check the credentials: returns the company info for the token.",
+      "method": "GET",
+      "path": "/api/v2/company/",
+      "params": {}
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the company.",
+      "method": "GET",
+      "path": "/api/v2/users/",
+      "params": {}
+    },
+    {
+      "name": "list_calls",
+      "description": "List recent calls with optional filters.",
+      "method": "GET",
+      "path": "/api/v2/calls/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get details for a specific user by id.",
+      "method": "GET",
+      "path": "/api/v2/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "The user id." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "create_message",
+      "description": "Send a text message to a phone number.",
+      "method": "POST",
+      "path": "/api/v2/sms",
+      "body": "json",
+      "params": {
+        "to_number": { "type": "string", "in": "body", "description": "Recipient E.164 phone number." },
+        "from_number": { "type": "string", "in": "body", "description": "Your Dialpad number in E.164." },
+        "content": { "type": "string", "in": "body", "description": "Message text." },
+        "direction": { "type": "string", "in": "body", "description": "outbound." }
+      },
+      "required": ["to_number", "from_number", "content"]
+    },
+    {
+      "name": "get_call",
+      "description": "Get details of a specific call by id.",
+      "method": "GET",
+      "path": "/api/v2/calls/{call_id}",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call id." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "list_text_messages",
+      "description": "List SMS/text messages sent/received.",
+      "method": "GET",
+      "path": "/api/v2/sms",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_voicemail",
+      "description": "Get voicemail details and transcription by id.",
+      "method": "GET",
+      "path": "/api/v2/voicemail/{voicemail_id}",
+      "params": {
+        "voicemail_id": { "type": "string", "in": "path", "description": "Voicemail id." }
+      },
+      "required": ["voicemail_id"]
+    },
+    {
+      "name": "list_call_recordings",
+      "description": "List call recordings for a call.",
+      "method": "GET",
+      "path": "/api/v2/calls/{call_id}/recordings",
+      "params": {
+        "call_id": { "type": "string", "in": "path", "description": "Call id." }
+      },
+      "required": ["call_id"]
+    },
+    {
+      "name": "update_user",
+      "description": "Update a user's name, email, or other fields.",
+      "method": "PATCH",
+      "path": "/api/v2/users/{user_id}",
+      "body": "json",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id." },
+        "first_name": { "type": "string", "in": "body", "description": "Updated first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Updated last name." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "list_numbers",
+      "description": "List phone numbers assigned to the company.",
+      "method": "GET",
+      "path": "/api/v2/numbers",
+      "params": {}
+    },
+    {
+      "name": "create_meeting",
+      "description": "Create a new Dialpad meeting (conference call).",
+      "method": "POST",
+      "path": "/api/v2/meetings",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Meeting title." },
+        "description": { "type": "string", "in": "body", "description": "Meeting description." }
+      },
+      "required": ["title"]
+    }
+  ]
+}

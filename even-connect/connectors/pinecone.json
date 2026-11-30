@@ -1,0 +1,167 @@
+{
+  "id": "pinecone",
+  "name": "Pinecone",
+  "version": "0.2.0",
+  "category": "infrastructure",
+  "base_url": "https://api.pinecone.io",
+  "docs": "https://docs.pinecone.io/reference/api/introduction",
+  "use_case": "List vector database indexes, retrieve statistics on index including vector count, and list collections.",
+  "domain": "pinecone.io",
+  "aliases": ["vector database", "embeddings", "similarity search", "rag", "vector search"],
+  "key_guide": {
+    "url": "https://app.pinecone.io/organizations/current/api-keys",
+    "steps": [
+      "Log in to Pinecone Console, go to API Keys from the sidebar.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "pcsk_... (Pinecone API key)"
+  },
+  "verify": { "tool": "list_indexes" },
+  "connect_prompt": "Connect Pinecone to Even: call connect_begin(\"pinecone\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "signed",
+    "signer": "signPinecone",
+    "secret": "PINECONE_API_KEY"
+  },
+  "tools": [
+    {
+      "name": "list_indexes",
+      "description": "List all Pinecone indexes in the project.",
+      "method": "GET",
+      "path": "/indexes",
+      "params": {}
+    },
+    {
+      "name": "get_index",
+      "description": "Get details of a specific index by name.",
+      "method": "GET",
+      "path": "/indexes/{index_name}",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." }
+      },
+      "required": ["index_name"]
+    },
+    {
+      "name": "describe_index_stats",
+      "description": "Get statistics about an index (total vector count, dimension, namespaces).",
+      "method": "POST",
+      "path": "/describe_index_stats",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "body", "description": "Index name (used for host resolution, not sent to data-plane)." },
+        "filter": { "type": "object", "in": "body", "description": "Optional metadata filter." }
+      },
+      "required": ["index_name"]
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections in the project.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {}
+    },
+    {
+      "name": "create_index",
+      "description": "Create a new Pinecone index with a name, dimension, and metric.",
+      "method": "POST",
+      "path": "/indexes",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Index name." },
+        "dimension": { "type": "integer", "in": "body", "description": "Vector dimension." },
+        "metric": { "type": "string", "in": "body", "description": "euclidean, cosine, or dotproduct." },
+        "spec": { "type": "object", "in": "body", "description": "Serverless or pod spec configuration." }
+      },
+      "required": ["name", "dimension"]
+    },
+    {
+      "name": "delete_index",
+      "description": "Delete an index by name.",
+      "method": "DELETE",
+      "path": "/indexes/{index_name}",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name to delete." }
+      },
+      "required": ["index_name"]
+    },
+    {
+      "name": "configure_index",
+      "description": "Update configuration for an existing index (e.g. pod size, replicas).",
+      "method": "PATCH",
+      "path": "/indexes/{index_name}",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." },
+        "replicas": { "type": "integer", "in": "body", "description": "Number of replicas." },
+        "pod_type": { "type": "string", "in": "body", "description": "Pod type, e.g. p1.x1." }
+      },
+      "required": ["index_name"]
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a collection from an index to back up or copy vector data.",
+      "method": "POST",
+      "path": "/collections",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Collection name." },
+        "source": { "type": "string", "in": "body", "description": "Source index name." }
+      },
+      "required": ["name", "source"]
+    },
+    {
+      "name": "delete_collection",
+      "description": "Delete a collection by name.",
+      "method": "DELETE",
+      "path": "/collections/{collection_name}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "query_vectors",
+      "description": "Query an index for nearest neighbors using a vector or vector id.",
+      "method": "POST",
+      "path": "/query",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "body", "description": "Index name (used for host resolution, not sent to data-plane)." },
+        "namespace": { "type": "string", "in": "body", "description": "Namespace to query (optional)." },
+        "top_k": { "type": "integer", "in": "body", "description": "Number of results to return." },
+        "vector": { "type": "array", "in": "body", "description": "Query vector as array of floats." },
+        "id": { "type": "string", "in": "body", "description": "Vector id to query by (alternative to vector)." },
+        "filter": { "type": "object", "in": "body", "description": "Metadata filter." }
+      },
+      "required": ["index_name", "top_k"]
+    },
+    {
+      "name": "upsert_vectors",
+      "description": "Upsert vectors into an index. `vectors` is an array of {id, values, metadata} objects.",
+      "method": "POST",
+      "path": "/vectors/upsert",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "body", "description": "Index name (used for host resolution, not sent to data-plane)." },
+        "vectors": { "type": "array", "in": "body", "description": "Array of {id, values, metadata} objects." },
+        "namespace": { "type": "string", "in": "body", "description": "Namespace to upsert into." }
+      },
+      "required": ["index_name", "vectors"]
+    },
+    {
+      "name": "delete_vectors",
+      "description": "Delete vectors from an index by id or filter.",
+      "method": "POST",
+      "path": "/vectors/delete",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "body", "description": "Index name (used for host resolution, not sent to data-plane)." },
+        "ids": { "type": "array", "in": "body", "description": "Array of vector ids to delete." },
+        "delete_all": { "type": "boolean", "in": "body", "description": "Delete all vectors in the namespace." },
+        "namespace": { "type": "string", "in": "body", "description": "Namespace to delete from." }
+      },
+      "required": ["index_name"]
+    }
+  ]
+}

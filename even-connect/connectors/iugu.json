@@ -1,0 +1,234 @@
+{
+  "id": "iugu",
+  "name": "Iugu",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.iugu.com",
+  "docs": "https://dev.iugu.com/",
+  "use_case": "Create a customer account, generate an invoice with payment methods, and charge a credit card directly.",
+  "domain": "iugu.com",
+  "aliases": ["payments", "brazil", "latin-america", "subscriptions", "invoices", "billing"],
+  "key_guide": {
+    "url": "https://alia.iugu.com/settings/api",
+    "steps": [
+      "Log into your Iugu account and go to Configuracoes > API.",
+      "Copy your API Token (live or test).",
+      "The token (starts with test_ or live_) is used as both the username and password or as a Bearer token."
+    ],
+    "key_hint": "test_... or live_..."
+  },
+  "verify": { "tool": "list_customers" },
+  "connect_prompt": "Connect Iugu to Even: call connect_begin(\"iugu\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "IUGU_API_TOKEN",
+    "username_label": "API Token (used as username, password is empty)"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List all customers, with optional pagination.",
+      "method": "GET",
+      "path": "/v1/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers to return." },
+        "start": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer with name and email.",
+      "method": "POST",
+      "path": "/v1/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "cpf_cnpj": { "type": "string", "in": "body", "description": "Customer CPF or CNPJ." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create an invoice (charge) for a customer with items and payment method.",
+      "method": "POST",
+      "path": "/v1/invoices",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Paying customer email." },
+        "due_date": { "type": "string", "in": "body", "description": "Due date in DD/MM/YYYY format." },
+        "items": { "type": "array", "in": "body", "description": "Array of items with description, quantity, price_cents." },
+        "payable_with": { "type": "string", "in": "body", "description": "Payment methods: credit_card, bank_slip, pix, all." }
+      },
+      "required": ["email", "items"]
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get the details of a specific invoice by ID.",
+      "method": "GET",
+      "path": "/v1/invoices/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The invoice ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "direct_charge",
+      "description": "Create a direct one-step charge with a credit card token or customer payment method.",
+      "method": "POST",
+      "path": "/v1/charge",
+      "body": "json",
+      "params": {
+        "token": { "type": "string", "in": "body", "description": "Credit card token from the Iugu.js frontend." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "items": { "type": "array", "in": "body", "description": "Array of items with description, quantity, price_cents." }
+      },
+      "required": ["token", "email", "items"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id.",
+      "method": "GET",
+      "path": "/v1/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update a customer's name, email, or other fields.",
+      "method": "PUT",
+      "path": "/v1/customers/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id." },
+        "name": { "type": "string", "in": "body", "description": "New customer name." },
+        "email": { "type": "string", "in": "body", "description": "New email." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_customer",
+      "description": "Delete a customer by id.",
+      "method": "DELETE",
+      "path": "/v1/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices with optional pagination and status filter.",
+      "method": "GET",
+      "path": "/v1/invoices",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "start": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "status": { "type": "string", "in": "query", "description": "Filter: pending, paid, canceled, partially_paid, refunded." }
+      }
+    },
+    {
+      "name": "cancel_invoice",
+      "description": "Cancel an invoice by id.",
+      "method": "PUT",
+      "path": "/v1/invoices/{id}/cancel",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Invoice id to cancel." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "refund_invoice",
+      "description": "Refund an invoice by id.",
+      "method": "POST",
+      "path": "/v1/invoices/{id}/refund",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Invoice id to refund." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_plans",
+      "description": "List subscription plans.",
+      "method": "GET",
+      "path": "/v1/plans",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "start": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "create_plan",
+      "description": "Create a new subscription plan.",
+      "method": "POST",
+      "path": "/v1/plans",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Plan name." },
+        "identifier": { "type": "string", "in": "body", "description": "Plan identifier." },
+        "interval": { "type": "integer", "in": "body", "description": "Billing interval in months." },
+        "value_cents": { "type": "integer", "in": "body", "description": "Plan price in cents." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. BRL." }
+      },
+      "required": ["name", "identifier", "interval", "value_cents"]
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions with pagination.",
+      "method": "GET",
+      "path": "/v1/subscriptions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "start": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a new subscription for a customer.",
+      "method": "POST",
+      "path": "/v1/subscriptions",
+      "body": "json",
+      "params": {
+        "plan_identifier": { "type": "string", "in": "body", "description": "Plan identifier." },
+        "customer_id": { "type": "string", "in": "body", "description": "Customer id." },
+        "expires_at": { "type": "string", "in": "body", "description": "ISO 8601 expiration date." }
+      },
+      "required": ["plan_identifier", "customer_id"]
+    },
+    {
+      "name": "list_payment_methods",
+      "description": "List payment methods for a customer.",
+      "method": "GET",
+      "path": "/v1/customers/{customer_id}/payment_methods",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer id." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "create_payment_method",
+      "description": "Add a credit card payment method for a customer.",
+      "method": "POST",
+      "path": "/v1/customers/{customer_id}/payment_methods",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer id." },
+        "token": { "type": "string", "in": "body", "description": "Credit card token from Iugu.js." },
+        "description": { "type": "string", "in": "body", "description": "Display description, e.g. Mastercard ending 1234." }
+      },
+      "required": ["customer_id", "token"]
+    },
+    {
+      "name": "list_transfers",
+      "description": "List transfers (payouts) to a recipient.",
+      "method": "GET",
+      "path": "/v1/transfers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "start": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "nvidia-nim",
+  "name": "NVIDIA NIM",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://integrate.api.nvidia.com",
+  "docs": "https://docs.nvidia.com/nim/large-language-models/latest/api-reference.html",
+  "use_case": "NVIDIA NIM runs chat completions on deployed models, lists available inference models, and creates text embeddings.",
+  "domain": "nvidia.com",
+  "aliases": ["nvidia", "nim", "inference", "llm", "nemotron"],
+  "key_guide": {
+    "url": "https://build.nvidia.com",
+    "steps": [
+      "Sign in to the NVIDIA API Catalog (build.nvidia.com).",
+      "Select a model and click Get API Key.",
+      "Copy the nvapi- key."
+    ],
+    "key_hint": "nvapi-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect NVIDIA NIM to Even: call connect_begin(\"nvidia-nim\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NVIDIA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request to an NVIDIA NIM model. `model` is the model id (e.g. meta/llama3-70b-instruct). `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. meta/llama3-70b-instruct." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on NVIDIA NIM.",
+      "method": "GET",
+      "path": "/v1/models",
+      "params": {}
+    },
+    {
+      "name": "health",
+      "description": "Check the health of the NVIDIA NIM endpoint.",
+      "method": "GET",
+      "path": "/v1/health/ready",
+      "params": {}
+    },
+    {
+      "name": "text_completion",
+      "description": "Text completion (OpenAI-compatible). `model` is the model id; `prompt` is the input text.",
+      "method": "POST",
+      "path": "/v1/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. meta/llama3-70b-instruct." },
+        "prompt": { "type": "string", "in": "body", "description": "Prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings from text. `model` is an embedding NIM (e.g. nvidia/nv-embedqa-e5-v5); `input` is the text; `input_type` is query or passage (required by NVIDIA embedding models).",
+      "method": "POST",
+      "path": "/v1/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "input": { "type": "string", "in": "body", "description": "Text (or array of texts) to embed." },
+        "input_type": { "type": "string", "in": "body", "description": "query or passage." }
+      },
+      "required": ["model", "input"]
+    }
+  ]
+}

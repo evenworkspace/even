@@ -1,0 +1,120 @@
+{
+  "id": "finnhub",
+  "name": "Finnhub",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://finnhub.io",
+  "docs": "https://finnhub.io/docs/api",
+  "use_case": "Get real-time stock quotes, retrieve analyst recommendation trends, and fetch company financial metrics.",
+  "domain": "finnhub.io",
+  "aliases": ["stocks", "market data", "quotes", "financials", "trading"],
+  "key_guide": {
+    "url": "https://finnhub.io/dashboard",
+    "steps": ["Sign in to the dashboard.", "Copy your API key."],
+    "key_hint": "sandbox or live key"
+  },
+  "verify": { "tool": "quote", "arguments": { "symbol": "AAPL" } },
+  "connect_prompt": "Connect Finnhub to Even: call connect_begin(\"finnhub\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FINNHUB_API_KEY",
+    "in": "query",
+    "query": "token"
+  },
+  "tools": [
+    {
+      "name": "quote",
+      "description": "Real-time quote for a stock symbol (current, open, high, low, previous close).",
+      "method": "GET",
+      "path": "/api/v1/quote",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "company_profile",
+      "description": "Company profile for a symbol (name, industry, market cap).",
+      "method": "GET",
+      "path": "/api/v1/stock/profile2",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "company_news",
+      "description": "Company news over a date range.",
+      "method": "GET",
+      "path": "/api/v1/company-news",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker." },
+        "from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["symbol", "from", "to"]
+    },
+    {
+      "name": "symbol_search",
+      "description": "Search for stock symbols by name or ticker. `q` is the free-text query; returns matching symbols and descriptions.",
+      "method": "GET",
+      "path": "/api/v1/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search text, e.g. \"apple\" or \"AAPL\"." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "market_news",
+      "description": "Latest market news by category.",
+      "method": "GET",
+      "path": "/api/v1/news",
+      "params": {
+        "category": { "type": "string", "in": "query", "description": "general, forex, crypto, or merger." }
+      },
+      "required": ["category"]
+    },
+    {
+      "name": "recommendation_trends",
+      "description": "Analyst recommendation trends (strong buy/buy/hold/sell/strong sell counts by month) for a symbol.",
+      "method": "GET",
+      "path": "/api/v1/stock/recommendation",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "company_peers",
+      "description": "List peer companies (same sector) for a symbol.",
+      "method": "GET",
+      "path": "/api/v1/stock/peers",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL." }
+      },
+      "required": ["symbol"]
+    },
+    {
+      "name": "basic_financials",
+      "description": "Basic financial metrics (margins, ratios, 52-week high/low) for a symbol.",
+      "method": "GET",
+      "path": "/api/v1/stock/metric",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL." },
+        "metric": { "type": "string", "in": "query", "description": "Metric group; use \"all\"." }
+      },
+      "required": ["symbol", "metric"]
+    },
+    {
+      "name": "earnings_surprises",
+      "description": "Historical earnings surprises (actual vs estimated EPS) for a symbol.",
+      "method": "GET",
+      "path": "/api/v1/stock/earnings",
+      "params": {
+        "symbol": { "type": "string", "in": "query", "description": "Ticker, e.g. AAPL." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of past periods to return." }
+      },
+      "required": ["symbol"]
+    }
+  ]
+}

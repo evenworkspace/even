@@ -1,0 +1,118 @@
+{
+  "id": "neverbounce",
+  "name": "NeverBounce",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.neverbounce.com",
+  "docs": "https://developers.neverbounce.com/reference",
+  "use_case": "Verify individual email addresses or bulk verify contact lists, check API credits, and review email validation results.",
+  "domain": "neverbounce.com",
+  "aliases": ["email verification", "email validation", "email hygiene", "bounce", "deliverability"],
+  "key_guide": {
+    "url": "https://app.neverbounce.com/account/api",
+    "steps": [
+      "Log into NeverBounce and go to Account > API.",
+      "Copy your API key.",
+      "The key is sent as a query parameter or in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "credits" },
+  "connect_prompt": "Connect NeverBounce to Even: call connect_begin(\"neverbounce\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NEVERBOUNCE_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "tools": [
+    {
+      "name": "credits",
+      "description": "Check your remaining NeverBounce credits.",
+      "method": "GET",
+      "path": "/v4/account/values",
+      "params": {}
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify a single email address. Returns valid, invalid, catch-all, or unknown status.",
+      "method": "GET",
+      "path": "/v4/single/check",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "create_job",
+      "description": "Create a bulk email verification job with an array of email addresses.",
+      "method": "POST",
+      "path": "/v4/job/create",
+      "body": "json",
+      "params": {
+        "input_location": { "type": "string", "in": "body", "description": "Input source: 'supplied' for direct emails." },
+        "input": { "type": "array", "in": "body", "description": "Array of email objects, e.g. [{\"email\":\"test@example.com\"}]." }
+      },
+      "required": ["input_location", "input"]
+    },
+    {
+      "name": "get_job_status",
+      "description": "Get the status and results of a bulk verification job by job ID.",
+      "method": "GET",
+      "path": "/v4/job/status",
+      "params": {
+        "job_id": { "type": "integer", "in": "query", "description": "The job ID." }
+      },
+      "required": ["job_id"]
+    },
+    {
+      "name": "parse_results",
+      "description": "Parse the results of a completed bulk verification job by job run ID.",
+      "method": "GET",
+      "path": "/v4/job/parse",
+      "params": {
+        "job_run_id": { "type": "integer", "in": "query", "description": "The job run ID." }
+      },
+      "required": ["job_run_id"]
+    },
+    {
+      "name": "get_account_info",
+      "description": "Get account details: email, billing plan, usage, and limits.",
+      "method": "GET",
+      "path": "/v4/account/info",
+      "params": {}
+    },
+    {
+      "name": "list_jobs",
+      "description": "List recent bulk verification jobs with status and pagination.",
+      "method": "GET",
+      "path": "/v4/job/list",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "items_per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "create_webhook",
+      "description": "Register a webhook URL to receive job completion notifications.",
+      "method": "POST",
+      "path": "/v4/webhook/create",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "Webhook callback URL." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "delete_webhook",
+      "description": "Delete a registered webhook by ID.",
+      "method": "DELETE",
+      "path": "/v4/webhook/delete",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "body", "description": "Webhook ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

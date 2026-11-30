@@ -1,0 +1,104 @@
+{
+  "id": "amplitude",
+  "name": "Amplitude",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://amplitude.com/api/2",
+  "docs": "https://amplitude.com/docs/apis",
+  "use_case": "Query Amplitude event segmentation to analyze user behavior trends and export raw data for deeper analysis.",
+  "domain": "amplitude.com",
+  "aliases": ["amplitude", "analytics", "events", "product", "user", "behavior"],
+  "key_guide": {
+    "url": "https://amplitude.com/settings/projects",
+    "steps": [
+      "Open Settings, then Projects, and select your project.",
+      "Copy the API Key and Secret Key.",
+      "The API key is the first field (username); the Secret key is the second (password)."
+    ],
+    "key_hint": "API Key + Secret Key"
+  },
+  "verify": { "tool": "list_cohorts" },
+  "connect_prompt": "Connect Amplitude to Even: call connect_begin(\"amplitude\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "AMPLITUDE_SECRET_KEY",
+    "username_label": "Amplitude project API Key",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_cohorts",
+      "description": "List all behavioral cohorts in the project.",
+      "method": "GET",
+      "path": "/cohorts",
+      "params": {}
+    },
+    {
+      "name": "query_segmentation",
+      "description": "Query event segmentation data. Returns event counts and unique users over time.",
+      "method": "GET",
+      "path": "/events/segmentation",
+      "params": {
+        "e": { "type": "string", "in": "query", "description": "Event name to query." },
+        "start": { "type": "string", "in": "query", "description": "Start date (YYYYMMDD)." },
+        "end": { "type": "string", "in": "query", "description": "End date (YYYYMMDD)." },
+        "m": { "type": "string", "in": "query", "description": "Metrics: completions, uniques, averages (comma-separated)." }
+      },
+      "required": ["e", "start", "end"]
+    },
+    {
+      "name": "get_user_activity",
+      "description": "Get the full event stream for a specific user.",
+      "method": "GET",
+      "path": "/user/activity",
+      "params": {
+        "user_id": { "type": "string", "in": "query", "description": "The user id to look up." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "export_events",
+      "description": "Export raw event data for a date range.",
+      "method": "GET",
+      "path": "/export",
+      "params": {
+        "start": { "type": "string", "in": "query", "description": "Start date (YYYYMMDD)." },
+        "end": { "type": "string", "in": "query", "description": "End date (YYYYMMDD)." }
+      },
+      "required": ["start", "end"]
+    },
+    {
+      "name": "get_cohort",
+      "description": "Get the definition and metadata of a single cohort by id.",
+      "method": "GET",
+      "path": "/cohort/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Cohort id from list_cohorts." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_cohort",
+      "description": "Create a new behavioral cohort with a name and optional condition filters.",
+      "method": "POST",
+      "path": "/cohorts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Cohort name." },
+        "condition": { "type": "object", "in": "body", "description": "Cohort condition definition." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_users",
+      "description": "Search or list users with optional filters and pagination. Returns user IDs and properties.",
+      "method": "GET",
+      "path": "/users",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Users per page." },
+        "user_id": { "type": "string", "in": "query", "description": "Filter by a specific user id." }
+      }
+    }
+  ]
+}

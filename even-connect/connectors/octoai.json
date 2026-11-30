@@ -1,0 +1,116 @@
+{
+  "id": "octoai",
+  "name": "OctoAI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://text.octoai.run/v1",
+  "docs": "https://octo.ai/docs",
+  "use_case": "List available OctoAI models, run chat completions with temperature control, and create text embeddings.",
+  "domain": "octoai.run",
+  "aliases": ["inference", "llm", "serverless", "text generation"],
+  "key_guide": {
+    "url": "https://octo.ai/account/api-keys",
+    "steps": [
+      "Sign in to OctoAI.",
+      "Go to Account > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect OctoAI to Even: call connect_begin(\"octoai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OCTOAI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available models on OctoAI.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. meta-llama-3.1-70b-instruct." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings for text inputs.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "input": { "type": "array", "in": "body", "description": "Array of strings to embed." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "completions",
+      "description": "Legacy (non-chat) text completion. `prompt` is a single string; prefer chat_completion for instruct models.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens to generate." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "get_model",
+      "description": "Retrieve metadata for a single model by id.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "list_fine_tunes",
+      "description": "List fine-tuning jobs.",
+      "method": "GET",
+      "path": "/fine_tunes",
+      "params": {}
+    },
+    {
+      "name": "create_fine_tune",
+      "description": "Create a new fine-tuning job.",
+      "method": "POST",
+      "path": "/fine_tunes",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Base model id to fine-tune." },
+        "training_file": { "type": "string", "in": "body", "description": "File id of the training data." },
+        "suffix": { "type": "string", "in": "body", "description": "Optional suffix for the fine-tuned model name." }
+      },
+      "required": ["model", "training_file"]
+    },
+    {
+      "name": "get_fine_tune",
+      "description": "Get the status and details of a fine-tuning job.",
+      "method": "GET",
+      "path": "/fine_tunes/{fine_tune_id}",
+      "params": {
+        "fine_tune_id": { "type": "string", "in": "path", "description": "Fine-tune job id." }
+      },
+      "required": ["fine_tune_id"]
+    }
+  ]
+}

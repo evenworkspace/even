@@ -1,0 +1,109 @@
+{
+  "id": "plausible",
+  "name": "Plausible Analytics",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://plausible.io/api/v1",
+  "docs": "https://plausible.io/docs/stats-api",
+  "use_case": "Get aggregate analytics for websites on Plausible and retrieve top pages.",
+  "domain": "plausible.io",
+  "aliases": ["analytics", "stats", "traffic", "metrics", "visitors"],
+  "key_guide": {
+    "url": "https://plausible.io/settings#api-keys",
+    "steps": [
+      "Go to Plausible > Settings > API Keys.",
+      "Click 'Create API key', name it (e.g. even-connect).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "40-char hex key"
+  },
+  "verify": { "tool": "stats_realtime" },
+  "connect_prompt": "Connect Plausible to Even: call connect_begin(\"plausible\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PLAUSIBLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "stats_realtime",
+      "description": "Get realtime visitor count for a site.",
+      "method": "GET",
+      "path": "/stats/realtime/visitors",
+      "params": {
+        "site_id": { "type": "string", "in": "query", "description": "Site domain, e.g. example.com." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "stats_aggregate",
+      "description": "Get aggregate stats (visitors, pageviews, bounce rate, visit duration) for a site.",
+      "method": "GET",
+      "path": "/stats/aggregate",
+      "params": {
+        "site_id": { "type": "string", "in": "query", "description": "Site domain." },
+        "period": { "type": "string", "in": "query", "description": "30d, 7d, month, 6mo, 12mo, custom, or all (default 30d)." },
+        "metrics": { "type": "string", "in": "query", "description": "visitors, pageviews, bounce_rate, visit_duration, visits (comma-separated)." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "stats_timeseries",
+      "description": "Get time-series stats for a site (daily visitors, pageviews).",
+      "method": "GET",
+      "path": "/stats/timeseries",
+      "params": {
+        "site_id": { "type": "string", "in": "query", "description": "Site domain." },
+        "period": { "type": "string", "in": "query", "description": "30d, 7d, month, custom, etc." },
+        "metrics": { "type": "string", "in": "query", "description": "visitors, pageviews, bounce_rate, visit_duration, visits." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "stats_pages",
+      "description": "Get top pages for a site.",
+      "method": "GET",
+      "path": "/stats/breakdown",
+      "params": {
+        "site_id": { "type": "string", "in": "query", "description": "Site domain." },
+        "property": { "type": "string", "in": "query", "description": "Must be 'event:page' for page breakdown." },
+        "period": { "type": "string", "in": "query", "description": "30d, 7d, month, etc." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "stats_breakdown",
+      "description": "Get breakdown stats by a custom property for a site. Supports event:goal, event:page, visit:source, visit:country, visit:device, etc.",
+      "method": "GET",
+      "path": "/stats/breakdown",
+      "params": {
+        "site_id": { "type": "string", "in": "query", "description": "Site domain." },
+        "property": { "type": "string", "in": "query", "description": "Breakdown property, e.g. visit:source, visit:country, event:goal." },
+        "period": { "type": "string", "in": "query", "description": "30d, 7d, month, etc." },
+        "metrics": { "type": "string", "in": "query", "description": "visitors, pageviews, bounce_rate, visit_duration (comma-separated)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." }
+      },
+      "required": ["site_id", "property"]
+    },
+    {
+      "name": "list_goals",
+      "description": "List conversion goals configured for a site.",
+      "method": "GET",
+      "path": "/goals",
+      "params": {
+        "site_id": { "type": "string", "in": "query", "description": "Site domain." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "list_sites",
+      "description": "List all sites in the Plausible account.",
+      "method": "GET",
+      "path": "/sites",
+      "params": {}
+    }
+  ]
+}

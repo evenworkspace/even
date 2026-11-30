@@ -1,0 +1,134 @@
+{
+  "id": "nylas",
+  "name": "Nylas",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.us.nylas.com",
+  "docs": "https://developer.nylas.com/docs/api/v3/ecc/",
+  "use_case": "List connected email accounts (grants), retrieve messages and calendar events for a mailbox.",
+  "domain": "nylas.com",
+  "aliases": ["email", "calendar", "contacts", "aggregator", "scheduling"],
+  "key_guide": {
+    "url": "https://dashboard-v3.nylas.com/",
+    "steps": [
+      "In the Nylas v3 dashboard, copy your API key.",
+      "EU data region? Change base_url to https://api.eu.nylas.com.",
+      "A grant id identifies a connected end-user account; get it from the grants list."
+    ],
+    "key_hint": "nyk_... API key"
+  },
+  "verify": { "tool": "list_grants" },
+  "connect_prompt": "Connect Nylas to Even: call connect_begin(\"nylas\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NYLAS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_grants",
+      "description": "List connected account grants (each grant is one end-user's mailbox/calendar).",
+      "method": "GET",
+      "path": "/v3/grants",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max grants." }
+      }
+    },
+    {
+      "name": "list_messages",
+      "description": "List email messages for a grant.",
+      "method": "GET",
+      "path": "/v3/grants/{grant_id}/messages",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." },
+        "limit": { "type": "integer", "in": "query", "description": "Max messages." },
+        "search_query_native": { "type": "string", "in": "query", "description": "Provider-native search query." }
+      },
+      "required": ["grant_id"]
+    },
+    {
+      "name": "list_events",
+      "description": "List calendar events for a grant.",
+      "method": "GET",
+      "path": "/v3/grants/{grant_id}/events",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." },
+        "calendar_id": { "type": "string", "in": "query", "description": "Calendar id (use \"primary\")." }
+      },
+      "required": ["grant_id", "calendar_id"]
+    },
+    {
+      "name": "get_grant",
+      "description": "Get one grant (connected account) by id, including provider and scopes.",
+      "method": "GET",
+      "path": "/v3/grants/{grant_id}",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." }
+      },
+      "required": ["grant_id"]
+    },
+    {
+      "name": "send_message",
+      "description": "Send an email from a grant's mailbox. `to` is an array of {name, email} objects; `body` is HTML or text.",
+      "method": "POST",
+      "path": "/v3/grants/{grant_id}/messages/send",
+      "body": "json",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." },
+        "to": { "type": "array", "in": "body", "description": "Recipients, array of {name, email}." },
+        "subject": { "type": "string", "in": "body", "description": "Subject line." },
+        "body": { "type": "string", "in": "body", "description": "Email body (HTML or text)." }
+      },
+      "required": ["grant_id", "to"]
+    },
+    {
+      "name": "list_calendars",
+      "description": "List the calendars available to a grant.",
+      "method": "GET",
+      "path": "/v3/grants/{grant_id}/calendars",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." }
+      },
+      "required": ["grant_id"]
+    },
+    {
+      "name": "create_event",
+      "description": "Create a calendar event. `calendar_id` (query, required) picks the calendar; `when` is a time object like {start_time, end_time} in epoch seconds.",
+      "method": "POST",
+      "path": "/v3/grants/{grant_id}/events",
+      "body": "json",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." },
+        "calendar_id": { "type": "string", "in": "query", "description": "Calendar id (use \"primary\")." },
+        "title": { "type": "string", "in": "body", "description": "Event title." },
+        "when": { "type": "object", "in": "body", "description": "Time object, e.g. {start_time, end_time} in epoch seconds." }
+      },
+      "required": ["grant_id", "calendar_id", "when"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts for a grant.",
+      "method": "GET",
+      "path": "/v3/grants/{grant_id}/contacts",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." },
+        "limit": { "type": "integer", "in": "query", "description": "Max contacts." }
+      },
+      "required": ["grant_id"]
+    },
+    {
+      "name": "list_threads",
+      "description": "List email threads for a grant.",
+      "method": "GET",
+      "path": "/v3/grants/{grant_id}/threads",
+      "params": {
+        "grant_id": { "type": "string", "in": "path", "description": "Grant id from list_grants." },
+        "limit": { "type": "integer", "in": "query", "description": "Max threads." },
+        "search_query_native": { "type": "string", "in": "query", "description": "Provider-native search query." }
+      },
+      "required": ["grant_id"]
+    }
+  ]
+}

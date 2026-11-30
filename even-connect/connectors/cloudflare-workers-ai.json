@@ -1,0 +1,273 @@
+{
+  "id": "cloudflare-workers-ai",
+  "name": "Cloudflare Workers AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.cloudflare.com/client/v4",
+  "docs": "https://developers.cloudflare.com/workers-ai",
+  "use_case": "List available AI models, run inference on text prompts using Llama, and fetch model schemas for input validation.",
+  "domain": "cloudflare.com",
+  "aliases": [
+    "workers ai",
+    "cf ai",
+    "inference",
+    "cloudflare ai"
+  ],
+  "connect_params": [
+    {
+      "name": "account_id",
+      "label": "Cloudflare Account ID",
+      "hint": "dash.cloudflare.com, right sidebar of any zone, or Workers & Pages overview",
+      "required": true
+    }
+  ],
+  "key_guide": {
+    "url": "https://dash.cloudflare.com/profile/api-tokens",
+    "steps": [
+      "Sign in to Cloudflare.",
+      "Go to My Profile > API Tokens.",
+      "Create a token with Workers AI permissions and copy it.",
+      "Find your Account ID: dash.cloudflare.com, right sidebar or Workers & Pages overview - you'll paste it in the next step."
+    ],
+    "key_hint": "CF-API-Token"
+  },
+  "connect_prompt": "Connect Cloudflare Workers AI to Even: call connect_begin(\"cloudflare-workers-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLOUDFLARE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "verify_token"
+  },
+  "tools": [
+    {
+      "name": "verify_token",
+      "description": "Verify the API token is valid and active.",
+      "method": "GET",
+      "path": "/user/tokens/verify"
+    },
+    {
+      "name": "run_model",
+      "description": "Run inference on a Workers AI model. `model_name` is the model id (e.g. @cf/meta/llama-3.1-8b-instruct). `inputs` contains the model-specific input (e.g. {messages: [{role: \"user\", content: \"...\"}]}).",
+      "method": "POST",
+      "path": "/accounts/{account_id}/ai/run/{model_name}",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        },
+        "model_name": {
+          "type": "string",
+          "in": "path",
+          "description": "Model name, e.g. @cf/meta/llama-3.1-8b-instruct."
+        },
+        "inputs": {
+          "type": "object",
+          "in": "body",
+          "description": "Model-specific input parameters.",
+          "spread": true
+        }
+      },
+      "required": [
+        "model_name",
+        "account_id"
+      ]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models for Workers AI.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/ai/models/search",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        }
+      },
+      "required": [
+        "account_id"
+      ]
+    },
+    {
+      "name": "get_model_schema",
+      "description": "Get the input/output JSON schema for a Workers AI model, so you know what fields `inputs` accepts. `model` is the model name (e.g. @cf/meta/llama-3.1-8b-instruct).",
+      "method": "GET",
+      "path": "/accounts/{account_id}/ai/models/schema",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        },
+        "model": {
+          "type": "string",
+          "in": "query",
+          "description": "Model name, e.g. @cf/meta/llama-3.1-8b-instruct."
+        }
+      },
+      "required": [
+        "account_id",
+        "model"
+      ]
+    },
+    {
+      "name": "list_finetunes",
+      "description": "List fine-tuning jobs (LoRA adapters) created by the account, with status and metrics.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/ai/finetunes",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        }
+      },
+      "required": [
+        "account_id"
+      ]
+    },
+    {
+      "name": "create_finetune",
+      "description": "Create a fine-tuning job (LoRA adapter) for a base model using uploaded training data.",
+      "method": "POST",
+      "path": "/accounts/{account_id}/ai/finetunes",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        },
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Base model name, e.g. @cf/meta/llama-3.1-8b-instruct."
+        },
+        "training_file": {
+          "type": "string",
+          "in": "body",
+          "description": "Training data file id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Name for the fine-tuned model."
+        }
+      },
+      "required": [
+        "account_id",
+        "model",
+        "training_file",
+        "name"
+      ]
+    },
+    {
+      "name": "get_finetune",
+      "description": "Get the status and metrics of a specific fine-tuning job by its id.",
+      "method": "GET",
+      "path": "/accounts/{account_id}/ai/finetunes/{finetune_id}",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        },
+        "finetune_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Fine-tune job id."
+        }
+      },
+      "required": [
+        "account_id",
+        "finetune_id"
+      ]
+    },
+    {
+      "name": "delete_finetune",
+      "description": "Delete a fine-tuning job and its LoRA adapter by id.",
+      "method": "DELETE",
+      "path": "/accounts/{account_id}/ai/finetunes/{finetune_id}",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        },
+        "finetune_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Fine-tune job id."
+        }
+      },
+      "required": [
+        "account_id",
+        "finetune_id"
+      ]
+    },
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt using a Workers AI image model (e.g. @cf/stabilityai/stable-diffusion-xl-base-1.0).",
+      "method": "POST",
+      "path": "/accounts/{account_id}/ai/run/{model_name}",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        },
+        "model_name": {
+          "type": "string",
+          "in": "path",
+          "description": "Image model name, e.g. @cf/stabilityai/stable-diffusion-xl-base-1.0."
+        },
+        "inputs": {
+          "type": "object",
+          "in": "body",
+          "description": "Model inputs with prompt and optional negative_prompt.",
+          "spread": true
+        }
+      },
+      "required": [
+        "account_id",
+        "model_name"
+      ]
+    },
+    {
+      "name": "text_to_speech",
+      "description": "Generate speech audio from text using a Workers AI text-to-speech model.",
+      "method": "POST",
+      "path": "/accounts/{account_id}/ai/run/{model_name}",
+      "body": "json",
+      "params": {
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Cloudflare account id."
+        },
+        "model_name": {
+          "type": "string",
+          "in": "path",
+          "description": "TTS model name, e.g. @cf/microsoft/wav2vec2-base-960h."
+        },
+        "inputs": {
+          "type": "object",
+          "in": "body",
+          "description": "Model inputs with text field.",
+          "spread": true
+        }
+      },
+      "required": [
+        "account_id",
+        "model_name"
+      ]
+    }
+  ]
+}

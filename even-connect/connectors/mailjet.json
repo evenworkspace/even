@@ -1,0 +1,145 @@
+{
+  "id": "mailjet",
+  "name": "Mailjet",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.mailjet.com",
+  "docs": "https://dev.mailjet.com/email/reference",
+  "use_case": "Send transactional emails to recipients, create contacts in your mailing list, and track message history.",
+  "domain": "mailjet.com",
+  "aliases": ["mailjet", "email", "transactional", "marketing", "mjml"],
+  "key_guide": {
+    "url": "https://app.mailjet.com/account/apikeys",
+    "steps": [
+      "Open Account, then API Keys (Master Subaccount).",
+      "Copy your API Key (public) and Secret Key (private).",
+      "The API key is the first field (username); the Secret key is the second (password)."
+    ],
+    "key_hint": "API Key (public) + Secret Key (private)"
+  },
+  "verify": { "tool": "list_contacts" },
+  "connect_prompt": "Connect Mailjet to Even: call connect_begin(\"mailjet\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MAILJET_SECRET_KEY",
+    "username_label": "Mailjet API Key (public)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List all contacts, paginated.",
+      "method": "GET",
+      "path": "/v3/REST/contact",
+      "params": {
+        "Limit": { "type": "integer", "in": "query", "description": "Max contacts per page (default 10)." },
+        "Offset": { "type": "integer", "in": "query", "description": "Zero-indexed pagination offset." }
+      }
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact.",
+      "method": "POST",
+      "path": "/v3/REST/contact",
+      "body": "json",
+      "params": {
+        "Email": { "type": "string", "in": "body", "description": "Contact email address." },
+        "Name": { "type": "string", "in": "body", "description": "Contact display name." }
+      },
+      "required": ["Email"]
+    },
+    {
+      "name": "send_message",
+      "description": "Send an email via Send API v3.1. Messages array supports up to 50 messages per call.",
+      "method": "POST",
+      "path": "/v3.1/send",
+      "body": "json",
+      "params": {
+        "Messages": { "type": "array", "in": "body", "description": "Array of message objects. Each has From, To, Subject, TextPart/HTMLPart." }
+      },
+      "required": ["Messages"]
+    },
+    {
+      "name": "list_messages",
+      "description": "Get detailed information on all processed messages.",
+      "method": "GET",
+      "path": "/v3/REST/message",
+      "params": {
+        "Limit": { "type": "integer", "in": "query", "description": "Max messages to return." },
+        "Offset": { "type": "integer", "in": "query", "description": "Zero-indexed offset." }
+      }
+    },
+    {
+      "name": "list_campaigns",
+      "description": "List drafts, AB Testing objects, and sent campaigns.",
+      "method": "GET",
+      "path": "/v3/REST/campaigndraft",
+      "params": {
+        "Limit": { "type": "integer", "in": "query", "description": "Max campaigns to return." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by its ID.",
+      "method": "GET",
+      "path": "/v3/REST/contact/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update a contact's name or other properties.",
+      "method": "PUT",
+      "path": "/v3/REST/contact/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact ID." },
+        "Name": { "type": "string", "in": "body", "description": "New contact name." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Delete a contact by its ID.",
+      "method": "DELETE",
+      "path": "/v3/REST/contact/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Contact ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_contacts_list",
+      "description": "Create a new contacts list.",
+      "method": "POST",
+      "path": "/v3/REST/contactslist",
+      "body": "json",
+      "params": {
+        "Name": { "type": "string", "in": "body", "description": "List name." }
+      },
+      "required": ["Name"]
+    },
+    {
+      "name": "list_contacts_lists",
+      "description": "List all contacts lists.",
+      "method": "GET",
+      "path": "/v3/REST/contactslist",
+      "params": {
+        "Limit": { "type": "integer", "in": "query", "description": "Max lists to return." },
+        "Offset": { "type": "integer", "in": "query", "description": "Zero-indexed offset." }
+      }
+    },
+    {
+      "name": "get_message",
+      "description": "Get details of a single message by its ID.",
+      "method": "GET",
+      "path": "/v3/REST/message/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Message ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

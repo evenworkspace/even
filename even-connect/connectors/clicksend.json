@@ -1,0 +1,128 @@
+{
+  "id": "clicksend",
+  "name": "ClickSend",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://rest.clicksend.com",
+  "docs": "https://developers.clicksend.com/docs/rest/v3/",
+  "use_case": "Send SMS and email campaigns to customers through ClickSend in one workflow.",
+  "domain": "clicksend.com",
+  "aliases": ["sms", "email", "voice", "fax", "post"],
+  "key_guide": {
+    "url": "https://dashboard.clicksend.com/account/api-keys",
+    "steps": [
+      "Log into the ClickSend dashboard and go to Account > API Keys.",
+      "Copy your API Key and API Secret.",
+      "The first field is the username (API Key); the second is the password (API Secret)."
+    ],
+    "key_hint": "API Key + API Secret"
+  },
+  "connect_prompt": "Connect ClickSend to Even: call connect_begin(\"clicksend\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CLICKSEND_API_SECRET",
+    "username_label": "API Key (username)",
+    "header": "Authorization"
+  },
+  "verify": { "tool": "get_account" },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get your ClickSend account details and current credit balance.",
+      "method": "GET",
+      "path": "/v3/account",
+      "params": {}
+    },
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message. Supports multiple recipients, custom sender IDs, and scheduled delivery.",
+      "method": "POST",
+      "path": "/v3/sms/send",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Sender ID or phone number." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number." },
+        "body": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["to", "body"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List sent SMS messages with date range and pagination support.",
+      "method": "GET",
+      "path": "/v3/sms/history",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max messages (default 10)." }
+      }
+    },
+    {
+      "name": "get_sms_price",
+      "description": "Get the price to send an SMS to a specific country and number count.",
+      "method": "GET",
+      "path": "/v3/sms/price",
+      "params": {
+        "to": { "type": "string", "in": "query", "description": "Phone number to calculate price for." }
+      },
+      "required": ["to"]
+    },
+    {
+      "name": "send_email",
+      "description": "Send an email with attachments using ClickSend's email API.",
+      "method": "POST",
+      "path": "/v3/email/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient email address." },
+        "from": { "type": "string", "in": "body", "description": "Sender email address." },
+        "subject": { "type": "string", "in": "body", "description": "Email subject." },
+        "body": { "type": "string", "in": "body", "description": "Email body (HTML or plain text)." }
+      },
+      "required": ["to", "from", "subject", "body"]
+    },
+    {
+      "name": "send_voice",
+      "description": "Send a voice call with a TTS message or upload an audio file.",
+      "method": "POST",
+      "path": "/v3/voice/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number." },
+        "from": { "type": "string", "in": "body", "description": "Caller ID phone number." },
+        "body": { "type": "string", "in": "body", "description": "TTS message text or URL to audio file." }
+      },
+      "required": ["to", "body"]
+    },
+    {
+      "name": "list_email_history",
+      "description": "List sent emails with date range and status filter.",
+      "method": "GET",
+      "path": "/v3/email/history",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." }
+      }
+    },
+    {
+      "name": "send_fax",
+      "description": "Send a fax to one or more recipients. Content can be a base64-encoded document or a URL.",
+      "method": "POST",
+      "path": "/v3/fax/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient fax number in E.164 format." },
+        "from": { "type": "string", "in": "body", "description": "Sender fax number." },
+        "content": { "type": "string", "in": "body", "description": "Base64-encoded PDF content or URL to document." }
+      },
+      "required": ["to", "content"]
+    },
+    {
+      "name": "delete_sms",
+      "description": "Delete an SMS message from history by its message ID.",
+      "method": "DELETE",
+      "path": "/v3/sms/{message_id}",
+      "params": {
+        "message_id": { "type": "string", "in": "path", "description": "Message ID from send_sms response." }
+      },
+      "required": ["message_id"]
+    }
+  ]
+}

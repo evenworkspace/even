@@ -1,0 +1,156 @@
+{
+  "id": "paypal",
+  "name": "PayPal",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api-m.paypal.com",
+  "docs": "https://developer.paypal.com/docs/api/orders/v2",
+  "use_case": "Create a PayPal order with purchase units, capture payment, and process full or partial refunds on transactions.",
+  "domain": "paypal.com",
+  "aliases": ["paypal", "payments", "checkout", "commerce", "money", "transactions"],
+  "oauth": {
+    "provider": "PayPal",
+    "scopes_note": "Read and write orders, payments, invoices, and transaction data.",
+    "setup_note": "OAuth-only. Register a PayPal REST API app in the PayPal Developer Dashboard and add its client_id and client_secret to the Even Connect broker."
+  },
+  "key_guide": {
+    "url": "https://developer.paypal.com/dashboard/applications",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on PayPal's page in Even's browser.",
+      "An admin configures the client_id and client_secret in the Even Connect broker."
+    ]
+  },
+  "verify": { "tool": "get_order" },
+  "connect_prompt": "Connect PayPal to Even: call connect_begin(\"paypal\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "PAYPAL_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_order",
+      "description": "Show details for an order by id. PayPal Orders v2 has no list-all-orders endpoint; this fetches a single order by order_id.",
+      "method": "GET",
+      "path": "/v2/checkout/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "Order id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new order with purchase units.",
+      "method": "POST",
+      "path": "/v2/checkout/orders",
+      "body": "json",
+      "params": {
+        "intent": { "type": "string", "in": "body", "description": "CAPTURE or AUTHORIZE." },
+        "purchase_units": { "type": "array", "in": "body", "description": "Array of purchase unit objects with amount and items." }
+      },
+      "required": ["intent", "purchase_units"]
+    },
+    {
+      "name": "capture_order",
+      "description": "Capture payment for an approved order.",
+      "method": "POST",
+      "path": "/v2/checkout/orders/{order_id}/capture",
+      "params": {
+        "order_id": { "type": "string", "in": "path", "description": "Order id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "show_payment",
+      "description": "Show details for a captured payment.",
+      "method": "GET",
+      "path": "/v2/payments/captures/{capture_id}",
+      "params": {
+        "capture_id": { "type": "string", "in": "path", "description": "Capture id." }
+      },
+      "required": ["capture_id"]
+    },
+    {
+      "name": "refund_payment",
+      "description": "Refund a captured payment, fully or partially.",
+      "method": "POST",
+      "path": "/v2/payments/captures/{capture_id}/refund",
+      "params": {
+        "capture_id": { "type": "string", "in": "path", "description": "Capture id." },
+        "amount": { "type": "object", "in": "body", "description": "Amount object with currency_code and value." }
+      },
+      "required": ["capture_id"]
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices with optional date range and status filters.",
+      "method": "GET",
+      "path": "/v2/invoicing/invoices",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (1-100)." },
+        "total_required": { "type": "boolean", "in": "query", "description": "Return total count." }
+      }
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create a draft invoice. `detail` has invoice_number, currency_code, and invoice_date. `invoicer` has contact info.",
+      "method": "POST",
+      "path": "/v2/invoicing/invoices",
+      "body": "json",
+      "params": {
+        "detail": { "type": "object", "in": "body", "description": "{\"currency_code\":\"USD\",\"invoice_number\":\"INV-001\"}." },
+        "invoicer": { "type": "object", "in": "body", "description": "{\"email_address\":\"billing@example.com\"}." },
+        "items": { "type": "array", "in": "body", "description": "Array of line items with name, quantity, unit_amount." }
+      },
+      "required": ["detail", "invoicer", "items"]
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get details of a specific invoice by id.",
+      "method": "GET",
+      "path": "/v2/invoicing/invoices/{invoice_id}",
+      "params": {
+        "invoice_id": { "type": "string", "in": "path", "description": "Invoice id." }
+      },
+      "required": ["invoice_id"]
+    },
+    {
+      "name": "show_authorization",
+      "description": "Get details of an authorized payment by authorization id.",
+      "method": "GET",
+      "path": "/v2/payments/authorizations/{authorization_id}",
+      "params": {
+        "authorization_id": { "type": "string", "in": "path", "description": "Authorization id." }
+      },
+      "required": ["authorization_id"]
+    },
+    {
+      "name": "void_authorization",
+      "description": "Void an authorized payment. Only authorizations that are not yet captured can be voided.",
+      "method": "POST",
+      "path": "/v2/payments/authorizations/{authorization_id}/void",
+      "params": {
+        "authorization_id": { "type": "string", "in": "path", "description": "Authorization id." }
+      },
+      "required": ["authorization_id"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions within a date range. `start_date` and `end_date` are ISO 8601, max 31-day range.",
+      "method": "GET",
+      "path": "/v1/reporting/transactions",
+      "params": {
+        "start_date": { "type": "string", "in": "query", "description": "Start date (ISO 8601)." },
+        "end_date": { "type": "string", "in": "query", "description": "End date (ISO 8601)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page (max 100)." },
+        "transaction_status": { "type": "string", "in": "query", "description": "S, F, P, V, or D." }
+      },
+      "required": ["start_date", "end_date"]
+    }
+  ]
+}

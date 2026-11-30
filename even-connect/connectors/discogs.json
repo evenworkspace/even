@@ -1,0 +1,122 @@
+{
+  "id": "discogs",
+  "name": "Discogs",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://api.discogs.com",
+  "docs": "https://www.discogs.com/developers",
+  "use_case": "Search the Discogs database for vinyl records, retrieve artist details by ID, and list all releases from an artist.",
+  "domain": "discogs.com",
+  "aliases": ["discogs-api", "discogs database", "music catalog", "vinyl api"],
+  "key_guide": {
+    "url": "https://www.discogs.com/settings/developers",
+    "steps": [
+      "Log in to your Discogs account.",
+      "Go to Settings > Developers.",
+      "Generate a personal access token (simpler) or get consumer key and secret.",
+      "Pass the token as ?token=YOUR_TOKEN on every request."
+    ],
+    "key_hint": "your-discogs-token"
+  },
+  "verify": { "tool": "database_search", "arguments": { "q": "test" } },
+  "connect_prompt": "Connect Discogs to Even: call connect_begin(\"discogs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DISCOGS_TOKEN",
+    "in": "query",
+    "query": "token"
+  },
+  "tools": [
+    {
+      "name": "database_search",
+      "description": "Search the Discogs database for releases, artists, labels, and masters.",
+      "method": "GET",
+      "path": "/database/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "type": { "type": "string", "in": "query", "description": "release, master, artist, or label." },
+        "title": { "type": "string", "in": "query", "description": "Filter by title." },
+        "artist": { "type": "string", "in": "query", "description": "Filter by artist." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 50)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "get_artist",
+      "description": "Get artist details by Discogs artist ID.",
+      "method": "GET",
+      "path": "/artists/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Artist Discogs ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_release",
+      "description": "Get release details by Discogs release ID.",
+      "method": "GET",
+      "path": "/releases/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Release Discogs ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_master",
+      "description": "Get master release details by Discogs master ID.",
+      "method": "GET",
+      "path": "/masters/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Master release ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_artist_releases",
+      "description": "Get releases for an artist by artist ID.",
+      "method": "GET",
+      "path": "/artists/{id}/releases",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Artist Discogs ID." },
+        "sort": { "type": "string", "in": "query", "description": "year, title, or format." },
+        "sort_order": { "type": "string", "in": "query", "description": "asc or desc." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_label",
+      "description": "Get label details by Discogs label ID.",
+      "method": "GET",
+      "path": "/labels/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Label Discogs ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_label_releases",
+      "description": "Get releases for a label by label ID.",
+      "method": "GET",
+      "path": "/labels/{id}/releases",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Label Discogs ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_community_rating",
+      "description": "Get the community rating and user ratings for a release.",
+      "method": "GET",
+      "path": "/releases/{id}/rating",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Release Discogs ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

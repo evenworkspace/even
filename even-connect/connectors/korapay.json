@@ -1,0 +1,177 @@
+{
+  "id": "korapay",
+  "name": "Korapay",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.korapay.com",
+  "docs": "https://docs.korapay.com",
+  "use_case": "Check merchant wallet balance, charge card with amount and currency, and initiate bank transfer.",
+  "domain": "korapay.com",
+  "aliases": ["payments", "africa", "nigeria", "merchant", "gateway"],
+  "key_guide": {
+    "url": "https://dashboard.korapay.com/settings/api-keys",
+    "steps": [
+      "Log into the Korapay dashboard and go to Settings > API Keys.",
+      "Copy the secret key.",
+      "The key starts with 'sk_' for live or 'sk_test_' for test mode."
+    ],
+    "key_hint": "sk_... or sk_test_..."
+  },
+  "verify": { "tool": "get_balance" },
+  "connect_prompt": "Connect Korapay to Even: call connect_begin(\"korapay\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KORAPAY_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Get the account balance for your Korapay wallet. Returns available and pending balances per currency.",
+      "method": "GET",
+      "path": "/merchant/api/v1/balance",
+      "params": {}
+    },
+    {
+      "name": "charge_card",
+      "description": "Charge a card using a card token, amount, and currency. Returns the transaction reference and status.",
+      "method": "POST",
+      "path": "/merchant/api/v1/charges",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your unique transaction reference." },
+        "amount": { "type": "number", "in": "body", "description": "Amount to charge." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN or USD." },
+        "card": { "type": "object", "in": "body", "description": "Card details object with number, cvv, expiry_month, expiry_year." }
+      },
+      "required": ["reference", "amount", "currency", "card"]
+    },
+    {
+      "name": "verify_transaction",
+      "description": "Verify the status of a transaction by its reference.",
+      "method": "GET",
+      "path": "/merchant/api/v1/charges/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The transaction reference to verify." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "list_banks",
+      "description": "List all supported banks for a given currency (e.g. NGN). Returns bank codes and names.",
+      "method": "GET",
+      "path": "/merchant/api/v1/banks",
+      "params": {
+        "currency": { "type": "string", "in": "query", "description": "Currency code, e.g. NGN." }
+      },
+      "required": ["currency"]
+    },
+    {
+      "name": "initiate_transfer",
+      "description": "Initiate a bank transfer to a Nigerian bank account by bank code and account number.",
+      "method": "POST",
+      "path": "/merchant/api/v1/transfers",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your unique transfer reference." },
+        "amount": { "type": "number", "in": "body", "description": "Transfer amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "bank_code": { "type": "string", "in": "body", "description": "Destination bank code." },
+        "bank_account": { "type": "string", "in": "body", "description": "Destination account number." },
+        "bank_account_name": { "type": "string", "in": "body", "description": "Destination account name." }
+      },
+      "required": ["reference", "amount", "currency", "bank_code", "bank_account", "bank_account_name"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List all transactions with optional date range and pagination.",
+      "method": "GET",
+      "path": "/merchant/api/v1/transactions",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10, max 100)." },
+        "from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      }
+    },
+    {
+      "name": "get_transaction_fees",
+      "description": "Get the transaction fee estimate for a given amount and currency.",
+      "method": "GET",
+      "path": "/merchant/api/v1/fees",
+      "params": {
+        "amount": { "type": "number", "in": "query", "description": "Transaction amount." },
+        "currency": { "type": "string", "in": "query", "description": "Currency code, e.g. NGN." }
+      },
+      "required": ["amount", "currency"]
+    },
+    {
+      "name": "resolve_account",
+      "description": "Resolve a bank account by bank code and account number to verify the account name.",
+      "method": "POST",
+      "path": "/merchant/api/v1/banks/resolve",
+      "body": "json",
+      "params": {
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code from list_banks." },
+        "bank_account": { "type": "string", "in": "body", "description": "Account number to resolve." }
+      },
+      "required": ["bank_code", "bank_account"]
+    },
+    {
+      "name": "get_transfer",
+      "description": "Get a single transfer by its reference.",
+      "method": "GET",
+      "path": "/merchant/api/v1/transfers/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The transfer reference." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "list_transfers",
+      "description": "List all transfers with optional pagination.",
+      "method": "GET",
+      "path": "/merchant/api/v1/transfers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10, max 100)." }
+      }
+    },
+    {
+      "name": "create_virtual_account",
+      "description": "Create a virtual account for receiving payments.",
+      "method": "POST",
+      "path": "/merchant/api/v1/virtual_accounts",
+      "body": "json",
+      "params": {
+        "account_name": { "type": "string", "in": "body", "description": "Name on the virtual account." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "customer": { "type": "object", "in": "body", "description": "Customer object with name, email." },
+        "preferred_bank": { "type": "string", "in": "body", "description": "Optional preferred bank code." }
+      },
+      "required": ["account_name", "currency", "customer"]
+    },
+    {
+      "name": "get_virtual_account",
+      "description": "Get a virtual account by its reference.",
+      "method": "GET",
+      "path": "/merchant/api/v1/virtual_accounts/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "Virtual account reference." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "list_virtual_accounts",
+      "description": "List all virtual accounts with optional pagination.",
+      "method": "GET",
+      "path": "/merchant/api/v1/virtual_accounts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (default 1)." },
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (default 10, max 100)." }
+      }
+    }
+  ]
+}

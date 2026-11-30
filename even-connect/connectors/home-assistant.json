@@ -1,0 +1,124 @@
+{
+  "id": "home-assistant",
+  "name": "Home Assistant",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://homeassistant.local:8123/api",
+  "base_url_secret": "HOME_ASSISTANT_URL",
+  "base_url_hint": "https://homeassistant.local:8123/api (your instance)",
+  "docs": "https://developers.home-assistant.io/docs/api/rest/",
+  "use_case": "List all smart home entities, retrieve sensor state and history, and call services to control lights or devices.",
+  "domain": "homeassistant.local",
+  "aliases": ["iot", "smart-home", "automation", "hass", "hassio", "smart home"],
+  "key_guide": {
+    "url": "https://developers.home-assistant.io/docs/api/rest/",
+    "steps": [
+      "Open your Home Assistant instance in the browser.",
+      "Click your profile icon (bottom-left sidebar), scroll to Long-Lived Access Tokens.",
+      "Create a token and copy it. Your instance URL is https://homeassistant.local:8123 (or your https-enabled custom domain)."
+    ],
+    "key_hint": "Long-Lived Access Token"
+  },
+  "verify": { "tool": "get_api_status", "arguments": {} },
+  "connect_prompt": "Connect Home Assistant to Even: call connect_begin(\"home-assistant\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HOME_ASSISTANT_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_api_status",
+      "description": "Check if the Home Assistant API is running. Returns a message and version.",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "get_states",
+      "description": "Get the state of all entities in Home Assistant. Returns entity_id, state, attributes, and last_changed.",
+      "method": "GET",
+      "path": "/states",
+      "params": {}
+    },
+    {
+      "name": "get_entity_state",
+      "description": "Get the state and attributes of a specific entity by entity_id (e.g. light.living_room, sensor.temperature).",
+      "method": "GET",
+      "path": "/states/{entity_id}",
+      "params": {
+        "entity_id": { "type": "string", "in": "path", "description": "Entity id, e.g. sensor.temperature or light.living_room." }
+      },
+      "required": ["entity_id"]
+    },
+    {
+      "name": "call_service",
+      "description": "Call a Home Assistant service. Domain is the integration (e.g. light, switch, climate) and service is the action (e.g. turn_on, turn_off).",
+      "method": "POST",
+      "path": "/services/{domain}/{service}",
+      "body": "json",
+      "params": {
+        "domain": { "type": "string", "in": "path", "description": "Integration domain, e.g. light, switch, climate, lock." },
+        "service": { "type": "string", "in": "path", "description": "Service name, e.g. turn_on, turn_off, set_temperature." },
+        "entity_id": { "type": "string", "in": "body", "description": "Target entity id." }
+      },
+      "required": ["domain", "service"]
+    },
+    {
+      "name": "get_history",
+      "description": "Get historical state changes for entities from a timestamp.",
+      "method": "GET",
+      "path": "/history/period/{timestamp}",
+      "params": {
+        "timestamp": { "type": "string", "in": "path", "description": "ISO 8601 timestamp, e.g. 2026-07-14T00:00:00+00:00." },
+        "filter_entity_id": { "type": "string", "in": "query", "description": "Filter by entity id, comma separated." }
+      },
+      "required": ["timestamp"]
+    },
+    {
+      "name": "get_config",
+      "description": "Get the Home Assistant configuration. Returns components, version, location, and unit settings.",
+      "method": "GET",
+      "path": "/config",
+      "params": {}
+    },
+    {
+      "name": "list_services",
+      "description": "Get all available services across all integrations with descriptions.",
+      "method": "GET",
+      "path": "/services",
+      "params": {}
+    },
+    {
+      "name": "get_logbook",
+      "description": "Get the logbook entries since a timestamp. Returns a list of state change events.",
+      "method": "GET",
+      "path": "/logbook/{timestamp}",
+      "params": {
+        "timestamp": { "type": "string", "in": "path", "description": "ISO 8601 timestamp, e.g. 2026-07-14T00:00:00+00:00." },
+        "entity": { "type": "string", "in": "query", "description": "Filter to a specific entity_id." }
+      },
+      "required": ["timestamp"]
+    },
+    {
+      "name": "list_areas",
+      "description": "Get all defined areas in Home Assistant.",
+      "method": "GET",
+      "path": "/config/area_registry",
+      "params": {}
+    },
+    {
+      "name": "render_template",
+      "description": "Render a Home Assistant template string. Useful for testing templates before using them in automations.",
+      "method": "POST",
+      "path": "/template",
+      "body": "json",
+      "params": {
+        "template": { "type": "string", "in": "body", "description": "The template string to render." }
+      },
+      "required": ["template"]
+    }
+  ]
+}

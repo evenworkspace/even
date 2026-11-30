@@ -1,0 +1,126 @@
+[
+  {
+    "id": "github",
+    "name": "GitHub",
+    "icon": "github",
+    "summary": "PRs, issues, and Actions for your agents, plus a live CI/PR panel in the Git view.",
+    "categories": [
+      "dev",
+      "ci"
+    ],
+    "auth": {
+      "kind": "cli",
+      "cli": {
+        "bin": "gh",
+        "tokenEnv": "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "tokenArgs": [
+          "auth",
+          "token"
+        ],
+        "installHint": "Install the GitHub CLI, then log in. The login page opens in Even's browser.",
+        "installCmd": "brew install gh",
+        "installCmdWindows": "winget install --id GitHub.cli",
+        "installCmdLinux": "sudo apt install gh",
+        "loginHint": "Log in to GitHub. The page opens right here in Even's browser.",
+        "loginCmd": "gh auth login --web"
+      }
+    },
+    "mcp": [
+      {
+        "name": "github",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-github"
+        ]
+      }
+    ],
+    "skills": []
+  },
+  {
+    "id": "docker",
+    "name": "Even Stacks",
+    "icon": "stacks",
+    "summary": "Launch one-click services and stacks on your own machine, for you and your agents. Powered by a local container engine.",
+    "categories": [
+      "dev",
+      "infra"
+    ],
+    "auth": {
+      "kind": "cli",
+      "cli": {
+        "bin": "docker",
+        "installHint": "Install Docker (OrbStack is fast and lightweight), then start it.",
+        "installCmd": "brew install orbstack",
+        "installCmdWindows": "winget install Docker.DockerDesktop",
+        "installCmdLinux": "curl -fsSL https://get.docker.com | sh",
+        "loginHint": "Start Docker / OrbStack so the daemon is running."
+      }
+    },
+    "mcp": [],
+    "skills": []
+  },
+  {
+    "id": "llms",
+    "name": "Even LLMs",
+    "icon": "llms",
+    "summary": "Run local AI models on your own machine. Recommended for your hardware, GPU-accelerated, and usable by your agents.",
+    "categories": [
+      "ai",
+      "local"
+    ],
+    "auth": {},
+    "mcp": [],
+    "skills": []
+  },
+  {
+    "id": "computers",
+    "name": "Even Computer",
+    "icon": "computers",
+    "summary": "Spin up virtual computers (Kali Linux and more) on your own machine. Use them in a pane like any desktop, and let your agents see the screen, click, type and run commands inside.",
+    "categories": [
+      "dev",
+      "security",
+      "local"
+    ],
+    "auth": {
+      "kind": "cli",
+      "cli": {
+        "bin": "qemu-img",
+        "installHint": "Install QEMU, the open-source virtual machine engine Even Computer runs on.",
+        "installCmd": "brew install qemu",
+        "installCmdWindows": "winget install SoftwareFreedomConservancy.QEMU",
+        "installCmdLinux": "sudo apt-get install -y qemu-system qemu-utils qemu-efi-aarch64 ovmf",
+        "loginHint": "QEMU is installed and ready."
+      }
+    },
+    "mcp": [],
+    "skills": []
+  },
+  {
+    "id": "even-connect",
+    "name": "Even Connect",
+    "icon": "connect",
+    "summary": "1000+ services (Stripe, Cloudflare, Airtable, Resend, Todoist, ...) as agent tools through six meta-tools. Keys stay on this device; calls go direct to each service.",
+    "categories": [
+      "services",
+      "automation"
+    ],
+    "auth": {
+      "kind": "token",
+      "fields": []
+    },
+    "mcp": [
+      {
+        "name": "even-connect",
+        "command": "node",
+        "args": [
+          "$EVEN_CONNECT_MJS"
+        ]
+      }
+    ],
+    "skills": [
+      "even-connect"
+    ]
+  }
+]

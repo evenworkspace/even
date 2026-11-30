@@ -1,0 +1,117 @@
+{
+  "id": "leonardo-ai",
+  "name": "Leonardo AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://cloud.leonardo.ai/api/rest/v1",
+  "docs": "https://docs.leonardo.ai/reference",
+  "use_case": "Generate images from prompts using Leonardo AI and list available models.",
+  "domain": "leonardo.ai",
+  "aliases": ["image generation", "art", "design", "stable diffusion"],
+  "key_guide": {
+    "url": "https://leonardo.ai/api-key/",
+    "steps": [
+      "Sign in to Leonardo AI.",
+      "Go to Settings > API Key.",
+      "Click Generate API Key and copy it."
+    ],
+    "key_hint": "leonardo_..."
+  },
+  "verify": { "tool": "list_platform_models" },
+  "connect_prompt": "Connect Leonardo AI to Even: call connect_begin(\"leonardo-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LEONARDO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt. `prompt` describes the image. Uses the selected Leonardo model.",
+      "method": "POST",
+      "path": "/generations",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the image." },
+        "modelId": { "type": "string", "in": "body", "description": "Model id from platform models." },
+        "width": { "type": "integer", "in": "body", "description": "Image width in pixels." },
+        "height": { "type": "integer", "in": "body", "description": "Image height in pixels." },
+        "num_images": { "type": "integer", "in": "body", "description": "Number of images to generate (1-4)." }
+      },
+      "required": ["prompt"]
+    },
+    {
+      "name": "get_generation",
+      "description": "Get the status and result of a generation by its id.",
+      "method": "GET",
+      "path": "/generations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Generation id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_platform_models",
+      "description": "List available platform models for image generation.",
+      "method": "GET",
+      "path": "/platform-models",
+      "params": {}
+    },
+    {
+      "name": "upscale_image",
+      "description": "Upscale a generated image by its generation id.",
+      "method": "POST",
+      "path": "/variations/upscale",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "body", "description": "Generation id to upscale." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get the authenticated user's information and credit balance.",
+      "method": "GET",
+      "path": "/users/me",
+      "params": {}
+    },
+    {
+      "name": "delete_generation",
+      "description": "Delete a generation by its id.",
+      "method": "DELETE",
+      "path": "/generations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Generation id to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_variation",
+      "description": "Create a variation or remix of an existing generation. Specify id and prompt.",
+      "method": "POST",
+      "path": "/variations/remix",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "body", "description": "Original generation id." },
+        "prompt": { "type": "string", "in": "body", "description": "New prompt to guide the variation." }
+      },
+      "required": ["id", "prompt"]
+    },
+    {
+      "name": "generate_image_from_url",
+      "description": "Generate an image using an image as reference by URL plus a text prompt.",
+      "method": "POST",
+      "path": "/generations",
+      "body": "json",
+      "params": {
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt." },
+        "modelId": { "type": "string", "in": "body", "description": "Model id from platform models." },
+        "imageUrl": { "type": "string", "in": "body", "description": "URL of the reference image." },
+        "num_images": { "type": "integer", "in": "body", "description": "Number of images (1-4)." }
+      },
+      "required": ["prompt"]
+    }
+  ]
+}

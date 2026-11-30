@@ -1,0 +1,158 @@
+{
+  "id": "meilisearch",
+  "name": "Meilisearch",
+  "version": "0.1.0",
+  "category": "search",
+  "base_url": "https://your-instance.meilisearch.io",
+  "base_url_secret": "MEILISEARCH_URL",
+  "base_url_hint": "https://your-project.meilisearch.io or http://localhost:7700",
+  "docs": "https://www.meilisearch.com/docs/reference/api/overview",
+  "use_case": "Meilisearch searches indexed data with typo tolerance, manages search indexes, and retrieves stored documents.",
+  "domain": "meilisearch.com",
+  "aliases": ["search", "full text", "index", "typo tolerant"],
+  "key_guide": {
+    "url": "https://www.meilisearch.com/docs/learn/security/basic_security",
+    "steps": [
+      "Use your instance's master key or an API key with search/admin access.",
+      "The instance URL is your Meilisearch host (Cloud URL or http://localhost:7700).",
+      "Paste the key."
+    ],
+    "key_hint": "master key or API key"
+  },
+  "verify": { "tool": "health" },
+  "connect_prompt": "Connect Meilisearch to Even: call connect_begin(\"meilisearch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MEILISEARCH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "health",
+      "description": "Check the instance is reachable and the key works.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    },
+    {
+      "name": "list_indexes",
+      "description": "List indexes on the instance.",
+      "method": "GET",
+      "path": "/indexes",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max indexes to return." }
+      }
+    },
+    {
+      "name": "search",
+      "description": "Search an index.",
+      "method": "POST",
+      "path": "/indexes/{index_uid}/search",
+      "body": "json",
+      "params": {
+        "index_uid": { "type": "string", "in": "path", "description": "Index unique id." },
+        "q": { "type": "string", "in": "body", "description": "Search query." },
+        "limit": { "type": "integer", "in": "body", "description": "Max hits." }
+      },
+      "required": ["index_uid", "q"]
+    },
+    {
+      "name": "get_index",
+      "description": "Get one index's metadata (uid, primary key, timestamps).",
+      "method": "GET",
+      "path": "/indexes/{index_uid}",
+      "params": {
+        "index_uid": { "type": "string", "in": "path", "description": "Index unique id." }
+      },
+      "required": ["index_uid"]
+    },
+    {
+      "name": "create_index",
+      "description": "Create a new index. `uid` is the index name; `primaryKey` names the documents' id field (optional). Returns a task; poll with get_task.",
+      "method": "POST",
+      "path": "/indexes",
+      "body": "json",
+      "params": {
+        "uid": { "type": "string", "in": "body", "description": "New index unique id." },
+        "primaryKey": { "type": "string", "in": "body", "description": "Field to use as the document primary key (optional)." }
+      },
+      "required": ["uid"]
+    },
+    {
+      "name": "get_documents",
+      "description": "Fetch stored documents from an index (not a search). Page with limit and offset.",
+      "method": "GET",
+      "path": "/indexes/{index_uid}/documents",
+      "params": {
+        "index_uid": { "type": "string", "in": "path", "description": "Index unique id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max documents to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Documents to skip." },
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields to return." }
+      },
+      "required": ["index_uid"]
+    },
+    {
+      "name": "get_task",
+      "description": "Check the status of an async task (indexing, settings changes) by its uid.",
+      "method": "GET",
+      "path": "/tasks/{task_uid}",
+      "params": {
+        "task_uid": { "type": "integer", "in": "path", "description": "Task uid returned by write operations." }
+      },
+      "required": ["task_uid"]
+    },
+    {
+      "name": "get_stats",
+      "description": "Get instance-wide stats: database size and per-index document counts and indexing state.",
+      "method": "GET",
+      "path": "/stats",
+      "params": {}
+    },
+    {
+      "name": "delete_index",
+      "description": "Delete an index and all its documents.",
+      "method": "DELETE",
+      "path": "/indexes/{index_uid}",
+      "params": {
+        "index_uid": { "type": "string", "in": "path", "description": "Index unique id." }
+      },
+      "required": ["index_uid"]
+    },
+    {
+      "name": "update_index",
+      "description": "Update an index's primary key. Returns a task; poll with get_task.",
+      "method": "PUT",
+      "path": "/indexes/{index_uid}",
+      "body": "json",
+      "params": {
+        "index_uid": { "type": "string", "in": "path", "description": "Index unique id." },
+        "primaryKey": { "type": "string", "in": "body", "description": "Field to use as the document primary key." }
+      },
+      "required": ["index_uid"]
+    },
+    {
+      "name": "add_documents",
+      "description": "Add or replace documents in an index. Body is an array of document objects. Returns a task; poll with get_task.",
+      "method": "POST",
+      "path": "/indexes/{index_uid}/documents",
+      "body": "json",
+      "params": {
+        "index_uid": { "type": "string", "in": "path", "description": "Index unique id." }
+      },
+      "required": ["index_uid"]
+    },
+    {
+      "name": "delete_documents_batch",
+      "description": "Delete documents by their IDs. Body is an array of document IDs. Returns a task; poll with get_task.",
+      "method": "POST",
+      "path": "/indexes/{index_uid}/documents/delete-batch",
+      "body": "json",
+      "params": {
+        "index_uid": { "type": "string", "in": "path", "description": "Index unique id." }
+      },
+      "required": ["index_uid"]
+    }
+  ]
+}

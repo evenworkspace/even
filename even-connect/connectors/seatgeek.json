@@ -1,0 +1,121 @@
+{
+  "id": "seatgeek",
+  "name": "SeatGeek",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://api.seatgeek.com/2",
+  "docs": "https://seatgeek.github.io/",
+  "use_case": "Search events by performer or location on SeatGeek, explore venue details, and discover ticket availability.",
+  "domain": "seatgeek.com",
+  "aliases": ["seatgeek-api", "seatgeek platform", "ticket search", "event tickets"],
+  "key_guide": {
+    "url": "https://seatgeek.com/account/develop",
+    "steps": [
+      "Create a SeatGeek account.",
+      "Go to Account > Develop.",
+      "Create a new application.",
+      "Copy the client_id and pass it as ?client_id=YOUR_ID on every request."
+    ],
+    "key_hint": "your-seatgeek-client-id"
+  },
+  "verify": { "tool": "list_taxonomies" },
+  "connect_prompt": "Connect SeatGeek to Even: call connect_begin(\"seatgeek\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SEATGEEK_CLIENT_ID",
+    "in": "query",
+    "query": "client_id"
+  },
+  "tools": [
+    {
+      "name": "list_taxonomies",
+      "description": "List all event taxonomies (categories and genres) available for filtering.",
+      "method": "GET",
+      "path": "/taxonomies",
+      "params": {}
+    },
+    {
+      "name": "search_events",
+      "description": "Search events by performer, venue, location, date, or taxonomy.",
+      "method": "GET",
+      "path": "/events",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Free text search." },
+        "performers.slug": { "type": "string", "in": "query", "description": "Filter by performer slug." },
+        "venue.city": { "type": "string", "in": "query", "description": "City name." },
+        "venue.state": { "type": "string", "in": "query", "description": "State code." },
+        "datetime_utc.gt": { "type": "string", "in": "query", "description": "After this date (ISO 8601)." },
+        "datetime_utc.lt": { "type": "string", "in": "query", "description": "Before this date (ISO 8601)." },
+        "sort": { "type": "string", "in": "query", "description": "score.desc, datetime.utc.asc, etc." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 25)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "event_details",
+      "description": "Get details for a single event by its SeatGeek ID.",
+      "method": "GET",
+      "path": "/events/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "SeatGeek event ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search_performers",
+      "description": "Search performers (artists, teams, shows) by name or slug.",
+      "method": "GET",
+      "path": "/performers",
+      "params": {
+        "slug": { "type": "string", "in": "query", "description": "Performer slug." },
+        "q": { "type": "string", "in": "query", "description": "Free text search." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "search_venues",
+      "description": "Search venues by name, city, state, or postal code.",
+      "method": "GET",
+      "path": "/venues",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Free text search." },
+        "city": { "type": "string", "in": "query", "description": "City name." },
+        "state": { "type": "string", "in": "query", "description": "State code." },
+        "country": { "type": "string", "in": "query", "description": "Country code." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_performer",
+      "description": "Get a single performer with image, stats, and upcoming events.",
+      "method": "GET",
+      "path": "/performers/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Performer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_venue",
+      "description": "Get a single venue with location, seating capacity, and upcoming events.",
+      "method": "GET",
+      "path": "/venues/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Venue ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_event_listings",
+      "description": "Get ticket listings (inventory) for an event, grouped by price and section.",
+      "method": "GET",
+      "path": "/events/{id}/listings",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "SeatGeek event ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "id": "teamwork",
+  "name": "Teamwork.com",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://your-site.teamwork.com",
+  "base_url_secret": "TEAMWORK_SITE_URL",
+  "base_url_hint": "https://your-site.teamwork.com",
+  "docs": "https://apidocs.teamwork.com/",
+  "use_case": "List Teamwork projects and their tasks, retrieve individual task details, and create tasks in projects.",
+  "domain": "teamwork.com",
+  "aliases": ["projects", "tasks", "time tracking", "milestones"],
+  "key_guide": {
+    "url": "https://support.teamwork.com/projects/using-teamwork/locating-your-api-key",
+    "steps": [
+      "Click your avatar in the bottom left corner and select Edit My Details.",
+      "Go to the API & Mobile tab and click Show your Token to copy your API key.",
+      "Your site URL is https://your-site.teamwork.com."
+    ],
+    "key_hint": "API key (alphanumeric)"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect Teamwork.com to Even: call connect_begin(\"teamwork\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TEAMWORK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Check the credentials: returns the authenticated user.",
+      "method": "GET",
+      "path": "/projects/api/v3/me.json",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects visible to the user.",
+      "method": "GET",
+      "path": "/projects/api/v3/projects.json",
+      "params": {
+        "searchTerm": { "type": "string", "in": "query", "description": "Filter by name." },
+        "projectStatuses": { "type": "string", "in": "query", "description": "Comma separated statuses: ACTIVE, ARCHIVED, or ALL." }
+      }
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks in a project.",
+      "method": "GET",
+      "path": "/projects/api/v3/projects/{projectId}/tasks.json",
+      "params": {
+        "projectId": { "type": "integer", "in": "path", "description": "The project id." }
+      },
+      "required": ["projectId"]
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by id.",
+      "method": "GET",
+      "path": "/projects/api/v3/tasks/{taskId}.json",
+      "params": {
+        "taskId": { "type": "integer", "in": "path", "description": "The task id." }
+      },
+      "required": ["taskId"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task in a project.",
+      "method": "POST",
+      "path": "/projects/api/v3/projects/{projectId}/tasks.json",
+      "body": "json",
+      "params": {
+        "projectId": { "type": "integer", "in": "path", "description": "The project id." },
+        "content": { "type": "string", "in": "body", "description": "Task description or name." }
+      },
+      "required": ["projectId", "content"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get a single project by id.",
+      "method": "GET",
+      "path": "/projects/api/v3/projects/{projectId}.json",
+      "params": {
+        "projectId": { "type": "integer", "in": "path", "description": "The project id." }
+      },
+      "required": ["projectId"]
+    },
+    {
+      "name": "update_project",
+      "description": "Update an existing project.",
+      "method": "PUT",
+      "path": "/projects/api/v3/projects/{projectId}.json",
+      "body": "json",
+      "params": {
+        "projectId": { "type": "integer", "in": "path", "description": "The project id." },
+        "name": { "type": "string", "in": "body", "description": "New project name." }
+      },
+      "required": ["projectId"]
+    },
+    {
+      "name": "create_project",
+      "description": "Create a new project.",
+      "method": "POST",
+      "path": "/projects/api/v3/projects.json",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Project name." },
+        "description": { "type": "string", "in": "body", "description": "Project description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update an existing task.",
+      "method": "PUT",
+      "path": "/projects/api/v3/tasks/{taskId}.json",
+      "body": "json",
+      "params": {
+        "taskId": { "type": "integer", "in": "path", "description": "The task id." },
+        "content": { "type": "string", "in": "body", "description": "Updated task content." }
+      },
+      "required": ["taskId"]
+    },
+    {
+      "name": "delete_task",
+      "description": "Delete a task by id.",
+      "method": "DELETE",
+      "path": "/projects/api/v3/tasks/{taskId}.json",
+      "params": {
+        "taskId": { "type": "integer", "in": "path", "description": "The task id." }
+      },
+      "required": ["taskId"]
+    },
+    {
+      "name": "list_tasklists",
+      "description": "List task lists in a project.",
+      "method": "GET",
+      "path": "/projects/api/v3/projects/{projectId}/tasklists.json",
+      "params": {
+        "projectId": { "type": "integer", "in": "path", "description": "The project id." }
+      },
+      "required": ["projectId"]
+    },
+    {
+      "name": "create_tasklist",
+      "description": "Create a new task list in a project.",
+      "method": "POST",
+      "path": "/projects/api/v3/projects/{projectId}/tasklists.json",
+      "body": "json",
+      "params": {
+        "projectId": { "type": "integer", "in": "path", "description": "The project id." },
+        "name": { "type": "string", "in": "body", "description": "Task list name." }
+      },
+      "required": ["projectId", "name"]
+    },
+    {
+      "name": "list_time_entries",
+      "description": "List time entries across projects.",
+      "method": "GET",
+      "path": "/projects/api/v3/time_entries.json",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "pageSize": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "create_time_entry",
+      "description": "Create a time entry on a task or project.",
+      "method": "POST",
+      "path": "/projects/api/v3/time_entries.json",
+      "body": "json",
+      "params": {
+        "time": { "type": "number", "in": "body", "description": "Time in hours." },
+        "description": { "type": "string", "in": "body", "description": "Description of work." },
+        "taskId": { "type": "integer", "in": "body", "description": "Task id (optional)." }
+      },
+      "required": ["time"]
+    }
+  ]
+}

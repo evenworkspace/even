@@ -1,0 +1,84 @@
+{
+  "id": "visual-crossing",
+  "name": "Visual Crossing",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://weather.visualcrossing.com",
+  "docs": "https://www.visualcrossing.com/resources/documentation/weather-api/",
+  "use_case": "Get current weather, forecasts, and historical weather data for locations.",
+  "domain": "visualcrossing.com",
+  "aliases": ["weather", "forecast", "historical weather", "climate", "temperature"],
+  "key_guide": {
+    "url": "https://www.visualcrossing.com/account",
+    "steps": [
+      "Log into Visual Crossing and go to your Account page.",
+      "Copy your API key from the account page.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "current_weather", "arguments": { "location": "Nairobi" } },
+  "connect_prompt": "Connect Visual Crossing to Even: call connect_begin(\"visual-crossing\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VISUAL_CROSSING_API_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "current_weather",
+      "description": "Get current weather conditions for a location. Returns temperature, humidity, wind, visibility, and conditions.",
+      "method": "GET",
+      "path": "/VisualCrossingWebServices/rest/services/timeline/{location}",
+      "params": {
+        "location": { "type": "string", "in": "path", "description": "Location query, e.g. Nairobi, Kenya or 52.5,13.4." },
+        "unitGroup": { "type": "string", "in": "query", "description": "us, metric, or uk." },
+        "include": { "type": "string", "in": "query", "description": "Set to 'current' for current conditions." },
+        "contentType": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["location"]
+    },
+    {
+      "name": "forecast",
+      "description": "Get weather forecast for a location. Returns 15 days of daily and hourly data including precipitation, temperature, wind, and conditions.",
+      "method": "GET",
+      "path": "/VisualCrossingWebServices/rest/services/timeline/{location}",
+      "params": {
+        "location": { "type": "string", "in": "path", "description": "Location query." },
+        "unitGroup": { "type": "string", "in": "query", "description": "us, metric, or uk." },
+        "include": { "type": "string", "in": "query", "description": "days, hours, alerts, current." },
+        "contentType": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["location"]
+    },
+    {
+      "name": "historical_weather",
+      "description": "Get historical weather data for a date range. Returns daily and hourly records with all weather metrics.",
+      "method": "GET",
+      "path": "/VisualCrossingWebServices/rest/services/timeline/{location}/{start_date}/{end_date}",
+      "params": {
+        "location": { "type": "string", "in": "path", "description": "Location query." },
+        "start_date": { "type": "string", "in": "path", "description": "Start date, e.g. 2024-01-01." },
+        "end_date": { "type": "string", "in": "path", "description": "End date, e.g. 2024-12-31." },
+        "unitGroup": { "type": "string", "in": "query", "description": "us, metric, or uk." },
+        "contentType": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["location", "start_date", "end_date"]
+    },
+    {
+      "name": "weather_on_date",
+      "description": "Get weather for a single specific date at a location (historical if the date is past, forecast if future). `date` is YYYY-MM-DD.",
+      "method": "GET",
+      "path": "/VisualCrossingWebServices/rest/services/timeline/{location}/{date}",
+      "params": {
+        "location": { "type": "string", "in": "path", "description": "Location query, e.g. Nairobi, Kenya or 52.5,13.4." },
+        "date": { "type": "string", "in": "path", "description": "Date, e.g. 2026-07-14." },
+        "unitGroup": { "type": "string", "in": "query", "description": "us, metric, or uk." },
+        "include": { "type": "string", "in": "query", "description": "days, hours, current." },
+        "contentType": { "type": "string", "in": "query", "description": "Set to json." }
+      },
+      "required": ["location", "date"]
+    }
+  ]
+}

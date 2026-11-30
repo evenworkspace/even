@@ -1,0 +1,171 @@
+{
+  "id": "freshsales",
+  "name": "Freshsales",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://your-domain.myfreshworks.com",
+  "base_url_secret": "FRESHSALES_URL",
+  "base_url_hint": "https://your-domain.myfreshworks.com",
+  "docs": "https://developer.freshsales.io/api/",
+  "use_case": "List leads and deals in Freshsales pipeline and fetch contacts with details.",
+  "domain": "freshworks.com",
+  "aliases": ["freshworks", "crm", "sales", "deals", "leads", "contacts"],
+  "key_guide": {
+    "url": "https://support.freshworks.com/support/solutions/articles/50000000263-how-to-find-your-api-key",
+    "steps": [
+      "Log into your Freshsales instance and go to Settings > API Settings.",
+      "Click 'Generate New API Key', copy it, and store it securely.",
+      "Your instance URL is your Freshsales domain, e.g. https://your-domain.myfreshworks.com."
+    ],
+    "key_hint": "40-character alphanumeric key"
+  },
+  "verify": { "tool": "list_leads" },
+  "connect_prompt": "Connect Freshsales to Even: call connect_begin(\"freshsales\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FRESHSALES_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token token={secret}"
+  },
+  "tools": [
+    {
+      "name": "list_leads",
+      "description": "List leads with pagination and optional view filter.",
+      "method": "GET",
+      "path": "/crm/sales/api/leads",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination (starts at 1)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 25, max 100)." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field and direction, e.g. updated_at DESC." }
+      }
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts with pagination and optional view filter.",
+      "method": "GET",
+      "path": "/crm/sales/api/contacts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination (starts at 1)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (default 25, max 100)." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field and direction, e.g. updated_at DESC." }
+      }
+    },
+    {
+      "name": "list_accounts",
+      "description": "List accounts (companies).",
+      "method": "GET",
+      "path": "/crm/sales/api/accounts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "list_deals",
+      "description": "List deals in the sales pipeline with optional stage filter.",
+      "method": "GET",
+      "path": "/crm/sales/api/deals",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "create_lead",
+      "description": "Create a new lead.",
+      "method": "POST",
+      "path": "/crm/sales/api/leads",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Lead first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Lead last name." },
+        "email": { "type": "string", "in": "body", "description": "Lead email address." },
+        "mobile_number": { "type": "string", "in": "body", "description": "Lead phone number." },
+        "lead_stage_id": { "type": "integer", "in": "body", "description": "Stage id for the lead." }
+      },
+      "required": ["first_name"]
+    },
+    {
+      "name": "get_lead",
+      "description": "Get details of a specific lead by id.",
+      "method": "GET",
+      "path": "/crm/sales/api/leads/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Lead id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact.",
+      "method": "POST",
+      "path": "/crm/sales/api/contacts",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "Contact first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Contact last name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "mobile_number": { "type": "string", "in": "body", "description": "Contact phone." }
+      },
+      "required": ["first_name"]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get details of a specific contact by id.",
+      "method": "GET",
+      "path": "/crm/sales/api/contacts/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_account",
+      "description": "Create a new account (company).",
+      "method": "POST",
+      "path": "/crm/sales/api/accounts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Account/company name." },
+        "domain": { "type": "string", "in": "body", "description": "Company domain." },
+        "phone": { "type": "string", "in": "body", "description": "Company phone." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_account",
+      "description": "Get details of a specific account by id.",
+      "method": "GET",
+      "path": "/crm/sales/api/accounts/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Account id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_deal",
+      "description": "Create a new deal in the sales pipeline.",
+      "method": "POST",
+      "path": "/crm/sales/api/deals",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Deal name." },
+        "amount": { "type": "number", "in": "body", "description": "Deal amount." },
+        "deal_stage_id": { "type": "integer", "in": "body", "description": "Stage id." },
+        "contact_id": { "type": "integer", "in": "body", "description": "Related contact id." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_deal",
+      "description": "Get details of a specific deal by id.",
+      "method": "GET",
+      "path": "/crm/sales/api/deals/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Deal id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

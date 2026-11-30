@@ -1,0 +1,118 @@
+{
+  "id": "stormglass",
+  "name": "StormGlass",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.stormglass.io",
+  "docs": "https://docs.stormglass.io",
+  "use_case": "Get marine weather and tide predictions from StormGlass, retrieve water temperature and salinity, and analyze ocean conditions.",
+  "domain": "stormglass.io",
+  "aliases": ["weather", "marine", "ocean", "waves", "tide", "wind"],
+  "key_guide": {
+    "url": "https://dashboard.stormglass.io/apikeys",
+    "steps": [
+      "Log into StormGlass and go to the API Keys section.",
+      "Create a new API key or copy an existing one.",
+      "The key is sent as a custom header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect StormGlass to Even: call connect_begin(\"stormglass\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STORMGLASS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "marine_weather",
+      "description": "Get marine weather data including wave height, wave direction, wind speed, wind direction, swell, and tide for a location.",
+      "method": "GET",
+      "path": "/v2/weather/point",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." },
+        "params": { "type": "string", "in": "query", "description": "Comma-separated data sources: waveHeight, waveDirection, windSpeed, windDirection, swellHeight, swellDirection, currentSpeed, currentDirection." }
+      },
+      "required": ["lat", "lng", "params"]
+    },
+    {
+      "name": "tide",
+      "description": "Get tide predictions for a location. Returns tide height, type, and time for a date range.",
+      "method": "GET",
+      "path": "/v2/tide/extremes/point",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." },
+        "start": { "type": "integer", "in": "query", "description": "Start time as UNIX timestamp." },
+        "end": { "type": "integer", "in": "query", "description": "End time as UNIX timestamp." }
+      },
+      "required": ["lat", "lng"]
+    },
+    {
+      "name": "bio_data",
+      "description": "Get biological data like water temperature and salinity for a location.",
+      "method": "GET",
+      "path": "/v2/bio/point",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." },
+        "params": { "type": "string", "in": "query", "description": "Comma-separated: waterTemperature, salinity." }
+      },
+      "required": ["lat", "lng", "params"]
+    },
+    {
+      "name": "sea_level",
+      "description": "Get sea-level (tidal height relative to mean) time series for a location over a date range.",
+      "method": "GET",
+      "path": "/v2/tide/sea-level/point",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." },
+        "start": { "type": "integer", "in": "query", "description": "Start time as UNIX timestamp." },
+        "end": { "type": "integer", "in": "query", "description": "End time as UNIX timestamp." }
+      },
+      "required": ["lat", "lng"]
+    },
+    {
+      "name": "astronomy",
+      "description": "Get astronomical data (sunrise, sunset, moonrise, moonset, moon phase) for a location and date range.",
+      "method": "GET",
+      "path": "/v2/astronomy/point",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." },
+        "start": { "type": "integer", "in": "query", "description": "Start time as UNIX timestamp." },
+        "end": { "type": "integer", "in": "query", "description": "End time as UNIX timestamp." }
+      },
+      "required": ["lat", "lng"]
+    },
+    {
+      "name": "solar",
+      "description": "Get solar radiation data (UV index, downward shortwave radiation) for a location and date range.",
+      "method": "GET",
+      "path": "/v2/solar/point",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." },
+        "params": { "type": "string", "in": "query", "description": "Comma-separated: uvIndex, downwardShortWaveRadiationFlux." },
+        "start": { "type": "integer", "in": "query", "description": "Start time as UNIX timestamp." },
+        "end": { "type": "integer", "in": "query", "description": "End time as UNIX timestamp." }
+      },
+      "required": ["lat", "lng", "params"]
+    },
+    {
+      "name": "elevation",
+      "description": "Get ground/sea-floor elevation (metres, negative below sea level) for a single point.",
+      "method": "GET",
+      "path": "/v2/elevation/point",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lng": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lng"]
+    }
+  ]
+}

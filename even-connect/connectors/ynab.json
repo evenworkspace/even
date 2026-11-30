@@ -1,0 +1,192 @@
+{
+  "id": "ynab",
+  "name": "YNAB",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.ynab.com",
+  "docs": "https://api.ynab.com/",
+  "use_case": "List budgets and accounts, retrieve transactions within a budget with date filtering, and create new transactions.",
+  "domain": "ynab.com",
+  "aliases": ["budget", "budgeting", "personal finance", "you need a budget"],
+  "key_guide": {
+    "url": "https://app.ynab.com/settings/developer",
+    "steps": ["Open Account Settings, then Developer Settings.", "Click 'New Token' and copy it."],
+    "key_hint": "personal access token"
+  },
+  "verify": { "tool": "user" },
+  "connect_prompt": "Connect YNAB to Even: call connect_begin(\"ynab\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "YNAB_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "user",
+      "description": "Check the token: returns the authenticated user id.",
+      "method": "GET",
+      "path": "/v1/user",
+      "params": {}
+    },
+    {
+      "name": "list_budgets",
+      "description": "List budgets.",
+      "method": "GET",
+      "path": "/v1/budgets",
+      "params": {}
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions in a budget. Use \"last-used\" as the budget id for the last-open budget.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/transactions",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "since_date": { "type": "string", "in": "query", "description": "Only transactions on or after YYYY-MM-DD." }
+      },
+      "required": ["budget_id"]
+    },
+    {
+      "name": "get_budget",
+      "description": "Get a single budget with its full contents (accounts, categories, payees). Use \"last-used\" for the last-open budget.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." }
+      },
+      "required": ["budget_id"]
+    },
+    {
+      "name": "list_accounts",
+      "description": "List accounts in a budget with their cleared and uncleared balances.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/accounts",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." }
+      },
+      "required": ["budget_id"]
+    },
+    {
+      "name": "list_categories",
+      "description": "List category groups and categories with budgeted, activity, and balance amounts.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/categories",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." }
+      },
+      "required": ["budget_id"]
+    },
+    {
+      "name": "list_payees",
+      "description": "List payees in a budget.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/payees",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." }
+      },
+      "required": ["budget_id"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get a single transaction by id.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/transactions/{transaction_id}",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction id." }
+      },
+      "required": ["budget_id", "transaction_id"]
+    },
+    {
+      "name": "create_transaction",
+      "description": "Create a transaction. Wrap fields in a `transaction` object: {account_id, date (YYYY-MM-DD), amount in milliunits (e.g. -12340 for -12.34), payee_name, category_id, memo, cleared}.",
+      "method": "POST",
+      "path": "/v1/budgets/{budget_id}/transactions",
+      "body": "json",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "transaction": { "type": "object", "in": "body", "description": "Transaction object: {account_id, date, amount, payee_name, category_id, memo}." }
+      },
+      "required": ["budget_id", "transaction"]
+    },
+    {
+      "name": "get_account",
+      "description": "Get a single account by id within a budget.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/accounts/{account_id}",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "account_id": { "type": "string", "in": "path", "description": "Account id." }
+      },
+      "required": ["budget_id", "account_id"]
+    },
+    {
+      "name": "update_transaction",
+      "description": "Update a transaction's fields (memo, category, amount, payee).",
+      "method": "PUT",
+      "path": "/v1/budgets/{budget_id}/transactions/{transaction_id}",
+      "body": "json",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction id." },
+        "transaction": { "type": "object", "in": "body", "description": "Updated transaction object." }
+      },
+      "required": ["budget_id", "transaction_id", "transaction"]
+    },
+    {
+      "name": "delete_transaction",
+      "description": "Delete a transaction by id.",
+      "method": "DELETE",
+      "path": "/v1/budgets/{budget_id}/transactions/{transaction_id}",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction id to delete." }
+      },
+      "required": ["budget_id", "transaction_id"]
+    },
+    {
+      "name": "list_months",
+      "description": "List budget months with category overview for each month.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/months",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." }
+      },
+      "required": ["budget_id"]
+    },
+    {
+      "name": "get_budget_month",
+      "description": "Get a single budget month with category details. Month format YYYY-MM or current.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/months/{month}",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "month": { "type": "string", "in": "path", "description": "Month in YYYY-MM format, or 'current'." }
+      },
+      "required": ["budget_id", "month"]
+    },
+    {
+      "name": "list_scheduled_transactions",
+      "description": "List scheduled (future/recurring) transactions in a budget.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/scheduled_transactions",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." }
+      },
+      "required": ["budget_id"]
+    },
+    {
+      "name": "get_scheduled_transaction",
+      "description": "Get a single scheduled transaction by id.",
+      "method": "GET",
+      "path": "/v1/budgets/{budget_id}/scheduled_transactions/{scheduled_transaction_id}",
+      "params": {
+        "budget_id": { "type": "string", "in": "path", "description": "Budget id, or last-used." },
+        "scheduled_transaction_id": { "type": "string", "in": "path", "description": "Scheduled transaction id." }
+      },
+      "required": ["budget_id", "scheduled_transaction_id"]
+    }
+  ]
+}

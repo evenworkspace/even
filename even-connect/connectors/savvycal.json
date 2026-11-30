@@ -1,0 +1,144 @@
+{
+  "id": "savvycal",
+  "name": "SavvyCal",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.savvycal.com",
+  "docs": "https://developers.savvycal.com",
+  "use_case": "List scheduled events in SavvyCal and cancel an event with a reason.",
+  "domain": "savvycal.com",
+  "aliases": ["scheduling", "calendar", "appointments", "meetings"],
+  "key_guide": {
+    "url": "https://savvycal.com/settings/api-tokens",
+    "steps": [
+      "Log in to your SavvyCal account.",
+      "Go to Settings -> API tokens.",
+      "Create a new API token and copy it."
+    ],
+    "key_hint": "API token (starts with sav_ or similar)"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect SavvyCal to Even: call connect_begin(\"savvycal\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SAVVYCAL_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the token: returns the authenticated user's profile.",
+      "method": "GET",
+      "path": "/v1/me",
+      "params": {}
+    },
+    {
+      "name": "list_events",
+      "description": "List scheduled events, with filters for date range.",
+      "method": "GET",
+      "path": "/v1/events",
+      "params": {
+        "starts_after": { "type": "string", "in": "query", "description": "ISO 8601 start filter." },
+        "ends_before": { "type": "string", "in": "query", "description": "ISO 8601 end filter." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "list_schedules",
+      "description": "List your scheduling links and their configurations.",
+      "method": "GET",
+      "path": "/v1/schedules",
+      "params": {}
+    },
+    {
+      "name": "get_event",
+      "description": "Fetch a single scheduled event by its id.",
+      "method": "GET",
+      "path": "/v1/events/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Event id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_event",
+      "description": "Cancel a scheduled event by id. `reason` is an optional note shown to the attendee.",
+      "method": "POST",
+      "path": "/v1/events/{id}/cancel",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Event id to cancel." },
+        "reason": { "type": "string", "in": "body", "description": "Optional cancellation reason." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_links",
+      "description": "List the authenticated user's scheduling links (the current SavvyCal Links resource). Page with before/after cursors.",
+      "method": "GET",
+      "path": "/v1/links",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 20, up to 100)." },
+        "after": { "type": "string", "in": "query", "description": "Pagination cursor for entries after a point." },
+        "before": { "type": "string", "in": "query", "description": "Pagination cursor for entries before a point." }
+      }
+    },
+    {
+      "name": "get_link",
+      "description": "Fetch a single scheduling link by its id.",
+      "method": "GET",
+      "path": "/v1/links/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Scheduling link id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_schedule",
+      "description": "Get a single schedule by its id.",
+      "method": "GET",
+      "path": "/v1/schedules/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Schedule id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_schedule",
+      "description": "Update a schedule's configuration.",
+      "method": "PATCH",
+      "path": "/v1/schedules/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Schedule id." },
+        "name": { "type": "string", "in": "body", "description": "Updated name." },
+        "duration": { "type": "integer", "in": "body", "description": "Meeting duration in minutes." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_availability",
+      "description": "Get available time slots for a schedule on given dates.",
+      "method": "GET",
+      "path": "/v1/schedules/{id}/availability",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Schedule id." },
+        "start_date": { "type": "string", "in": "query", "description": "Start date (ISO 8601)." },
+        "end_date": { "type": "string", "in": "query", "description": "End date (ISO 8601)." },
+        "timezone": { "type": "string", "in": "query", "description": "Timezone string, e.g. America/New_York." }
+      },
+      "required": ["id", "start_date", "end_date"]
+    },
+    {
+      "name": "get_team_members",
+      "description": "List team members and their schedules.",
+      "method": "GET",
+      "path": "/v1/team_members",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "id": "omdb",
+  "name": "OMDb (Open Movie Database)",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://www.omdbapi.com",
+  "docs": "https://www.omdbapi.com",
+  "use_case": "Search for movies and TV series on OMDb and retrieve episodes for seasons.",
+  "domain": "omdbapi.com",
+  "aliases": ["omdb-api", "open movie database", "movie info", "imdb data"],
+  "key_guide": {
+    "url": "https://www.omdbapi.com/apikey.aspx",
+    "steps": [
+      "Visit the OMDb API key page.",
+      "Enter your email and choose Free (1,000 calls/day).",
+      "Check your email for the API key.",
+      "Pass it as ?apikey=YOUR_KEY on every request."
+    ],
+    "key_hint": "your-omdb-api-key"
+  },
+  "verify": { "tool": "by_title", "arguments": { "t": "The Matrix" } },
+  "connect_prompt": "Connect OMDb to Even: call connect_begin(\"omdb\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OMDB_API_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "by_title",
+      "description": "Get movie or series details by title.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "t": { "type": "string", "in": "query", "description": "Movie title." },
+        "type": { "type": "string", "in": "query", "description": "movie, series, or episode." },
+        "y": { "type": "integer", "in": "query", "description": "Year of release." },
+        "plot": { "type": "string", "in": "query", "description": "short or full (default short)." }
+      },
+      "required": ["t"]
+    },
+    {
+      "name": "by_id",
+      "description": "Get movie or series details by IMDb ID.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "i": { "type": "string", "in": "query", "description": "IMDb ID, e.g. tt1285016 (The Social Network)." },
+        "plot": { "type": "string", "in": "query", "description": "short or full." }
+      },
+      "required": ["i"]
+    },
+    {
+      "name": "search",
+      "description": "Search for movies or series by title keyword.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "s": { "type": "string", "in": "query", "description": "Search text." },
+        "type": { "type": "string", "in": "query", "description": "movie, series, or episode." },
+        "y": { "type": "integer", "in": "query", "description": "Year." },
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-100)." }
+      },
+      "required": ["s"]
+    },
+    {
+      "name": "get_season",
+      "description": "For an AI agent: list the episodes of one season of a series. Identify the series by `i` (IMDb id) or `t` (title), and set `Season`. Returns each episode's title, air date, and IMDb rating.",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "i": { "type": "string", "in": "query", "description": "Series IMDb id, e.g. tt0903747 (provide i or t)." },
+        "t": { "type": "string", "in": "query", "description": "Series title (provide i or t)." },
+        "Season": { "type": "integer", "in": "query", "description": "Season number, e.g. 1." }
+      },
+      "required": ["Season"]
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "id": "kustomer",
+  "name": "Kustomer",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://orgname.api.kustomerapp.com",
+  "base_url_secret": "KUSTOMER_ORG_URL",
+  "base_url_hint": "https://orgname.api.kustomerapp.com",
+  "docs": "https://developer.kustomer.com/kustomer-api-docs/reference",
+  "use_case": "Kustomer lists customers and support conversations, retrieves full chat histories for customer service agents.",
+  "domain": "kustomerapp.com",
+  "aliases": ["customer service", "support", "helpdesk", "crm", "conversations"],
+  "key_guide": {
+    "url": "https://kustomer.com/settings/security/api-keys",
+    "steps": [
+      "In Kustomer, go to Settings > Security > API Keys.",
+      "Create an API key with appropriate roles.",
+      "Copy the API key. It is passed as a Bearer token in the Authorization header.",
+      "Your org URL is https://{orgname}.api.kustomerapp.com (replace orgname with your subdomain)."
+    ],
+    "key_hint": "API key (opaque string)"
+  },
+  "verify": {
+    "tool": "list_customers"
+  },
+  "connect_prompt": "Connect Kustomer to Even: call connect_begin(\"kustomer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KUSTOMER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List customers with optional search and pagination.",
+      "method": "GET",
+      "path": "/v1/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 20)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "q": { "type": "string", "in": "query", "description": "Search query." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by their id.",
+      "method": "GET",
+      "path": "/v1/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The customer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_conversations",
+      "description": "List conversations with optional status and filters.",
+      "method": "GET",
+      "path": "/v1/conversations",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 20)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: open, closed, all." }
+      }
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get a single conversation by id, including messages.",
+      "method": "GET",
+      "path": "/v1/conversations/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The conversation id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_conversation",
+      "description": "Create a new support conversation.",
+      "method": "POST",
+      "path": "/v1/conversations",
+      "body": "json",
+      "params": {
+        "customer": { "type": "string", "in": "body", "description": "Customer id to associate." },
+        "subject": { "type": "string", "in": "body", "description": "Conversation subject." },
+        "status": { "type": "string", "in": "body", "description": "open, closed, or hold." }
+      },
+      "required": ["customer"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer record.",
+      "method": "POST",
+      "path": "/v1/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." },
+        "external_id": { "type": "string", "in": "body", "description": "External system ID." },
+        "custom_fields": { "type": "object", "in": "body", "description": "Custom field values." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update an existing customer's fields.",
+      "method": "PATCH",
+      "path": "/v1/customers/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id." },
+        "name": { "type": "string", "in": "body", "description": "Updated name." },
+        "email": { "type": "string", "in": "body", "description": "Updated email." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_notes",
+      "description": "List notes on a conversation.",
+      "method": "GET",
+      "path": "/v1/conversations/{conversation_id}/notes",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "Conversation id." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "create_note",
+      "description": "Add a note to a conversation.",
+      "method": "POST",
+      "path": "/v1/conversations/{conversation_id}/notes",
+      "body": "json",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "Conversation id." },
+        "body": { "type": "string", "in": "body", "description": "Note body text." }
+      },
+      "required": ["conversation_id", "body"]
+    }
+  ]
+}

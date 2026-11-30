@@ -1,0 +1,135 @@
+{
+  "id": "algolia",
+  "name": "Algolia",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://{app_id}.algolia.net",
+  "base_url_secret": "ALGOLIA_APP_ID",
+  "base_url_hint": "https://YOUR_APP_ID.algolia.net",
+  "docs": "https://www.algolia.com/doc/rest-api/search/",
+  "use_case": "Search product records across Algolia indices and export all results for analytics or migration using browse operations.",
+  "domain": "algolia.net",
+  "aliases": ["search", "full text search", "indexing", "discovery", "search api"],
+  "key_guide": {
+    "url": "https://www.algolia.com/account/api-keys",
+    "steps": [
+      "Log in to Algolia, go to Settings > API Keys.",
+      "Copy the Application ID and an Admin or Search API key.",
+      "The Application ID is the first field; the API key is the second."
+    ],
+    "key_hint": "Application ID + API key"
+  },
+  "verify": { "tool": "list_indices" },
+  "connect_prompt": "Connect Algolia to Even: call connect_begin(\"algolia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "ALGOLIA_API_KEY",
+    "credentials": [
+      { "secret": "ALGOLIA_APP_ID", "label": "Application ID", "in": "header", "header": "X-Algolia-Application-Id" },
+      { "secret": "ALGOLIA_API_KEY", "label": "Admin API key", "in": "header", "header": "X-Algolia-API-Key" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_indices",
+      "description": "List all indices in your application.",
+      "method": "GET",
+      "path": "/1/indexes",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "hitsPerPage": { "type": "integer", "in": "query", "description": "Indices per page." }
+      }
+    },
+    {
+      "name": "search_index",
+      "description": "Search an index with query text.",
+      "method": "POST",
+      "path": "/1/indexes/{index_name}/query",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." },
+        "params": { "type": "string", "in": "body", "description": "URL-encoded search parameters (query, facetFilters, etc.)." }
+      },
+      "required": ["index_name"]
+    },
+    {
+      "name": "get_index_settings",
+      "description": "Get settings for a specific index.",
+      "method": "GET",
+      "path": "/1/indexes/{index_name}/settings",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." }
+      },
+      "required": ["index_name"]
+    },
+    {
+      "name": "browse_index",
+      "description": "Retrieve all records from an index (for export or bulk operations). Use cursor for pagination.",
+      "method": "GET",
+      "path": "/1/indexes/{index_name}/browse",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." },
+        "cursor": { "type": "string", "in": "query", "description": "Cursor from previous response." }
+      },
+      "required": ["index_name"]
+    },
+    {
+      "name": "get_logs",
+      "description": "Get recent API logs for your application.",
+      "method": "GET",
+      "path": "/1/logs",
+      "params": {
+        "length": { "type": "integer", "in": "query", "description": "Number of log entries (max 1000)." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "save_object",
+      "description": "Create or replace an object in an index. If objectID is provided, it replaces the existing object.",
+      "method": "PUT",
+      "path": "/1/indexes/{index_name}/{object_id}",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." },
+        "object_id": { "type": "string", "in": "path", "description": "Object ID to create or replace." },
+        "body": { "type": "object", "in": "body", "description": "The object data to index." }
+      },
+      "required": ["index_name", "object_id"]
+    },
+    {
+      "name": "delete_object",
+      "description": "Delete an object from an index by its object ID.",
+      "method": "DELETE",
+      "path": "/1/indexes/{index_name}/{object_id}",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." },
+        "object_id": { "type": "string", "in": "path", "description": "Object ID to delete." }
+      },
+      "required": ["index_name", "object_id"]
+    },
+    {
+      "name": "batch_operations",
+      "description": "Perform multiple indexing operations (addObject, updateObject, deleteObject) in a single request.",
+      "method": "POST",
+      "path": "/1/indexes/{index_name}/batch",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." },
+        "requests": { "type": "array", "in": "body", "description": "Array of {action, body} objects." }
+      },
+      "required": ["index_name", "requests"]
+    },
+    {
+      "name": "update_index_settings",
+      "description": "Update the settings of an index (searchableAttributes, attributesForFaceting, etc.).",
+      "method": "PUT",
+      "path": "/1/indexes/{index_name}/settings",
+      "body": "json",
+      "params": {
+        "index_name": { "type": "string", "in": "path", "description": "Index name." },
+        "settings": { "type": "object", "in": "body", "description": "Settings object with searchableAttributes, attributesForFaceting, etc." }
+      },
+      "required": ["index_name"]
+    }
+  ]
+}

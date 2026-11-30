@@ -1,0 +1,120 @@
+{
+  "id": "ai21",
+  "name": "AI21 Labs",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.ai21.com/studio/v1",
+  "docs": "https://docs.ai21.com",
+  "use_case": "Generate content using Jamba AI21 models and check available model capabilities to pick the best one.",
+  "domain": "ai21.com",
+  "aliases": ["jamba", "j 21", "llm", "generation", "jurassic"],
+  "key_guide": {
+    "url": "https://studio.ai21.com/account/api-keys",
+    "steps": [
+      "Sign in to AI21 Studio.",
+      "Go to Account > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "J21-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect AI21 Labs to Even: call connect_begin(\"ai21\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AI21_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request to Jamba. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. jamba-1.5-mini or jamba-1.5-large." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available Jamba models.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "completion",
+      "description": "Generate text from a prompt using a non-chat model endpoint.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. jamba-1.5-mini." },
+        "prompt": { "type": "string", "in": "body", "description": "The prompt text." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "tokenize",
+      "description": "Tokenize text and return token count and tokens.",
+      "method": "POST",
+      "path": "/tokenize",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to tokenize." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "detokenize",
+      "description": "Convert token IDs back to text.",
+      "method": "POST",
+      "path": "/detokenize",
+      "body": "json",
+      "params": {
+        "tokens": { "type": "array", "in": "body", "description": "Array of token IDs." }
+      },
+      "required": ["tokens"]
+    },
+    {
+      "name": "paraphrase",
+      "description": "Paraphrase input text.",
+      "method": "POST",
+      "path": "/paraphrase",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to paraphrase." },
+        "style": { "type": "string", "in": "body", "description": "Style: general, academic, business, simple, or creative." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "summarize",
+      "description": "Summarize a longer text.",
+      "method": "POST",
+      "path": "/summarize",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to summarize." },
+        "source_type": { "type": "string", "in": "body", "description": "text or document." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "get_model",
+      "description": "Fetch details for one model by id.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id from list_models." }
+      },
+      "required": ["model"]
+    }
+  ]
+}

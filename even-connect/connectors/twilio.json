@@ -1,0 +1,230 @@
+{
+  "id": "twilio",
+  "name": "Twilio",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.twilio.com",
+  "docs": "https://www.twilio.com/docs/usage/api",
+  "use_case": "Twilio sends SMS messages and makes voice calls, lists recent messages, and tracks communication history.",
+  "domain": "twilio.com",
+  "aliases": ["sms", "text message", "phone", "voice", "messaging"],
+  "key_guide": {
+    "url": "https://console.twilio.com/",
+    "steps": [
+      "Open the Twilio Console. On the dashboard, copy your Account SID and Auth Token.",
+      "The username is your Account SID (starts with AC).",
+      "The password is your Auth Token."
+    ],
+    "key_hint": "Auth Token (32-char hex)"
+  },
+  "connect_prompt": "Connect Twilio to Even: call connect_begin(\"twilio\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "TWILIO_AUTH_TOKEN",
+    "username_label": "Account SID (starts with AC)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "send_sms",
+      "description": "Send an SMS. `From` is a Twilio number you own; `To` is E.164 like +14155550100. Account SID goes in the path (use the same AC... value as the username).",
+      "method": "POST",
+      "path": "/2010-04-01/Accounts/{account_sid}/Messages.json",
+      "body": "form",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "To": { "type": "string", "in": "body", "description": "Recipient in E.164, e.g. +14155550100." },
+        "From": { "type": "string", "in": "body", "description": "A Twilio phone number you own." },
+        "Body": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["account_sid", "To", "From", "Body"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List recent messages on the account.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Messages.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "PageSize": { "type": "integer", "in": "query", "description": "Max messages per page." },
+        "To": { "type": "string", "in": "query", "description": "Filter by recipient number." }
+      },
+      "required": ["account_sid"]
+    },
+    {
+      "name": "list_phone_numbers",
+      "description": "List the phone numbers on the account.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/IncomingPhoneNumbers.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." }
+      },
+      "required": ["account_sid"]
+    },
+    {
+      "name": "get_message",
+      "description": "Fetch a single message by its SID, including delivery status and error info.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Messages/{sid}.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "sid": { "type": "string", "in": "path", "description": "Message SID (SM... or MM...)." }
+      },
+      "required": ["account_sid", "sid"]
+    },
+    {
+      "name": "list_calls",
+      "description": "List recent voice calls on the account.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Calls.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "PageSize": { "type": "integer", "in": "query", "description": "Max calls per page." },
+        "To": { "type": "string", "in": "query", "description": "Filter by called number." }
+      },
+      "required": ["account_sid"]
+    },
+    {
+      "name": "make_call",
+      "description": "Place an outbound voice call. `From` is a Twilio number you own; `To` is E.164; `Url` returns TwiML that controls the call.",
+      "method": "POST",
+      "path": "/2010-04-01/Accounts/{account_sid}/Calls.json",
+      "body": "form",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "To": { "type": "string", "in": "body", "description": "Recipient in E.164, e.g. +14155550100." },
+        "From": { "type": "string", "in": "body", "description": "A Twilio phone number you own." },
+        "Url": { "type": "string", "in": "body", "description": "URL returning TwiML for the call flow." }
+      },
+      "required": ["account_sid", "To", "From", "Url"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Return the account's current balance and currency.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Balance.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." }
+      },
+      "required": ["account_sid"]
+    },
+    {
+      "name": "search_available_numbers",
+      "description": "Search Twilio's inventory for local phone numbers to buy in a country. Filter by `AreaCode` or `Contains` (a digit pattern).",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/AvailablePhoneNumbers/{country}/Local.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "country": { "type": "string", "in": "path", "description": "ISO country code, e.g. US." },
+        "AreaCode": { "type": "integer", "in": "query", "description": "Area code to search within." },
+        "Contains": { "type": "string", "in": "query", "description": "Digits/pattern the number should contain." }
+      },
+      "required": ["account_sid", "country"]
+    },
+    {
+      "name": "get_call",
+      "description": "Get details of a specific voice call by its SID.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Calls/{sid}.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "sid": { "type": "string", "in": "path", "description": "Call SID (CA...)." }
+      },
+      "required": ["account_sid", "sid"]
+    },
+    {
+      "name": "update_call",
+      "description": "Modify an in-progress call (e.g. redirect, end, mute).",
+      "method": "POST",
+      "path": "/2010-04-01/Accounts/{account_sid}/Calls/{sid}.json",
+      "body": "form",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "sid": { "type": "string", "in": "path", "description": "Call SID (CA...)." },
+        "Twiml": { "type": "string", "in": "body", "description": "TwiML to replace the current call flow." },
+        "Status": { "type": "string", "in": "body", "description": "completed to hang up." }
+      },
+      "required": ["account_sid", "sid"]
+    },
+    {
+      "name": "list_recordings",
+      "description": "List transcriptions/recordings for the account.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Recordings.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "PageSize": { "type": "integer", "in": "query", "description": "Max recordings per page." }
+      },
+      "required": ["account_sid"]
+    },
+    {
+      "name": "get_recording",
+      "description": "Get metadata for a single recording by its SID.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Recordings/{sid}.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "sid": { "type": "string", "in": "path", "description": "Recording SID (RE...)." }
+      },
+      "required": ["account_sid", "sid"]
+    },
+    {
+      "name": "delete_recording",
+      "description": "Delete a recording by its SID.",
+      "method": "DELETE",
+      "path": "/2010-04-01/Accounts/{account_sid}/Recordings/{sid}.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "sid": { "type": "string", "in": "path", "description": "Recording SID (RE...)." }
+      },
+      "required": ["account_sid", "sid"]
+    },
+    {
+      "name": "list_conferences",
+      "description": "List conferences on the account.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Conferences.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "PageSize": { "type": "integer", "in": "query", "description": "Max conferences per page." },
+        "Status": { "type": "string", "in": "query", "description": "init, in-progress, or completed." }
+      },
+      "required": ["account_sid"]
+    },
+    {
+      "name": "get_conference",
+      "description": "Get details of a single conference by its SID.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Conferences/{sid}.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "sid": { "type": "string", "in": "path", "description": "Conference SID (CF...)." }
+      },
+      "required": ["account_sid", "sid"]
+    },
+    {
+      "name": "list_conference_participants",
+      "description": "List participants in a conference.",
+      "method": "GET",
+      "path": "/2010-04-01/Accounts/{account_sid}/Conferences/{sid}/Participants.json",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "sid": { "type": "string", "in": "path", "description": "Conference SID (CF...)." }
+      },
+      "required": ["account_sid", "sid"]
+    },
+    {
+      "name": "buy_phone_number",
+      "description": "Purchase a phone number and add it to the account.",
+      "method": "POST",
+      "path": "/2010-04-01/Accounts/{account_sid}/IncomingPhoneNumbers.json",
+      "body": "form",
+      "params": {
+        "account_sid": { "type": "string", "in": "path", "description": "Your Account SID (AC...)." },
+        "PhoneNumber": { "type": "string", "in": "body", "description": "Number to buy, e.g. +14155550100." },
+        "AreaCode": { "type": "string", "in": "body", "description": "Area code to search within." }
+      },
+      "required": ["account_sid"]
+    }
+  ]
+}

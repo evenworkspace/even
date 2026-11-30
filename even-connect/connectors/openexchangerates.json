@@ -1,0 +1,90 @@
+{
+  "id": "openexchangerates",
+  "name": "Open Exchange Rates",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://openexchangerates.org/api",
+  "docs": "https://docs.openexchangerates.org",
+  "use_case": "Get latest and historical exchange rates, convert amounts between currencies, and track usage against your plan quota.",
+  "domain": "openexchangerates.org",
+  "aliases": ["forex", "currency", "exchange", "rates", "conversion"],
+  "key_guide": {
+    "url": "https://openexchangerates.org/signup",
+    "steps": [
+      "Sign up for a free (or paid) account.",
+      "Go to the App IDs page and copy your App ID."
+    ],
+    "key_hint": "40-char hex app id"
+  },
+  "verify": { "tool": "latest_rates" },
+  "connect_prompt": "Connect Open Exchange Rates to Even: call connect_begin(\"openexchangerates\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENEXCHANGERATES_APP_ID",
+    "in": "query",
+    "query": "app_id",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "latest_rates",
+      "description": "Get the latest exchange rates. Base currency defaults to USD.",
+      "method": "GET",
+      "path": "/latest.json",
+      "params": {
+        "base": { "type": "string", "in": "query", "description": "Base currency code, e.g. USD, EUR (default USD)." },
+        "symbols": { "type": "string", "in": "query", "description": "Comma-separated list of currency codes to return." }
+      }
+    },
+    {
+      "name": "historical_rates",
+      "description": "Get historical exchange rates for a specific date. `date` is YYYY-MM-DD.",
+      "method": "GET",
+      "path": "/historical/{date}.json",
+      "params": {
+        "date": { "type": "string", "in": "path", "description": "Date YYYY-MM-DD." },
+        "base": { "type": "string", "in": "query", "description": "Base currency code (default USD)." }
+      },
+      "required": ["date"]
+    },
+    {
+      "name": "list_currencies",
+      "description": "List all available currency codes and names.",
+      "method": "GET",
+      "path": "/currencies.json",
+      "params": {}
+    },
+    {
+      "name": "convert",
+      "description": "Convert an amount between two currencies at the latest rate. `value` is the amount; `from`/`to` are 3-letter codes. Requires a paid plan.",
+      "method": "GET",
+      "path": "/convert/{value}/{from}/{to}",
+      "params": {
+        "value": { "type": "number", "in": "path", "description": "Amount to convert." },
+        "from": { "type": "string", "in": "path", "description": "Source currency code, e.g. GBP." },
+        "to": { "type": "string", "in": "path", "description": "Target currency code, e.g. EUR." }
+      },
+      "required": ["value", "from", "to"]
+    },
+    {
+      "name": "time_series",
+      "description": "Get daily historical rates over a date range. `start`/`end` are YYYY-MM-DD (limited window on most plans). Requires a paid plan.",
+      "method": "GET",
+      "path": "/time-series.json",
+      "params": {
+        "start": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "end": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." },
+        "base": { "type": "string", "in": "query", "description": "Base currency code (default USD)." },
+        "symbols": { "type": "string", "in": "query", "description": "Comma-separated currency codes to return." }
+      },
+      "required": ["start", "end"]
+    },
+    {
+      "name": "usage",
+      "description": "Get your App ID's plan details and current API usage/quota.",
+      "method": "GET",
+      "path": "/usage.json",
+      "params": {}
+    }
+  ]
+}

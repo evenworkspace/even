@@ -1,0 +1,135 @@
+{
+  "id": "youverify",
+  "name": "Youverify",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.youverify.co/v2/api",
+  "docs": "https://doc.youverify.co/",
+  "use_case": "Verify a BVN with Youverify and run AML screening against watchlists for compliance.",
+  "domain": "youverify.co",
+  "aliases": ["kyc", "identity", "africa", "nigeria", "bvn", "nin", "aml"],
+  "key_guide": {
+    "url": "https://os.youverify.co/settings/api-keys",
+    "steps": [
+      "Log into the Youverify dashboard (OS platform).",
+      "Go to Settings and open API Keys.",
+      "Generate a new API key and copy it."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": { "tool": "verify_phone", "arguments": { "phone": "+2348000000000" } },
+  "connect_prompt": "Connect Youverify to Even: call connect_begin(\"youverify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "YOUVERIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "verify_identity",
+      "description": "Verify a government-issued ID document by type and number.",
+      "method": "POST",
+      "path": "/identity/verify",
+      "body": "json",
+      "params": {
+        "id_type": { "type": "string", "in": "body", "description": "ID type: bvn, nin, passport, drivers_license, voter_card." },
+        "id_number": { "type": "string", "in": "body", "description": "The ID number to verify." }
+      },
+      "required": ["id_type", "id_number"]
+    },
+    {
+      "name": "verify_bvn",
+      "description": "Lookup and verify a Bank Verification Number (BVN) for Nigeria.",
+      "method": "POST",
+      "path": "/kyc/bvn",
+      "body": "json",
+      "params": {
+        "bvn": { "type": "string", "in": "body", "description": "The 11-digit Bank Verification Number." }
+      },
+      "required": ["bvn"]
+    },
+    {
+      "name": "verify_nin",
+      "description": "Lookup and verify a National Identity Number (NIN) for Nigeria.",
+      "method": "POST",
+      "path": "/kyc/nin",
+      "body": "json",
+      "params": {
+        "nin": { "type": "string", "in": "body", "description": "The 11-digit National Identity Number." }
+      },
+      "required": ["nin"]
+    },
+    {
+      "name": "run_aml_screening",
+      "description": "Screen an individual against AML, sanctions, and PEP watchlists.",
+      "method": "POST",
+      "path": "/aml/screening",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "First name to screen." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name to screen." },
+        "country": { "type": "string", "in": "body", "description": "Country of the individual." }
+      },
+      "required": ["first_name", "last_name"]
+    },
+    {
+      "name": "verify_phone",
+      "description": "Verify a phone number and check its validity and carrier.",
+      "method": "GET",
+      "path": "/kyc/phone",
+      "params": {
+        "phone": { "type": "string", "in": "query", "description": "Phone number to verify." }
+      },
+      "required": ["phone"]
+    },
+    {
+      "name": "verify_drivers_license",
+      "description": "Verify a Nigerian driver's license number.",
+      "method": "POST",
+      "path": "/kyc/drivers_license",
+      "body": "json",
+      "params": {
+        "license_number": { "type": "string", "in": "body", "description": "Driver's license number." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name as on license." }
+      },
+      "required": ["license_number", "last_name"]
+    },
+    {
+      "name": "verify_voter",
+      "description": "Verify a voter's card (PVC) number against the electoral database.",
+      "method": "POST",
+      "path": "/kyc/voter_card",
+      "body": "json",
+      "params": {
+        "vin": { "type": "string", "in": "body", "description": "Voter identification number." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name as on voter card." }
+      },
+      "required": ["vin", "last_name"]
+    },
+    {
+      "name": "verify_passport",
+      "description": "Verify an international passport number against government databases.",
+      "method": "POST",
+      "path": "/kyc/passport",
+      "body": "json",
+      "params": {
+        "passport_number": { "type": "string", "in": "body", "description": "International passport number." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name as on passport." }
+      },
+      "required": ["passport_number", "last_name"]
+    },
+    {
+      "name": "verify_cac",
+      "description": "Verify a Corporate Affairs Commission (CAC) business registration for Nigeria.",
+      "method": "POST",
+      "path": "/kyc/cac",
+      "body": "json",
+      "params": {
+        "rc_number": { "type": "string", "in": "body", "description": "RC number of the business." }
+      },
+      "required": ["rc_number"]
+    }
+  ]
+}

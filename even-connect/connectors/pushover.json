@@ -1,0 +1,91 @@
+{
+  "id": "pushover",
+  "name": "Pushover",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.pushover.net",
+  "docs": "https://pushover.net/api",
+  "use_case": "Send a priority push notification to your devices and update a Glance widget.",
+  "domain": "pushover.net",
+  "aliases": ["push notification", "alert", "notify", "mobile"],
+  "key_guide": {
+    "url": "https://pushover.net/apps/build",
+    "steps": [
+      "Sign in to Pushover. Your User Key is on the main dashboard; copy it.",
+      "Create an Application/API Token at the link above and copy the token.",
+      "The first field is the application token; the second is your user key."
+    ],
+    "key_hint": "application token + user key"
+  },
+  "connect_prompt": "Connect Pushover to Even: call connect_begin(\"pushover\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "PUSHOVER_TOKEN",
+    "credentials": [
+      { "secret": "PUSHOVER_TOKEN", "label": "Application token", "in": "body", "body": "token" },
+      { "secret": "PUSHOVER_USER", "label": "User key", "in": "body", "body": "user" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "send_notification",
+      "description": "Send a push notification to your devices.",
+      "method": "POST",
+      "path": "/1/messages.json",
+      "body": "form",
+      "params": {
+        "message": { "type": "string", "in": "body", "description": "The notification text." },
+        "title": { "type": "string", "in": "body", "description": "Optional title." },
+        "priority": { "type": "integer", "in": "body", "description": "-2 to 2 (2 = emergency, requires retry/expire)." },
+        "url": { "type": "string", "in": "body", "description": "Optional supplementary URL." }
+      },
+      "required": ["message"]
+    },
+    {
+      "name": "validate_user",
+      "description": "Validate that your user (or group) key is valid and has at least one active device. The application token and user key are attached automatically.",
+      "method": "POST",
+      "path": "/1/users/validate.json",
+      "body": "form",
+      "params": {
+        "device": { "type": "string", "in": "body", "description": "Optional device name to validate specifically." }
+      }
+    },
+    {
+      "name": "update_glance",
+      "description": "Update a Pushover Glance (a lightweight widget on the lock screen / watch). Provide any of title, text, subtext, count, percent.",
+      "method": "POST",
+      "path": "/1/glances.json",
+      "body": "form",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "A description of the data, e.g. Widget." },
+        "text": { "type": "string", "in": "body", "description": "The main line of data." },
+        "subtext": { "type": "string", "in": "body", "description": "A second line of data." },
+        "count": { "type": "integer", "in": "body", "description": "A numeric count to show." },
+        "percent": { "type": "integer", "in": "body", "description": "A 0-100 percentage to show." }
+      }
+    },
+    {
+      "name": "sound_list",
+      "description": "List available notification sounds for your application.",
+      "method": "GET",
+      "path": "/1/sounds.json",
+      "params": {
+        "token": { "type": "string", "in": "query", "description": "Your application token." }
+      }
+    },
+    {
+      "name": "cancel_emergency",
+      "description": "Cancel an emergency notification (priority 2) that was previously sent.",
+      "method": "POST",
+      "path": "/1/cancelEmergency.json",
+      "body": "form",
+      "params": {
+        "token": { "type": "string", "in": "body", "description": "Your application token." },
+        "user": { "type": "string", "in": "body", "description": "Your user key." },
+        "emergency": { "type": "string", "in": "body", "description": "The receipt value from the emergency notification response." }
+      },
+      "required": ["emergency"]
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "id": "gitlab",
+  "name": "GitLab",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://gitlab.com",
+  "docs": "https://docs.gitlab.com/ee/api/rest/",
+  "use_case": "View all merge requests in a GitLab project and check the status of recent CI/CD pipelines.",
+  "domain": "gitlab.com",
+  "aliases": ["git", "merge request", "pipeline", "repository", "ci"],
+  "key_guide": {
+    "url": "https://gitlab.com/-/user_settings/personal_access_tokens",
+    "steps": [
+      "Click 'Add new token'.",
+      "Grant scopes: read_api (or api for write actions).",
+      "Create and copy the token."
+    ],
+    "key_hint": "glpat-..."
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect GitLab to Even: call connect_begin(\"gitlab\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GITLAB_TOKEN",
+    "in": "header",
+    "header": "PRIVATE-TOKEN",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the token: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/v4/user",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List projects the token can access.",
+      "method": "GET",
+      "path": "/api/v4/projects",
+      "params": {
+        "membership": { "type": "boolean", "in": "query", "description": "Only projects the user is a member of (usually true)." },
+        "search": { "type": "string", "in": "query", "description": "Filter by name." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max projects (default 20)." }
+      }
+    },
+    {
+      "name": "list_merge_requests",
+      "description": "List merge requests in a project.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/merge_requests",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path (group%2Fproject)." },
+        "state": { "type": "string", "in": "query", "description": "opened, closed, merged, or all." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List CI pipelines in a project, newest first.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/pipelines",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "status": { "type": "string", "in": "query", "description": "running, success, failed, pending." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by id or URL-encoded path.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_pipeline",
+      "description": "Get details of a specific pipeline.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/pipelines/{pipeline_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "pipeline_id": { "type": "integer", "in": "path", "description": "Pipeline id." }
+      },
+      "required": ["project_id", "pipeline_id"]
+    },
+    {
+      "name": "list_commits",
+      "description": "List commits in a project, newest first.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/repository/commits",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "ref_name": { "type": "string", "in": "query", "description": "Branch or tag name." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_branches",
+      "description": "List branches in a project repository.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/repository/branches",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "search": { "type": "string", "in": "query", "description": "Search branch by name." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "create_merge_request",
+      "description": "Create a new merge request.",
+      "method": "POST",
+      "path": "/api/v4/projects/{project_id}/merge_requests",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "source_branch": { "type": "string", "in": "body", "description": "Source branch name." },
+        "target_branch": { "type": "string", "in": "body", "description": "Target branch (default: default branch)." },
+        "title": { "type": "string", "in": "body", "description": "MR title." },
+        "description": { "type": "string", "in": "body", "description": "MR description." }
+      },
+      "required": ["project_id", "source_branch", "title"]
+    },
+    {
+      "name": "get_merge_request",
+      "description": "Get details of a single merge request.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/merge_requests/{mr_iid}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "mr_iid": { "type": "integer", "in": "path", "description": "Merge request IID (internal id)." }
+      },
+      "required": ["project_id", "mr_iid"]
+    },
+    {
+      "name": "list_project_files",
+      "description": "List files in a repository directory.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/repository/tree",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "path": { "type": "string", "in": "query", "description": "Directory path (default: root)." },
+        "ref": { "type": "string", "in": "query", "description": "Branch or tag." },
+        "per_page": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_file_content",
+      "description": "Get content of a single file from the repository.",
+      "method": "GET",
+      "path": "/api/v4/projects/{project_id}/repository/files/{file_path}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Numeric id or URL-encoded path." },
+        "file_path": { "type": "string", "in": "path", "description": "URL-encoded file path." },
+        "ref": { "type": "string", "in": "query", "description": "Branch or tag." }
+      },
+      "required": ["project_id", "file_path", "ref"]
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "id": "braze",
+  "name": "Braze",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://rest.iad-01.braze.com",
+  "base_url_secret": "BRAZE_URL",
+  "base_url_hint": "https://rest.iad-01.braze.com (your Braze cluster REST endpoint)",
+  "docs": "https://www.braze.com/docs/api/home",
+  "use_case": "Braze lists marketing campaigns, exports campaign analytics, and tracks user attributes to send targeted messaging campaigns.",
+  "domain": "braze.com",
+  "aliases": ["braze", "email", "push", "sms", "engagement", "customer", "campaign"],
+  "key_guide": {
+    "url": "https://dashboard.braze.com/settings/api_identifiers",
+    "steps": [
+      "Open Settings, then APIs and Identifiers.",
+      "Click Create API Key, name it, assign the permissions you need.",
+      "Copy the REST API key and your REST endpoint URL (e.g. https://rest.iad-01.braze.com).",
+      "Paste the key and the instance URL."
+    ],
+    "key_hint": "REST API key (the long alphanumeric string)"
+  },
+  "verify": { "tool": "list_campaigns" },
+  "connect_prompt": "Connect Braze to Even: call connect_begin(\"braze\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BRAZE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_campaigns",
+      "description": "List all campaigns in the workspace.",
+      "method": "GET",
+      "path": "/campaigns/list",
+      "params": {}
+    },
+    {
+      "name": "list_segments",
+      "description": "List all segments in the workspace.",
+      "method": "GET",
+      "path": "/segments/list",
+      "params": {}
+    },
+    {
+      "name": "export_campaign_analytics",
+      "description": "Export campaign analytics time series data for a specific campaign.",
+      "method": "GET",
+      "path": "/campaigns/data_series",
+      "params": {
+        "campaign_id": { "type": "string", "in": "query", "description": "Campaign API identifier." },
+        "length": { "type": "integer", "in": "query", "description": "Max days to return (default 14, max 100)." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "track_users",
+      "description": "Create or update user attributes, events, or purchases.",
+      "method": "POST",
+      "path": "/users/track",
+      "body": "json",
+      "params": {
+        "attributes": { "type": "array", "in": "body", "description": "Array of user attribute objects with external_id, email, and custom attributes." },
+        "events": { "type": "array", "in": "body", "description": "Array of event objects with external_id, name, and properties." }
+      }
+    },
+    {
+      "name": "send_campaign",
+      "description": "Trigger an API campaign to send immediately to specified users.",
+      "method": "POST",
+      "path": "/campaigns/trigger/send",
+      "body": "json",
+      "params": {
+        "campaign_id": { "type": "string", "in": "body", "description": "Campaign API identifier." },
+        "recipients": { "type": "array", "in": "body", "description": "[{\"external_user_id\": \"...\"}]." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get details of a specific campaign by its id.",
+      "method": "GET",
+      "path": "/campaigns/details",
+      "params": {
+        "campaign_id": { "type": "string", "in": "query", "description": "Campaign API identifier." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "create_campaign",
+      "description": "Create a new campaign.",
+      "method": "POST",
+      "path": "/campaigns",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Campaign name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_canvases",
+      "description": "List all canvases in the workspace.",
+      "method": "GET",
+      "path": "/canvas/list",
+      "params": {}
+    },
+    {
+      "name": "export_canvas_analytics",
+      "description": "Export canvas analytics time series data for a specific canvas.",
+      "method": "GET",
+      "path": "/canvas/data_series",
+      "params": {
+        "canvas_id": { "type": "string", "in": "query", "description": "Canvas API identifier." },
+        "length": { "type": "integer", "in": "query", "description": "Max days to return (default 14, max 100)." }
+      },
+      "required": ["canvas_id"]
+    },
+    {
+      "name": "export_users",
+      "description": "Export users by external_id or segment id.",
+      "method": "POST",
+      "path": "/users/export/ids",
+      "body": "json",
+      "params": {
+        "external_ids": { "type": "array", "in": "body", "description": "Array of external user identifiers." },
+        "fields_to_export": { "type": "array", "in": "body", "description": "Fields to include, e.g. custom_events, purchases." }
+      },
+      "required": ["external_ids"]
+    },
+    {
+      "name": "delete_users",
+      "description": "Delete users by external_id.",
+      "method": "POST",
+      "path": "/users/delete",
+      "body": "json",
+      "params": {
+        "external_ids": { "type": "array", "in": "body", "description": "Array of external user identifiers to delete." }
+      },
+      "required": ["external_ids"]
+    },
+    {
+      "name": "schedule_campaign",
+      "description": "Schedule a campaign for future delivery.",
+      "method": "POST",
+      "path": "/campaigns/trigger/schedule",
+      "body": "json",
+      "params": {
+        "campaign_id": { "type": "string", "in": "body", "description": "Campaign API identifier." },
+        "recipients": { "type": "array", "in": "body", "description": "Array of recipient objects." },
+        "schedule_time": { "type": "string", "in": "body", "description": "ISO 8601 time to send." }
+      },
+      "required": ["campaign_id", "schedule_time"]
+    },
+    {
+      "name": "send_messages",
+      "description": "Send immediate messages to users via email, push, or SMS.",
+      "method": "POST",
+      "path": "/messages/send",
+      "body": "json",
+      "params": {
+        "messages": { "type": "array", "in": "body", "description": "Array of message objects with channel, content, and recipient." },
+        "external_user_ids": { "type": "array", "in": "body", "description": "Array of user ids to target." }
+      },
+      "required": ["messages"]
+    }
+  ]
+}

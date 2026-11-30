@@ -1,0 +1,123 @@
+{
+  "id": "fullstory",
+  "name": "FullStory",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.fullstory.com",
+  "docs": "https://developer.fullstory.com",
+  "use_case": "Search FullStory sessions to replay user interactions and investigate behavior patterns.",
+  "domain": "fullstory.com",
+  "aliases": ["session replay", "user analytics", "digital experience", "recordings", "behavioral analytics"],
+  "key_guide": {
+    "url": "https://app.fullstory.com/ui/org/settings/apikeys",
+    "steps": [
+      "Log in to FullStory and go to Settings > Integrations > API Keys.",
+      "Click Create key, name it, and select a permission level (Standard recommended for basic access).",
+      "Copy the key value immediately (shown only once)."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "get_me" },
+  "connect_prompt": "Connect FullStory to Even: call connect_begin(\"fullstory\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FULLSTORY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Basic {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the API key: returns the current user and their permission role level.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "list_sessions",
+      "description": "List sessions matching criteria. Use user filters to narrow results.",
+      "method": "GET",
+      "path": "/v1/sessions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max sessions to return (default 10, max 100)." },
+        "start": { "type": "string", "in": "query", "description": "Start date for session range (ISO 8601)." },
+        "end": { "type": "string", "in": "query", "description": "End date for session range (ISO 8601)." }
+      }
+    },
+    {
+      "name": "get_session",
+      "description": "Get details for a specific session by its id.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session id." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "list_events",
+      "description": "List custom events for a specific session.",
+      "method": "GET",
+      "path": "/v1/sessions/{session_id}/events",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session id." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get user profile and session history by user id or email. Use the user's email for lookup.",
+      "method": "GET",
+      "path": "/v1/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User uid or email." }
+      },
+      "required": ["user_id"]
+    },
+    {
+      "name": "create_event",
+      "description": "Create a custom event type for capturing specific user interactions.",
+      "method": "POST",
+      "path": "/v1/events",
+      "body": "json",
+      "params": {
+        "display_name": { "type": "string", "in": "body", "description": "Event display name." },
+        "event_name": { "type": "string", "in": "body", "description": "Unique event name identifier." }
+      },
+      "required": ["display_name", "event_name"]
+    },
+    {
+      "name": "delete_session",
+      "description": "Delete a session by id, removing it from FullStory.",
+      "method": "DELETE",
+      "path": "/v1/sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "Session id to delete." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all known users with optional limit parameter.",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max users to return (default 10, max 100)." }
+      }
+    },
+    {
+      "name": "create_export_job",
+      "description": "Create a bulk export job for sessions matching a filter.",
+      "method": "POST",
+      "path": "/v1/export/jobs",
+      "body": "json",
+      "params": {
+        "format": { "type": "string", "in": "body", "description": "Export format, e.g. csv." },
+        "start": { "type": "string", "in": "body", "description": "ISO 8601 start date." },
+        "end": { "type": "string", "in": "body", "description": "ISO 8601 end date." }
+      },
+      "required": ["format", "start", "end"]
+    }
+  ]
+}

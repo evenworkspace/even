@@ -1,0 +1,131 @@
+{
+  "id": "geoapify",
+  "name": "Geoapify",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.geoapify.com",
+  "docs": "https://www.geoapify.com/docs",
+  "use_case": "Geoapify converts addresses to coordinates, reverses lat/lon to addresses, searches nearby places, and calculates routes.",
+  "domain": "geoapify.com",
+  "aliases": ["geocoding", "maps", "location", "routing", "places"],
+  "key_guide": {
+    "url": "https://myprojects.geoapify.com/projects",
+    "steps": [
+      "Log into Geoapify and open your project.",
+      "Copy your API key from the project page.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "geocode", "arguments": { "text": "Nairobi" } },
+  "connect_prompt": "Connect Geoapify to Even: call connect_begin(\"geoapify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GEOAPIFY_API_KEY",
+    "in": "query",
+    "query": "apiKey"
+  },
+  "tools": [
+    {
+      "name": "geocode",
+      "description": "Forward geocode a location query into coordinates and structured address data.",
+      "method": "GET",
+      "path": "/v1/geocode/search",
+      "params": {
+        "text": { "type": "string", "in": "query", "description": "Location query, e.g. Nairobi, Kenya." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode coordinates into an address with street, city, and country.",
+      "method": "GET",
+      "path": "/v1/geocode/reverse",
+      "params": {
+        "lat": { "type": "number", "in": "query", "description": "Latitude." },
+        "lon": { "type": "number", "in": "query", "description": "Longitude." }
+      },
+      "required": ["lat", "lon"]
+    },
+    {
+      "name": "search_places",
+      "description": "Search for places, businesses, and points of interest by category near a location.",
+      "method": "GET",
+      "path": "/v2/places",
+      "params": {
+        "categories": { "type": "string", "in": "query", "description": "Category filter, e.g. catering.restaurant." },
+        "filter": { "type": "string", "in": "query", "description": "Spatial filter, e.g. circle:13.4,52.5,5000." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "calculate_route",
+      "description": "Calculate a route between waypoints with distance, time, and optionally turn-by-turn instructions.",
+      "method": "GET",
+      "path": "/v1/routing",
+      "params": {
+        "waypoints": { "type": "string", "in": "query", "description": "Ordered waypoints separated by |, e.g. 52.5,13.4|52.6,13.5." },
+        "mode": { "type": "string", "in": "query", "description": "Travel mode: drive, walk, bicycle, or transit." }
+      },
+      "required": ["waypoints"]
+    },
+    {
+      "name": "distance_matrix",
+      "description": "Calculate distances and travel times between multiple locations. Returns a matrix of durations in seconds.",
+      "method": "GET",
+      "path": "/v1/matrix",
+      "params": {
+        "from": { "type": "string", "in": "query", "description": "Pipe-separated origin coordinates: 52.5,13.4|52.6,13.5." },
+        "to": { "type": "string", "in": "query", "description": "Pipe-separated destination coordinates." },
+        "mode": { "type": "string", "in": "query", "description": "Travel mode: drive, walk, bicycle." }
+      },
+      "required": ["from", "to"]
+    },
+    {
+      "name": "autocomplete",
+      "description": "Get autocomplete suggestions for a partial address query. Returns place candidates with coordinates as the user types.",
+      "method": "GET",
+      "path": "/v1/geocode/autocomplete",
+      "params": {
+        "text": { "type": "string", "in": "query", "description": "Partial address or place name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10)." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "isochrone",
+      "description": "Calculate an isochrone (reachable area polygon) around a point within a time or distance limit. Useful for catchment area analysis.",
+      "method": "GET",
+      "path": "/v1/isochrone",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "time or distance." },
+        "mode": { "type": "string", "in": "query", "description": "Travel mode: drive, walk, bicycle, transit." },
+        "location": { "type": "string", "in": "query", "description": "Origin coordinates: lat,lon." },
+        "range": { "type": "integer", "in": "query", "description": "Range in seconds (type=time) or meters (type=distance)." }
+      },
+      "required": ["type", "mode", "location", "range"]
+    },
+    {
+      "name": "batch_geocode",
+      "description": "Geocode multiple addresses in one request. Each entry has `text` and optional `id`. Up to 50 addresses per call.",
+      "method": "POST",
+      "path": "/v1/batch/geocode",
+      "body": "json",
+      "params": {
+        "params": { "type": "array", "in": "body", "description": "Array of objects with `id` and `text` fields, e.g. [{\"id\":\"1\",\"text\":\"Nairobi\"}]." }
+      },
+      "required": ["params"]
+    },
+    {
+      "name": "get_place_details",
+      "description": "Get detailed information about a specific place by its place_id (returned from geocode or places search).",
+      "method": "GET",
+      "path": "/v2/place-details",
+      "params": {
+        "place_id": { "type": "string", "in": "query", "description": "The place id from a previous search." }
+      },
+      "required": ["place_id"]
+    }
+  ]
+}

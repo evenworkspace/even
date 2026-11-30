@@ -1,0 +1,165 @@
+{
+  "id": "salesflare",
+  "name": "Salesflare",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.salesflare.com",
+  "docs": "https://api.salesflare.com/docs",
+  "use_case": "Salesflare lists customer accounts and contacts, retrieves sales opportunities, and manages sales pipelines.",
+  "domain": "salesflare.com",
+  "aliases": ["crm", "contacts", "accounts", "opportunities", "sales"],
+  "key_guide": {
+    "url": "https://app.salesflare.com/#/settings/apikeys",
+    "steps": [
+      "Log into Salesflare and go to Settings > API keys.",
+      "Click the orange '+' button to create a new API key, name it, and copy the key.",
+      "Paste the key into Even's connect flow."
+    ],
+    "key_hint": "Bearer token (API key)"
+  },
+  "verify": { "tool": "list_accounts" },
+  "connect_prompt": "Connect Salesflare to Even: call connect_begin(\"salesflare\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SALESFLARE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_accounts",
+      "description": "List accounts (companies) with optional search by name or domain.",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search query for account name or domain." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of results to skip." }
+      }
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts with optional search and pagination.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search query." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of results to skip." }
+      }
+    },
+    {
+      "name": "list_opportunities",
+      "description": "List opportunities (deals) with optional search.",
+      "method": "GET",
+      "path": "/opportunities",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search query." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of results to skip." }
+      }
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List sales pipelines and their stages.",
+      "method": "GET",
+      "path": "/pipelines",
+      "params": {}
+    },
+    {
+      "name": "get_account",
+      "description": "Get a single account (company) by its id.",
+      "method": "GET",
+      "path": "/accounts/{account_id}",
+      "params": {
+        "account_id": { "type": "integer", "in": "path", "description": "Account id." }
+      },
+      "required": ["account_id"]
+    },
+    {
+      "name": "create_account",
+      "description": "Create a new account (company) with name and optional domain.",
+      "method": "POST",
+      "path": "/accounts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Company name." },
+        "domain": { "type": "string", "in": "body", "description": "Company domain." },
+        "website": { "type": "string", "in": "body", "description": "Company website URL." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact with name, email, and optional account assignment.",
+      "method": "POST",
+      "path": "/contacts",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Contact full name." },
+        "email": { "type": "string", "in": "body", "description": "Contact email." },
+        "account": { "type": "integer", "in": "body", "description": "Account id to associate." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by its id.",
+      "method": "GET",
+      "path": "/contacts/{contact_id}",
+      "params": {
+        "contact_id": { "type": "integer", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contact_id"]
+    },
+    {
+      "name": "create_opportunity",
+      "description": "Create a new opportunity (deal) with name, value, and pipeline stage.",
+      "method": "POST",
+      "path": "/opportunities",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Opportunity name." },
+        "value": { "type": "number", "in": "body", "description": "Deal value." },
+        "account": { "type": "integer", "in": "body", "description": "Account id." },
+        "pipeline": { "type": "integer", "in": "body", "description": "Pipeline id." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_opportunity",
+      "description": "Get a single opportunity (deal) by its id.",
+      "method": "GET",
+      "path": "/opportunities/{opportunity_id}",
+      "params": {
+        "opportunity_id": { "type": "integer", "in": "path", "description": "Opportunity id." }
+      },
+      "required": ["opportunity_id"]
+    },
+    {
+      "name": "update_opportunity",
+      "description": "Update an opportunity's value, stage, or name by id.",
+      "method": "PUT",
+      "path": "/opportunities/{opportunity_id}",
+      "body": "json",
+      "params": {
+        "opportunity_id": { "type": "integer", "in": "path", "description": "Opportunity id." },
+        "name": { "type": "string", "in": "body", "description": "Opportunity name." },
+        "value": { "type": "number", "in": "body", "description": "Deal value." },
+        "pipeline": { "type": "integer", "in": "body", "description": "Pipeline id." }
+      },
+      "required": ["opportunity_id"]
+    },
+    {
+      "name": "list_meetings",
+      "description": "List meetings with optional filtering.",
+      "method": "GET",
+      "path": "/meetings",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "contact": { "type": "integer", "in": "query", "description": "Filter by contact id." }
+      }
+    }
+  ]
+}

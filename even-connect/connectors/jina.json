@@ -1,0 +1,118 @@
+{
+  "id": "jina",
+  "name": "Jina AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.jina.ai",
+  "docs": "https://jina.ai/embeddings/",
+  "use_case": "Generate embeddings for customer reviews with Jina and rerank them by relevance to a query.",
+  "domain": "jina.ai",
+  "aliases": ["embeddings", "rerank", "retrieval", "rag", "vectors"],
+  "key_guide": {
+    "url": "https://jina.ai/api-dashboard/",
+    "steps": ["Open the API dashboard.", "Copy your API key (a free tier is available)."],
+    "key_hint": "jina_... key"
+  },
+  "connect_prompt": "Connect Jina AI to Even: call connect_begin(\"jina\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JINA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "health" },
+  "tools": [
+    {
+      "name": "embeddings",
+      "description": "Create embeddings for texts. `model` e.g. jina-embeddings-v3.",
+      "method": "POST",
+      "path": "/v1/embeddings",
+      "body": "json",
+      "params": {
+        "input": { "type": "array", "in": "body", "description": "Array of strings to embed." },
+        "model": { "type": "string", "in": "body", "description": "Embedding model, e.g. jina-embeddings-v3." }
+      },
+      "required": ["input", "model"]
+    },
+    {
+      "name": "rerank",
+      "description": "Rerank documents against a query.",
+      "method": "POST",
+      "path": "/v1/rerank",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "The query." },
+        "documents": { "type": "array", "in": "body", "description": "Array of candidate strings." },
+        "model": { "type": "string", "in": "body", "description": "Rerank model, e.g. jina-reranker-v2-base-multilingual." },
+        "top_n": { "type": "integer", "in": "body", "description": "Return the top N." }
+      },
+      "required": ["query", "documents", "model"]
+    },
+    {
+      "name": "classify",
+      "description": "Zero-shot classification of texts (or images) into your own labels. `input` is an array of strings, `labels` is the array of candidate class names, and `model` is a classifier-capable model (e.g. jina-embeddings-v3 for text, jina-clip-v2 for images).",
+      "method": "POST",
+      "path": "/v1/classify",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. jina-embeddings-v3." },
+        "input": { "type": "array", "in": "body", "description": "Array of inputs to classify (strings, or {text}/{image} objects)." },
+        "labels": { "type": "array", "in": "body", "description": "Array of candidate label strings." }
+      },
+      "required": ["input", "labels"]
+    },
+    {
+      "name": "reader",
+      "description": "Read/extract content from a URL. `url` is the page to read; optional `mode` can be html, text, markdown, screenshot, or pdf.",
+      "method": "POST",
+      "path": "/v1/reader",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "The URL of the page to read." },
+        "mode": { "type": "string", "in": "body", "description": "Output mode: html, text, markdown, screenshot, or pdf." },
+        "target_selector": { "type": "string", "in": "body", "description": "CSS selector to target a specific element." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "segments",
+      "description": "Segment text into passages at natural boundaries.",
+      "method": "POST",
+      "path": "/v1/segments",
+      "body": "json",
+      "params": {
+        "input": { "type": "array", "in": "body", "description": "Array of strings to segment." },
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. jina-segmenter-v1." }
+      },
+      "required": ["input"]
+    },
+    {
+      "name": "search",
+      "description": "Search across indexed data.",
+      "method": "POST",
+      "path": "/v1/search",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "The search query." },
+        "index": { "type": "string", "in": "body", "description": "Index id to search in." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results to return." }
+      },
+      "required": ["query", "index"]
+    },
+    {
+      "name": "health",
+      "description": "Check the health status of the Jina API.",
+      "method": "GET",
+      "path": "/v1/health",
+      "params": {}
+    },
+    {
+      "name": "rate_limit",
+      "description": "Get current rate limit status and usage for your API key.",
+      "method": "GET",
+      "path": "/v1/rate_limit",
+      "params": {}
+    }
+  ]
+}

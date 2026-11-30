@@ -1,0 +1,70 @@
+{
+  "id": "gptzero",
+  "name": "GPTZero",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.gptzero.me/v2",
+  "docs": "https://docs.gptzero.me",
+  "use_case": "Detect whether text content is AI-generated, scan a URL for AI content, and list available detection models.",
+  "domain": "gptzero.me",
+  "aliases": ["ai detection", "plagiarism", "writing analysis", "llm detector"],
+  "key_guide": {
+    "url": "https://app.gptzero.me/settings/api-keys",
+    "steps": [
+      "Sign in to GPTZero.",
+      "Go to Settings > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "gz-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect GPTZero to Even: call connect_begin(\"gptzero\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GPTZERO_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "detect_text",
+      "description": "Detect whether a text is AI-generated. `document` is the text content to analyze.",
+      "method": "POST",
+      "path": "/predict/text",
+      "body": "json",
+      "params": {
+        "document": { "type": "string", "in": "body", "description": "Text content to analyze for AI generation." }
+      },
+      "required": ["document"]
+    },
+    {
+      "name": "check_feedback",
+      "description": "Get the detection feedback for a specific scan by its id.",
+      "method": "GET",
+      "path": "/feedback/{scan_id}",
+      "params": {
+        "scan_id": { "type": "string", "in": "path", "description": "Scan id from a detection result." }
+      },
+      "required": ["scan_id"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available detection models.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "detect_file",
+      "description": "Detect AI-generated content in a file by URL.",
+      "method": "POST",
+      "path": "/predict/file",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to a text file to scan." }
+      },
+      "required": ["url"]
+    }
+  ]
+}

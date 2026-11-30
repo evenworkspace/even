@@ -1,0 +1,142 @@
+{
+  "id": "deepinfra",
+  "name": "DeepInfra",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.deepinfra.com/v1/openai",
+  "docs": "https://deepinfra.com/docs",
+  "use_case": "Generate images via Flux and create text embeddings for semantic search with DeepInfra.",
+  "domain": "deepinfra.com",
+  "aliases": ["inference", "open source", "llm", "serverless"],
+  "key_guide": {
+    "url": "https://deepinfra.com/dash/api_keys",
+    "steps": [
+      "Sign in to DeepInfra.",
+      "Go to Dashboard > API Keys.",
+      "Copy your API key; it is shown once."
+    ],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect DeepInfra to Even: call connect_begin(\"deepinfra\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEPINFRA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available models for inference on DeepInfra.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `model` is the model id (e.g. deepseek-ai/DeepSeek-V3). `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. deepseek-ai/DeepSeek-V3." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings for text inputs using an embedding model.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "input": { "type": "array", "in": "body", "description": "Array of strings to embed." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "completions",
+      "description": "Legacy (non-chat) text completion. `prompt` is a single string; prefer chat_completion for instruct models.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens to generate." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a prompt using an OpenAI-compatible image model (e.g. black-forest-labs/FLUX-1-schnell). Returns base64 image data.",
+      "method": "POST",
+      "path": "/images/generations",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Image model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the image." },
+        "n": { "type": "integer", "in": "body", "description": "Number of images to generate." },
+        "size": { "type": "string", "in": "body", "description": "Image size, e.g. 1024x1024." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "get_model",
+      "description": "Retrieve metadata for a single model by id.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id, e.g. deepseek-ai/DeepSeek-V3." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "create_audio_speech",
+      "description": "Generate speech audio from text using a TTS model. Returns audio binary data.",
+      "method": "POST",
+      "path": "/audio/speech",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "TTS model id, e.g. tts-1." },
+        "input": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "voice": { "type": "string", "in": "body", "description": "Voice id, e.g. alloy, echo, fable." },
+        "response_format": { "type": "string", "in": "body", "description": "mp3, opus, aac, or flac (default mp3)." },
+        "speed": { "type": "number", "in": "body", "description": "Speech speed (0.25-4.0, default 1.0)." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "create_transcription",
+      "description": "Transcribe audio to text using a Whisper model. Upload the audio file as the request body.",
+      "method": "POST",
+      "path": "/audio/transcriptions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Whisper model id." },
+        "file": { "type": "string", "in": "body", "description": "URL or file content of the audio." },
+        "language": { "type": "string", "in": "body", "description": "Optional language code, e.g. en." }
+      },
+      "required": ["model", "file"]
+    },
+    {
+      "name": "create_moderation",
+      "description": "Classify text for content moderation using a moderation model.",
+      "method": "POST",
+      "path": "/moderations",
+      "body": "json",
+      "params": {
+        "input": { "type": "string", "in": "body", "description": "Text to classify for moderation." },
+        "model": { "type": "string", "in": "body", "description": "Moderation model id (optional)." }
+      },
+      "required": ["input"]
+    }
+  ]
+}

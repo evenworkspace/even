@@ -1,0 +1,171 @@
+{
+  "id": "betterstack",
+  "name": "Better Stack",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.betterstack.com",
+  "docs": "https://betterstack.com/docs/",
+  "use_case": "List uptime monitors, check for recent incidents affecting services, and view status page health reports.",
+  "domain": "betterstack.com",
+  "aliases": ["uptime", "logging", "logtail", "status page", "monitoring"],
+  "key_guide": {
+    "url": "https://betterstack.com/profile/api-keys",
+    "steps": [
+      "Log in to Better Stack, go to Manage Account > API Keys.",
+      "Click 'Create API Key', name it, and copy the token.",
+      "Paste the token."
+    ],
+    "key_hint": "Better Stack API key"
+  },
+  "verify": { "tool": "list_monitors" },
+  "connect_prompt": "Connect Better Stack to Even: call connect_begin(\"betterstack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BETTERSTACK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_monitors",
+      "description": "Check the token: list all uptime monitors.",
+      "method": "GET",
+      "path": "/api/v2/monitors",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_monitor",
+      "description": "Get details of a specific uptime monitor by id.",
+      "method": "GET",
+      "path": "/api/v2/monitors/{monitor_id}",
+      "params": {
+        "monitor_id": { "type": "string", "in": "path", "description": "Monitor ID." }
+      },
+      "required": ["monitor_id"]
+    },
+    {
+      "name": "list_incidents",
+      "description": "List incidents affecting monitors.",
+      "method": "GET",
+      "path": "/api/v2/incidents",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_status_pages",
+      "description": "List status pages in the account.",
+      "method": "GET",
+      "path": "/api/v2/status-pages",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_status_page",
+      "description": "Get details of a specific status page.",
+      "method": "GET",
+      "path": "/api/v2/status-pages/{status_page_id}",
+      "params": {
+        "status_page_id": { "type": "string", "in": "path", "description": "Status page ID." }
+      },
+      "required": ["status_page_id"]
+    },
+    {
+      "name": "get_monitor_reports",
+      "description": "Get uptime reports for a monitor.",
+      "method": "GET",
+      "path": "/api/v2/monitors/{monitor_id}/reports",
+      "params": {
+        "monitor_id": { "type": "string", "in": "path", "description": "Monitor ID." }
+      },
+      "required": ["monitor_id"]
+    },
+    {
+      "name": "create_monitor",
+      "description": "Create a new uptime monitor.",
+      "method": "POST",
+      "path": "/api/v2/monitors",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to monitor." },
+        "monitor_type": { "type": "string", "in": "body", "description": "Monitor type, e.g. http, ping, tcp." }
+      },
+      "required": ["url", "monitor_type"]
+    },
+    {
+      "name": "update_monitor",
+      "description": "Update an existing uptime monitor.",
+      "method": "PATCH",
+      "path": "/api/v2/monitors/{monitor_id}",
+      "params": {
+        "monitor_id": { "type": "string", "in": "path", "description": "Monitor ID." }
+      },
+      "required": ["monitor_id"]
+    },
+    {
+      "name": "delete_monitor",
+      "description": "Delete an uptime monitor.",
+      "method": "DELETE",
+      "path": "/api/v2/monitors/{monitor_id}",
+      "params": {
+        "monitor_id": { "type": "string", "in": "path", "description": "Monitor ID." }
+      },
+      "required": ["monitor_id"]
+    },
+    {
+      "name": "create_incident",
+      "description": "Create a new incident manually.",
+      "method": "POST",
+      "path": "/api/v2/incidents",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Incident name." },
+        "description": { "type": "string", "in": "body", "description": "Incident description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "resolve_incident",
+      "description": "Resolve an ongoing incident.",
+      "method": "PATCH",
+      "path": "/api/v2/incidents/{incident_id}",
+      "params": {
+        "incident_id": { "type": "string", "in": "path", "description": "Incident ID." }
+      },
+      "required": ["incident_id"]
+    },
+    {
+      "name": "list_heartbeats",
+      "description": "List all heartbeats in the account.",
+      "method": "GET",
+      "path": "/api/v2/heartbeats",
+      "params": {}
+    },
+    {
+      "name": "list_heartbeat_checks",
+      "description": "List checks for a specific heartbeat.",
+      "method": "GET",
+      "path": "/api/v2/heartbeats/{hb_id}/checks",
+      "params": {
+        "hb_id": { "type": "string", "in": "path", "description": "Heartbeat ID." }
+      },
+      "required": ["hb_id"]
+    },
+    {
+      "name": "create_status_page",
+      "description": "Create a new status page.",
+      "method": "POST",
+      "path": "/api/v2/status-pages",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Status page name." },
+        "subdomain": { "type": "string", "in": "body", "description": "Status page subdomain." }
+      },
+      "required": ["name", "subdomain"]
+    }
+  ]
+}

@@ -1,0 +1,326 @@
+{
+  "id": "google-tasks",
+  "name": "Google Tasks",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://tasks.googleapis.com",
+  "docs": "https://developers.google.com/tasks/reference/rest",
+  "use_case": "List all task lists, create new task list for project, and add tasks with due dates and descriptions.",
+  "domain": "google.com",
+  "aliases": [
+    "todo",
+    "task list",
+    "reminders",
+    "chores",
+    "google"
+  ],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Read and write your Google Tasks lists and tasks.",
+    "setup_note": "Bring your own Google OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/tasks",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Google Tasks to Even: call connect_begin(\"google-tasks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GOOGLE_TASKS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "list_task_lists"
+  },
+  "tools": [
+    {
+      "name": "list_task_lists",
+      "description": "Check the connection and list all task lists (groups of tasks) on the account.",
+      "method": "GET",
+      "path": "/tasks/v1/users/@me/lists",
+      "params": {
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (max 100)."
+        }
+      }
+    },
+    {
+      "name": "create_task_list",
+      "description": "Create a new task list with the given title.",
+      "method": "POST",
+      "path": "/tasks/v1/users/@me/lists",
+      "body": "json",
+      "params": {
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Task list title."
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks in a task list. Use the task list id from list_task_lists. Set showCompleted to false to see only active tasks.",
+      "method": "GET",
+      "path": "/tasks/v1/lists/{tasklist}/tasks",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id (from list_task_lists)."
+        },
+        "showCompleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include completed tasks (default true)."
+        },
+        "showHidden": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include hidden tasks (default false)."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (max 100)."
+        }
+      },
+      "required": [
+        "tasklist"
+      ]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task in a task list. `title` is required. Optionally set `due` as RFC 3339 timestamp, `notes` for details.",
+      "method": "POST",
+      "path": "/tasks/v1/lists/{tasklist}/tasks",
+      "body": "json",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Task title."
+        },
+        "notes": {
+          "type": "string",
+          "in": "body",
+          "description": "Task description."
+        },
+        "due": {
+          "type": "string",
+          "in": "body",
+          "description": "RFC 3339 due timestamp."
+        }
+      },
+      "required": [
+        "tasklist",
+        "title"
+      ]
+    },
+    {
+      "name": "update_task",
+      "description": "Update a task's title, notes, or due date. Only include the fields you want to change.",
+      "method": "PATCH",
+      "path": "/tasks/v1/lists/{tasklist}/tasks/{task}",
+      "body": "json",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        },
+        "task": {
+          "type": "string",
+          "in": "path",
+          "description": "Task id."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Updated title."
+        },
+        "status": {
+          "type": "string",
+          "in": "body",
+          "description": "Set to \"completed\" to mark done."
+        },
+        "due": {
+          "type": "string",
+          "in": "body",
+          "description": "RFC 3339 due timestamp."
+        }
+      },
+      "required": [
+        "tasklist",
+        "task"
+      ]
+    },
+    {
+      "name": "get_task_list",
+      "description": "Get a specific task list by id.",
+      "method": "GET",
+      "path": "/tasks/v1/users/@me/lists/{tasklist}",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        }
+      },
+      "required": [
+        "tasklist"
+      ]
+    },
+    {
+      "name": "update_task_list",
+      "description": "Update a task list's title.",
+      "method": "PATCH",
+      "path": "/tasks/v1/users/@me/lists/{tasklist}",
+      "body": "json",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "New title."
+        }
+      },
+      "required": [
+        "tasklist",
+        "title"
+      ]
+    },
+    {
+      "name": "delete_task_list",
+      "description": "Delete a task list and all its tasks.",
+      "method": "DELETE",
+      "path": "/tasks/v1/users/@me/lists/{tasklist}",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        }
+      },
+      "required": [
+        "tasklist"
+      ]
+    },
+    {
+      "name": "get_task",
+      "description": "Get a specific task by id.",
+      "method": "GET",
+      "path": "/tasks/v1/lists/{tasklist}/tasks/{task}",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        },
+        "task": {
+          "type": "string",
+          "in": "path",
+          "description": "Task id."
+        }
+      },
+      "required": [
+        "tasklist",
+        "task"
+      ]
+    },
+    {
+      "name": "delete_task",
+      "description": "Delete a task by id.",
+      "method": "DELETE",
+      "path": "/tasks/v1/lists/{tasklist}/tasks/{task}",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        },
+        "task": {
+          "type": "string",
+          "in": "path",
+          "description": "Task id."
+        }
+      },
+      "required": [
+        "tasklist",
+        "task"
+      ]
+    },
+    {
+      "name": "move_task",
+      "description": "Move a task to a different position or parent.",
+      "method": "POST",
+      "path": "/tasks/v1/lists/{tasklist}/tasks/{task}/move",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        },
+        "task": {
+          "type": "string",
+          "in": "path",
+          "description": "Task id."
+        },
+        "parent": {
+          "type": "string",
+          "in": "query",
+          "description": "New parent task id."
+        },
+        "previous": {
+          "type": "string",
+          "in": "query",
+          "description": "Task id to place this task after."
+        }
+      },
+      "required": [
+        "tasklist",
+        "task"
+      ]
+    },
+    {
+      "name": "clear_tasks",
+      "description": "Clear all completed tasks from a task list.",
+      "method": "POST",
+      "path": "/tasks/v1/lists/{tasklist}/clear",
+      "params": {
+        "tasklist": {
+          "type": "string",
+          "in": "path",
+          "description": "Task list id."
+        }
+      },
+      "required": [
+        "tasklist"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,326 @@
+{
+  "id": "xero",
+  "name": "Xero",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.xero.com/api.xro/2.0",
+  "docs": "https://developer.xero.com/documentation/api/accounting/overview",
+  "use_case": "Xero lists sales invoices and purchase bills with status filters, retrieves contacts, and exports invoices as PDF documents.",
+  "domain": "xero.com",
+  "aliases": [
+    "xero",
+    "accounting",
+    "invoices",
+    "contacts",
+    "bookkeeping",
+    "finance"
+  ],
+  "oauth": {
+    "provider": "Xero",
+    "scopes_note": "Read and write accounting data including invoices, contacts, accounts, and reports.",
+    "setup_note": "Bring your own Xero OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. offline_access is a scope, not a parameter, and is required for a refresh token.",
+    "authorize_url": "https://login.xero.com/identity/connect/authorize",
+    "token_url": "https://identity.xero.com/connect/token",
+    "scopes": "offline_access accounting.transactions accounting.contacts accounting.settings.read",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://developer.xero.com/app/manage",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Xero's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Xero app and configure the Even Connect broker first."
+    ]
+  },
+  "verify": {
+    "tool": "list_invoices"
+  },
+  "connect_prompt": "Connect Xero to Even: call connect_begin(\"xero\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "XERO_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_invoices",
+      "description": "List sales invoices or purchase bills with optional filters.",
+      "method": "GET",
+      "path": "/Invoices",
+      "params": {
+        "Statuses": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated statuses (DRAFT, SUBMITTED, PAID)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "where": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter expression like Status==\"PAID\"."
+        }
+      }
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get a single invoice by id.",
+      "method": "GET",
+      "path": "/Invoices/{invoice_id}",
+      "params": {
+        "invoice_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Invoice id (UUID)."
+        }
+      },
+      "required": [
+        "invoice_id"
+      ]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts (customers and suppliers) with optional filters.",
+      "method": "GET",
+      "path": "/Contacts",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "where": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter expression."
+        }
+      }
+    },
+    {
+      "name": "list_accounts",
+      "description": "List the chart of accounts.",
+      "method": "GET",
+      "path": "/Accounts",
+      "params": {
+        "where": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter expression."
+        }
+      }
+    },
+    {
+      "name": "get_invoice_pdf",
+      "description": "Get an invoice as a PDF document.",
+      "method": "GET",
+      "path": "/Invoices/{invoice_id}",
+      "params": {
+        "invoice_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Invoice id (UUID)."
+        },
+        "accept": {
+          "type": "string",
+          "in": "header",
+          "description": "Set to application/pdf to get PDF."
+        }
+      },
+      "required": [
+        "invoice_id"
+      ]
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create a new sales invoice or purchase bill.",
+      "method": "POST",
+      "path": "/Invoices",
+      "body": "json",
+      "params": {
+        "Type": {
+          "type": "string",
+          "in": "body",
+          "description": "ACCREC (sales) or ACCPAY (bill)."
+        },
+        "Contact": {
+          "type": "object",
+          "in": "body",
+          "description": "Contact object with {ContactID} or {Name}."
+        },
+        "Date": {
+          "type": "string",
+          "in": "body",
+          "description": "Invoice date (ISO 8601)."
+        },
+        "DueDate": {
+          "type": "string",
+          "in": "body",
+          "description": "Due date (ISO 8601)."
+        },
+        "LineItems": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of {Description, Quantity, UnitAmount, AccountCode}."
+        },
+        "Status": {
+          "type": "string",
+          "in": "body",
+          "description": "DRAFT or SUBMITTED."
+        }
+      },
+      "required": [
+        "Type",
+        "Contact",
+        "LineItems"
+      ]
+    },
+    {
+      "name": "update_invoice",
+      "description": "Update an existing invoice.",
+      "method": "POST",
+      "path": "/Invoices/{invoice_id}",
+      "body": "json",
+      "params": {
+        "invoice_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Invoice id (UUID)."
+        },
+        "Status": {
+          "type": "string",
+          "in": "body",
+          "description": "DRAFT, SUBMITTED, PAID, etc."
+        },
+        "LineItems": {
+          "type": "array",
+          "in": "body",
+          "description": "Updated line items."
+        }
+      },
+      "required": [
+        "invoice_id"
+      ]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact (customer or supplier).",
+      "method": "POST",
+      "path": "/Contacts",
+      "body": "json",
+      "params": {
+        "Name": {
+          "type": "string",
+          "in": "body",
+          "description": "Contact name."
+        },
+        "EmailAddress": {
+          "type": "string",
+          "in": "body",
+          "description": "Contact email."
+        },
+        "FirstName": {
+          "type": "string",
+          "in": "body",
+          "description": "First name (person)."
+        },
+        "LastName": {
+          "type": "string",
+          "in": "body",
+          "description": "Last name (person)."
+        }
+      },
+      "required": [
+        "Name"
+      ]
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by its id.",
+      "method": "GET",
+      "path": "/Contacts/{contact_id}",
+      "params": {
+        "contact_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Contact id (UUID)."
+        }
+      },
+      "required": [
+        "contact_id"
+      ]
+    },
+    {
+      "name": "list_bank_transactions",
+      "description": "List bank transactions with optional filters.",
+      "method": "GET",
+      "path": "/BankTransactions",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "where": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter expression."
+        }
+      }
+    },
+    {
+      "name": "create_bank_transaction",
+      "description": "Create a new bank transaction (spend or receive money).",
+      "method": "POST",
+      "path": "/BankTransactions",
+      "body": "json",
+      "params": {
+        "Type": {
+          "type": "string",
+          "in": "body",
+          "description": "SPEND or RECEIVE."
+        },
+        "BankAccount": {
+          "type": "object",
+          "in": "body",
+          "description": "Bank account {Code} or {AccountID}."
+        },
+        "LineItems": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of {Description, Quantity, UnitAmount, AccountCode}."
+        }
+      },
+      "required": [
+        "Type",
+        "BankAccount",
+        "LineItems"
+      ]
+    },
+    {
+      "name": "get_organisation",
+      "description": "Get the organisation's details (name, legal, tax settings).",
+      "method": "GET",
+      "path": "/Organisation",
+      "params": {}
+    },
+    {
+      "name": "list_currencies",
+      "description": "List all currencies enabled for the organisation.",
+      "method": "GET",
+      "path": "/Currencies",
+      "params": {}
+    },
+    {
+      "name": "list_reports",
+      "description": "List available reports with optional report type filter.",
+      "method": "GET",
+      "path": "/Reports",
+      "params": {}
+    }
+  ]
+}

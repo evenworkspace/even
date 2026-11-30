@@ -1,0 +1,202 @@
+{
+  "id": "mangopay",
+  "name": "Mangopay",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.mangopay.com",
+  "docs": "https://docs.mangopay.com/",
+  "use_case": "Create natural person users in Mangopay, set up wallets for payments, and transfer funds between marketplace accounts.",
+  "domain": "mangopay.com",
+  "aliases": ["payments", "europe", "wallet", "marketplace", "payouts"],
+  "key_guide": {
+    "url": "https://dashboard.mangopay.com/settings/api",
+    "steps": [
+      "Log into the Mangopay dashboard and go to Settings > API.",
+      "Copy your Client ID and API Passphrase.",
+      "Use the Client ID as the username and the API Passphrase as the password."
+    ],
+    "key_hint": "Client ID + API Passphrase"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Mangopay to Even: call connect_begin(\"mangopay\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MANGOPAY_API_PASSPHRASE",
+    "username_label": "Client ID"
+  },
+  "tools": [
+    {
+      "name": "list_users",
+      "description": "List all users (natural and legal persons) on the platform.",
+      "method": "GET",
+      "path": "/v2.01/{client_id}/users",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["client_id"]
+    },
+    {
+      "name": "create_natural_user",
+      "description": "Create a new natural person user with name, email, and address.",
+      "method": "POST",
+      "path": "/v2.01/{client_id}/users/natural",
+      "body": "json",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "FirstName": { "type": "string", "in": "body", "description": "User first name." },
+        "LastName": { "type": "string", "in": "body", "description": "User last name." },
+        "Email": { "type": "string", "in": "body", "description": "User email address." },
+        "CountryOfResidence": { "type": "string", "in": "body", "description": "ISO country code." },
+        "Nationality": { "type": "string", "in": "body", "description": "ISO nationality code." },
+        "Birthday": { "type": "integer", "in": "body", "description": "Birthday as Unix timestamp." }
+      },
+      "required": ["client_id", "FirstName", "LastName", "Email", "CountryOfResidence", "Nationality", "Birthday"]
+    },
+    {
+      "name": "create_wallet",
+      "description": "Create a wallet that holds funds for a user in a specific currency.",
+      "method": "POST",
+      "path": "/v2.01/{client_id}/wallets",
+      "body": "json",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "Owners": { "type": "array", "in": "body", "description": "Array of user IDs who own this wallet." },
+        "Description": { "type": "string", "in": "body", "description": "Wallet description." },
+        "Currency": { "type": "string", "in": "body", "description": "Currency code, e.g. EUR." }
+      },
+      "required": ["client_id", "Owners", "Description", "Currency"]
+    },
+    {
+      "name": "create_payout",
+      "description": "Send a payout to a bank account. Must have a sufficient wallet balance.",
+      "method": "POST",
+      "path": "/v2.01/{client_id}/payouts",
+      "body": "json",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "AuthorId": { "type": "string", "in": "body", "description": "User ID authorizing the payout." },
+        "DebitedWalletId": { "type": "string", "in": "body", "description": "Wallet ID to debit." },
+        "DebitedFunds": { "type": "object", "in": "body", "description": "Amount object with Currency and Amount." },
+        "Fees": { "type": "object", "in": "body", "description": "Fees object with Currency and Amount." },
+        "BankAccountId": { "type": "string", "in": "body", "description": "Bank account ID to send to." }
+      },
+      "required": ["client_id", "AuthorId", "DebitedWalletId", "DebitedFunds", "Fees", "BankAccountId"]
+    },
+    {
+      "name": "create_transfer",
+      "description": "Transfer funds between two wallets (e.g. from a user to a merchant).",
+      "method": "POST",
+      "path": "/v2.01/{client_id}/transfers",
+      "body": "json",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "AuthorId": { "type": "string", "in": "body", "description": "User ID authorizing the transfer." },
+        "CreditedWalletId": { "type": "string", "in": "body", "description": "Destination wallet ID." },
+        "DebitedWalletId": { "type": "string", "in": "body", "description": "Source wallet ID." },
+        "DebitedFunds": { "type": "object", "in": "body", "description": "Amount object with Currency and Amount." },
+        "Fees": { "type": "object", "in": "body", "description": "Fees object with Currency and Amount." }
+      },
+      "required": ["client_id", "AuthorId", "CreditedWalletId", "DebitedWalletId", "DebitedFunds", "Fees"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get details of a single user by id.",
+      "method": "GET",
+      "path": "/v2.01/{client_id}/users/{user_id}",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "user_id": { "type": "string", "in": "path", "description": "User ID." }
+      },
+      "required": ["client_id", "user_id"]
+    },
+    {
+      "name": "update_user",
+      "description": "Update a natural or legal user's details.",
+      "method": "PUT",
+      "path": "/v2.01/{client_id}/users/{user_id}",
+      "body": "json",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "user_id": { "type": "string", "in": "path", "description": "User ID." },
+        "Email": { "type": "string", "in": "body", "description": "Updated email." },
+        "FirstName": { "type": "string", "in": "body", "description": "Updated first name." },
+        "LastName": { "type": "string", "in": "body", "description": "Updated last name." }
+      },
+      "required": ["client_id", "user_id"]
+    },
+    {
+      "name": "get_wallet",
+      "description": "Get details of a wallet including balance.",
+      "method": "GET",
+      "path": "/v2.01/{client_id}/wallets/{wallet_id}",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "wallet_id": { "type": "string", "in": "path", "description": "Wallet ID." }
+      },
+      "required": ["client_id", "wallet_id"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions for a wallet.",
+      "method": "GET",
+      "path": "/v2.01/{client_id}/wallets/{wallet_id}/transactions",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "wallet_id": { "type": "string", "in": "path", "description": "Wallet ID." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      },
+      "required": ["client_id", "wallet_id"]
+    },
+    {
+      "name": "get_payout",
+      "description": "Get details of a specific payout.",
+      "method": "GET",
+      "path": "/v2.01/{client_id}/payouts/{payout_id}",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "payout_id": { "type": "string", "in": "path", "description": "Payout ID." }
+      },
+      "required": ["client_id", "payout_id"]
+    },
+    {
+      "name": "get_transfer",
+      "description": "Get details of a specific transfer.",
+      "method": "GET",
+      "path": "/v2.01/{client_id}/transfers/{transfer_id}",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "transfer_id": { "type": "string", "in": "path", "description": "Transfer ID." }
+      },
+      "required": ["client_id", "transfer_id"]
+    },
+    {
+      "name": "create_bank_account",
+      "description": "Create a bank account (IBAN or US) for a user.",
+      "method": "POST",
+      "path": "/v2.01/{client_id}/users/{user_id}/bankaccounts",
+      "body": "json",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "user_id": { "type": "string", "in": "path", "description": "User ID." },
+        "Type": { "type": "string", "in": "body", "description": "IBAN or US." },
+        "OwnerName": { "type": "string", "in": "body", "description": "Account holder name." },
+        "IBAN": { "type": "string", "in": "body", "description": "IBAN number (for Type=IBAN)." }
+      },
+      "required": ["client_id", "user_id", "Type", "OwnerName"]
+    },
+    {
+      "name": "get_card",
+      "description": "Get details of a registered card by id.",
+      "method": "GET",
+      "path": "/v2.01/{client_id}/cards/{card_id}",
+      "params": {
+        "client_id": { "type": "string", "in": "path", "description": "Your Mangopay Client ID." },
+        "card_id": { "type": "string", "in": "path", "description": "Card ID." }
+      },
+      "required": ["client_id", "card_id"]
+    }
+  ]
+}

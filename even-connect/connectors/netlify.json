@@ -1,0 +1,175 @@
+{
+  "id": "netlify",
+  "name": "Netlify",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.netlify.com",
+  "docs": "https://docs.netlify.com/api/get-started/",
+  "use_case": "List all sites on account, retrieve deploys for site, and trigger new build or deploy.",
+  "domain": "netlify.com",
+  "aliases": ["deploy", "hosting", "static site", "jamstack"],
+  "key_guide": {
+    "url": "https://app.netlify.com/user/applications#personal-access-tokens",
+    "steps": ["Click 'New access token'.", "Name it and generate.", "Copy the token."],
+    "key_hint": "nfp_..."
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect Netlify to Even: call connect_begin(\"netlify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NETLIFY_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the token: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/v1/user",
+      "params": {}
+    },
+    {
+      "name": "list_sites",
+      "description": "List sites on the account.",
+      "method": "GET",
+      "path": "/api/v1/sites",
+      "params": {
+        "name": { "type": "string", "in": "query", "description": "Filter by site name." }
+      }
+    },
+    {
+      "name": "list_deploys",
+      "description": "List a site's deploys, newest first.",
+      "method": "GET",
+      "path": "/api/v1/sites/{site_id}/deploys",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id or name.netlify.app." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_site",
+      "description": "Get one site's full configuration (build settings, custom domain, publish state).",
+      "method": "GET",
+      "path": "/api/v1/sites/{site_id}",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id or name.netlify.app." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_deploy",
+      "description": "Get one deploy by id, including state (ready, building, error) and the deploy summary.",
+      "method": "GET",
+      "path": "/api/v1/sites/{site_id}/deploys/{deploy_id}",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id or name.netlify.app." },
+        "deploy_id": { "type": "string", "in": "path", "description": "Deploy id from list_deploys." }
+      },
+      "required": ["site_id", "deploy_id"]
+    },
+    {
+      "name": "list_forms",
+      "description": "List the forms Netlify detected on a site.",
+      "method": "GET",
+      "path": "/api/v1/sites/{site_id}/forms",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id or name.netlify.app." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "list_form_submissions",
+      "description": "List the submissions collected for one form.",
+      "method": "GET",
+      "path": "/api/v1/forms/{form_id}/submissions",
+      "params": {
+        "form_id": { "type": "string", "in": "path", "description": "Form id from list_forms." }
+      },
+      "required": ["form_id"]
+    },
+    {
+      "name": "list_accounts",
+      "description": "List the accounts (teams) the token can access.",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "params": {}
+    },
+    {
+      "name": "trigger_build",
+      "description": "Trigger a new build/deploy for a site. Optionally clear the build cache first.",
+      "method": "POST",
+      "path": "/api/v1/sites/{site_id}/builds",
+      "body": "json",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id or name.netlify.app." },
+        "clear_cache": { "type": "boolean", "in": "body", "description": "Clear the build cache before building." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "create_site",
+      "description": "Create a new site on the account.",
+      "method": "POST",
+      "path": "/api/v1/sites",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Subdomain name." },
+        "custom_domain": { "type": "string", "in": "body", "description": "Custom domain for the site." },
+        "repo": { "type": "object", "in": "body", "description": "{provider, repo, branch, cmd, dir, private}" }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_site",
+      "description": "Delete a site by ID.",
+      "method": "DELETE",
+      "path": "/api/v1/sites/{site_id}",
+      "params": {
+        "site_id": { "type": "string", "in": "path", "description": "Site id." }
+      },
+      "required": ["site_id"]
+    },
+    {
+      "name": "get_dns_zones",
+      "description": "List DNS zones for an account.",
+      "method": "GET",
+      "path": "/api/v1/dns_zones",
+      "params": {
+        "account_slug": { "type": "string", "in": "query", "description": "Account or team slug." }
+      }
+    },
+    {
+      "name": "create_dns_record",
+      "description": "Create a DNS record in a zone.",
+      "method": "POST",
+      "path": "/api/v1/dns_zones/{zone_id}/dns_records",
+      "body": "json",
+      "params": {
+        "zone_id": { "type": "string", "in": "path", "description": "DNS zone id." },
+        "hostname": { "type": "string", "in": "body", "description": "Hostname for the record." },
+        "type": { "type": "string", "in": "body", "description": "A, AAAA, CNAME, TXT, MX." },
+        "value": { "type": "string", "in": "body", "description": "Record value." },
+        "ttl": { "type": "integer", "in": "body", "description": "TTL in seconds." }
+      },
+      "required": ["zone_id", "hostname", "type", "value"]
+    },
+    {
+      "name": "list_deploy_keys",
+      "description": "List deploy keys for the account.",
+      "method": "GET",
+      "path": "/api/v1/deploy_keys",
+      "params": {}
+    },
+    {
+      "name": "create_deploy_key",
+      "description": "Create a new deploy key.",
+      "method": "POST",
+      "path": "/api/v1/deploy_keys",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

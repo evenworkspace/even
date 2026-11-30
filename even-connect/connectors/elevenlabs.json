@@ -1,0 +1,149 @@
+{
+  "id": "elevenlabs",
+  "name": "ElevenLabs",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.elevenlabs.io/v1",
+  "docs": "https://elevenlabs.io/docs/api-reference",
+  "use_case": "List available voices, convert text to speech audio using chosen voice, and generate sound effects from descriptions.",
+  "domain": "elevenlabs.io",
+  "aliases": ["tts", "text-to-speech", "voice", "audio", "speech"],
+  "key_guide": {
+    "url": "https://elevenlabs.io/app/settings/api-keys",
+    "steps": [
+      "Sign in to ElevenLabs and go to the API Keys section.",
+      "Copy your existing API key or generate a new one.",
+      "The key is shown once; copy it immediately."
+    ],
+    "key_hint": "sk_... (starts with sk_)"
+  },
+  "verify": { "tool": "list_voices" },
+  "connect_prompt": "Connect ElevenLabs to Even: call connect_begin(\"elevenlabs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ELEVENLABS_API_KEY",
+    "in": "header",
+    "header": "xi-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_voices",
+      "description": "List available voices with their ids.",
+      "method": "GET",
+      "path": "/voices",
+      "params": {}
+    },
+    {
+      "name": "text_to_speech",
+      "description": "Convert text to speech using a voice. Returns raw audio bytes. `voice_id` from list_voices. `text` is the content to speak.",
+      "method": "POST",
+      "path": "/text-to-speech/{voice_id}",
+      "body": "json",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice id from list_voices." },
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "model_id": { "type": "string", "in": "body", "description": "Model: eleven_multilingual_v2, eleven_turbo_v2, eleven_monolingual_v1." },
+        "stability": { "type": "number", "in": "body", "description": "Stability (0-1, default 0.5)." },
+        "similarity_boost": { "type": "number", "in": "body", "description": "Similarity boost (0-1, default 0.75)." }
+      },
+      "required": ["voice_id", "text"]
+    },
+    {
+      "name": "get_voice",
+      "description": "Get details of a single voice by id.",
+      "method": "GET",
+      "path": "/voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice id." }
+      },
+      "required": ["voice_id"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available TTS/STT models and which features (languages, style) each supports.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "get_user",
+      "description": "Get the authenticated user's account info.",
+      "method": "GET",
+      "path": "/user",
+      "params": {}
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get subscription and quota usage, including character count used and the limit.",
+      "method": "GET",
+      "path": "/user/subscription",
+      "params": {}
+    },
+    {
+      "name": "list_history",
+      "description": "List previously generated audio items (history). Use page_size to page and voice_id to filter.",
+      "method": "GET",
+      "path": "/history",
+      "params": {
+        "page_size": { "type": "integer", "in": "query", "description": "Items per page (max 1000)." },
+        "voice_id": { "type": "string", "in": "query", "description": "Filter to one voice." }
+      }
+    },
+    {
+      "name": "generate_sound_effect",
+      "description": "Generate a sound effect from a text description. Returns raw audio bytes. duration_seconds is optional (0.5-22).",
+      "method": "POST",
+      "path": "/sound-generation",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Description of the sound effect to generate." },
+        "duration_seconds": { "type": "number", "in": "body", "description": "Length in seconds (0.5-22); omit to auto-select." },
+        "prompt_influence": { "type": "number", "in": "body", "description": "0-1, how strictly to follow the prompt." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "get_history_item",
+      "description": "Get details of a single history item by id.",
+      "method": "GET",
+      "path": "/history/{history_item_id}",
+      "params": {
+        "history_item_id": { "type": "string", "in": "path", "description": "History item id." }
+      },
+      "required": ["history_item_id"]
+    },
+    {
+      "name": "delete_history_item",
+      "description": "Delete a single history item by id.",
+      "method": "DELETE",
+      "path": "/history/{history_item_id}",
+      "params": {
+        "history_item_id": { "type": "string", "in": "path", "description": "History item id." }
+      },
+      "required": ["history_item_id"]
+    },
+    {
+      "name": "add_voice",
+      "description": "Add a voice from a file or using a preset voice ID.",
+      "method": "POST",
+      "path": "/voices/add",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Voice name." },
+        "files": { "type": "array", "in": "body", "description": "Array of file URLs or uploads." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_voice",
+      "description": "Delete a voice by id.",
+      "method": "DELETE",
+      "path": "/voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice id to delete." }
+      },
+      "required": ["voice_id"]
+    }
+  ]
+}

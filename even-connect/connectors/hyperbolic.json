@@ -1,0 +1,150 @@
+{
+  "id": "hyperbolic",
+  "name": "Hyperbolic",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.hyperbolic.xyz/v1",
+  "docs": "https://docs.hyperbolic.ai/inference/overview",
+  "use_case": "Send chat prompts to Hyperbolic LLMs, generate images from text, and create audio using multi-modal inference.",
+  "domain": "hyperbolic.xyz",
+  "aliases": ["inference", "serverless", "llm", "gpu"],
+  "key_guide": {
+    "url": "https://app.hyperbolic.ai",
+    "steps": [
+      "Sign in to Hyperbolic.",
+      "Go to the API Keys section in Settings.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Hyperbolic to Even: call connect_begin(\"hyperbolic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HYPERBOLIC_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available models on Hyperbolic.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `model` is the model id (e.g. meta-llama/Meta-Llama-3.1-70B-Instruct). `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. meta-llama/Meta-Llama-3.1-70B-Instruct." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "text_completion",
+      "description": "Text completion (OpenAI-compatible). `model` is the model id; `prompt` is the input text.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt. `model_name` selects the image model (e.g. SDXL1.0-base); `prompt` describes the image. Returns base64 image data.",
+      "method": "POST",
+      "path": "/image/generation",
+      "body": "json",
+      "params": {
+        "model_name": { "type": "string", "in": "body", "description": "Image model name, e.g. SDXL1.0-base." },
+        "prompt": { "type": "string", "in": "body", "description": "Text prompt describing the image." },
+        "height": { "type": "integer", "in": "body", "description": "Image height in pixels." },
+        "width": { "type": "integer", "in": "body", "description": "Image width in pixels." }
+      },
+      "required": ["model_name", "prompt"]
+    },
+    {
+      "name": "generate_audio",
+      "description": "Text-to-speech. `text` is the content to speak; `speed` adjusts playback rate. Returns base64 audio.",
+      "method": "POST",
+      "path": "/audio/generation",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "speed": { "type": "number", "in": "body", "description": "Playback speed multiplier (e.g. 1.0)." }
+      },
+      "required": ["text"]
+    },
+    {
+      "name": "get_model",
+      "description": "Get details for a specific model.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get account balance and usage information.",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings from text input (OpenAI-compatible).",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "input": { "type": "array", "in": "body", "description": "String or array of strings to embed." }
+      },
+      "required": ["model", "input"]
+    },
+    {
+      "name": "create_finetune",
+      "description": "Create a fine-tuning job.",
+      "method": "POST",
+      "path": "/finetune/jobs",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Base model id." },
+        "training_data_url": { "type": "string", "in": "body", "description": "URL to training data file." }
+      },
+      "required": ["model", "training_data_url"]
+    },
+    {
+      "name": "list_finetunes",
+      "description": "List fine-tuning jobs.",
+      "method": "GET",
+      "path": "/finetune/jobs",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_finetune",
+      "description": "Get details of a fine-tuning job.",
+      "method": "GET",
+      "path": "/finetune/jobs/{job_id}",
+      "params": {
+        "job_id": { "type": "string", "in": "path", "description": "Fine-tuning job id." }
+      },
+      "required": ["job_id"]
+    }
+  ]
+}

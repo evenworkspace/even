@@ -1,0 +1,204 @@
+{
+  "id": "polar",
+  "name": "Polar",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.polar.sh",
+  "docs": "https://docs.polar.sh/api-reference",
+  "use_case": "List products and subscriptions in your payment system, retrieve customer details, and generate checkout links.",
+  "domain": "polar.sh",
+  "aliases": ["payments", "subscriptions", "saas", "creators", "merchant of record"],
+  "key_guide": {
+    "url": "https://polar.sh/settings",
+    "steps": ["Open Settings and create an Organization Access Token.", "Copy the token. Sandbox? Change base_url to https://sandbox-api.polar.sh."],
+    "key_hint": "polar_oat_... token"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect Polar to Even: call connect_begin(\"polar\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POLAR_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products.",
+      "method": "GET",
+      "path": "/v1/products/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products per page." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders, newest first.",
+      "method": "GET",
+      "path": "/v1/orders/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders per page." }
+      }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions.",
+      "method": "GET",
+      "path": "/v1/subscriptions/",
+      "params": {
+        "active": { "type": "boolean", "in": "query", "description": "Filter to active subscriptions." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by id.",
+      "method": "GET",
+      "path": "/v1/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by id.",
+      "method": "GET",
+      "path": "/v1/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers, newest first.",
+      "method": "GET",
+      "path": "/v1/customers/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers per page." },
+        "query": { "type": "string", "in": "query", "description": "Filter by email or name substring." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id.",
+      "method": "GET",
+      "path": "/v1/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_benefits",
+      "description": "List benefits (entitlements like license keys, file downloads, Discord roles) configured in the org.",
+      "method": "GET",
+      "path": "/v1/benefits/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max benefits per page." }
+      }
+    },
+    {
+      "name": "create_checkout",
+      "description": "Create a hosted checkout session. `products` is an array of product ids to offer; `success_url` is where to send the buyer after payment.",
+      "method": "POST",
+      "path": "/v1/checkouts/",
+      "body": "json",
+      "params": {
+        "products": { "type": "array", "in": "body", "description": "Array of product ids to include in the checkout." },
+        "success_url": { "type": "string", "in": "body", "description": "Redirect URL after successful payment." },
+        "customer_email": { "type": "string", "in": "body", "description": "Prefill the buyer's email (optional)." }
+      },
+      "required": ["products"]
+    },
+    {
+      "name": "get_checkout",
+      "description": "Get a single checkout session by id.",
+      "method": "GET",
+      "path": "/v1/checkouts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Checkout id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by id.",
+      "method": "GET",
+      "path": "/v1/subscriptions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "update_subscription",
+      "description": "Update an existing subscription (e.g. change product, cancel).",
+      "method": "PATCH",
+      "path": "/v1/subscriptions/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription id." },
+        "product_id": { "type": "string", "in": "body", "description": "New product id (to upgrade/downgrade)." },
+        "cancel": { "type": "boolean", "in": "body", "description": "Set true to cancel the subscription." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer record.",
+      "method": "POST",
+      "path": "/v1/customers/",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Customer email (required)." },
+        "name": { "type": "string", "in": "body", "description": "Customer display name." },
+        "metadata": { "type": "object", "in": "body", "description": "Arbitrary metadata." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "get_benefit",
+      "description": "Get a single benefit (entitlement) by id.",
+      "method": "GET",
+      "path": "/v1/benefits/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Benefit id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_benefit",
+      "description": "Create a new benefit (entitlement) for products.",
+      "method": "POST",
+      "path": "/v1/benefits/",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Benefit type: license_keys, github_repository, discord_role, downloadables, etc." },
+        "description": { "type": "string", "in": "body", "description": "Benefit description." },
+        "properties": { "type": "object", "in": "body", "description": "Type-specific properties." }
+      },
+      "required": ["type", "description"]
+    },
+    {
+      "name": "list_checkouts",
+      "description": "List hosted checkout sessions.",
+      "method": "GET",
+      "path": "/v1/checkouts/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max checkouts per page." }
+      }
+    },
+    {
+      "name": "get_license_key",
+      "description": "Get a license key (benefit grant) for a specific customer and benefit.",
+      "method": "GET",
+      "path": "/v1/license-keys/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "License key id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

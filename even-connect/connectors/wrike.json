@@ -1,0 +1,170 @@
+{
+  "id": "wrike",
+  "name": "Wrike",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://www.wrike.com",
+  "docs": "https://developers.wrike.com/",
+  "use_case": "Create and track tasks in Wrike projects, manage folders, retrieve team activity, and update task status.",
+  "domain": "wrike.com",
+  "aliases": ["tasks", "projects", "folders", "work", "tickets"],
+  "key_guide": {
+    "url": "https://developers.wrike.com/docs/mcp-legacy-authentication-pat",
+    "steps": [
+      "Click your profile icon in the navigation bar and select Apps & Integrations.",
+      "Click API and then Generate permanent access token.",
+      "Copy the token and paste it."
+    ],
+    "key_hint": "Permanent access token"
+  },
+  "verify": {
+    "tool": "get_my_profile"
+  },
+  "connect_prompt": "Connect Wrike to Even: call connect_begin(\"wrike\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WRIKE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_my_profile",
+      "description": "Check the credentials: returns the current user profile.",
+      "method": "GET",
+      "path": "/api/v4/contacts",
+      "params": {
+        "me": { "type": "boolean", "in": "query", "description": "Set to true to get the current user." }
+      }
+    },
+    {
+      "name": "list_folders",
+      "description": "List folders and projects in the account.",
+      "method": "GET",
+      "path": "/api/v4/folders",
+      "params": {
+        "project": { "type": "boolean", "in": "query", "description": "If true, only return projects." }
+      }
+    },
+    {
+      "name": "get_tasks",
+      "description": "Search all tasks in the account, or in a specific folder.",
+      "method": "GET",
+      "path": "/api/v4/tasks",
+      "params": {
+        "folderId": { "type": "string", "in": "query", "description": "Optional: limit to tasks in this folder." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: Active, Completed, Deferred, Cancelled." }
+      }
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task in a folder.",
+      "method": "POST",
+      "path": "/api/v4/folders/{folderId}/tasks",
+      "body": "json",
+      "params": {
+        "folderId": { "type": "string", "in": "path", "description": "Folder id to create the task in." },
+        "title": { "type": "string", "in": "body", "description": "Task title." },
+        "description": { "type": "string", "in": "body", "description": "Task description." },
+        "status": { "type": "string", "in": "body", "description": "Active, Completed, Deferred, or Cancelled." }
+      },
+      "required": ["folderId", "title"]
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by its id.",
+      "method": "GET",
+      "path": "/api/v4/tasks/{taskId}",
+      "params": {
+        "taskId": { "type": "string", "in": "path", "description": "The task id." }
+      },
+      "required": ["taskId"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update a task's title, status, description, or assignees by its id.",
+      "method": "PUT",
+      "path": "/api/v4/tasks/{taskId}",
+      "body": "json",
+      "params": {
+        "taskId": { "type": "string", "in": "path", "description": "The task id." },
+        "title": { "type": "string", "in": "body", "description": "Task title." },
+        "description": { "type": "string", "in": "body", "description": "Task description." },
+        "status": { "type": "string", "in": "body", "description": "Active, Completed, Deferred, or Cancelled." }
+      },
+      "required": ["taskId"]
+    },
+    {
+      "name": "delete_task",
+      "description": "Delete a task by its id.",
+      "method": "DELETE",
+      "path": "/api/v4/tasks/{taskId}",
+      "params": {
+        "taskId": { "type": "string", "in": "path", "description": "The task id to delete." }
+      },
+      "required": ["taskId"]
+    },
+    {
+      "name": "add_task_comment",
+      "description": "Add a comment to a task.",
+      "method": "POST",
+      "path": "/api/v4/tasks/{taskId}/comments",
+      "body": "json",
+      "params": {
+        "taskId": { "type": "string", "in": "path", "description": "Task id." },
+        "text": { "type": "string", "in": "body", "description": "Comment text." }
+      },
+      "required": ["taskId", "text"]
+    },
+    {
+      "name": "get_folder",
+      "description": "Get a single folder or project by its id.",
+      "method": "GET",
+      "path": "/api/v4/folders/{folder_id}",
+      "params": {
+        "folder_id": { "type": "string", "in": "path", "description": "Folder or project id." }
+      },
+      "required": ["folder_id"]
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a new folder under a parent folder.",
+      "method": "POST",
+      "path": "/api/v4/folders/{parent_id}/folders",
+      "body": "json",
+      "params": {
+        "parent_id": { "type": "string", "in": "path", "description": "Parent folder id." },
+        "title": { "type": "string", "in": "body", "description": "Folder title." }
+      },
+      "required": ["parent_id", "title"]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List all contacts (users and collaborators) in the account.",
+      "method": "GET",
+      "path": "/api/v4/contacts",
+      "params": {}
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by its id.",
+      "method": "GET",
+      "path": "/api/v4/contacts/{contactId}",
+      "params": {
+        "contactId": { "type": "string", "in": "path", "description": "Contact id." }
+      },
+      "required": ["contactId"]
+    },
+    {
+      "name": "list_timelogs",
+      "description": "List time logs for a task or across the account.",
+      "method": "GET",
+      "path": "/api/v4/timelogs",
+      "params": {
+        "taskId": { "type": "string", "in": "query", "description": "Filter by task id." },
+        "userId": { "type": "string", "in": "query", "description": "Filter by user id." }
+      }
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "id": "gelato",
+  "name": "Gelato",
+  "version": "0.1.0",
+  "category": "print-on-demand",
+  "base_url": "https://api.gelato.com",
+  "docs": "https://docs.gelato.com/reference",
+  "use_case": "List print-on-demand products and variants, create custom order with shipping address, and check available carriers.",
+  "domain": "gelato.com",
+  "aliases": ["print on demand", "fulfillment", "custom printing", "merchandise", "apparel printing"],
+  "key_guide": {
+    "url": "https://app.gelato.com",
+    "steps": [
+      "Log in to your Gelato account at app.gelato.com.",
+      "Go to Settings > API and click Generate API Key.",
+      "Copy the key and store it securely."
+    ],
+    "key_hint": "Gelato API key"
+  },
+  "verify": { "tool": "list_products", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Gelato to Even: call connect_begin(\"gelato\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GELATO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List available print-on-demand products and their variants.",
+      "method": "GET",
+      "path": "/api/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Number of items to skip for pagination." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders with optional status and date filters.",
+      "method": "GET",
+      "path": "/api/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by order status." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get detailed information about a specific order by ID.",
+      "method": "GET",
+      "path": "/api/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_carriers",
+      "description": "List available shipping carriers and their services.",
+      "method": "GET",
+      "path": "/api/logistics/carriers",
+      "params": {}
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new print-on-demand order with items and shipping details.",
+      "method": "POST",
+      "path": "/api/orders",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of order items with productId, quantity, and variants." },
+        "shipping_address": { "type": "object", "in": "body", "description": "Recipient address {firstName, lastName, addressLine1, city, country, postalCode}." },
+        "order_reference_id": { "type": "string", "in": "body", "description": "Your internal order reference ID." }
+      },
+      "required": ["items", "shipping_address"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get details of a specific product and its variants.",
+      "method": "GET",
+      "path": "/api/products/{product_id}",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product ID from list_products." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "get_store",
+      "description": "Get the authenticated store's information.",
+      "method": "GET",
+      "path": "/api/store",
+      "params": {}
+    },
+    {
+      "name": "get_shipping_estimate",
+      "description": "Get a shipping cost estimate for items to a destination.",
+      "method": "POST",
+      "path": "/api/logistics/shipping/estimate",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of items with productId and quantity." },
+        "destination_address": { "type": "object", "in": "body", "description": "Recipient address object." }
+      },
+      "required": ["items", "destination_address"]
+    },
+    {
+      "name": "cancel_order",
+      "description": "Cancel a specific order by id.",
+      "method": "POST",
+      "path": "/api/orders/{id}/cancel",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." },
+        "cancellation_reason": { "type": "string", "in": "body", "description": "Reason for cancellation." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_warehouse_stock",
+      "description": "List warehouse stock levels, optionally filtered by product or sku.",
+      "method": "GET",
+      "path": "/api/inventory/stock",
+      "params": {
+        "product_id": { "type": "string", "in": "query", "description": "Filter by product ID." },
+        "sku": { "type": "string", "in": "query", "description": "Filter by SKU." }
+      }
+    }
+  ]
+}

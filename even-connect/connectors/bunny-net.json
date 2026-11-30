@@ -1,0 +1,130 @@
+{
+  "id": "bunny-net",
+  "name": "Bunny.net",
+  "version": "0.1.0",
+  "category": "cdn",
+  "base_url": "https://api.bunny.net",
+  "docs": "https://docs.bunny.net/api-reference",
+  "use_case": "Manage Bunny.net pull zones by adding custom hostnames and purging cache after content updates.",
+  "domain": "bunny.net",
+  "aliases": ["bunny cdn", "cdn", "edge", "pull zone", "stream"],
+  "key_guide": {
+    "url": "https://dash.bunny.net/account/settings",
+    "steps": [
+      "Go to Bunny Dashboard > Account > Settings.",
+      "Scroll to the API section and copy the API key.",
+      "For Stream access, also copy the video library access key from the Stream settings."
+    ],
+    "key_hint": "Bunny API key"
+  },
+  "verify": { "tool": "list_pull_zones" },
+  "connect_prompt": "Connect Bunny.net to Even: call connect_begin(\"bunny-net\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BUNNY_API_KEY",
+    "in": "header",
+    "header": "accessKey"
+  },
+  "tools": [
+    {
+      "name": "list_pull_zones",
+      "description": "List all pull zones (CDN endpoints) on the account.",
+      "method": "GET",
+      "path": "/pullzone",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_pull_zone",
+      "description": "Get details of a specific pull zone by id.",
+      "method": "GET",
+      "path": "/pullzone/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Pull zone id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "purge_pull_zone",
+      "description": "Purge the cache for a pull zone. Use after deploying updated content.",
+      "method": "POST",
+      "path": "/pullzone/{id}/purgeCache",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Pull zone id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "add_pull_zone_hostname",
+      "description": "Add a custom hostname to a pull zone.",
+      "method": "POST",
+      "path": "/pullzone/{id}/addHostname",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Pull zone id." },
+        "hostname": { "type": "string", "in": "body", "description": "Custom hostname (e.g. media.example.com)." }
+      },
+      "required": ["id", "hostname"]
+    },
+    {
+      "name": "get_statistics",
+      "description": "Get account-wide bandwidth and traffic statistics.",
+      "method": "GET",
+      "path": "/statistics",
+      "params": {
+        "date_from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "date_to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "pull_zone": { "type": "integer", "in": "query", "description": "Filter by pull zone id." }
+      }
+    },
+    {
+      "name": "create_pull_zone",
+      "description": "Create a new pull zone with a name and origin URL.",
+      "method": "POST",
+      "path": "/pullzone",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Pull zone name." },
+        "OriginUrl": { "type": "string", "in": "body", "description": "Origin URL." },
+        "Type": { "type": "integer", "in": "body", "description": "0 for origin pull, 1 for Edge Storage zone." }
+      },
+      "required": ["name", "OriginUrl"]
+    },
+    {
+      "name": "update_pull_zone",
+      "description": "Update pull zone settings. Send only the fields you want to change.",
+      "method": "POST",
+      "path": "/pullzone/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Pull zone id." },
+        "Name": { "type": "string", "in": "body", "description": "New name." },
+        "OriginUrl": { "type": "string", "in": "body", "description": "New origin URL." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_pull_zone",
+      "description": "Delete a pull zone by id.",
+      "method": "DELETE",
+      "path": "/pullzone/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Pull zone id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_pull_zone_hostname",
+      "description": "Remove a custom hostname from a pull zone.",
+      "method": "DELETE",
+      "path": "/pullzone/{id}/deleteHostname/{hostname_id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Pull zone id." },
+        "hostname_id": { "type": "integer", "in": "path", "description": "Hostname id." }
+      },
+      "required": ["id", "hostname_id"]
+    }
+  ]
+}

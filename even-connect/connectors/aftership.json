@@ -1,0 +1,127 @@
+{
+  "id": "aftership",
+  "name": "AfterShip",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.aftership.com",
+  "docs": "https://www.aftership.com/docs/tracking",
+  "use_case": "Track a package through AfterShip, detect delivery status, and create tracking records for customer orders.",
+  "domain": "aftership.com",
+  "aliases": ["tracking", "couriers", "shipments", "delivery", "post-purchase"],
+  "key_guide": {
+    "url": "https://organization.automizely.com/api-keys",
+    "steps": [
+      "Log in to your AfterShip account and navigate to API Keys.",
+      "Generate a new API key with Tracking API scopes (read/write).",
+      "Copy the key. AfterShip also supports an 'as' header for organization switching."
+    ],
+    "key_hint": "aftership_... API key"
+  },
+  "verify": { "tool": "get_couriers" },
+  "connect_prompt": "Connect AfterShip to Even: call connect_begin(\"aftership\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AFTERSHIP_API_KEY",
+    "in": "header",
+    "header": "aftership-api-key"
+  },
+  "tools": [
+    {
+      "name": "get_couriers",
+      "description": "List all supported couriers and their slugs. No auth needed beyond the API key.",
+      "method": "GET",
+      "path": "/tracking/2025-01/couriers",
+      "params": {}
+    },
+    {
+      "name": "get_trackings",
+      "description": "List tracked shipments with optional filters for courier, status, or date range.",
+      "method": "GET",
+      "path": "/tracking/2025-01/trackings",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." },
+        "slug": { "type": "string", "in": "query", "description": "Courier slug, e.g. fedex, usps." },
+        "delivery_status": { "type": "string", "in": "query", "description": "Filter by delivery status (in_transit, delivered, exception, etc)." }
+      }
+    },
+    {
+      "name": "create_tracking",
+      "description": "Start tracking a new shipment by providing the tracking number and courier slug.",
+      "method": "POST",
+      "path": "/tracking/2025-01/trackings",
+      "body": "json",
+      "params": {
+        "slug": { "type": "string", "in": "body", "description": "Courier slug, e.g. fedex, dhl_express." },
+        "tracking_number": { "type": "string", "in": "body", "description": "The tracking number to start tracking." },
+        "title": { "type": "string", "in": "body", "description": "Optional friendly name for the tracking." }
+      },
+      "required": ["slug", "tracking_number"]
+    },
+    {
+      "name": "get_tracking_by_id",
+      "description": "Get detailed tracking info by ID, including checkpoints and estimated delivery.",
+      "method": "GET",
+      "path": "/tracking/2025-01/trackings/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Tracking ID (from create_tracking or get_trackings)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "detect_courier",
+      "description": "Detect which courier handles a tracking number. Useful when the courier is unknown.",
+      "method": "POST",
+      "path": "/tracking/2025-01/couriers/detect",
+      "body": "json",
+      "params": {
+        "tracking_number": { "type": "string", "in": "body", "description": "Tracking number to detect the courier for." }
+      },
+      "required": ["tracking_number"]
+    },
+    {
+      "name": "update_tracking",
+      "description": "Update an existing tracking record's metadata (title, email, custom fields).",
+      "method": "PUT",
+      "path": "/tracking/2025-01/trackings/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Tracking ID to update." },
+        "title": { "type": "string", "in": "body", "description": "New friendly name for the tracking." },
+        "email": { "type": "string", "in": "body", "description": "Customer email for notifications." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_tracking",
+      "description": "Delete a tracking record by id.",
+      "method": "DELETE",
+      "path": "/tracking/2025-01/trackings/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Tracking ID to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_tracking_checkpoints",
+      "description": "Get all checkpoints (status events) for a tracking record.",
+      "method": "GET",
+      "path": "/tracking/2025-01/trackings/{id}/checkpoints",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Tracking ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "batch_create_trackings",
+      "description": "Create up to 200 tracking records in a single request. Accepts an array of tracking objects.",
+      "method": "POST",
+      "path": "/tracking/2025-01/trackings/batch",
+      "body": "json",
+      "params": {
+        "trackings": { "type": "array", "in": "body", "description": "Array of {slug, tracking_number, title} objects." }
+      },
+      "required": ["trackings"]
+    }
+  ]
+}

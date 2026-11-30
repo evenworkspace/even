@@ -1,0 +1,139 @@
+{
+  "id": "trulioo",
+  "name": "Trulioo",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.globaldatacompany.com",
+  "docs": "https://developer.trulioo.com/reference/api-reference-overview",
+  "use_case": "Verify person identity globally via Trulioo, retrieve country-specific datasources and consent requirements.",
+  "domain": "globaldatacompany.com",
+  "aliases": ["kyc", "identity", "verification", "idv", "global", "compliance"],
+  "key_guide": {
+    "url": "https://developer.trulioo.com/",
+    "steps": [
+      "Register for a Trulioo developer account.",
+      "Generate an API key from the developer portal.",
+      "Use basic auth with your API key as the password and your username."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "get_consents", "arguments": { "country_code": "US" } },
+  "connect_prompt": "Connect Trulioo to Even: call connect_begin(\"trulioo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "TRULIOO_API_KEY",
+    "username_label": "Trulioo account username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_consents",
+      "description": "Retrieve the accepted consent or use purposes for a country. Used to determine which datasources are available for verification.",
+      "method": "GET",
+      "path": "/v1/consents/{country_code}",
+      "params": {
+        "country_code": { "type": "string", "in": "path", "description": "ISO 3166-2 country code, e.g. US, CA, GB." }
+      },
+      "required": ["country_code"]
+    },
+    {
+      "name": "verify_person",
+      "description": "Verify a person's identity against multiple datasources. The standard identity verification endpoint.",
+      "method": "POST",
+      "path": "/v1/verifications/verify",
+      "body": "json",
+      "params": {
+        "FirstName": { "type": "string", "in": "body", "description": "First name." },
+        "LastName": { "type": "string", "in": "body", "description": "Last name." },
+        "CountryCode": { "type": "string", "in": "body", "description": "ISO 3166-2 country code." },
+        "DateOfBirth": { "type": "string", "in": "body", "description": "Date of birth YYYY-MM-DD." }
+      },
+      "required": ["FirstName", "LastName", "CountryCode"]
+    },
+    {
+      "name": "get_country_codes",
+      "description": "Get the list of supported country codes for the configured product.",
+      "method": "GET",
+      "path": "/v1/countrycodes/{configuration_name}",
+      "params": {
+        "configuration_name": { "type": "string", "in": "path", "description": "Configuration name from your account." }
+      },
+      "required": ["configuration_name"]
+    },
+    {
+      "name": "get_datasources",
+      "description": "List available datasources for a given country.",
+      "method": "GET",
+      "path": "/v1/datasources/{country_code}",
+      "params": {
+        "country_code": { "type": "string", "in": "path", "description": "ISO 3166-2 country code." }
+      },
+      "required": ["country_code"]
+    },
+    {
+      "name": "verify_document",
+      "description": "Verify a government-issued document (passport, driver's license) for an individual.",
+      "method": "POST",
+      "path": "/v1/verifications/verifydocument",
+      "body": "json",
+      "params": {
+        "FirstName": { "type": "string", "in": "body", "description": "First name on the document." },
+        "LastName": { "type": "string", "in": "body", "description": "Last name on the document." },
+        "CountryCode": { "type": "string", "in": "body", "description": "ISO 3166-2 country code." },
+        "DocumentImageFront": { "type": "string", "in": "body", "description": "Base64-encoded front image of the document." }
+      },
+      "required": ["FirstName", "LastName", "CountryCode"]
+    },
+    {
+      "name": "get_consents_with_datasources",
+      "description": "Get consents with detailed datasource information for a country.",
+      "method": "GET",
+      "path": "/v1/consents/{country_code}",
+      "params": {
+        "country_code": { "type": "string", "in": "path", "description": "ISO 3166-2 country code." },
+        "configuration_name": { "type": "string", "in": "query", "description": "Configuration name." }
+      },
+      "required": ["country_code"]
+    },
+    {
+      "name": "get_configuration",
+      "description": "Get configuration details for the account.",
+      "method": "GET",
+      "path": "/v1/configuration/{configuration_name}",
+      "params": {
+        "configuration_name": { "type": "string", "in": "path", "description": "Configuration name." }
+      },
+      "required": ["configuration_name"]
+    },
+    {
+      "name": "get_transaction_record",
+      "description": "Get the record of a previously completed verification transaction.",
+      "method": "GET",
+      "path": "/v1/verifications/transaction/{transaction_id}",
+      "params": {
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction ID from verify_person response." }
+      },
+      "required": ["transaction_id"]
+    },
+    {
+      "name": "verify_business",
+      "description": "Verify a business entity against multiple datasources.",
+      "method": "POST",
+      "path": "/v1/verifications/verifybusiness",
+      "body": "json",
+      "params": {
+        "BusinessName": { "type": "string", "in": "body", "description": "Business name." },
+        "CountryCode": { "type": "string", "in": "body", "description": "ISO 3166-2 country code." },
+        "BusinessRegistrationNumber": { "type": "string", "in": "body", "description": "Business registration number." }
+      },
+      "required": ["BusinessName", "CountryCode"]
+    },
+    {
+      "name": "get_test_entities",
+      "description": "Get test entities for sandbox verification testing.",
+      "method": "GET",
+      "path": "/v1/testentities",
+      "params": {}
+    }
+  ]
+}

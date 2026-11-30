@@ -1,0 +1,292 @@
+{
+  "id": "google-drive",
+  "name": "Google Drive",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://www.googleapis.com",
+  "docs": "https://developers.google.com/drive/api/reference/rest/v3",
+  "use_case": "Search Google Drive files by name or query and create new folders for organization.",
+  "domain": "google.com",
+  "aliases": [
+    "files",
+    "storage",
+    "docs",
+    "drive",
+    "google"
+  ],
+  "oauth": {
+    "provider": "Google",
+    "scopes_note": "Read and manage your Google Drive files.",
+    "setup_note": "Bring your own Google OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scopes": "https://www.googleapis.com/auth/drive",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://console.cloud.google.com/apis/credentials",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Google's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Google app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Google Drive to Even: call connect_begin(\"google-drive\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "GOOGLE_DRIVE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_files",
+      "description": "List or search files. `q` is a Drive query, e.g. \"name contains 'report'\".",
+      "method": "GET",
+      "path": "/drive/v3/files",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Drive search query."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max files (max 1000)."
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query",
+          "description": "e.g. modifiedTime desc."
+        }
+      }
+    },
+    {
+      "name": "get_file",
+      "description": "Fetch a file's metadata by id.",
+      "method": "GET",
+      "path": "/drive/v3/files/{file_id}",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File id."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Fields to return, e.g. id,name,mimeType,size."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a folder (an empty file with the folder mime type). Set `name`, `mimeType` to \"application/vnd.google-apps.folder\", and optionally `parents` (array of parent folder ids).",
+      "method": "POST",
+      "path": "/drive/v3/files",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Folder name."
+        },
+        "mimeType": {
+          "type": "string",
+          "in": "body",
+          "description": "Use application/vnd.google-apps.folder to make a folder."
+        },
+        "parents": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of parent folder ids."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "update_file",
+      "description": "Update a file's metadata (e.g. rename via `name`, or star/trash flags). Only send the fields you want to change.",
+      "method": "PATCH",
+      "path": "/drive/v3/files/{file_id}",
+      "body": "json",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File id to update."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "New name."
+        },
+        "trashed": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Set true to move to trash."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "delete_file",
+      "description": "Permanently delete a file by id (bypasses the trash). The user must own the file.",
+      "method": "DELETE",
+      "path": "/drive/v3/files/{file_id}",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File id to delete."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "copy_file",
+      "description": "Create a copy of a file. Optionally set `name` and `parents` (array of destination folder ids) in the body.",
+      "method": "POST",
+      "path": "/drive/v3/files/{file_id}/copy",
+      "body": "json",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Id of the file to copy."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional new name for the copy."
+        },
+        "parents": {
+          "type": "array",
+          "in": "body",
+          "description": "Optional array of destination folder ids."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "export_file",
+      "description": "Export a Google-native doc (Docs, Sheets, Slides) to another format. `mimeType` is the target format, e.g. application/pdf or text/plain. Does not work on binary files (use get_file with alt=media for those).",
+      "method": "GET",
+      "path": "/drive/v3/files/{file_id}/export",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Id of the Google-native file to export."
+        },
+        "mimeType": {
+          "type": "string",
+          "in": "query",
+          "description": "Target MIME type, e.g. application/pdf."
+        }
+      },
+      "required": [
+        "file_id",
+        "mimeType"
+      ]
+    },
+    {
+      "name": "create_permission",
+      "description": "Share a file or folder by granting a permission. `role` is reader/commenter/writer/owner; `type` is user/group/domain/anyone; set `emailAddress` for user/group grants.",
+      "method": "POST",
+      "path": "/drive/v3/files/{file_id}/permissions",
+      "body": "json",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File or folder id to share."
+        },
+        "role": {
+          "type": "string",
+          "in": "body",
+          "description": "reader, commenter, writer, or owner."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "user, group, domain, or anyone."
+        },
+        "emailAddress": {
+          "type": "string",
+          "in": "body",
+          "description": "Email for user/group grants."
+        }
+      },
+      "required": [
+        "file_id",
+        "role",
+        "type"
+      ]
+    },
+    {
+      "name": "list_permissions",
+      "description": "List the permissions (sharing settings) for a file or folder.",
+      "method": "GET",
+      "path": "/drive/v3/files/{file_id}/permissions",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File or folder id."
+        }
+      },
+      "required": [
+        "file_id"
+      ]
+    },
+    {
+      "name": "get_about",
+      "description": "Get storage quota and general Drive metadata about the user's account.",
+      "method": "GET",
+      "path": "/drive/v3/about",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Fields to return, e.g. storageQuota,user."
+        }
+      }
+    },
+    {
+      "name": "delete_permission",
+      "description": "Remove a permission (unshare) from a file or folder.",
+      "method": "DELETE",
+      "path": "/drive/v3/files/{file_id}/permissions/{permission_id}",
+      "params": {
+        "file_id": {
+          "type": "string",
+          "in": "path",
+          "description": "File or folder id."
+        },
+        "permission_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Permission id to remove."
+        }
+      },
+      "required": [
+        "file_id",
+        "permission_id"
+      ]
+    }
+  ]
+}

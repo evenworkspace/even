@@ -1,0 +1,127 @@
+{
+  "id": "shiprocket",
+  "name": "Shiprocket",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://apiv2.shiprocket.in",
+  "docs": "https://apidocs.shiprocket.in/",
+  "use_case": "Create a shipping order with package details, track shipment status by AWB, and check courier serviceability.",
+  "domain": "shiprocket.in",
+  "aliases": ["india-shipping", "ecommerce", "logistics", "delivery", "courier"],
+  "key_guide": {
+    "url": "https://app.shiprocket.in/settings/api-tokens",
+    "steps": [
+      "Log into your Shiprocket dashboard and go to Settings > API.",
+      "Click 'Generate Token', give it a name, and select the required permissions.",
+      "Copy the generated token and paste it here."
+    ],
+    "key_hint": "Bearer token (starts with eyJ...)"
+  },
+  "verify": { "tool": "list_shipments" },
+  "connect_prompt": "Connect Shiprocket to Even: call connect_begin(\"shiprocket\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHIPROCKET_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List orders placed through your Shiprocket account, newest first.",
+      "method": "GET",
+      "path": "/v1/external/orders",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 10)." },
+        "status": { "type": "string", "in": "query", "description": "Filter by order status." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new shipping order and get a shipping label.",
+      "method": "POST",
+      "path": "/v1/external/orders/create",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "body", "description": "Your internal order ID." },
+        "order_date": { "type": "string", "in": "body", "description": "Order date in YYYY-MM-DD format." },
+        "billing_customer_name": { "type": "string", "in": "body", "description": "Customer name for the billing address." },
+        "billing_address": { "type": "string", "in": "body", "description": "Customer street address." },
+        "billing_city": { "type": "string", "in": "body", "description": "Customer city." },
+        "billing_state": { "type": "string", "in": "body", "description": "Customer state." },
+        "billing_phone": { "type": "string", "in": "body", "description": "Customer phone number." },
+        "billing_pincode": { "type": "string", "in": "body", "description": "Customer pincode / zip." },
+        "length": { "type": "number", "in": "body", "description": "Package length in cm." },
+        "breadth": { "type": "number", "in": "body", "description": "Package breadth in cm." },
+        "height": { "type": "number", "in": "body", "description": "Package height in cm." },
+        "weight": { "type": "number", "in": "body", "description": "Package weight in kg." }
+      },
+      "required": ["order_id", "billing_customer_name", "billing_phone", "billing_address", "billing_city", "billing_state", "billing_pincode", "weight"]
+    },
+    {
+      "name": "track_shipment",
+      "description": "Track a shipment by order ID. Returns the current AWB status and location.",
+      "method": "GET",
+      "path": "/v1/external/courier/track",
+      "params": {
+        "order_id": { "type": "string", "in": "query", "description": "Order ID to track." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "list_shipments",
+      "description": "List shipments across all orders with status and AWB details.",
+      "method": "GET",
+      "path": "/v1/external/shipments",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_couriers",
+      "description": "Check which couriers are serviceable for a given origin and destination pincode.",
+      "method": "GET",
+      "path": "/v1/external/courier/checkServiceability",
+      "params": {
+        "pickup_postcode": { "type": "string", "in": "query", "description": "Pickup pincode." },
+        "delivery_postcode": { "type": "string", "in": "query", "description": "Delivery pincode." },
+        "weight": { "type": "number", "in": "query", "description": "Package weight in kg." },
+        "cod": { "type": "integer", "in": "query", "description": "1 if COD, 0 if prepaid." }
+      },
+      "required": ["pickup_postcode", "delivery_postcode", "weight"]
+    },
+    {
+      "name": "cancel_order",
+      "description": "Cancel a shipping order by its order ID.",
+      "method": "POST",
+      "path": "/v1/external/orders/cancel",
+      "body": "json",
+      "params": {
+        "order_id": { "type": "string", "in": "body", "description": "Order ID to cancel." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "generate_awb",
+      "description": "Generate an AWB (Air Waybill) number for a shipment. Required before pickup.",
+      "method": "POST",
+      "path": "/v1/external/courier/generate/awb",
+      "body": "json",
+      "params": {
+        "shipment_id": { "type": "integer", "in": "body", "description": "Shipment ID from create_order." },
+        "courier_id": { "type": "integer", "in": "body", "description": "Courier ID from get_couriers." }
+      },
+      "required": ["shipment_id", "courier_id"]
+    },
+    {
+      "name": "list_pickup_locations",
+      "description": "List pickup locations configured on the account.",
+      "method": "GET",
+      "path": "/v1/external/settings/pickup-locations",
+      "params": {}
+    }
+  ]
+}

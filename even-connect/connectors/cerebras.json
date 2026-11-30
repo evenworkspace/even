@@ -1,0 +1,76 @@
+{
+  "id": "cerebras",
+  "name": "Cerebras",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.cerebras.ai/v1",
+  "docs": "https://inference-docs.cerebras.ai",
+  "use_case": "Query available Cerebras models and send chat completion requests to generate text with LLMs.",
+  "domain": "cerebras.ai",
+  "aliases": ["inference", "llm", "wafer scale"],
+  "key_guide": {
+    "url": "https://cloud.cerebras.ai",
+    "steps": [
+      "Sign in to Cerebras Cloud.",
+      "Go to API Keys in the settings.",
+      "Create a new key and copy it."
+    ],
+    "key_hint": "40-char key"
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Cerebras to Even: call connect_begin(\"cerebras\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CEREBRAS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List available models on Cerebras.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "chat_completion",
+      "description": "Send a chat completion request. `messages` is an array of {role, content} objects.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. gpt-oss-120b." },
+        "messages": { "type": "array", "in": "body", "description": "Array of {role, content} objects." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." }
+      },
+      "required": ["model", "messages"]
+    },
+    {
+      "name": "get_model",
+      "description": "Retrieve metadata for one model by id.",
+      "method": "GET",
+      "path": "/models/{model}",
+      "params": {
+        "model": { "type": "string", "in": "path", "description": "Model id, e.g. llama3.1-8b." }
+      },
+      "required": ["model"]
+    },
+    {
+      "name": "text_completion",
+      "description": "OpenAI-compatible text completion (non-chat). `prompt` is the raw text to continue.",
+      "method": "POST",
+      "path": "/completions",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. llama3.1-8b." },
+        "prompt": { "type": "string", "in": "body", "description": "The prompt text to complete." },
+        "max_tokens": { "type": "integer", "in": "body", "description": "Max tokens in the response." },
+        "temperature": { "type": "number", "in": "body", "description": "Sampling temperature (0-2)." }
+      },
+      "required": ["model", "prompt"]
+    }
+  ]
+}

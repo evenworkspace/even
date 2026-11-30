@@ -1,0 +1,293 @@
+{
+  "id": "microsoft-onedrive",
+  "name": "Microsoft OneDrive (Graph)",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://graph.microsoft.com",
+  "docs": "https://learn.microsoft.com/en-us/graph/api/resources/onedrive-overview",
+  "use_case": "List OneDrive files and folders and create new folders for file organization.",
+  "domain": "microsoft.com",
+  "aliases": [
+    "files",
+    "storage",
+    "cloud drive",
+    "microsoft",
+    "office 365"
+  ],
+  "oauth": {
+    "provider": "Microsoft",
+    "scopes_note": "Read and manage your OneDrive files and folders.",
+    "setup_note": "Bring your own Microsoft OAuth app (Desktop/native type, so the 127.0.0.1 loopback redirect is allowed). Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud.",
+    "authorize_url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "token_url": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "scopes": "offline_access User.Read Files.ReadWrite",
+    "token_auth_style": "body"
+  },
+  "key_guide": {
+    "url": "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Microsoft's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Microsoft Entra app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Microsoft OneDrive to Even: call connect_begin(\"microsoft-onedrive\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "ONEDRIVE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_drive_root"
+  },
+  "tools": [
+    {
+      "name": "get_drive_root",
+      "description": "Check the connection: returns the root drive and its metadata (used space, total quota, owner).",
+      "method": "GET",
+      "path": "/v1.0/me/drive",
+      "params": {}
+    },
+    {
+      "name": "list_children",
+      "description": "List files and folders in a drive item. Use \"root\" for the top-level folder or a folder id.",
+      "method": "GET",
+      "path": "/v1.0/me/drive/items/{item_id}/children",
+      "params": {
+        "item_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Folder id, or \"root\" for the top level."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        },
+        "$select": {
+          "type": "string",
+          "in": "query",
+          "description": "Properties: id,name,size,file,folder,lastModifiedDateTime."
+        }
+      },
+      "required": [
+        "item_id"
+      ]
+    },
+    {
+      "name": "get_item",
+      "description": "Get file or folder metadata by id. Returns name, size, type, download URL, timestamps, and sharing info.",
+      "method": "GET",
+      "path": "/v1.0/me/drive/items/{item_id}",
+      "params": {
+        "item_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Item id."
+        },
+        "$select": {
+          "type": "string",
+          "in": "query",
+          "description": "Properties to include."
+        }
+      },
+      "required": [
+        "item_id"
+      ]
+    },
+    {
+      "name": "search_items",
+      "description": "Search for files and folders in OneDrive by query text.",
+      "method": "GET",
+      "path": "/v1.0/me/drive/root/search(q='{query}')",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "path",
+          "description": "Search query."
+        },
+        "$top": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a new folder in a parent folder. `name` is the folder name. `parent_id` is the parent folder id or \"root\".",
+      "method": "POST",
+      "path": "/v1.0/me/drive/items/{parent_id}/children",
+      "body": "json",
+      "params": {
+        "parent_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Parent folder id, or \"root\"."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Folder name."
+        },
+        "folder": {
+          "type": "object",
+          "in": "body",
+          "description": "Set to {} to indicate creating a folder."
+        },
+        "@microsoft.graph.conflictBehavior": {
+          "type": "string",
+          "in": "body",
+          "description": "rename, replace, or fail."
+        }
+      },
+      "required": [
+        "parent_id",
+        "name",
+        "folder"
+      ]
+    },
+    {
+      "name": "upload_small_file",
+      "description": "Upload a file smaller than 4 MB. Use PUT with the file name as the path segment and binary content as the body. For larger files use the upload session API.",
+      "method": "PUT",
+      "path": "/v1.0/me/drive/items/{parent_id}:/{filename}:/content",
+      "params": {
+        "parent_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Parent folder id, or \"root\"."
+        },
+        "filename": {
+          "type": "string",
+          "in": "path",
+          "description": "File name with extension."
+        }
+      },
+      "required": [
+        "parent_id",
+        "filename"
+      ]
+    },
+    {
+      "name": "delete_item",
+      "description": "Delete a file or folder by id (moves to recycle bin).",
+      "method": "DELETE",
+      "path": "/v1.0/me/drive/items/{item_id}",
+      "params": {
+        "item_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Item id to delete."
+        }
+      },
+      "required": [
+        "item_id"
+      ]
+    },
+    {
+      "name": "update_item",
+      "description": "Update a file or folder's metadata (name, description) by id.",
+      "method": "PATCH",
+      "path": "/v1.0/me/drive/items/{item_id}",
+      "body": "json",
+      "params": {
+        "item_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Item id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "New item name (renames the item)."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Item description."
+        }
+      },
+      "required": [
+        "item_id"
+      ]
+    },
+    {
+      "name": "copy_item",
+      "description": "Copy a file or folder to a new parent folder. Returns an async monitor URL in the Location header.",
+      "method": "POST",
+      "path": "/v1.0/me/drive/items/{item_id}/copy",
+      "body": "json",
+      "params": {
+        "item_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Item id to copy."
+        },
+        "parentReference": {
+          "type": "object",
+          "in": "body",
+          "description": "{\"path\": \"/drive/root:/destination\"} or {\"id\": \"folder_id\"}."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional new name for the copy."
+        }
+      },
+      "required": [
+        "item_id",
+        "parentReference"
+      ]
+    },
+    {
+      "name": "get_thumbnails",
+      "description": "Get thumbnail URLs for a file by its id.",
+      "method": "GET",
+      "path": "/v1.0/me/drive/items/{item_id}/thumbnails",
+      "params": {
+        "item_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Item id."
+        }
+      },
+      "required": [
+        "item_id"
+      ]
+    },
+    {
+      "name": "create_sharing_link",
+      "description": "Create a sharing link for a file or folder. `type` can be view, edit, or embed.",
+      "method": "POST",
+      "path": "/v1.0/me/drive/items/{item_id}/createLink",
+      "body": "json",
+      "params": {
+        "item_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Item id."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "view, edit, or embed."
+        },
+        "scope": {
+          "type": "string",
+          "in": "body",
+          "description": "anonymous or organization (optional)."
+        }
+      },
+      "required": [
+        "item_id",
+        "type"
+      ]
+    }
+  ]
+}

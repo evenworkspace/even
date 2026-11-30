@@ -1,0 +1,165 @@
+{
+  "id": "nuclino",
+  "name": "Nuclino",
+  "version": "0.1.0",
+  "category": "docs",
+  "base_url": "https://api.nuclino.com",
+  "docs": "https://help.nuclino.com/04bc3b92-introduction",
+  "use_case": "List items in workspace, create new document with markdown content, and update item titles and text.",
+  "domain": "nuclino.com",
+  "aliases": ["knowledge", "wiki", "notes", "documentation", "docs"],
+  "key_guide": {
+    "url": "https://help.nuclino.com/04598850-manage-api-keys",
+    "steps": [
+      "Click your profile image in the top right corner and select Profile.",
+      "Go to the API Keys section and click CREATE API KEY.",
+      "Copy the generated API key."
+    ],
+    "key_hint": "API key (alphanumeric)"
+  },
+  "verify": {
+    "tool": "list_items"
+  },
+  "connect_prompt": "Connect Nuclino to Even: call connect_begin(\"nuclino\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NUCLINO_API_KEY",
+    "in": "header",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_items",
+      "description": "List or search items in a workspace.",
+      "method": "GET",
+      "path": "/v0/items",
+      "params": {
+        "workspaceId": { "type": "string", "in": "query", "description": "The workspace UUID." },
+        "search": { "type": "string", "in": "query", "description": "Search query for item title." }
+      },
+      "required": ["workspaceId"]
+    },
+    {
+      "name": "get_item",
+      "description": "Get a single item by its UUID.",
+      "method": "GET",
+      "path": "/v0/items/{item_id}",
+      "params": {
+        "item_id": { "type": "string", "in": "path", "description": "The item UUID." }
+      },
+      "required": ["item_id"]
+    },
+    {
+      "name": "create_item",
+      "description": "Create a new item (page) in a workspace. `content` is markdown. `object` can be item or collection.",
+      "method": "POST",
+      "path": "/v0/items",
+      "body": "json",
+      "params": {
+        "workspaceId": { "type": "string", "in": "body", "description": "The workspace UUID." },
+        "object": { "type": "string", "in": "body", "description": "item or collection." },
+        "title": { "type": "string", "in": "body", "description": "Item title." },
+        "content": { "type": "string", "in": "body", "description": "Item body in markdown." },
+        "parentId": { "type": "string", "in": "body", "description": "Optional parent item UUID for nesting." }
+      },
+      "required": ["workspaceId", "object", "title"]
+    },
+    {
+      "name": "update_item",
+      "description": "Update an item's title or content.",
+      "method": "PATCH",
+      "path": "/v0/items/{item_id}",
+      "body": "json",
+      "params": {
+        "item_id": { "type": "string", "in": "path", "description": "The item UUID." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "content": { "type": "string", "in": "body", "description": "New body in markdown." }
+      },
+      "required": ["item_id"]
+    },
+    {
+      "name": "list_collections",
+      "description": "List collections in a workspace.",
+      "method": "GET",
+      "path": "/v0/collections",
+      "params": {
+        "workspaceId": { "type": "string", "in": "query", "description": "The workspace UUID." }
+      },
+      "required": ["workspaceId"]
+    },
+    {
+      "name": "delete_item",
+      "description": "Delete an item by its UUID.",
+      "method": "DELETE",
+      "path": "/v0/items/{item_id}",
+      "params": {
+        "item_id": { "type": "string", "in": "path", "description": "The item UUID to delete." }
+      },
+      "required": ["item_id"]
+    },
+    {
+      "name": "get_collection",
+      "description": "Get a single collection by its UUID.",
+      "method": "GET",
+      "path": "/v0/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "The collection UUID." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a new collection in a workspace.",
+      "method": "POST",
+      "path": "/v0/collections",
+      "body": "json",
+      "params": {
+        "workspaceId": { "type": "string", "in": "body", "description": "The workspace UUID." },
+        "title": { "type": "string", "in": "body", "description": "Collection title." },
+        "content": { "type": "string", "in": "body", "description": "Collection description in markdown." }
+      },
+      "required": ["workspaceId", "title"]
+    },
+    {
+      "name": "update_collection",
+      "description": "Update a collection's title or content.",
+      "method": "PATCH",
+      "path": "/v0/collections/{collection_id}",
+      "body": "json",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "The collection UUID." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "content": { "type": "string", "in": "body", "description": "New description in markdown." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "delete_collection",
+      "description": "Delete a collection by its UUID.",
+      "method": "DELETE",
+      "path": "/v0/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "The collection UUID to delete." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List all workspaces the user has access to.",
+      "method": "GET",
+      "path": "/v0/workspaces",
+      "params": {}
+    },
+    {
+      "name": "search_items",
+      "description": "Search items by query string across a workspace.",
+      "method": "GET",
+      "path": "/v0/items/search",
+      "params": {
+        "workspaceId": { "type": "string", "in": "query", "description": "The workspace UUID." },
+        "query": { "type": "string", "in": "query", "description": "Search query string." }
+      },
+      "required": ["workspaceId", "query"]
+    }
+  ]
+}

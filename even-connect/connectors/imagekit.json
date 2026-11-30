@@ -1,0 +1,180 @@
+{
+  "id": "imagekit",
+  "name": "ImageKit",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://api.imagekit.io",
+  "docs": "https://docs.imagekit.io/api-reference/api-introduction",
+  "use_case": "List files in media library with sorting, upload image from URL, and delete files by ID from storage.",
+  "domain": "imagekit.io",
+  "aliases": ["image optimization", "cdn", "media", "image transformation", "dam"],
+  "key_guide": {
+    "url": "https://imagekit.io/dashboard/developer/api-keys",
+    "steps": [
+      "Log in to ImageKit Dashboard.",
+      "Go to Developer > API Keys to find your Public Key and Private Key.",
+      "Use the Private Key as the credential value."
+    ],
+    "key_hint": "Private API Key"
+  },
+  "verify": { "tool": "list_files" },
+  "connect_prompt": "Connect ImageKit to Even: call connect_begin(\"imagekit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IMAGEKIT_PRIVATE_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Basic {base64_username_colon_password}",
+    "username": "",
+    "password_secret": "IMAGEKIT_PRIVATE_KEY"
+  },
+  "tools": [
+    {
+      "name": "list_files",
+      "description": "List all files and folders in the media library with pagination.",
+      "method": "GET",
+      "path": "/v1/files",
+      "params": {
+        "path": { "type": "string", "in": "query", "description": "Folder path to list." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-1000)." },
+        "skip": { "type": "integer", "in": "query", "description": "Offset for pagination." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field: name, created, updated, size, width, height." }
+      }
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a file to ImageKit from a URL.",
+      "method": "POST",
+      "path": "/v1/files/upload",
+      "body": "json",
+      "params": {
+        "file": { "type": "string", "in": "body", "description": "URL of the file to upload." },
+        "fileName": { "type": "string", "in": "body", "description": "Name for the uploaded file." },
+        "folder": { "type": "string", "in": "body", "description": "Target folder path." },
+        "useUniqueFileName": { "type": "boolean", "in": "body", "description": "Append unique suffix to filename." },
+        "tags": { "type": "array", "in": "body", "description": "Tags for the file." }
+      },
+      "required": ["file", "fileName"]
+    },
+    {
+      "name": "get_file_details",
+      "description": "Get detailed metadata for a specific file by ID.",
+      "method": "GET",
+      "path": "/v1/files/{file_id}/details",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File ID." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete a file by its ID.",
+      "method": "DELETE",
+      "path": "/v1/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File ID." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "purge_cache",
+      "description": "Purge the CDN cache for a specific URL.",
+      "method": "POST",
+      "path": "/v1/files/purge",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL of the file to purge from cache." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "update_file",
+      "description": "Update file metadata (tags, custom coordinates, etc.) by file id.",
+      "method": "PATCH",
+      "path": "/v1/files/{file_id}",
+      "body": "json",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File ID." },
+        "tags": { "type": "array", "in": "body", "description": "Updated tags array." },
+        "customCoordinates": { "type": "string", "in": "body", "description": "Custom coordinates as string." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "copy_file",
+      "description": "Copy a file from one folder to another.",
+      "method": "POST",
+      "path": "/v1/files/copy",
+      "body": "json",
+      "params": {
+        "sourceFilePath": { "type": "string", "in": "body", "description": "Full source file path." },
+        "destinationPath": { "type": "string", "in": "body", "description": "Destination folder path." }
+      },
+      "required": ["sourceFilePath", "destinationPath"]
+    },
+    {
+      "name": "move_file",
+      "description": "Move or rename a file.",
+      "method": "POST",
+      "path": "/v1/files/move",
+      "body": "json",
+      "params": {
+        "sourceFilePath": { "type": "string", "in": "body", "description": "Current file path." },
+        "destinationPath": { "type": "string", "in": "body", "description": "New file path or folder." }
+      },
+      "required": ["sourceFilePath", "destinationPath"]
+    },
+    {
+      "name": "delete_files_bulk",
+      "description": "Delete multiple files by their IDs.",
+      "method": "POST",
+      "path": "/v1/files/batch/delete",
+      "body": "json",
+      "params": {
+        "fileIds": { "type": "array", "in": "body", "description": "Array of file IDs to delete." }
+      },
+      "required": ["fileIds"]
+    },
+    {
+      "name": "purge_cache_status",
+      "description": "Get the status of a cache purge request.",
+      "method": "GET",
+      "path": "/v1/files/purge/{purge_request_id}",
+      "params": {
+        "purge_request_id": { "type": "string", "in": "path", "description": "Purge request id." }
+      },
+      "required": ["purge_request_id"]
+    },
+    {
+      "name": "get_file_metadata",
+      "description": "Get the metadata (EXIF, size, etc.) for a file by ID.",
+      "method": "GET",
+      "path": "/v1/files/{file_id}/metadata",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File ID." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "list_folders",
+      "description": "List all folders in the media library.",
+      "method": "GET",
+      "path": "/v1/folders",
+      "params": {
+        "folderName": { "type": "string", "in": "query", "description": "Parent folder path." }
+      }
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a new folder in the media library.",
+      "method": "POST",
+      "path": "/v1/folders",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Folder name." },
+        "parentFolderPath": { "type": "string", "in": "body", "description": "Parent folder path." }
+      },
+      "required": ["name"]
+    }
+  ]
+}

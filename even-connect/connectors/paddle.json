@@ -1,0 +1,214 @@
+{
+  "id": "paddle",
+  "name": "Paddle",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.paddle.com",
+  "docs": "https://developer.paddle.com/api-reference/overview",
+  "use_case": "Manage Paddle subscriptions and payments, list customers and transactions, retrieve product pricing and billing.",
+  "domain": "paddle.com",
+  "aliases": ["payments", "saas", "subscriptions", "billing", "merchant of record"],
+  "key_guide": {
+    "url": "https://vendors.paddle.com/authentication-v2",
+    "steps": [
+      "In Paddle (Billing), open Developer Tools, then Authentication.",
+      "Create an API key and copy it. Sandbox? Change base_url to https://sandbox-api.paddle.com.",
+      "Paste the key."
+    ],
+    "key_hint": "pdl_live_... or pdl_sdbx_..."
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect Paddle to Even: call connect_begin(\"paddle\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PADDLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "active or archived." }
+      }
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions, newest first.",
+      "method": "GET",
+      "path": "/transactions",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "draft, ready, billed, paid, completed, canceled." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Filter by name or email." }
+      }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions.",
+      "method": "GET",
+      "path": "/subscriptions",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "active, canceled, past_due, paused, trialing." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a product by ID.",
+      "method": "GET",
+      "path": "/products/{product_id}",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product.",
+      "method": "POST",
+      "path": "/products",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "description": { "type": "string", "in": "body", "description": "Product description." },
+        "tax_category": { "type": "string", "in": "body", "description": "Tax category." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_product",
+      "description": "Update a product by ID.",
+      "method": "PATCH",
+      "path": "/products/{product_id}",
+      "body": "json",
+      "params": {
+        "product_id": { "type": "string", "in": "path", "description": "Product ID." },
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "description": { "type": "string", "in": "body", "description": "Product description." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get a transaction by ID.",
+      "method": "GET",
+      "path": "/transactions/{transaction_id}",
+      "params": {
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction ID." }
+      },
+      "required": ["transaction_id"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a customer by ID.",
+      "method": "GET",
+      "path": "/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update a customer by ID.",
+      "method": "PATCH",
+      "path": "/customers/{customer_id}",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "Customer ID." },
+        "name": { "type": "string", "in": "body", "description": "Customer name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a subscription by ID.",
+      "method": "GET",
+      "path": "/subscriptions/{subscription_id}",
+      "params": {
+        "subscription_id": { "type": "string", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "update_subscription",
+      "description": "Update a subscription by ID.",
+      "method": "PATCH",
+      "path": "/subscriptions/{subscription_id}",
+      "body": "json",
+      "params": {
+        "subscription_id": { "type": "string", "in": "path", "description": "Subscription ID." },
+        "items": { "type": "array", "in": "body", "description": "Subscription items with price and quantity." },
+        "scheduled_change": { "type": "object", "in": "body", "description": "Scheduled change details." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel a subscription by ID.",
+      "method": "POST",
+      "path": "/subscriptions/{subscription_id}/cancel",
+      "params": {
+        "subscription_id": { "type": "string", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["subscription_id"]
+    },
+    {
+      "name": "list_prices",
+      "description": "List prices.",
+      "method": "GET",
+      "path": "/prices",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "active or archived." }
+      }
+    },
+    {
+      "name": "get_price",
+      "description": "Get a price by ID.",
+      "method": "GET",
+      "path": "/prices/{price_id}",
+      "params": {
+        "price_id": { "type": "string", "in": "path", "description": "Price ID." }
+      },
+      "required": ["price_id"]
+    },
+    {
+      "name": "create_price",
+      "description": "Create a new price.",
+      "method": "POST",
+      "path": "/prices",
+      "body": "json",
+      "params": {
+        "product_id": { "type": "string", "in": "body", "description": "Product ID for this price." },
+        "name": { "type": "string", "in": "body", "description": "Price name." },
+        "unit_price": { "type": "object", "in": "body", "description": "Unit price object with amount and currency_code." },
+        "billing_cycle": { "type": "object", "in": "body", "description": "Billing cycle interval and frequency." }
+      },
+      "required": ["product_id", "unit_price"]
+    }
+  ]
+}

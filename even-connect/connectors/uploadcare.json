@@ -1,0 +1,154 @@
+{
+  "id": "uploadcare",
+  "name": "Uploadcare",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://api.uploadcare.com",
+  "docs": "https://uploadcare.com/api-refs/rest-api/",
+  "use_case": "List uploaded files with sorting and pagination, upload file from URL, and delete files from storage.",
+  "domain": "uploadcare.com",
+  "aliases": ["file upload", "cdn", "image optimization", "media management", "dam"],
+  "key_guide": {
+    "url": "https://app.uploadcare.com/projects/-/settings/api-keys/",
+    "steps": [
+      "Log in to Uploadcare and go to Project Settings > API Keys.",
+      "Find your Public Key and Secret Key.",
+      "Use the Public Key as username and Secret Key as password for Basic auth."
+    ],
+    "key_hint": "Secret Key"
+  },
+  "verify": { "tool": "list_files" },
+  "connect_prompt": "Connect Uploadcare to Even: call connect_begin(\"uploadcare\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "UPLOADCARE_SECRET_KEY",
+    "username_label": "Public Key",
+    "password_label": "Secret Key"
+  },
+  "tools": [
+    {
+      "name": "list_files",
+      "description": "List all uploaded files with pagination and filtering.",
+      "method": "GET",
+      "path": "/files/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-1000)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." },
+        "ordering": { "type": "string", "in": "query", "description": "Sort: datetime_uploaded, size, filename." }
+      }
+    },
+    {
+      "name": "get_file",
+      "description": "Get detailed information about a specific file by UUID.",
+      "method": "GET",
+      "path": "/files/{uuid}/",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "File UUID." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete a file by its UUID from the project.",
+      "method": "DELETE",
+      "path": "/files/{uuid}/",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "File UUID." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "upload_from_url",
+      "description": "Upload a file to Uploadcare from a remote URL.",
+      "method": "POST",
+      "path": "/files/upload/",
+      "body": "json",
+      "params": {
+        "source_url": { "type": "string", "in": "body", "description": "URL of the file to upload." },
+        "store": { "type": "boolean", "in": "body", "description": "Store the file permanently." },
+        "filename": { "type": "string", "in": "body", "description": "Optional custom filename." }
+      },
+      "required": ["source_url"]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List all configured webhooks for file events.",
+      "method": "GET",
+      "path": "/webhooks/",
+      "params": {}
+    },
+    {
+      "name": "create_webhook",
+      "description": "Register a new webhook to receive file event notifications.",
+      "method": "POST",
+      "path": "/webhooks/",
+      "body": "json",
+      "params": {
+        "target_url": { "type": "string", "in": "body", "description": "URL to receive webhook POSTs." },
+        "event": { "type": "string", "in": "body", "description": "Event type: file.uploaded, file.infected, file.deleted." },
+        "is_active": { "type": "boolean", "in": "body", "description": "Whether the webhook is active." }
+      },
+      "required": ["target_url", "event"]
+    },
+    {
+      "name": "update_webhook",
+      "description": "Update an existing webhook's target URL or active status by its id.",
+      "method": "PUT",
+      "path": "/webhooks/{webhook_id}/",
+      "body": "json",
+      "params": {
+        "webhook_id": { "type": "integer", "in": "path", "description": "Webhook id." },
+        "target_url": { "type": "string", "in": "body", "description": "New target URL." },
+        "is_active": { "type": "boolean", "in": "body", "description": "Whether active." }
+      },
+      "required": ["webhook_id"]
+    },
+    {
+      "name": "delete_webhook",
+      "description": "Delete a webhook by its id.",
+      "method": "DELETE",
+      "path": "/webhooks/{webhook_id}/",
+      "params": {
+        "webhook_id": { "type": "integer", "in": "path", "description": "Webhook id." }
+      },
+      "required": ["webhook_id"]
+    },
+    {
+      "name": "store_file",
+      "description": "Permanently store a file that was uploaded with auto-store disabled.",
+      "method": "POST",
+      "path": "/files/{uuid}/storage/",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "File UUID." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "get_file_info",
+      "description": "Get file metadata including content type, size, and image dimensions.",
+      "method": "GET",
+      "path": "/files/{uuid}/info/",
+      "params": {
+        "uuid": { "type": "string", "in": "path", "description": "File UUID." }
+      },
+      "required": ["uuid"]
+    },
+    {
+      "name": "list_groups",
+      "description": "List file groups (collections of files).",
+      "method": "GET",
+      "path": "/groups/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max groups (1-1000)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_project_info",
+      "description": "Get the current Uploadcare project's metadata.",
+      "method": "GET",
+      "path": "/project/",
+      "params": {}
+    }
+  ]
+}

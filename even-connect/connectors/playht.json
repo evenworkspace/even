@@ -1,0 +1,111 @@
+{
+  "id": "playht",
+  "name": "PlayHT",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.play.ht/v2",
+  "docs": "https://docs.play.ht",
+  "use_case": "Synthesize speech from text using PlayHT voices and clone custom voices from audio samples.",
+  "domain": "play.ht",
+  "aliases": ["tts", "text to speech", "voice", "audio", "voice cloning"],
+  "key_guide": {
+    "url": "https://play.ht/account/api-keys",
+    "steps": [
+      "Sign in to PlayHT.",
+      "Go to Account > API Keys.",
+      "Copy your API key and User ID."
+    ],
+    "key_hint": "sk-..."
+  },
+  "verify": { "tool": "list_voices" },
+  "connect_prompt": "Connect PlayHT to Even: call connect_begin(\"playht\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "PLAYHT_API_KEY",
+    "key_label": "API key",
+    "credentials": [
+      {
+        "secret": "PLAYHT_API_KEY",
+        "label": "API key",
+        "in": "header",
+        "header": "Authorization",
+        "format": "Bearer {secret}"
+      },
+      {
+        "secret": "PLAYHT_USER_ID",
+        "label": "User ID",
+        "in": "header",
+        "header": "X-User-ID",
+        "format": "{secret}"
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "synthesize_speech",
+      "description": "Synthesize speech from text. `text` is the content to speak. `voice` selects the voice (e.g. en-US-JennyNeural).",
+      "method": "POST",
+      "path": "/tts",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "voice": { "type": "string", "in": "body", "description": "Voice id for synthesis." },
+        "format": { "type": "string", "in": "body", "description": "Audio format, e.g. mp3, wav." }
+      },
+      "required": ["text", "voice"]
+    },
+    {
+      "name": "list_voices",
+      "description": "List available voices for speech synthesis.",
+      "method": "GET",
+      "path": "/voices",
+      "params": {}
+    },
+    {
+      "name": "clone_voice",
+      "description": "Clone a voice from an audio sample. `url` or `file` provides the sample audio.",
+      "method": "POST",
+      "path": "/voices/clone",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL of the audio sample to clone." },
+        "voice_name": { "type": "string", "in": "body", "description": "Name for the cloned voice." }
+      },
+      "required": ["voice_name"]
+    },
+    {
+      "name": "list_cloned_voices",
+      "description": "List the voices you have cloned on your account.",
+      "method": "GET",
+      "path": "/cloned-voices",
+      "params": {}
+    },
+    {
+      "name": "get_voice",
+      "description": "Get details of a single voice by its id.",
+      "method": "GET",
+      "path": "/voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Voice id." }
+      },
+      "required": ["voice_id"]
+    },
+    {
+      "name": "delete_cloned_voice",
+      "description": "Delete a cloned voice by its id.",
+      "method": "DELETE",
+      "path": "/cloned-voices/{voice_id}",
+      "params": {
+        "voice_id": { "type": "string", "in": "path", "description": "Cloned voice id to delete." }
+      },
+      "required": ["voice_id"]
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get the authenticated user's account info and plan limits.",
+      "method": "GET",
+      "path": "/user",
+      "params": {}
+    }
+  ]
+}

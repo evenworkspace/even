@@ -1,0 +1,130 @@
+{
+  "id": "dojah",
+  "name": "Dojah",
+  "version": "0.1.0",
+  "category": "identity-kyc",
+  "base_url": "https://api.dojah.io",
+  "docs": "https://docs.dojah.io/overview/quickstart",
+  "use_case": "Verify Bank Verification Numbers with Dojah and screen against AML watchlists.",
+  "domain": "dojah.io",
+  "aliases": ["kyc", "identity", "africa", "nigeria", "bvn", "nin", "aml"],
+  "key_guide": {
+    "url": "https://app.dojah.io/developers",
+    "steps": [
+      "Log into the Dojah dashboard.",
+      "Go to Developers section to find your API keys.",
+      "Copy the Authorization token and AppId."
+    ],
+    "key_hint": "Authorization Bearer token + AppId header"
+  },
+  "headers": {
+    "AppId": "{DOJAH_APP_ID}"
+  },
+  "verify": { "tool": "verify_email", "arguments": { "email": "test@example.com" } },
+  "connect_prompt": "Connect Dojah to Even: call connect_begin(\"dojah\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DOJAH_AUTH_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "verify_bvn",
+      "description": "Verify a Bank Verification Number (BVN) for Nigeria. Returns identity data linked to the BVN.",
+      "method": "POST",
+      "path": "/api/v1/kyc/bvn",
+      "body": "json",
+      "params": {
+        "bvn": { "type": "string", "in": "body", "description": "The 11-digit Bank Verification Number." }
+      },
+      "required": ["bvn"]
+    },
+    {
+      "name": "verify_nin",
+      "description": "Verify a National Identity Number (NIN) for Nigeria. Returns personal data linked to the NIN.",
+      "method": "POST",
+      "path": "/api/v1/kyc/nin",
+      "body": "json",
+      "params": {
+        "nin": { "type": "string", "in": "body", "description": "The 11-digit National Identity Number." }
+      },
+      "required": ["nin"]
+    },
+    {
+      "name": "run_aml_screening",
+      "description": "Screen an individual against global AML watchlists and sanctions lists.",
+      "method": "POST",
+      "path": "/api/v1/aml/screening/platform",
+      "body": "json",
+      "params": {
+        "first_name": { "type": "string", "in": "body", "description": "First name to screen." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name to screen." }
+      },
+      "required": ["first_name", "last_name"]
+    },
+    {
+      "name": "verify_phone",
+      "description": "Check phone number reputation and carrier details.",
+      "method": "GET",
+      "path": "/api/v1/fraud/phone",
+      "params": {
+        "phone_number": { "type": "string", "in": "query", "description": "Phone number to check." }
+      },
+      "required": ["phone_number"]
+    },
+    {
+      "name": "verify_email",
+      "description": "Check email reputation and deliverability risk score.",
+      "method": "GET",
+      "path": "/api/v1/kyc/email",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "verify_driver_license",
+      "description": "Verify a Nigerian Driver's License number. Returns personal data and license validity.",
+      "method": "POST",
+      "path": "/api/v1/kyc/drivers_license",
+      "body": "json",
+      "params": {
+        "license_number": { "type": "string", "in": "body", "description": "Driver's license number." },
+        "date_of_birth": { "type": "string", "in": "body", "description": "Date of birth in YYYY-MM-DD format." }
+      },
+      "required": ["license_number"]
+    },
+    {
+      "name": "verify_passport",
+      "description": "Verify a Nigerian International Passport number. Returns personal data and passport details.",
+      "method": "POST",
+      "path": "/api/v1/kyc/passport",
+      "body": "json",
+      "params": {
+        "passport_number": { "type": "string", "in": "body", "description": "Passport number." },
+        "date_of_birth": { "type": "string", "in": "body", "description": "Date of birth in YYYY-MM-DD format." }
+      },
+      "required": ["passport_number", "date_of_birth"]
+    },
+    {
+      "name": "verify_cac",
+      "description": "Verify a Nigerian Corporate Affairs Commission (CAC) business registration number.",
+      "method": "POST",
+      "path": "/api/v1/kyc/cac",
+      "body": "json",
+      "params": {
+        "rc_number": { "type": "string", "in": "body", "description": "RC number of the business." }
+      },
+      "required": ["rc_number"]
+    },
+    {
+      "name": "get_wallet_balance",
+      "description": "Get your Dojah wallet balance and remaining credits.",
+      "method": "GET",
+      "path": "/api/v1/balance",
+      "params": {}
+    }
+  ]
+}

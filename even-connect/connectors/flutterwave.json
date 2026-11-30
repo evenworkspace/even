@@ -1,0 +1,150 @@
+{
+  "id": "flutterwave",
+  "name": "Flutterwave",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.flutterwave.com",
+  "docs": "https://developer.flutterwave.com/reference",
+  "use_case": "Verify Flutterwave transactions, check wallet balances, and initiate payout transfers.",
+  "domain": "flutterwave.com",
+  "aliases": ["payments", "checkout", "transactions", "africa", "billing"],
+  "key_guide": {
+    "url": "https://dashboard.flutterwave.com/settings/apis",
+    "steps": [
+      "Open Settings, then API.",
+      "Copy your Secret Key (use the test key while developing).",
+      "Paste the secret key."
+    ],
+    "key_hint": "FLWSECK-..."
+  },
+  "verify": { "tool": "get_balances" },
+  "connect_prompt": "Connect Flutterwave to Even: call connect_begin(\"flutterwave\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FLUTTERWAVE_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balances",
+      "description": "Get wallet balances across currencies.",
+      "method": "GET",
+      "path": "/v3/balances",
+      "params": {}
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions.",
+      "method": "GET",
+      "path": "/v3/transactions",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "successful, failed, pending." },
+        "from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      }
+    },
+    {
+      "name": "verify_transaction",
+      "description": "Verify a transaction by its Flutterwave id (confirms success and amount).",
+      "method": "GET",
+      "path": "/v3/transactions/{id}/verify",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The transaction id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get one transaction by its Flutterwave id (full detail, unlike verify which just confirms status and amount).",
+      "method": "GET",
+      "path": "/v3/transactions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The transaction id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_transfers",
+      "description": "List payout transfers you have initiated.",
+      "method": "GET",
+      "path": "/v3/transfers",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "SUCCESSFUL, FAILED, or PENDING." }
+      }
+    },
+    {
+      "name": "create_transfer",
+      "description": "Initiate a payout transfer to a bank account. `account_bank` is the bank code (from list_banks); `account_number` is the recipient account.",
+      "method": "POST",
+      "path": "/v3/transfers",
+      "body": "json",
+      "params": {
+        "account_bank": { "type": "string", "in": "body", "description": "Destination bank code, e.g. 044." },
+        "account_number": { "type": "string", "in": "body", "description": "Recipient account number." },
+        "amount": { "type": "number", "in": "body", "description": "Amount to send." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "narration": { "type": "string", "in": "body", "description": "Description shown to the recipient." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique reference for this transfer." }
+      },
+      "required": ["account_bank", "account_number", "amount", "currency"]
+    },
+    {
+      "name": "list_banks",
+      "description": "List the banks available for transfers in a country. `country` is a 2-letter code path segment, e.g. NG, GH, KE.",
+      "method": "GET",
+      "path": "/v3/banks/{country}",
+      "params": {
+        "country": { "type": "string", "in": "path", "description": "ISO country code, e.g. NG." }
+      },
+      "required": ["country"]
+    },
+    {
+      "name": "list_subaccounts",
+      "description": "List subaccounts (used for split payments to third parties).",
+      "method": "GET",
+      "path": "/v3/subaccounts",
+      "params": {}
+    },
+    {
+      "name": "list_payment_plans",
+      "description": "List recurring payment plans.",
+      "method": "GET",
+      "path": "/v3/payment-plans",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "active or cancelled." }
+      }
+    },
+    {
+      "name": "get_transfer",
+      "description": "Get a single payout transfer by its id.",
+      "method": "GET",
+      "path": "/v3/transfers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The transfer id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_wallet_balance",
+      "description": "Get balance for a specific currency wallet.",
+      "method": "GET",
+      "path": "/v3/balances/{currency}",
+      "params": {
+        "currency": { "type": "string", "in": "path", "description": "Currency code, e.g. NGN, USD, EUR." }
+      },
+      "required": ["currency"]
+    },
+    {
+      "name": "get_subaccount",
+      "description": "Get details of a single subaccount by its id.",
+      "method": "GET",
+      "path": "/v3/subaccounts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subaccount id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

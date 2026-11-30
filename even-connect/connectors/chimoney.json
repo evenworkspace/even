@@ -1,0 +1,140 @@
+{
+  "id": "chimoney",
+  "name": "Chimoney",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.chimoney.io",
+  "docs": "https://chimoney.readme.io/reference",
+  "use_case": "Send money to a mobile wallet in Nigeria and verify the payout status using Chimoney.",
+  "domain": "chimoney.io",
+  "aliases": ["payments", "africa", "cross border", "payouts", "gift cards"],
+  "key_guide": {
+    "url": "https://chimoney.io/dashboard/developer",
+    "steps": [
+      "Log into the Chimoney dashboard and go to Developer.",
+      "Generate or copy your API key.",
+      "For sandbox testing use the sandbox environment." ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "get_account_info" },
+  "connect_prompt": "Connect Chimoney to Even: call connect_begin(\"chimoney\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CHIMONEY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_info",
+      "description": "Get account information and available balance for your Chimoney account.",
+      "method": "GET",
+      "path": "/v0.2/account",
+      "params": {}
+    },
+    {
+      "name": "send_money",
+      "description": "Send money to a mobile money wallet or bank account in supported African countries.",
+      "method": "POST",
+      "path": "/v0.2/payouts/initialize",
+      "body": "json",
+      "params": {
+        "valueInUSD": { "type": "number", "in": "body", "description": "Amount in USD." },
+        "country_code": { "type": "string", "in": "body", "description": "Country code, e.g. KE, NG, GH." },
+        "type": { "type": "string", "in": "body", "description": "Payout type: mobile_money, bank, or airtime." },
+        "account_number": { "type": "string", "in": "body", "description": "Recipient account or phone number." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique reference." }
+      },
+      "required": ["valueInUSD", "country_code", "type", "account_number", "reference"]
+    },
+    {
+      "name": "send_gift_card",
+      "description": "Send a digital gift card to an email address. Available brands include Amazon, Apple, Google Play, and more.",
+      "method": "POST",
+      "path": "/v0.2/gift-cards/send",
+      "body": "json",
+      "params": {
+        "brand": { "type": "string", "in": "body", "description": "Gift card brand, e.g. amazon, apple." },
+        "valueInUSD": { "type": "number", "in": "body", "description": "Gift card value in USD." },
+        "recipient_email": { "type": "string", "in": "body", "description": "Recipient email address." }
+      },
+      "required": ["brand", "valueInUSD", "recipient_email"]
+    },
+    {
+      "name": "verify_payout",
+      "description": "Check the status of a payout by its reference.",
+      "method": "GET",
+      "path": "/v0.2/payouts/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The payout reference." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "list_countries",
+      "description": "List countries and their supported payout types (mobile money, bank, airtime).",
+      "method": "GET",
+      "path": "/v0.2/countries",
+      "params": {}
+    },
+    {
+      "name": "list_transactions",
+      "description": "List all transactions on the account with optional date filtering.",
+      "method": "GET",
+      "path": "/v0.2/transactions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." }
+      }
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get details of a single transaction by its id.",
+      "method": "GET",
+      "path": "/v0.2/transactions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Transaction id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_exchange_rate",
+      "description": "Get the exchange rate from one currency to another (e.g. USD to NGN).",
+      "method": "GET",
+      "path": "/v0.2/rates/{source_currency}/{destination_currency}",
+      "params": {
+        "source_currency": { "type": "string", "in": "path", "description": "Source currency code, e.g. USD." },
+        "destination_currency": { "type": "string", "in": "path", "description": "Destination currency code, e.g. NGN." }
+      },
+      "required": ["source_currency", "destination_currency"]
+    },
+    {
+      "name": "list_gift_card_brands",
+      "description": "List all available gift card brands with their denominations and availability.",
+      "method": "GET",
+      "path": "/v0.2/gift-cards/brands",
+      "params": {}
+    },
+    {
+      "name": "get_gift_card",
+      "description": "Get details of a previously sent gift card by its id.",
+      "method": "GET",
+      "path": "/v0.2/gift-cards/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Gift card id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "redeem_gift_card",
+      "description": "Redeem a gift card for cash. Provide the gift card code to redeem.",
+      "method": "POST",
+      "path": "/v0.2/gift-cards/redeem",
+      "body": "json",
+      "params": {
+        "gift_card_code": { "type": "string", "in": "body", "description": "Gift card code to redeem." }
+      },
+      "required": ["gift_card_code"]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "id": "polygon-io",
+  "name": "Polygon.io",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.polygon.io",
+  "docs": "https://polygon.io/docs/stocks/getting-started",
+  "use_case": "Search stock tickers by name or symbol, retrieve OHLCV aggregates for date ranges, and check last trade prices.",
+  "domain": "polygon.io",
+  "aliases": ["stocks", "finance", "market", "options", "forex"],
+  "key_guide": {
+    "url": "https://polygon.io/dashboard/api-keys",
+    "steps": [
+      "Sign in to Polygon.io and go to the Dashboard.",
+      "Copy your API key from the API Keys section."
+    ],
+    "key_hint": "40-char alphanumeric key"
+  },
+  "verify": { "tool": "list_tickers" },
+  "connect_prompt": "Connect Polygon.io to Even: call connect_begin(\"polygon-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POLYGON_API_KEY",
+    "in": "query",
+    "query": "apiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_tickers",
+      "description": "Search ticker symbols by name or ticker.",
+      "method": "GET",
+      "path": "/v3/reference/tickers",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search term for ticker or company name." },
+        "type": { "type": "string", "in": "query", "description": "CS, ETF, etc." }
+      }
+    },
+    {
+      "name": "get_ticker_details",
+      "description": "Get details of a ticker symbol.",
+      "method": "GET",
+      "path": "/v3/reference/tickers/{ticker}",
+      "params": {
+        "ticker": { "type": "string", "in": "path", "description": "Ticker symbol, e.g. AAPL." }
+      },
+      "required": ["ticker"]
+    },
+    {
+      "name": "get_aggregates",
+      "description": "Get aggregated (OHLCV) data for a ticker. `timespan` is day, minute, hour. `from` and `to` are dates YYYY-MM-DD.",
+      "method": "GET",
+      "path": "/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from}/{to}",
+      "params": {
+        "ticker": { "type": "string", "in": "path", "description": "Ticker symbol." },
+        "multiplier": { "type": "integer", "in": "path", "description": "Multiplier of the timespan, e.g. 1." },
+        "timespan": { "type": "string", "in": "path", "description": "day, minute, hour, week, month, quarter, year." },
+        "from": { "type": "string", "in": "path", "description": "Start date YYYY-MM-DD." },
+        "to": { "type": "string", "in": "path", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["ticker", "multiplier", "timespan", "from", "to"]
+    },
+    {
+      "name": "get_last_trade",
+      "description": "Get the last trade for a ticker.",
+      "method": "GET",
+      "path": "/v2/last/trade/{ticker}",
+      "params": {
+        "ticker": { "type": "string", "in": "path", "description": "Ticker symbol." }
+      },
+      "required": ["ticker"]
+    },
+    {
+      "name": "get_market_status",
+      "description": "Get the current market status (open, closed, after-hours) for all markets.",
+      "method": "GET",
+      "path": "/v1/marketstatus/now",
+      "params": {}
+    },
+    {
+      "name": "list_exchanges",
+      "description": "List all stock exchanges with their codes and details.",
+      "method": "GET",
+      "path": "/v3/reference/exchanges",
+      "params": {
+        "asset_class": { "type": "string", "in": "query", "description": "stocks, options, or indices." }
+      }
+    },
+    {
+      "name": "get_daily_open_close",
+      "description": "Get the open, close, and after-hours prices for a ticker on a specific date.",
+      "method": "GET",
+      "path": "/v2/aggs/ticker/{ticker}/open-close/{date}",
+      "params": {
+        "ticker": { "type": "string", "in": "path", "description": "Ticker symbol." },
+        "date": { "type": "string", "in": "path", "description": "Date YYYY-MM-DD." }
+      },
+      "required": ["ticker", "date"]
+    },
+    {
+      "name": "get_previous_close",
+      "description": "Get the previous day's open, high, low, close, and volume for a ticker.",
+      "method": "GET",
+      "path": "/v2/aggs/ticker/{ticker}/prev",
+      "params": {
+        "ticker": { "type": "string", "in": "path", "description": "Ticker symbol." }
+      },
+      "required": ["ticker"]
+    },
+    {
+      "name": "get_splits",
+      "description": "Get stock splits for a ticker.",
+      "method": "GET",
+      "path": "/v3/reference/splits",
+      "params": {
+        "ticker": { "type": "string", "in": "query", "description": "Ticker symbol." }
+      }
+    },
+    {
+      "name": "get_dividends",
+      "description": "Get dividend data for a ticker.",
+      "method": "GET",
+      "path": "/v3/reference/dividends",
+      "params": {
+        "ticker": { "type": "string", "in": "query", "description": "Ticker symbol." }
+      }
+    },
+    {
+      "name": "get_news",
+      "description": "Get the latest financial news for a ticker.",
+      "method": "GET",
+      "path": "/v2/reference/news",
+      "params": {
+        "ticker": { "type": "string", "in": "query", "description": "Ticker symbol." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 10, max 1000)." }
+      }
+    },
+    {
+      "name": "get_financials",
+      "description": "Get annual or quarterly financials (GAAP) for a ticker.",
+      "method": "GET",
+      "path": "/v3/reference/financials",
+      "params": {
+        "ticker": { "type": "string", "in": "query", "description": "Ticker symbol." },
+        "timeframe": { "type": "string", "in": "query", "description": "annual or quarterly." }
+      },
+      "required": ["ticker"]
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "id": "monnify",
+  "name": "Monnify",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.monnify.com",
+  "docs": "https://docs.monnify.com",
+  "use_case": "Monnify initiates payment transactions and bank transfers, verifies payment status, and lists supported banks.",
+  "domain": "monnify.com",
+  "aliases": ["payments", "africa", "nigeria", "merchant", "gateway"],
+  "key_guide": {
+    "url": "https://dashboard.monnify.com/settings/api-keys",
+    "steps": [
+      "Log into the Monnify dashboard and go to Settings > API Keys.",
+      "Copy the API Key and the Secret Key.",
+      "The first field is the API Key; the second is the Secret Key."
+    ],
+    "key_hint": "API Key + Secret Key"
+  },
+  "connect_prompt": "Connect Monnify to Even: call connect_begin(\"monnify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "MONNIFY_SECRET_KEY",
+    "credentials": [
+      { "secret": "MONNIFY_API_KEY", "label": "API Key", "in": "header", "header": "X-API-Key" },
+      { "secret": "MONNIFY_SECRET_KEY", "label": "Secret Key", "in": "header", "header": "X-Secret-Key" }
+    ]
+  },
+  "verify": { "tool": "list_banks" },
+  "tools": [
+    {
+      "name": "list_banks",
+      "description": "List all supported banks in Nigeria with their codes and names.",
+      "method": "GET",
+      "path": "/api/v1/banks",
+      "params": {}
+    },
+    {
+      "name": "initiate_transaction",
+      "description": "Initialize a debit transaction by sending amount, customer name, email, and payment reference.",
+      "method": "POST",
+      "path": "/api/v1/merchant/transactions/init-transaction",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Transaction amount." },
+        "customerName": { "type": "string", "in": "body", "description": "Customer full name." },
+        "customerEmail": { "type": "string", "in": "body", "description": "Customer email address." },
+        "paymentReference": { "type": "string", "in": "body", "description": "Your unique payment reference." },
+        "currencyCode": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." }
+      },
+      "required": ["amount", "customerName", "customerEmail", "paymentReference"]
+    },
+    {
+      "name": "verify_transaction",
+      "description": "Verify the status of a transaction by its payment reference.",
+      "method": "GET",
+      "path": "/api/v1/merchant/transactions/query",
+      "params": {
+        "paymentReference": { "type": "string", "in": "query", "description": "The payment reference to verify." }
+      },
+      "required": ["paymentReference"]
+    },
+    {
+      "name": "initiate_transfer",
+      "description": "Initiate a bank transfer to a Nigerian bank account using bank code and account number.",
+      "method": "POST",
+      "path": "/api/v1/disbursements/initiate",
+      "body": "json",
+      "params": {
+        "amount": { "type": "number", "in": "body", "description": "Transfer amount." },
+        "reference": { "type": "string", "in": "body", "description": "Your unique transfer reference." },
+        "bankCode": { "type": "string", "in": "body", "description": "Destination bank code." },
+        "accountNumber": { "type": "string", "in": "body", "description": "Destination account number." },
+        "accountName": { "type": "string", "in": "body", "description": "Destination account name." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." }
+      },
+      "required": ["amount", "reference", "bankCode", "accountNumber", "accountName"]
+    },
+    {
+      "name": "get_transaction_status",
+      "description": "Check the status of a transaction by its transaction reference.",
+      "method": "GET",
+      "path": "/api/v1/merchant/transactions/{transactionReference}/status",
+      "params": {
+        "transactionReference": { "type": "string", "in": "path", "description": "The Monnify transaction reference." }
+      },
+      "required": ["transactionReference"]
+    },
+    {
+      "name": "get_bank_details",
+      "description": "Get bank name and other details for a bank code.",
+      "method": "GET",
+      "path": "/api/v1/banks/{bank_code}",
+      "params": {
+        "bank_code": { "type": "string", "in": "path", "description": "Bank code from list_banks." }
+      },
+      "required": ["bank_code"]
+    },
+    {
+      "name": "resolve_account",
+      "description": "Resolve a bank account number to get the account name.",
+      "method": "POST",
+      "path": "/api/v1/disbursements/account/validate",
+      "body": "json",
+      "params": {
+        "accountNumber": { "type": "string", "in": "body", "description": "Account number." },
+        "bankCode": { "type": "string", "in": "body", "description": "Bank code." }
+      },
+      "required": ["accountNumber", "bankCode"]
+    },
+    {
+      "name": "get_transaction_details",
+      "description": "Get detailed transaction information by transaction reference.",
+      "method": "GET",
+      "path": "/api/v1/merchant/transactions/{transactionReference}/details",
+      "params": {
+        "transactionReference": { "type": "string", "in": "path", "description": "Transaction reference." }
+      },
+      "required": ["transactionReference"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List all merchant transactions with optional date filters.",
+      "method": "GET",
+      "path": "/api/v1/merchant/transactions",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "size": { "type": "integer", "in": "query", "description": "Page size." },
+        "from": { "type": "string", "in": "query", "description": "Start date (yyyy-MM-dd)." },
+        "to": { "type": "string", "in": "query", "description": "End date (yyyy-MM-dd)." }
+      }
+    },
+    {
+      "name": "get_wallet_balance",
+      "description": "Get wallet balance for the merchant.",
+      "method": "GET",
+      "path": "/api/v1/wallet/balance",
+      "params": {}
+    },
+    {
+      "name": "create_reserved_account",
+      "description": "Create a reserved/dedicated account number for a customer.",
+      "method": "POST",
+      "path": "/api/v2/bank-transfer/reserved-accounts",
+      "body": "json",
+      "params": {
+        "accountName": { "type": "string", "in": "body", "description": "Account name." },
+        "customerEmail": { "type": "string", "in": "body", "description": "Customer email." },
+        "customerName": { "type": "string", "in": "body", "description": "Customer name." }
+      },
+      "required": ["accountName", "customerEmail", "customerName"]
+    },
+    {
+      "name": "get_reserved_accounts",
+      "description": "List all reserved accounts for the merchant.",
+      "method": "GET",
+      "path": "/api/v1/bank-transfer/reserved-accounts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "size": { "type": "integer", "in": "query", "description": "Page size." }
+      }
+    },
+    {
+      "name": "get_transfer_status",
+      "description": "Check the status of a bank transfer by reference.",
+      "method": "GET",
+      "path": "/api/v1/disbursements/{reference}/status",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "Transfer reference." }
+      },
+      "required": ["reference"]
+    }
+  ]
+}

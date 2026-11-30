@@ -1,0 +1,59 @@
+{
+  "id": "fal",
+  "name": "Fal.ai",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://fal.run",
+  "docs": "https://fal.ai/docs",
+  "use_case": "Run image generation endpoints on Fal.ai and retrieve results asynchronously by request ID.",
+  "domain": "fal.run",
+  "aliases": ["image", "video", "generation", "ml", "inference"],
+  "key_guide": {
+    "url": "https://fal.ai/dashboard/keys",
+    "steps": [
+      "Sign in to Fal.ai and go to the Dashboard > Keys.",
+      "Click 'Create key', optionally name it, and copy the key."
+    ],
+    "key_hint": "fal-... (starts with fal-)"
+  },
+  "verify": { "tool": "list_endpoints" },
+  "connect_prompt": "Connect Fal.ai to Even: call connect_begin(\"fal\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FAL_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Key {secret}"
+  },
+  "tools": [
+    {
+      "name": "run_endpoint",
+      "description": "Run an inference endpoint by id. Common endpoints: fal-ai/flux/schnell, fal-ai/stable-diffusion-v3. `arguments` is endpoint-specific parameters (prompt, model, etc.).",
+      "method": "POST",
+      "path": "/{endpoint_id}",
+      "body": "json",
+      "params": {
+        "endpoint_id": { "type": "string", "in": "path", "description": "Endpoint id, e.g. fal-ai/flux/schnell." },
+        "arguments": { "type": "object", "in": "body", "description": "Endpoint-specific input parameters." }
+      },
+      "required": ["endpoint_id", "arguments"]
+    },
+    {
+      "name": "get_result",
+      "description": "Get the result of a queue-based request by request id.",
+      "method": "GET",
+      "path": "/requests/{request_id}",
+      "params": {
+        "request_id": { "type": "string", "in": "path", "description": "Request id from run_endpoint." }
+      },
+      "required": ["request_id"]
+    },
+    {
+      "name": "list_endpoints",
+      "description": "List accessible endpoints with their descriptions.",
+      "method": "GET",
+      "path": "/endpoints",
+      "params": {}
+    }
+  ]
+}

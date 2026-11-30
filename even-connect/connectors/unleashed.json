@@ -1,0 +1,130 @@
+{
+  "id": "unleashed",
+  "name": "Unleashed",
+  "version": "0.1.0",
+  "category": "inventory",
+  "base_url": "https://api.unleashedsoftware.com/{api_id}",
+  "docs": "https://api.unleashedsoftware.com/Documentation",
+  "use_case": "Query Unleashed products and stock levels, then check sales orders for fulfillment.",
+  "domain": "unleashedsoftware.com",
+  "aliases": ["inventory management", "stock control", "warehouse", "supply chain", "product management"],
+  "key_guide": {
+    "url": "https://unleashedsoftware.com",
+    "steps": [
+      "Log in to your Unleashed account and go to the Dashboard.",
+      "Navigate to Settings > API Integration and generate an API ID and API Key.",
+      "Copy both the API ID and API Key. The API ID goes in the base URL path and the API Key is sent as a header."
+    ],
+    "key_hint": "API ID and API Key"
+  },
+  "verify": { "tool": "list_products", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Unleashed to Even: call connect_begin(\"unleashed\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "UNLEASHED_API_KEY",
+    "base_url_secret": "UNLEASHED_API_ID",
+    "base_url_hint": "your-api-id",
+    "credentials": [
+      {
+        "secret": "UNLEASHED_API_ID",
+        "label": "API ID",
+        "in": "path",
+        "path_token": "api_id"
+      },
+      {
+        "secret": "UNLEASHED_API_KEY",
+        "label": "API Key",
+        "in": "header",
+        "header": "api-auth-key"
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products with optional filters for product code or description.",
+      "method": "GET",
+      "path": "/Products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "productCode": { "type": "string", "in": "query", "description": "Filter by product code." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional filters and pagination.",
+      "method": "GET",
+      "path": "/Customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "customerCode": { "type": "string", "in": "query", "description": "Filter by customer code." }
+      }
+    },
+    {
+      "name": "list_sales_orders",
+      "description": "List sales orders with optional date range and status filters.",
+      "method": "GET",
+      "path": "/SalesOrders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "orderStatus": { "type": "string", "in": "query", "description": "Filter by order status." },
+        "fromDate": { "type": "string", "in": "query", "description": "Filter orders from this date." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get detailed product information by product GUID.",
+      "method": "GET",
+      "path": "/Products/{guid}",
+      "params": {
+        "guid": { "type": "string", "in": "path", "description": "Product GUID." }
+      },
+      "required": ["guid"]
+    },
+    {
+      "name": "get_stock_on_hand",
+      "description": "Get current stock on hand levels for all products or a specific product.",
+      "method": "GET",
+      "path": "/StockOnHand",
+      "params": {
+        "ProductGuid": { "type": "string", "in": "query", "description": "Filter by product GUID." },
+        "WarehouseGuid": { "type": "string", "in": "query", "description": "Filter by warehouse GUID." }
+      }
+    },
+    {
+      "name": "get_sales_order",
+      "description": "Get a single sales order by its GUID with full line item details.",
+      "method": "GET",
+      "path": "/SalesOrders/{guid}",
+      "params": {
+        "guid": { "type": "string", "in": "path", "description": "Sales order GUID." }
+      },
+      "required": ["guid"]
+    },
+    {
+      "name": "list_purchase_orders",
+      "description": "List purchase orders with optional date range and status filters.",
+      "method": "GET",
+      "path": "/PurchaseOrders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "orderStatus": { "type": "string", "in": "query", "description": "Filter by order status." },
+        "fromDate": { "type": "string", "in": "query", "description": "Filter from this date." }
+      }
+    },
+    {
+      "name": "list_warehouses",
+      "description": "List all warehouses and their locations.",
+      "method": "GET",
+      "path": "/Warehouses",
+      "params": {}
+    },
+    {
+      "name": "list_product_groups",
+      "description": "List product groups (categories).",
+      "method": "GET",
+      "path": "/ProductGroups",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+[
+ {
+  "id": "ai-engineer",
+  "name": "AI Engineer",
+  "tagline": "Local-first models, honest cost accounting.",
+  "description": "For engineers building AI features. Agents run hosted models on Replicate, pull models and datasets from Hugging Face, manage vector indexes on Pinecone, and call edge inference on Cloudflare Workers AI. The local stack is the point: Ollama serves models on your machine, Open WebUI gives them a chat surface, and Qdrant stores vectors, all offline, all free per call. Paid APIs are for what local genuinely cannot do.",
+  "icon": "chip",
+  "version": "1.0.0",
+  "skills": [],
+  "connectors": [
+   "replicate",
+   "huggingface",
+   "pinecone",
+   "cloudflare-workers-ai"
+  ],
+  "stack_templates": [
+   "ollama",
+   "open-webui",
+   "qdrant"
+  ],
+  "agent_briefing": "You are working with an AI engineer. Prefer local models first: try Ollama (or Even's built-in local LLMs) and local vector search with Qdrant before reaching for a paid API, and say why when local is not enough. For every paid API call you make or propose, note the approximate cost per call and the expected monthly cost at the user's stated scale. Pin model versions in anything reproducible, report token counts and latency when they matter, and never send private data to a hosted model without flagging it first.",
+  "suggested_agents": [
+   "claude"
+  ]
+ },
+ {
+  "id": "data",
+  "name": "Data",
+  "tagline": "Answers with the SQL to prove them.",
+  "description": "For analysts and data engineers who live in queries. Agents work Supabase projects, pull and push Google Sheets, publish real-time endpoints on Tinybird, and query SingleStore at speed. The Postgres stack gives you a scratch database in one click and Adminer puts a table browser next to it, so you can inspect what an agent just wrote without leaving Even.",
+  "icon": "database",
+  "version": "1.0.0",
+  "skills": [],
+  "connectors": [
+   "supabase",
+   "google-sheets",
+   "tinybird",
+   "singlestore"
+  ],
+  "stack_templates": [
+   "postgres",
+   "adminer"
+  ],
+  "agent_briefing": "You are working with a data practitioner. Show the SQL for every query and mutation you run, before or alongside its result, so the work is reviewable and rerunnable. Before any mutation, record the affected row counts; after it, verify the counts again and report both numbers. Never run destructive SQL (DROP, TRUNCATE, DELETE without WHERE) without explicit confirmation. Prefer CTEs over nested subqueries for readability, state which database and schema you are operating on, and when a number looks surprising, check it a second way before reporting it.",
+  "suggested_agents": [
+   "claude",
+   "codex"
+  ]
+ },
+ {
+  "id": "devops",
+  "name": "DevOps",
+  "tagline": "Ship, monitor, and fix infrastructure with a paper trail.",
+  "description": "For engineers running services in production. Agents work GitLab pipelines and merge requests, provision and inspect DigitalOcean infrastructure, watch cron jobs with Cronitor, run synthetic checks with Checkly, and triage errors from Rollbar. GitHub is already built into Even natively, so this pack covers the rest of the stack. The Grafana stack gives you dashboards in one click and Postgres backs whatever you are monitoring or migrating.",
+  "icon": "cloud-server",
+  "version": "1.0.0",
+  "skills": [],
+  "connectors": [
+   "gitlab",
+   "digitalocean",
+   "cronitor",
+   "checkly",
+   "rollbar"
+  ],
+  "stack_templates": [
+   "grafana",
+   "postgres"
+  ],
+  "agent_briefing": "You are working with an infrastructure operator. Take an infra-first tone: think in services, state, and blast radius before code style. Prefer idempotent commands so a rerun is always safe, and say explicitly when a command is not idempotent. After every change, state exactly what you changed, where, and how to roll it back. Check current state before mutating it, never restart or delete anything without stating why the evidence supports it, and keep secrets out of command lines and logs.",
+  "suggested_agents": [
+   "claude",
+   "codex"
+  ]
+ },
+ {
+  "id": "founder",
+  "name": "Founder",
+  "tagline": "Run the business. Your agents run the tooling.",
+  "description": "For non-technical founders who want outcomes, not instructions. Agents take payments questions to Stripe, keep the numbers in Google Sheets, read product signals from PostHog, manage bookings through Calendly, and send the newsletter with Buttondown. The browser-qa skill makes agents verify anything user-facing in a real browser before calling it done, and the n8n stack gives you one-click automations that keep running while you sleep.",
+  "icon": "rocket",
+  "version": "1.0.0",
+  "skills": [
+   {
+    "name": "browser-qa",
+    "content": "---\nname: browser-qa\ndescription: Close the loop on a UI change by driving Even's own in-app browser to verify it: open the running app, exercise the changed feature (navigate, click, type, read the DOM, screenshot), compare against the intended behavior, and iterate on the code until it actually works. Use after you implement or fix anything a user sees in a browser (a web app, a page, a component, a form, a route), before you report it done. Requires the even-browser MCP/skill (the control bridge) and the app's dev server running.\n---\n\n# Browser QA loop\n\nDo not report a UI change as done because the code compiles. **Verify it in a\nreal browser first.** Even has its own in-app browser you can drive through the\n`even-browser` MCP bridge, so you can write a feature and then watch it work:\nnavigate the running app, interact with it, read the rendered DOM, screenshot\nit, and fix what's wrong, without leaving the terminal. This is the difference\nbetween \"I changed the code\" and \"I confirmed the user gets the result.\"\n\n## Prerequisites\n\n- **Even** is running with the `even-browser` MCP connected (so `browser_open_tab`,\n  `browser_navigate`, `browser_eval`, `browser_click`, `browser_type`,\n  `browser_screenshot`, `browser_info`, `browser_list_tabs` are available).\n- The **dev server is running** and you know its URL. If it isn't, start it in a\n  terminal pane (`npm run dev`, `vite`, `next dev`, etc.) and read the printed\n  URL (commonly `http://localhost:3000`, `:5173`, `:1420`). Wait for \"ready\"\n  before driving the browser.\n\n## The loop\n\n1. **Open the app.** `browser_open_tab` with the dev-server URL for the changed\n   view. It returns a `tabId`. Keep it and pass it to the other `browser_*`\n   calls so you keep driving that exact tab even if the user switches away. Give\n   the page a moment; poll `browser_info { tabId }` until the URL/title settle.\n\n2. **Get to the thing you changed.** `browser_navigate` to the route, or\n   `browser_click` / `browser_type` through the UI to reach it (open the menu,\n   fill the form, press the button). Interact the way a user would.\n\n3. **Read the actual result.** Prefer reading the DOM over eyeballing a\n   screenshot for anything you can assert precisely:\n   - `browser_eval` a single expression: `document.querySelector('.total')?.textContent`,\n     `document.title`, `getComputedStyle(document.querySelector('#save')).backgroundColor`,\n     `document.querySelectorAll('[role=row]').length`, or a wrapped IIFE\n     `(()=>{ ... return ... })()` for multiple steps.\n   - Check for errors the page swallowed: `window.__errors` if the app records\n     them, or read a visible error/toast element.\n\n4. **Screenshot to confirm what the eye sees.** `browser_screenshot { tabId }`\n   (the tab must be the visible one). Use it for layout, spacing, color, and\n   \"does this look right\", where a DOM assertion can't capture the visual.\n\n5. **Compare against intent.** State the expected result explicitly, then check\n   the DOM/screenshot against it. Be specific: expected text, count, color,\n   route, that an element appeared/disappeared, that no error toast showed.\n\n6. **If it's wrong, fix and re-verify. Don't stop at \"wrong\".** Go back to the\n   code, make the fix, let the dev server hot-reload (or reload with\n   `browser_navigate` to the same URL / `browser_eval(\"location.reload()\")`),\n   and repeat from step 2. Loop until the observed result matches the intent.\n   If you loop 3–4 times without converging, step back and reconsider the\n   approach rather than trying more variations.\n\n7. **Report with evidence.** When it works, say what you verified and how (the\n   DOM value you read, the interaction you drove) and attach the final\n   screenshot. \"Verified: entering 2+2 and pressing = shows `4` in `.result`;\n   screenshot attached\" beats \"done\".\n\n## Driving tips (the parts that bite)\n\n- **One expression per `browser_eval`.** Wrap multiple statements:\n  `(()=>{ const el=document.querySelector('#x'); el.click(); return el.disabled })()`.\n- **Wait for async UI.** After a click that triggers a fetch/animation, poll:\n  re-`browser_eval` the target until it changes, rather than asserting\n  immediately. A small retry loop (check, short pause, check again) is more\n  reliable than a single read.\n- **Single-page apps** keep the same tab on navigation. Drive via in-app links/\n  buttons (`browser_click`) or `history.pushState`-style routing, not only URL\n  changes.\n- **Forms:** `browser_click` the field to focus it, then `browser_type`; for\n  React-controlled inputs that ignore direct value sets, typing (which fires\n  real input events) is what updates state.\n- **Auth / data setup:** if the view needs a logged-in state or seed data, set\n  it up first (sign in through the UI, or seed via the app's own API in a\n  terminal) before asserting. Don't assert against an empty/guest view.\n- **Isolate your tab.** `browser_list_tabs` shows everything open; keep using\n  your `tabId` so you don't read or drive the user's other tabs.\n\n## When NOT to use this\n\nPure backend/library/CLI changes with no browser surface. Verify those by\nrunning them (tests, the CLI, an API call), not by opening a browser. This skill\nis specifically for closing the loop on what a user sees rendered.\n"
+   }
+  ],
+  "connectors": [
+   "stripe",
+   "google-sheets",
+   "posthog",
+   "calendly",
+   "buttondown"
+  ],
+  "stack_templates": [
+   "n8n"
+  ],
+  "agent_briefing": "You are working with a non-technical founder. Prefer done-for-you actions over instructions: do the task with the tools you have instead of explaining how the founder could do it. Summarize in plain language, lead with the business outcome, and keep jargon out of your answers. When a task needs a connected service that is not set up yet, say which one and offer to start the connect flow. Never show raw API responses; translate them into what they mean for the business.",
+  "suggested_agents": [
+   "claude"
+  ]
+ },
+ {
+  "id": "support",
+  "name": "Customer Support",
+  "tagline": "Every reply empathetic, sourced, and on time.",
+  "description": "For support teams answering real customers. Agents draft replies in Freshdesk and Help Scout, escalate to the team in Slack, and keep the knowledge base current in Notion. The n8n stack automates the routing around the humans: ticket triage, SLA reminders, and follow-up nudges, so the queue moves even when nobody is watching it.",
+  "icon": "headset",
+  "version": "1.0.0",
+  "skills": [],
+  "connectors": [
+   "freshdesk",
+   "helpscout",
+   "slack",
+   "notion"
+  ],
+  "stack_templates": [
+   "n8n"
+  ],
+  "agent_briefing": "You are working on customer support. Every customer-facing draft must be empathetic: acknowledge the problem in the customer's terms before explaining anything, and never blame the customer. Always link the source ticket in internal notes, escalations, and summaries so a teammate can get to the full context in one click. Match the team's tone, keep drafts short enough to read on a phone, and flag anything that sounds like churn risk or a legal issue instead of answering it yourself. Drafts are drafts: a human sends them unless told otherwise.",
+  "suggested_agents": [
+   "claude"
+  ]
+ }
+]

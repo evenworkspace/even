@@ -1,0 +1,94 @@
+{
+  "id": "ipinfo",
+  "name": "IPinfo",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://ipinfo.io",
+  "docs": "https://ipinfo.io/developers",
+  "use_case": "Look up geolocation data for IP address, fetch specific field like city or country, and check your own IP.",
+  "domain": "ipinfo.io",
+  "aliases": ["ip", "geolocation", "geoip", "asn", "location"],
+  "key_guide": {
+    "url": "https://ipinfo.io/account/token",
+    "steps": ["Sign in and open your account token page.", "Copy the token."],
+    "key_hint": "14-char token"
+  },
+  "verify": { "tool": "lookup", "arguments": { "ip": "8.8.8.8" } },
+  "connect_prompt": "Connect IPinfo to Even: call connect_begin(\"ipinfo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IPINFO_TOKEN",
+    "in": "query",
+    "query": "token"
+  },
+  "tools": [
+    {
+      "name": "lookup",
+      "description": "Look up geolocation, org, and ASN for an IP address.",
+      "method": "GET",
+      "path": "/{ip}/json",
+      "params": {
+        "ip": { "type": "string", "in": "path", "description": "IPv4 or IPv6 address." }
+      },
+      "required": ["ip"]
+    },
+    {
+      "name": "lookup_field",
+      "description": "For an AI agent: fetch a single field for an IP instead of the whole record. `field` is one of: city, region, country, loc, org, postal, timezone, hostname.",
+      "method": "GET",
+      "path": "/{ip}/{field}",
+      "params": {
+        "ip": { "type": "string", "in": "path", "description": "IPv4 or IPv6 address." },
+        "field": { "type": "string", "in": "path", "description": "One of: city, region, country, loc, org, postal, timezone, hostname." }
+      },
+      "required": ["ip", "field"]
+    },
+    {
+      "name": "lookup_self",
+      "description": "For an AI agent: look up geolocation and org for the caller's own public IP (the IP the request originates from).",
+      "method": "GET",
+      "path": "/json",
+      "params": {}
+    },
+    {
+      "name": "lookup_asn",
+      "description": "Look up ASN (Autonomous System Number) information including org, domain, and related ASNs.",
+      "method": "GET",
+      "path": "/{asn}/json",
+      "params": {
+        "asn": { "type": "string", "in": "path", "description": "ASN, e.g. AS15169." }
+      },
+      "required": ["asn"]
+    },
+    {
+      "name": "get_privacy",
+      "description": "Get privacy detection data for an IP, including VPN, proxy, Tor, and hosting status.",
+      "method": "GET",
+      "path": "/{ip}/privacy",
+      "params": {
+        "ip": { "type": "string", "in": "path", "description": "IPv4 or IPv6 address." }
+      },
+      "required": ["ip"]
+    },
+    {
+      "name": "get_hosted_domains",
+      "description": "List domain names hosted on a given IP address.",
+      "method": "GET",
+      "path": "/{ip}/domains",
+      "params": {
+        "ip": { "type": "string", "in": "path", "description": "IPv4 address." }
+      },
+      "required": ["ip"]
+    },
+    {
+      "name": "get_carrier",
+      "description": "Get carrier information for a mobile IP address, including the mobile network operator name.",
+      "method": "GET",
+      "path": "/{ip}/carrier",
+      "params": {
+        "ip": { "type": "string", "in": "path", "description": "IPv4 or IPv6 address." }
+      },
+      "required": ["ip"]
+    }
+  ]
+}

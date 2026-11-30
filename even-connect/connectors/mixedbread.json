@@ -1,0 +1,147 @@
+{
+  "id": "mixedbread",
+  "name": "Mixedbread AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.mixedbread.com",
+  "docs": "https://www.mixedbread.ai/docs",
+  "use_case": "Create embeddings for documents with Mixedbread AI and list available models.",
+  "domain": "mixedbread.com",
+  "aliases": ["embeddings", "embedding", "rerank", "rag", "vectors"],
+  "key_guide": {
+    "url": "https://www.mixedbread.ai/dashboard",
+    "steps": [
+      "Sign in to Mixedbread AI dashboard.",
+      "Go to API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "mxb-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Mixedbread AI to Even: call connect_begin(\"mixedbread\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MIXEDBREAD_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_embedding",
+      "description": "Create an embedding for text or image inputs. `input` is a string or array of strings.",
+      "method": "POST",
+      "path": "/v1/embeddings",
+      "body": "json",
+      "params": {
+        "input": { "type": "array", "in": "body", "description": "Array of strings to embed." },
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." }
+      },
+      "required": ["input"]
+    },
+    {
+      "name": "rerank",
+      "description": "Rerank documents against a query. `query` is the search query. `documents` is an array of candidate strings.",
+      "method": "POST",
+      "path": "/v1/reranking",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "The search query." },
+        "documents": { "type": "array", "in": "body", "description": "Array of candidate documents to rerank." },
+        "model": { "type": "string", "in": "body", "description": "Rerank model id." },
+        "top_k": { "type": "integer", "in": "body", "description": "Number of top results to return." }
+      },
+      "required": ["query", "documents"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on Mixedbread AI.",
+      "method": "GET",
+      "path": "/v1/models",
+      "params": {}
+    },
+    {
+      "name": "list_files",
+      "description": "List files you have uploaded to Mixedbread.",
+      "method": "GET",
+      "path": "/v1/files",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max files to return." }
+      }
+    },
+    {
+      "name": "get_file",
+      "description": "Get metadata for an uploaded file by id.",
+      "method": "GET",
+      "path": "/v1/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File id." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "list_stores",
+      "description": "List your vector stores (searchable document collections).",
+      "method": "GET",
+      "path": "/v1/stores",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max stores to return." }
+      }
+    },
+    {
+      "name": "get_store",
+      "description": "Get a vector store's metadata by id.",
+      "method": "GET",
+      "path": "/v1/stores/{store_id}",
+      "params": {
+        "store_id": { "type": "string", "in": "path", "description": "Vector store id." }
+      },
+      "required": ["store_id"]
+    },
+    {
+      "name": "create_store",
+      "description": "Create a new vector store. `name` labels the store; you then add files to it for retrieval.",
+      "method": "POST",
+      "path": "/v1/stores",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Name for the vector store." },
+        "description": { "type": "string", "in": "body", "description": "Optional description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete an uploaded file by id.",
+      "method": "DELETE",
+      "path": "/v1/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File id." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "delete_store",
+      "description": "Delete a vector store by id.",
+      "method": "DELETE",
+      "path": "/v1/stores/{store_id}",
+      "params": {
+        "store_id": { "type": "string", "in": "path", "description": "Vector store id." }
+      },
+      "required": ["store_id"]
+    },
+    {
+      "name": "search_store",
+      "description": "Search a vector store with a text query.",
+      "method": "POST",
+      "path": "/v1/stores/{store_id}/search",
+      "body": "json",
+      "params": {
+        "store_id": { "type": "string", "in": "path", "description": "Vector store id." },
+        "query": { "type": "string", "in": "body", "description": "Search query text." },
+        "top_k": { "type": "integer", "in": "body", "description": "Number of top results to return." }
+      },
+      "required": ["store_id", "query"]
+    }
+  ]
+}

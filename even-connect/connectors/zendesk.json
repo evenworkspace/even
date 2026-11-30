@@ -1,0 +1,152 @@
+{
+  "id": "zendesk",
+  "name": "Zendesk",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://your-subdomain.zendesk.com",
+  "base_url_secret": "ZENDESK_SITE_URL",
+  "base_url_hint": "https://your-subdomain.zendesk.com",
+  "docs": "https://developer.zendesk.com/api-reference/",
+  "use_case": "List support tickets in Zendesk and add comments to tickets for updates.",
+  "domain": "zendesk.com",
+  "aliases": ["support", "tickets", "helpdesk", "customer service"],
+  "key_guide": {
+    "url": "https://support.zendesk.com/hc/en-us/articles/4408889192858",
+    "steps": [
+      "In Zendesk Admin Center, open Apps and integrations, then Zendesk API.",
+      "Enable Token Access and click 'Add API token', then copy it.",
+      "Your instance URL is https://your-subdomain.zendesk.com.",
+      "The username is your agent email with /token appended, e.g. you@company.com/token."
+    ],
+    "key_hint": "Zendesk API token"
+  },
+  "verify": { "tool": "current_user" },
+  "connect_prompt": "Connect Zendesk to Even: call connect_begin(\"zendesk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "ZENDESK_API_TOKEN",
+    "username_label": "Agent email with /token suffix (you@company.com/token)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "current_user",
+      "description": "Check the credentials: returns the authenticated agent.",
+      "method": "GET",
+      "path": "/api/v2/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_tickets",
+      "description": "List tickets, newest first.",
+      "method": "GET",
+      "path": "/api/v2/tickets",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Max tickets per page (default 100)." },
+        "sort_order": { "type": "string", "in": "query", "description": "asc or desc." }
+      }
+    },
+    {
+      "name": "get_ticket",
+      "description": "Fetch one ticket by id.",
+      "method": "GET",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "params": {
+        "ticket_id": { "type": "string", "in": "path", "description": "Ticket id (numeric)." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "search",
+      "description": "Search across tickets, users, and organizations, e.g. \"type:ticket status:open\".",
+      "method": "GET",
+      "path": "/api/v2/search",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Zendesk search query." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "add_comment",
+      "description": "Add a comment to a ticket via update. `comment` is {body, public}.",
+      "method": "PUT",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "body": "json",
+      "params": {
+        "ticket_id": { "type": "string", "in": "path", "description": "Ticket id (numeric)." },
+        "ticket": { "type": "object", "in": "body", "description": "{\"comment\": {\"body\": \"...\", \"public\": true}}." }
+      },
+      "required": ["ticket_id", "ticket"]
+    },
+    {
+      "name": "create_ticket",
+      "description": "Create a new support ticket with subject, description, priority, and requester.",
+      "method": "POST",
+      "path": "/api/v2/tickets",
+      "body": "json",
+      "params": {
+        "ticket": { "type": "object", "in": "body", "description": "Ticket object with subject, comment, priority, requester_id, etc." }
+      },
+      "required": ["ticket"]
+    },
+    {
+      "name": "update_ticket",
+      "description": "Update a ticket's subject, status, priority, assignee, or other fields.",
+      "method": "PUT",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "body": "json",
+      "params": {
+        "ticket_id": { "type": "string", "in": "path", "description": "Ticket id (numeric)." },
+        "ticket": { "type": "object", "in": "body", "description": "Updated ticket fields object." }
+      },
+      "required": ["ticket_id", "ticket"]
+    },
+    {
+      "name": "delete_ticket",
+      "description": "Permanently delete a ticket by its id.",
+      "method": "DELETE",
+      "path": "/api/v2/tickets/{ticket_id}",
+      "params": {
+        "ticket_id": { "type": "string", "in": "path", "description": "Ticket id to delete." }
+      },
+      "required": ["ticket_id"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users (agents and end-users).",
+      "method": "GET",
+      "path": "/api/v2/users",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Max users per page." },
+        "role": { "type": "string", "in": "query", "description": "Filter: admin, agent, end-user." }
+      }
+    },
+    {
+      "name": "list_organizations",
+      "description": "List all organizations.",
+      "method": "GET",
+      "path": "/api/v2/organizations",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Max orgs per page." }
+      }
+    },
+    {
+      "name": "list_groups",
+      "description": "List all agent groups.",
+      "method": "GET",
+      "path": "/api/v2/groups",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Max groups per page." }
+      }
+    },
+    {
+      "name": "list_ticket_fields",
+      "description": "List all custom ticket fields configured in the account.",
+      "method": "GET",
+      "path": "/api/v2/ticket_fields",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Max fields per page." }
+      }
+    }
+  ]
+}

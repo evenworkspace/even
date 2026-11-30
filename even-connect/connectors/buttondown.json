@@ -1,0 +1,111 @@
+{
+  "id": "buttondown",
+  "name": "Buttondown",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.buttondown.email/v1",
+  "docs": "https://docs.buttondown.email",
+  "use_case": "List your Buttondown subscribers, add new contacts to your newsletter, and publish emails to your growing audience.",
+  "domain": "buttondown.email",
+  "aliases": ["newsletter", "email", "subscribers", "publishing"],
+  "key_guide": {
+    "url": "https://buttondown.email/settings#api",
+    "steps": [
+      "Go to Buttondown > Settings > API.",
+      "Copy the API key shown there."
+    ],
+    "key_hint": "30-char hex string"
+  },
+  "verify": { "tool": "list_subscribers" },
+  "connect_prompt": "Connect Buttondown to Even: call connect_begin(\"buttondown\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BUTTONDOWN_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers.",
+      "method": "GET",
+      "path": "/subscribers",
+      "params": {}
+    },
+    {
+      "name": "create_subscriber",
+      "description": "Add a new subscriber by email.",
+      "method": "POST",
+      "path": "/subscribers",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Subscriber email address." },
+        "notes": { "type": "string", "in": "body", "description": "Optional notes about the subscriber." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "list_emails",
+      "description": "List sent emails (newsletter issues).",
+      "method": "GET",
+      "path": "/emails",
+      "params": {}
+    },
+    {
+      "name": "send_email",
+      "description": "Send a new email to subscribers.",
+      "method": "POST",
+      "path": "/emails",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Email subject." },
+        "body": { "type": "string", "in": "body", "description": "Email body (markdown)." },
+        "status": { "type": "string", "in": "body", "description": "draft or sent (default draft)." }
+      },
+      "required": ["subject", "body"]
+    },
+    {
+      "name": "get_subscriber",
+      "description": "Get a single subscriber's details by id.",
+      "method": "GET",
+      "path": "/subscribers/{subscriber_id}",
+      "params": {
+        "subscriber_id": { "type": "string", "in": "path", "description": "Subscriber id." }
+      },
+      "required": ["subscriber_id"]
+    },
+    {
+      "name": "delete_subscriber",
+      "description": "Delete a subscriber by id. The subscriber is unsubscribed gracefully.",
+      "method": "DELETE",
+      "path": "/subscribers/{subscriber_id}",
+      "params": {
+        "subscriber_id": { "type": "string", "in": "path", "description": "Subscriber id to delete." }
+      },
+      "required": ["subscriber_id"]
+    },
+    {
+      "name": "get_email",
+      "description": "Get a single sent email (newsletter issue) by id.",
+      "method": "GET",
+      "path": "/emails/{email_id}",
+      "params": {
+        "email_id": { "type": "string", "in": "path", "description": "Email id." }
+      },
+      "required": ["email_id"]
+    },
+    {
+      "name": "update_subscriber",
+      "description": "Update a subscriber's notes or other metadata by id.",
+      "method": "PATCH",
+      "path": "/subscribers/{subscriber_id}",
+      "body": "json",
+      "params": {
+        "subscriber_id": { "type": "string", "in": "path", "description": "Subscriber id to update." },
+        "notes": { "type": "string", "in": "body", "description": "Updated notes about the subscriber." }
+      },
+      "required": ["subscriber_id"]
+    }
+  ]
+}

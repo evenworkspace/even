@@ -1,0 +1,117 @@
+{
+  "id": "attio",
+  "name": "Attio",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.attio.com/v2",
+  "docs": "https://docs.attio.com/api-reference",
+  "use_case": "List people and company objects in Attio, retrieve all entries from the people list, then create a new deal entry.",
+  "domain": "attio.com",
+  "aliases": ["crm", "contacts", "sales", "deals", "relationships"],
+  "key_guide": {
+    "url": "https://app.attio.com/settings/developer/api-keys",
+    "steps": [
+      "Go to Attio > Settings > Developer > API Keys.",
+      "Click 'Create API Key', name it (e.g. even-connect).",
+      "Select the scopes needed (read:objects, write:objects, etc.).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "attio_... (starts with attio_)"
+  },
+  "verify": { "tool": "list_objects" },
+  "connect_prompt": "Connect Attio to Even: call connect_begin(\"attio\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ATTIO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_objects",
+      "description": "List all objects (lists) in the workspace.",
+      "method": "GET",
+      "path": "/objects",
+      "params": {}
+    },
+    {
+      "name": "get_object",
+      "description": "Get details of an object type by its plural slug (e.g. people, companies).",
+      "method": "GET",
+      "path": "/objects/{object_slug}",
+      "params": {
+        "object_slug": { "type": "string", "in": "path", "description": "Object slug: people, companies, deals, etc." }
+      },
+      "required": ["object_slug"]
+    },
+    {
+      "name": "list_entries",
+      "description": "List entries (records) in an object. `object_slug` is the object type (e.g. people).",
+      "method": "GET",
+      "path": "/objects/{object_slug}/entries",
+      "params": {
+        "object_slug": { "type": "string", "in": "path", "description": "Object slug, e.g. people, companies, deals." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      },
+      "required": ["object_slug"]
+    },
+    {
+      "name": "create_entry",
+      "description": "Create a new entry in an object. `object_slug` is the object type. `data` is a JSON object of field values keyed by field slug.",
+      "method": "POST",
+      "path": "/objects/{object_slug}/entries",
+      "body": "json",
+      "params": {
+        "object_slug": { "type": "string", "in": "path", "description": "Object slug, e.g. people, companies, deals." },
+        "data": { "type": "object", "in": "body", "description": "Field values keyed by field slug." }
+      },
+      "required": ["object_slug", "data"]
+    },
+    {
+      "name": "get_entry",
+      "description": "Get a single entry by its id within an object. Returns all field values.",
+      "method": "GET",
+      "path": "/objects/{object_slug}/entries/{entry_id}",
+      "params": {
+        "object_slug": { "type": "string", "in": "path", "description": "Object slug, e.g. people, companies, deals." },
+        "entry_id": { "type": "string", "in": "path", "description": "Entry id." }
+      },
+      "required": ["object_slug", "entry_id"]
+    },
+    {
+      "name": "update_entry",
+      "description": "Update field values on an existing entry. Only send the fields to change.",
+      "method": "PUT",
+      "path": "/objects/{object_slug}/entries/{entry_id}",
+      "body": "json",
+      "params": {
+        "object_slug": { "type": "string", "in": "path", "description": "Object slug, e.g. people, companies, deals." },
+        "entry_id": { "type": "string", "in": "path", "description": "Entry id to update." },
+        "data": { "type": "object", "in": "body", "description": "Field values keyed by field slug." }
+      },
+      "required": ["object_slug", "entry_id", "data"]
+    },
+    {
+      "name": "delete_entry",
+      "description": "Delete an entry by its id within an object.",
+      "method": "DELETE",
+      "path": "/objects/{object_slug}/entries/{entry_id}",
+      "params": {
+        "object_slug": { "type": "string", "in": "path", "description": "Object slug, e.g. people, companies, deals." },
+        "entry_id": { "type": "string", "in": "path", "description": "Entry id to delete." }
+      },
+      "required": ["object_slug", "entry_id"]
+    },
+    {
+      "name": "list_attributes",
+      "description": "List all attributes (fields) for an object type, including their types and config.",
+      "method": "GET",
+      "path": "/objects/{object_slug}/attributes",
+      "params": {
+        "object_slug": { "type": "string", "in": "path", "description": "Object slug, e.g. people, companies." }
+      },
+      "required": ["object_slug"]
+    }
+  ]
+}

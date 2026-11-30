@@ -1,0 +1,128 @@
+{
+  "id": "vendure",
+  "name": "Vendure",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://your-vendure-instance.com",
+  "base_url_secret": "VENDURE_URL",
+  "base_url_hint": "https://your-vendure-instance.com",
+  "docs": "https://docs.vendure.io/reference/graphql-api/shop/",
+  "use_case": "List products and orders from Vendure headless commerce platform.",
+  "domain": "vendure.io",
+  "aliases": ["ecommerce", "headless commerce", "typescript commerce", "storefront", "catalog"],
+  "key_guide": {
+    "url": "https://docs.vendure.io/reference/admin-api/#authentication",
+    "steps": [
+      "Log into your Vendure Admin Dashboard and go to Settings > API Tokens.",
+      "Create a new API token and assign appropriate permissions (products, orders, customers).",
+      "Copy the token. Also enter your Vendure instance URL (e.g. https://store.example.com)."
+    ],
+    "key_hint": "Bearer API token"
+  },
+  "connect_prompt": "Connect Vendure to Even: call connect_begin(\"vendure\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VENDURE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "Fetch products from the shop API with optional category and search filters.",
+      "method": "POST",
+      "path": "/shop-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for products (e.g. { products(options:{take:10}) { items { id name } } })." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables for pagination and filters." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_orders",
+      "description": "Fetch orders from the admin API with status and date filters.",
+      "method": "POST",
+      "path": "/admin-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for orders." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables for pagination and filters." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_product",
+      "description": "Fetch a single product by its ID with variants, options, and assets.",
+      "method": "POST",
+      "path": "/shop-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for a single product using $id variable." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables with the product id." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "list_customers",
+      "description": "Fetch customer accounts from the admin API with search and pagination.",
+      "method": "POST",
+      "path": "/admin-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for customers." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables for pagination and filters." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "search_products",
+      "description": "Search products by term through the shop search API. Uses fulltext search.",
+      "method": "POST",
+      "path": "/shop-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for product search." },
+        "variables": { "type": "object", "in": "body", "description": "Variables with search term, take, and skip." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_collections",
+      "description": "Fetch all collections (categories) from the shop API.",
+      "method": "POST",
+      "path": "/shop-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for collections." },
+        "variables": { "type": "object", "in": "body", "description": "Query variables." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_collection",
+      "description": "Fetch a single collection by its slug or id with its product list.",
+      "method": "POST",
+      "path": "/shop-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query for a single collection." },
+        "variables": { "type": "object", "in": "body", "description": "Variables with collection id or slug." }
+      },
+      "required": ["query", "variables"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product via the admin API.",
+      "method": "POST",
+      "path": "/admin-api",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL mutation for creating a product." },
+        "variables": { "type": "object", "in": "body", "description": "Mutation variables with product input." }
+      },
+      "required": ["query", "variables"]
+    }
+  ]
+}

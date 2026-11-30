@@ -1,0 +1,161 @@
+{
+  "id": "sendcloud",
+  "name": "SendCloud",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://panel.sendcloud.sc/api/v2",
+  "docs": "https://docs.sendcloud.sc/api/v2/",
+  "use_case": "List shipping carriers in SendCloud and create a new parcel for international delivery.",
+  "domain": "sendcloud.sc",
+  "aliases": ["labels", "parcels", "shipments", "returns", "carriers"],
+  "key_guide": {
+    "url": "https://panel.sendcloud.sc/settings/api",
+    "steps": [
+      "Log in to the SendCloud panel and go to Settings > API Keys.",
+      "Copy the API key and API secret. The API key is sent as the username and the secret as the password via Basic auth.",
+      "Stored as SENDCLOUD_API_KEY (username) and SENDCLOUD_API_SECRET (password)."
+    ],
+    "key_hint": "API key + API secret"
+  },
+  "verify": { "tool": "list_parcels", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect SendCloud to Even: call connect_begin(\"sendcloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SENDCLOUD_API_SECRET",
+    "username_label": "SendCloud API key",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_parcels",
+      "description": "List parcels (shipments) with optional status and date filtering.",
+      "method": "GET",
+      "path": "/parcels",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 20)." },
+        "status": { "type": "string", "in": "query", "description": "Filter: open, to_be_paid, ready_to_send, in_transit, delivered, returned." }
+      }
+    },
+    {
+      "name": "get_parcel",
+      "description": "Get details for a single parcel by ID, including labels, tracking, and carrier info.",
+      "method": "GET",
+      "path": "/parcels/{parcel_id}",
+      "params": {
+        "parcel_id": { "type": "integer", "in": "path", "description": "Parcel ID." }
+      },
+      "required": ["parcel_id"]
+    },
+    {
+      "name": "create_parcel",
+      "description": "Create a new parcel (shipment) with addresses, parcel dimensions, and selected carrier.",
+      "method": "POST",
+      "path": "/parcels",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Recipient name." },
+        "address": { "type": "string", "in": "body", "description": "Recipient street address." },
+        "city": { "type": "string", "in": "body", "description": "Recipient city." },
+        "postal_code": { "type": "string", "in": "body", "description": "Recipient postal code." },
+        "country": { "type": "string", "in": "body", "description": "Recipient ISO country code (e.g. NL, DE)." },
+        "parcel_items": { "type": "array", "in": "body", "description": "Items in the parcel [{description, quantity, weight, value}]." },
+        "carrier": { "type": "integer", "in": "body", "description": "Carrier ID from list_carriers." }
+      },
+      "required": ["name", "address", "city", "postal_code", "country"]
+    },
+    {
+      "name": "list_carriers",
+      "description": "List available carriers connected to the SendCloud account.",
+      "method": "GET",
+      "path": "/carriers",
+      "params": {}
+    },
+    {
+      "name": "list_shipping_methods",
+      "description": "List available shipping methods for given carriers.",
+      "method": "GET",
+      "path": "/shipping_methods",
+      "params": {
+        "carrier_id": { "type": "integer", "in": "query", "description": "Filter by carrier ID." }
+      }
+    },
+    {
+      "name": "cancel_parcel",
+      "description": "Cancel a parcel (shipment) by its ID. Only parcels in open status can be cancelled.",
+      "method": "POST",
+      "path": "/parcels/{parcel_id}/cancel",
+      "params": {
+        "parcel_id": { "type": "integer", "in": "path", "description": "Parcel ID to cancel." }
+      },
+      "required": ["parcel_id"]
+    },
+    {
+      "name": "update_parcel",
+      "description": "Update a parcel's address, dimensions, or items by id.",
+      "method": "PUT",
+      "path": "/parcels/{parcel_id}",
+      "body": "json",
+      "params": {
+        "parcel_id": { "type": "integer", "in": "path", "description": "Parcel ID." },
+        "name": { "type": "string", "in": "body", "description": "Recipient name." },
+        "address": { "type": "string", "in": "body", "description": "Recipient address." },
+        "city": { "type": "string", "in": "body", "description": "Recipient city." }
+      },
+      "required": ["parcel_id"]
+    },
+    {
+      "name": "list_returns",
+      "description": "List return shipments on the account.",
+      "method": "GET",
+      "path": "/returns",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 20)." },
+        "status": { "type": "string", "in": "query", "description": "Filter by return status." }
+      }
+    },
+    {
+      "name": "create_return",
+      "description": "Create a return shipment for a previously delivered parcel.",
+      "method": "POST",
+      "path": "/returns",
+      "body": "json",
+      "params": {
+        "parcel_id": { "type": "integer", "in": "body", "description": "Original parcel ID to return." },
+        "name": { "type": "string", "in": "body", "description": "Sender name (person returning)." },
+        "address": { "type": "string", "in": "body", "description": "Pickup address." },
+        "city": { "type": "string", "in": "body", "description": "Pickup city." },
+        "country": { "type": "string", "in": "body", "description": "ISO country code." }
+      },
+      "required": ["parcel_id"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get the authenticated user's account info and shipping settings.",
+      "method": "GET",
+      "path": "/user",
+      "params": {}
+    },
+    {
+      "name": "list_senders",
+      "description": "List sender addresses configured on the account.",
+      "method": "GET",
+      "path": "/senders",
+      "params": {}
+    },
+    {
+      "name": "create_sender",
+      "description": "Create a new sender address for return labels.",
+      "method": "POST",
+      "path": "/senders",
+      "body": "json",
+      "params": {
+        "company_name": { "type": "string", "in": "body", "description": "Company name." },
+        "address": { "type": "string", "in": "body", "description": "Street address." },
+        "city": { "type": "string", "in": "body", "description": "City." },
+        "country": { "type": "string", "in": "body", "description": "ISO country code." },
+        "postal_code": { "type": "string", "in": "body", "description": "Postal code." }
+      },
+      "required": ["company_name", "address", "city", "country", "postal_code"]
+    }
+  ]
+}

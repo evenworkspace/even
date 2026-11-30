@@ -1,0 +1,163 @@
+{
+  "id": "fastly",
+  "name": "Fastly",
+  "version": "0.1.0",
+  "category": "cdn",
+  "base_url": "https://api.fastly.com",
+  "docs": "https://www.fastly.com/documentation/reference/api/",
+  "use_case": "Retrieve all Fastly CDN services, purge cache from a specific service, and check performance stats.",
+  "domain": "fastly.com",
+  "aliases": ["cdn", "cache", "purge", "edge", "delivery"],
+  "key_guide": {
+    "url": "https://manage.fastly.com/account/personal/tokens",
+    "steps": [
+      "Go to Fastly Dashboard > Account > Personal API Tokens.",
+      "Click 'Create Token', name it (e.g. even-connect).",
+      "Select the scope (Purge, Global Purge, etc.).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "Fastly API token"
+  },
+  "verify": { "tool": "list_services" },
+  "connect_prompt": "Connect Fastly to Even: call connect_begin(\"fastly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FASTLY_API_TOKEN",
+    "in": "header",
+    "header": "Fastly-Key"
+  },
+  "tools": [
+    {
+      "name": "list_services",
+      "description": "List all services on the Fastly account.",
+      "method": "GET",
+      "path": "/service",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Services per page." }
+      }
+    },
+    {
+      "name": "get_service",
+      "description": "Get details of a specific service by id.",
+      "method": "GET",
+      "path": "/service/{service_id}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Alphanumeric service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "purge_all",
+      "description": "Purge all cached content from a service immediately.",
+      "method": "POST",
+      "path": "/service/{service_id}/purge_all",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "purge_url",
+      "description": "Purge a single URL from the Fastly cache.",
+      "method": "POST",
+      "path": "/purge/{cached_url}",
+      "params": {
+        "cached_url": { "type": "string", "in": "path", "description": "URL of the object to purge." }
+      },
+      "required": ["cached_url"]
+    },
+    {
+      "name": "get_stats",
+      "description": "Get real-time stats for a service.",
+      "method": "GET",
+      "path": "/stats/service/{service_id}/ts/h",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "create_service",
+      "description": "Create a new CDN service with a name and optional comment.",
+      "method": "POST",
+      "path": "/service",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Service name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "delete_service",
+      "description": "Delete a CDN service by its id.",
+      "method": "DELETE",
+      "path": "/service/{service_id}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "get_service_details",
+      "description": "Get detailed version and configuration info for a service, including all versions.",
+      "method": "GET",
+      "path": "/service/{service_id}/details",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "list_service_versions",
+      "description": "List all versions of a service.",
+      "method": "GET",
+      "path": "/service/{service_id}/version",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "list_domains",
+      "description": "List all domains attached to a service.",
+      "method": "GET",
+      "path": "/service/{service_id}/domain",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "list_backends",
+      "description": "List all backends (origins) configured for a service.",
+      "method": "GET",
+      "path": "/service/{service_id}/backend",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "list_acl_entries",
+      "description": "List all ACL entries for a service.",
+      "method": "GET",
+      "path": "/service/{service_id}/acl",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." }
+      },
+      "required": ["service_id"]
+    },
+    {
+      "name": "purge_tag",
+      "description": "Purge all content with a specific cache tag (soft purge by default).",
+      "method": "POST",
+      "path": "/service/{service_id}/purge/{tag}",
+      "params": {
+        "service_id": { "type": "string", "in": "path", "description": "Service id." },
+        "tag": { "type": "string", "in": "path", "description": "Tag to purge, e.g. my-tag." }
+      },
+      "required": ["service_id", "tag"]
+    }
+  ]
+}

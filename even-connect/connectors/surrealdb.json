@@ -1,0 +1,174 @@
+{
+  "id": "surrealdb",
+  "name": "SurrealDB",
+  "version": "0.1.0",
+  "category": "backend",
+  "base_url": "http://localhost:8000",
+  "base_url_secret": "SURREALDB_URL",
+  "base_url_hint": "http://localhost:8000",
+  "docs": "https://surrealdb.com/docs/reference/rest-api",
+  "use_case": "Select all records from table, create new record with data, and execute SurrealQL queries.",
+  "domain": "surrealdb.com",
+  "aliases": ["database", "nosql", "sql", "realtime", "surrealql"],
+  "key_guide": {
+    "url": "https://surrealdb.com/docs/reference/rest-api/http-protocol",
+    "steps": [
+      "Start SurrealDB with a root user: surreal start --user root --pass secret.",
+      "Use the root username and password as HTTP Basic auth credentials.",
+      "Set the NS (Namespace) and DB (Database) headers for scoped queries."
+    ],
+    "key_hint": "root username + password (Basic Auth)"
+  },
+  "verify": { "tool": "get_health" },
+  "connect_prompt": "Connect SurrealDB to Even: call connect_begin(\"surrealdb\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SURREALDB_PASSWORD",
+    "username_label": "SurrealDB root username"
+  },
+  "headers": {
+    "Surreal-NS": "main",
+    "Surreal-DB": "main"
+  },
+  "tools": [
+    {
+      "name": "get_health",
+      "description": "Check if the database server and storage engine are running.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    },
+    {
+      "name": "select",
+      "description": "Select all records from a table.",
+      "method": "GET",
+      "path": "/key/{table}",
+      "params": {
+        "table": { "type": "string", "in": "path", "description": "Table name." }
+      },
+      "required": ["table"]
+    },
+    {
+      "name": "create_record",
+      "description": "Create a new record in a table. The body is the record data as a JSON object.",
+      "method": "POST",
+      "path": "/key/{table}",
+      "body": "json",
+      "params": {
+        "table": { "type": "string", "in": "path", "description": "Table name." }
+      },
+      "required": ["table"]
+    },
+    {
+      "name": "get_record",
+      "description": "Get a single record by its id.",
+      "method": "GET",
+      "path": "/key/{table}/{id}",
+      "params": {
+        "table": { "type": "string", "in": "path", "description": "Table name." },
+        "id": { "type": "string", "in": "path", "description": "Record id." }
+      },
+      "required": ["table", "id"]
+    },
+    {
+      "name": "sql_query",
+      "description": "Execute a raw SurrealQL query (SELECT, CREATE, UPDATE, DEFINE, etc.).",
+      "method": "POST",
+      "path": "/sql",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "SurrealQL query string." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "update_record",
+      "description": "Update an existing record in a table (merge).",
+      "method": "PATCH",
+      "path": "/key/{table}/{id}",
+      "body": "json",
+      "params": {
+        "table": { "type": "string", "in": "path", "description": "Table name." },
+        "id": { "type": "string", "in": "path", "description": "Record id." }
+      },
+      "required": ["table", "id"]
+    },
+    {
+      "name": "delete_record",
+      "description": "Delete a record by its id.",
+      "method": "DELETE",
+      "path": "/key/{table}/{id}",
+      "params": {
+        "table": { "type": "string", "in": "path", "description": "Table name." },
+        "id": { "type": "string", "in": "path", "description": "Record id." }
+      },
+      "required": ["table", "id"]
+    },
+    {
+      "name": "signup",
+      "description": "Sign up a new user for a scope using email/password authentication.",
+      "method": "POST",
+      "path": "/signup",
+      "body": "json",
+      "params": {
+        "SC": { "type": "string", "in": "query", "description": "Scope name." },
+        "email": { "type": "string", "in": "body", "description": "User email." },
+        "pass": { "type": "string", "in": "body", "description": "User password." }
+      },
+      "required": ["SC", "email", "pass"]
+    },
+    {
+      "name": "signin",
+      "description": "Sign in (authenticate) to a scope with email/password. Returns a JWT token.",
+      "method": "POST",
+      "path": "/signin",
+      "body": "json",
+      "params": {
+        "SC": { "type": "string", "in": "query", "description": "Scope name." },
+        "email": { "type": "string", "in": "body", "description": "User email." },
+        "pass": { "type": "string", "in": "body", "description": "User password." }
+      },
+      "required": ["SC", "email", "pass"]
+    },
+    {
+      "name": "set_namespace",
+      "description": "Switch the active namespace (USE NS).",
+      "method": "POST",
+      "path": "/sql",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "SurrealQL: USE NS <name>; USE DB <name>;" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_tables",
+      "description": "List all table names in the current namespace/database (INFO TABLE).",
+      "method": "POST",
+      "path": "/sql",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "SurrealQL: INFO TABLE;" }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "define_table",
+      "description": "Create or update a table schema using DEFINE TABLE.",
+      "method": "POST",
+      "path": "/sql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "DEFINE TABLE statement." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "kill_query",
+      "description": "Kill (cancel) a running query by its UUID.",
+      "method": "DELETE",
+      "path": "/sql/{query_uuid}",
+      "params": {
+        "query_uuid": { "type": "string", "in": "path", "description": "Query UUID from sql_query response." }
+      },
+      "required": ["query_uuid"]
+    }
+  ]
+}

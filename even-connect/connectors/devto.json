@@ -1,0 +1,137 @@
+{
+  "id": "devto",
+  "name": "DEV Community",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://dev.to/api",
+  "docs": "https://developers.forem.com/api",
+  "use_case": "Publish articles to DEV Community and track comments to engage with readers.",
+  "domain": "dev.to",
+  "aliases": ["articles", "blog", "community", "posts", "forem"],
+  "key_guide": {
+    "url": "https://dev.to/settings/extensions",
+    "steps": [
+      "Go to DEV > Settings > Extensions.",
+      "Scroll to the DEV API Keys section.",
+      "Copy your API key."
+    ],
+    "key_hint": "40-char hex key"
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect DEV to Even: call connect_begin(\"devto\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEVTO_API_KEY",
+    "in": "header",
+    "header": "api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Get the authenticated user's profile and stats.",
+      "method": "GET",
+      "path": "/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_articles",
+      "description": "List articles (posts), newest first.",
+      "method": "GET",
+      "path": "/articles",
+      "params": {
+        "tag": { "type": "string", "in": "query", "description": "Filter by tag, e.g. javascript." },
+        "username": { "type": "string", "in": "query", "description": "Filter by author username." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-100)." }
+      }
+    },
+    {
+      "name": "get_article",
+      "description": "Get a single article by id.",
+      "method": "GET",
+      "path": "/articles/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Article id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_article",
+      "description": "Create a new article (draft).",
+      "method": "POST",
+      "path": "/articles",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Article title." },
+        "body_markdown": { "type": "string", "in": "body", "description": "Article content in markdown." },
+        "tags": { "type": "string", "in": "body", "description": "Comma-separated tags, max 4." },
+        "published": { "type": "boolean", "in": "body", "description": "Set to true to publish immediately (default false)." }
+      },
+      "required": ["title", "body_markdown"]
+    },
+    {
+      "name": "list_comments",
+      "description": "List comments on an article.",
+      "method": "GET",
+      "path": "/comments",
+      "params": {
+        "a_id": { "type": "integer", "in": "query", "description": "Article id." }
+      },
+      "required": ["a_id"]
+    },
+    {
+      "name": "update_article",
+      "description": "Update an existing article by id.",
+      "method": "PUT",
+      "path": "/articles/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Article id." },
+        "title": { "type": "string", "in": "body", "description": "Article title." },
+        "body_markdown": { "type": "string", "in": "body", "description": "Article content in markdown." },
+        "tags": { "type": "string", "in": "body", "description": "Comma-separated tags, max 4." },
+        "published": { "type": "boolean", "in": "body", "description": "Whether the article is published." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get a user profile by id.",
+      "method": "GET",
+      "path": "/users/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "User id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "my_articles",
+      "description": "List the authenticated user's articles (both published and unpublished).",
+      "method": "GET",
+      "path": "/articles/me/all",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-100)." }
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List all available tags on DEV.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-100)." }
+      }
+    },
+    {
+      "name": "add_comment",
+      "description": "Create a comment on an article.",
+      "method": "POST",
+      "path": "/comments",
+      "body": "json",
+      "params": {
+        "comment": { "type": "object", "in": "body", "description": "{\"body_markdown\": \"...\", \"article_id\": 123}." }
+      },
+      "required": ["comment"]
+    }
+  ]
+}

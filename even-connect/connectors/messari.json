@@ -1,0 +1,129 @@
+{
+  "id": "messari",
+  "name": "Messari",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://api.messari.io",
+  "docs": "https://docs.messari.io",
+  "use_case": "Search for crypto assets by category and retrieve curated news feed from Messari.",
+  "domain": "messari.io",
+  "aliases": ["messari-io", "research", "crypto intel", "crypto research"],
+  "key_guide": {
+    "url": "https://messari.io/account/api",
+    "steps": [
+      "Log in to your Messari account.",
+      "Go to Account > API Access.",
+      "Generate a new API key and copy it.",
+      "Send it in the x-messari-api-key header."
+    ],
+    "key_hint": "your-messari-api-key"
+  },
+  "verify": { "tool": "get_assets", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Messari to Even: call connect_begin(\"messari\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MESSARI_API_KEY",
+    "in": "header",
+    "header": "x-messari-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_assets",
+      "description": "List all available crypto assets with coverage info. Supports filtering by sector, category, or search term.",
+      "method": "GET",
+      "path": "/metrics/v2/assets",
+      "params": {
+        "category": { "type": "string", "in": "query", "description": "Filter by category, e.g. layer-1, defi." },
+        "sector": { "type": "string", "in": "query", "description": "Filter by sector." },
+        "search": { "type": "string", "in": "query", "description": "Search by name or symbol." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_asset_details",
+      "description": "Get detailed information for one or more assets including market data, supply, and qualitative info.",
+      "method": "GET",
+      "path": "/metrics/v2/assets/details",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated asset ids." },
+        "slugs": { "type": "string", "in": "query", "description": "Comma-separated slugs, e.g. bitcoin, ethereum." }
+      }
+    },
+    {
+      "name": "get_all_time_highs",
+      "description": "Get ATH (all-time high) data for one or more assets.",
+      "method": "GET",
+      "path": "/metrics/v2/assets/ath",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated asset ids." },
+        "slugs": { "type": "string", "in": "query", "description": "Comma-separated slugs." }
+      }
+    },
+    {
+      "name": "get_news_feed",
+      "description": "Get curated crypto news feed aggregated from 500+ sources.",
+      "method": "GET",
+      "path": "/news/v1/news/feed",
+      "params": {
+        "source_ids": { "type": "string", "in": "query", "description": "Filter by source id." },
+        "asset_ids": { "type": "string", "in": "query", "description": "Filter by asset id." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of articles (default 20)." }
+      }
+    },
+    {
+      "name": "get_exchanges",
+      "description": "List exchanges with spot volume, futures volume, and open interest data.",
+      "method": "GET",
+      "path": "/exchanges/v1/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 20)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_timeseries",
+      "description": "Get historical time-series data (price, volume, market cap) for one or more assets.",
+      "method": "GET",
+      "path": "/metrics/v2/assets/timeseries",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated asset ids." },
+        "slugs": { "type": "string", "in": "query", "description": "Comma-separated slugs." },
+        "interval": { "type": "string", "in": "query", "description": "Interval: 1d, 1w, 1m, 1y." },
+        "start": { "type": "string", "in": "query", "description": "Start date in YYYY-MM-DD format." },
+        "end": { "type": "string", "in": "query", "description": "End date in YYYY-MM-DD format." }
+      }
+    },
+    {
+      "name": "get_market_data",
+      "description": "Get current market data for one or more assets including price, volume, supply, and market cap.",
+      "method": "GET",
+      "path": "/metrics/v2/market-data",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated asset ids." },
+        "slugs": { "type": "string", "in": "query", "description": "Comma-separated slugs." }
+      }
+    },
+    {
+      "name": "get_asset_profile",
+      "description": "Get qualitative profile of an asset including description, website, social links, and tags.",
+      "method": "GET",
+      "path": "/metrics/v2/assets/profile",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated asset ids." },
+        "slugs": { "type": "string", "in": "query", "description": "Comma-separated slugs." }
+      }
+    },
+    {
+      "name": "get_asset_news",
+      "description": "Get news articles related to a specific asset.",
+      "method": "GET",
+      "path": "/news/v1/news/feed",
+      "params": {
+        "asset_ids": { "type": "string", "in": "query", "description": "Asset id to get news for." },
+        "limit": { "type": "integer", "in": "query", "description": "Number of articles (default 20)." }
+      }
+    }
+  ]
+}

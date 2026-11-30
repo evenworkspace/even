@@ -1,0 +1,142 @@
+{
+  "id": "checkly",
+  "name": "Checkly",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.checklyhq.com",
+  "docs": "https://www.checklyhq.com/docs/api/",
+  "use_case": "List Checkly synthetic browser checks, retrieve recent check results, and review maintenance windows for uptime monitoring.",
+  "domain": "checklyhq.com",
+  "aliases": ["synthetic monitoring", "playwright", "e2e", "browser check", "api check"],
+  "key_guide": {
+    "url": "https://app.checklyhq.com/account/api-keys",
+    "steps": [
+      "Log in to Checkly, go to Account Settings > API Keys.",
+      "Click 'Create API Key', name it, select scopes, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "Checkly API key"
+  },
+  "verify": { "tool": "list_accounts" },
+  "connect_prompt": "Connect Checkly to Even: call connect_begin(\"checkly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CHECKLY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_accounts",
+      "description": "Check the token: list accounts accessible with this API key.",
+      "method": "GET",
+      "path": "/v1/accounts",
+      "params": {}
+    },
+    {
+      "name": "list_checks",
+      "description": "List all checks in the account.",
+      "method": "GET",
+      "path": "/v1/checks",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "get_check",
+      "description": "Get details of a specific check by id.",
+      "method": "GET",
+      "path": "/v1/checks/{check_id}",
+      "params": {
+        "check_id": { "type": "string", "in": "path", "description": "Check ID." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "list_check_results",
+      "description": "List recent check results for a check.",
+      "method": "GET",
+      "path": "/v1/checks/{check_id}/results",
+      "params": {
+        "check_id": { "type": "string", "in": "path", "description": "Check ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "list_maintenance_windows",
+      "description": "List maintenance windows in the account.",
+      "method": "GET",
+      "path": "/v1/maintenance-windows",
+      "params": {}
+    },
+    {
+      "name": "create_check",
+      "description": "Create a new API or browser check. `check_type` is api or browser. For browser checks, `script` contains the Playwright code.",
+      "method": "POST",
+      "path": "/v1/checks",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Check name." },
+        "check_type": { "type": "string", "in": "body", "description": "api or browser." },
+        "frequency": { "type": "integer", "in": "body", "description": "Check frequency in minutes (1, 5, 10, 30, 60, 720, 1440)." },
+        "locations": { "type": "array", "in": "body", "description": "Array of location slugs, e.g. us-east-1." }
+      },
+      "required": ["name", "check_type", "frequency"]
+    },
+    {
+      "name": "delete_check",
+      "description": "Permanently delete a check by id.",
+      "method": "DELETE",
+      "path": "/v1/checks/{check_id}",
+      "params": {
+        "check_id": { "type": "string", "in": "path", "description": "Check ID." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "list_check_groups",
+      "description": "List check groups which are used to organise checks and apply common configuration.",
+      "method": "GET",
+      "path": "/v1/check-groups",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "create_check_group",
+      "description": "Create a new check group with common configuration for a set of checks.",
+      "method": "POST",
+      "path": "/v1/check-groups",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Check group name." },
+        "locations": { "type": "array", "in": "body", "description": "Array of location slugs." },
+        "frequency": { "type": "integer", "in": "body", "description": "Check frequency in minutes." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_alert_channels",
+      "description": "List configured alert channels (Slack, email, PagerDuty, etc.) in the account.",
+      "method": "GET",
+      "path": "/v1/alert-channels",
+      "params": {}
+    },
+    {
+      "name": "create_maintenance_window",
+      "description": "Create a maintenance window to suppress alerts during scheduled maintenance. `starts_at` and `ends_at` are ISO 8601 timestamps.",
+      "method": "POST",
+      "path": "/v1/maintenance-windows",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Maintenance window name." },
+        "starts_at": { "type": "string", "in": "body", "description": "ISO 8601 start time." },
+        "ends_at": { "type": "string", "in": "body", "description": "ISO 8601 end time." }
+      },
+      "required": ["name", "starts_at", "ends_at"]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "id": "mux",
+  "name": "Mux",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.mux.com",
+  "docs": "https://docs.mux.com/api-reference",
+  "use_case": "List all video assets on Mux and create new video assets from URLs.",
+  "domain": "mux.com",
+  "aliases": ["video", "streaming", "encoding", "live stream", "assets"],
+  "key_guide": {
+    "url": "https://dashboard.mux.com/settings/access-tokens",
+    "steps": [
+      "Go to Mux Dashboard > Settings > Access Tokens.",
+      "Click 'Generate New Token', give it a name, and select a scope (Video, Data).",
+      "Copy the Token ID and Token Secret; the secret is shown once.",
+      "Use the Token ID as the username and Token Secret as the password."
+    ],
+    "key_hint": "Token ID + Token Secret (HTTP Basic Auth)"
+  },
+  "verify": { "tool": "list_assets" },
+  "connect_prompt": "Connect Mux to Even: call connect_begin(\"mux\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MUX_TOKEN_SECRET",
+    "username_label": "Mux Token ID"
+  },
+  "tools": [
+    {
+      "name": "list_assets",
+      "description": "List all video assets on the account, with pagination and optional status filter.",
+      "method": "GET",
+      "path": "/video/v1/assets",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Number of items per page (default 25)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "get_asset",
+      "description": "Get details of a single video asset by id, including status, tracks, and playback IDs.",
+      "method": "GET",
+      "path": "/video/v1/assets/{asset_id}",
+      "params": {
+        "asset_id": { "type": "string", "in": "path", "description": "Asset id from list_assets." }
+      },
+      "required": ["asset_id"]
+    },
+    {
+      "name": "create_asset",
+      "description": "Create a new video asset from a URL. The asset is asynchronously prepared for playback.",
+      "method": "POST",
+      "path": "/video/v1/assets",
+      "body": "json",
+      "params": {
+        "input": { "type": "array", "in": "body", "description": "Array of input objects, each with a `url` field pointing to the video file." },
+        "playback_policy": { "type": "array", "in": "body", "description": "Array of playback policies, e.g. [\"public\"]." },
+        "video_quality": { "type": "string", "in": "body", "description": "basic, plus, or premium (default account setting)." }
+      },
+      "required": ["input", "playback_policy"]
+    },
+    {
+      "name": "list_live_streams",
+      "description": "List all live streams for the account.",
+      "method": "GET",
+      "path": "/video/v1/live-streams",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 25)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_uploads",
+      "description": "List direct uploads (pending, uploading, or completed).",
+      "method": "GET",
+      "path": "/video/v1/uploads",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Items per page (default 25)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "delete_asset",
+      "description": "Permanently delete a video asset by id.",
+      "method": "DELETE",
+      "path": "/video/v1/assets/{asset_id}",
+      "params": {
+        "asset_id": { "type": "string", "in": "path", "description": "Asset id from list_assets." }
+      },
+      "required": ["asset_id"]
+    },
+    {
+      "name": "create_live_stream",
+      "description": "Create a new live stream. Returns the stream key and RTMP/SRT endpoint URLs needed to broadcast.",
+      "method": "POST",
+      "path": "/video/v1/live-streams",
+      "body": "json",
+      "params": {
+        "playback_policy": { "type": "array", "in": "body", "description": "Array of playback policies, e.g. [\"public\"]." },
+        "new_asset_settings": { "type": "object", "in": "body", "description": "Settings for the recorded asset, e.g. {\"playback_policy\":[\"public\"]}." }
+      },
+      "required": ["playback_policy"]
+    },
+    {
+      "name": "get_live_stream",
+      "description": "Get a single live stream by id, including its status (idle, active, disabled) and stream key.",
+      "method": "GET",
+      "path": "/video/v1/live-streams/{live_stream_id}",
+      "params": {
+        "live_stream_id": { "type": "string", "in": "path", "description": "Live stream id." }
+      },
+      "required": ["live_stream_id"]
+    }
+  ]
+}

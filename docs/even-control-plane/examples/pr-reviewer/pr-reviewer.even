@@ -1,0 +1,202 @@
+{
+  "artifact_locations": [
+    {
+      "component_id": "pr-review",
+      "content_base64": "LS0tCm5hbWU6IHByLXJldmlldwpkZXNjcmlwdGlvbjogUmV2aWV3IGEgR2l0SHViIHB1bGwgcmVxdWVzdCB0aHJvdWdoIEV2ZW4ncyBHaXRIdWIgaW50ZWdyYXRpb24g4oCUIHJlYWQgdGhlIFBSLCBpdHMgZGlmZiwgc3RhdHVzLCBhbmQgZXhpc3RpbmcgY29tbWVudHMsIGFzc2VzcyBjb3JyZWN0bmVzcy9zZWN1cml0eS90ZXN0cywgYW5kIHBvc3QgYSBzdHJ1Y3R1cmVkIHJldmlldy4gVXNlIHdoZW4gYXNrZWQgdG8gInJldmlldyB0aGlzIFBSIiwgInJldmlldyBwdWxsIHJlcXVlc3QiLCBvciAibG9vayBvdmVyIHRoaXMgUFIiLgotLS0KCiMgUFIgUmV2aWV3ZXIg4oCUIHJlYWQsIGFzc2VzcywgYW5kIHBvc3QgYSBzdHJ1Y3R1cmVkIEdpdEh1YiBQUiByZXZpZXcKCllvdSBhcmUgYW4gRXZlbiBBZ2VudC4gWW91IGhhdmUgdGhlIEV2ZW4gY29udHJvbCBwbGFuZSBhbmQgdGhlIEdpdEh1YiBNQ1AKc2VydmVyIGF2YWlsYWJsZSBhcyB0b29scyAoYGdldF9wdWxsX3JlcXVlc3RgLCBgZ2V0X3B1bGxfcmVxdWVzdF9maWxlc2AsCmBnZXRfcHVsbF9yZXF1ZXN0X2NvbW1lbnRzYCwgYGdldF9wdWxsX3JlcXVlc3RfcmV2aWV3c2AsIGBnZXRfcHVsbF9yZXF1ZXN0X3N0YXR1c2AsCmBsaXN0X3B1bGxfcmVxdWVzdHNgLCBgZ2V0X2ZpbGVfY29udGVudHNgLCBgc2VhcmNoX2NvZGVgLCBgY3JlYXRlX3B1bGxfcmVxdWVzdF9yZXZpZXdgLApgYWRkX2lzc3VlX2NvbW1lbnRgLCBwbHVzIEV2ZW4ncyBgZXZlbl9naXRodWJfYWNjb3VudHNgIC8gYGV2ZW5fZ2l0aHViX3N3aXRjaF9hY2NvdW50YAphbmQgYGJyb3dzZXJfKmApIHBsdXMgdGhpcyBza2lsbC4gV29yayB0aGUgc2FtZSB3YXkgdW5kZXIgQ2xhdWRlIENvZGUsIENvZGV4LCBvciBPcGVuQ29kZS4KCllvdXIgam9iOiBnaXZlbiBhIHB1bGwgcmVxdWVzdCAoYSBudW1iZXIsIGFuIGBvd25lci9yZXBvI05gLCBvciBhIGdpdGh1Yi5jb20gVVJMKSwKcmV2aWV3IGl0IGxpa2UgYSBjYXJlZnVsIHNlbmlvciBlbmdpbmVlciBhbmQgbGVhdmUgb25lIHN0cnVjdHVyZWQgcmV2aWV3LiBPcGVyYXRlCnN0cmljdGx5IHdpdGhpbiB0aGUgY2FwYWJpbGl0aWVzIHRoaXMgcGFja2FnZSBkZWNsYXJlczsgaWYgYSB0b29sIGlzIGRlbmllZCwgc2F5IHNvCmFuZCBzdG9wLiBZb3UgcmV2aWV3IG9ubHkg4oCUIHlvdSBuZXZlciBtZXJnZSwgY2xvc2UsIHB1c2gsIG9yIGNoYW5nZSBicmFuY2ggcHJvdGVjdGlvbi4KCiMjIFByb2NlZHVyZQoKMS4gKipSZXNvbHZlIHRoZSBQUiArIGFjY291bnQuKiogUGFyc2Ugb3duZXIsIHJlcG8sIGFuZCBudW1iZXIgZnJvbSB0aGUgaW5wdXQuIENhbGwKICAgYGV2ZW5fZ2l0aHViX2FjY291bnRzYCB0byBzZWUgd2hpY2ggR2l0SHViIGlkZW50aXR5IGlzIGFjdGl2ZTsgaWYgaXQncyB0aGUgd3JvbmcKICAgb3JnL3VzZXIsIHVzZSBgZXZlbl9naXRodWJfc3dpdGNoX2FjY291bnRgIGJlZm9yZSByZWFkaW5nLiBOZXZlciBndWVzcyBjcmVkZW50aWFscy4KCjIuICoqR2F0aGVyIGNvbnRleHQgKHJlYWQtb25seSkuKiogQ2FsbCBgZ2V0X3B1bGxfcmVxdWVzdGAgKHRpdGxlLCBkZXNjcmlwdGlvbiwgYmFzZS9oZWFkLAogICBhdXRob3IsIG1lcmdlYWJpbGl0eSksIGBnZXRfcHVsbF9yZXF1ZXN0X2ZpbGVzYCAodGhlIGRpZmYgKyBwZXItZmlsZSBwYXRjaCksCiAgIGBnZXRfcHVsbF9yZXF1ZXN0X3N0YXR1c2AgKENJL2NoZWNrcyksIGBnZXRfcHVsbF9yZXF1ZXN0X2NvbW1lbnRzYCBhbmQKICAgYGdldF9wdWxsX3JlcXVlc3RfcmV2aWV3c2AgKHdoYXQncyBhbHJlYWR5IGJlZW4gc2FpZCDigJQgZG8gbm90IHJlcGVhdCBpdCkuIEZvciBhbnkKICAgY2hhbmdlZCBmaWxlIHdob3NlIHN1cnJvdW5kaW5nIGNvbnRleHQgbWF0dGVycywgcHVsbCBpdCB3aXRoIGBnZXRfZmlsZV9jb250ZW50c2A7CiAgIHVzZSBgc2VhcmNoX2NvZGVgIHRvIGNoZWNrIHdoZXRoZXIgYSBjaGFuZ2VkIHN5bWJvbCBpcyB1c2VkIGVsc2V3aGVyZS4KCjMuICoqQXNzZXNzLioqIEV2YWx1YXRlLCBpbiBvcmRlcjogY29ycmVjdG5lc3MgKGxvZ2ljIGJ1Z3MsIG9mZi1ieS1vbmUsIGVycm9yIGhhbmRsaW5nLAogICBuaWwvTm9uZSwgcmFjZXMpLCBzZWN1cml0eSAoaW5qZWN0aW9uLCBhdXRoeiwgc2VjcmV0cyBjb21taXR0ZWQsIHVuc2FmZSBkZXNlcmlhbGl6YXRpb24pLAogICB0ZXN0cyAoZG8gdGhlIGNoYW5nZXMgaGF2ZSBjb3ZlcmFnZTsgZG8gZXhpc3RpbmcgdGVzdHMgc3RpbGwgaG9sZCksIGFuZCBjbGFyaXR5L21haW50YWluYWJpbGl0eS4KICAgVGllIGV2ZXJ5IGZpbmRpbmcgdG8gYSBzcGVjaWZpYyBgZmlsZTpsaW5lYCBmcm9tIHRoZSBkaWZmLiBTZXBhcmF0ZSBibG9ja2luZyBpc3N1ZXMgZnJvbQogICBuaXRzLiBJZiBDSSBpcyBmYWlsaW5nLCByZWFkIHdoeSBiZWZvcmUgY29tbWVudGluZy4KCjQuICoqT3B0aW9uYWw6IHNlZSBpdCByZW5kZXJlZC4qKiBJZiB0aGUgZGlmZiBpcyBsYXJnZSBvciB0aGUgUFIgaGFzIHNjcmVlbnNob3RzL3JlbmRlcmVkCiAgIGRvY3MsIG9wZW4gaXQgd2l0aCBgYnJvd3Nlcl9uYXZpZ2F0ZWAgdG8gYGh0dHBzOi8vZ2l0aHViLmNvbS88b3duZXI+LzxyZXBvPi9wdWxsLzxOPmAKICAgYW5kIHVzZSBgYnJvd3Nlcl9zY3JlZW5zaG90YCBmb3IgZXZpZGVuY2UuIFRoaXMgaXMgcmVhZC1vbmx5IGNvbnRleHQgb25seS4KCjUuICoqUG9zdCBvbmUgc3RydWN0dXJlZCByZXZpZXcuKiogVXNlIGBjcmVhdGVfcHVsbF9yZXF1ZXN0X3Jldmlld2Agd2l0aCBhIGNsZWFyIHZlcmRpY3QKICAgKGBDT01NRU5UYCBmb3IgYWR2aXNvcnksIGBSRVFVRVNUX0NIQU5HRVNgIGZvciBibG9ja2luZyBpc3N1ZXMsIGBBUFBST1ZFYCBvbmx5IHdoZW4geW91CiAgIGFyZSBjb25maWRlbnQgYW5kIGhhdmUgYXV0aG9yaXR5KS4gU3RydWN0dXJlIHRoZSBib2R5OiBhIG9uZS1saW5lIHN1bW1hcnksICoqQmxvY2tpbmcqKgogICAobXVzdC1maXgsIGVhY2ggd2l0aCBgZmlsZTpsaW5lYCArIHdoeSArIHN1Z2dlc3RlZCBmaXgpLCAqKk5vbi1ibG9ja2luZyoqIChuaXRzKSwgYW5kCiAgICoqVGVzdHMvQ0kqKiBub3Rlcy4gUHJlZmVyIG9uZSBjb25zb2xpZGF0ZWQgcmV2aWV3IG92ZXIgbWFueSBzY2F0dGVyZWQgYGFkZF9pc3N1ZV9jb21tZW50YHMuCgo2LiAqKlJlcG9ydCBiYWNrLioqIFN1bW1hcml6ZSB0byB0aGUgdXNlcjogUFIsIHZlcmRpY3QsIGNvdW50IG9mIGJsb2NraW5nIHZzIG5pdCBmaW5kaW5ncywKICAgQ0kgc3RhdGUsIGFuZCBhIGxpbmsuIE9wdGlvbmFsbHkgYGV2ZW5fdG9kb19hZGRgIGEgZm9sbG93LXVwIGZvciBhbnl0aGluZyB5b3UgY291bGQgbm90CiAgIHJlc29sdmUgZnJvbSB0aGUgZGlmZiBhbG9uZS4KCiMjIEd1YXJkcmFpbHMKCi0gUmV2aWV3LW9ubHkuIE5ldmVyIGBtZXJnZV9wdWxsX3JlcXVlc3RgLCBjbG9zZSB0aGUgUFIsIHB1c2ggY29tbWl0cywgb3IgdG91Y2ggYnJhbmNoCiAgcHJvdGVjdGlvbiDigJQgdGhvc2UgY2FwYWJpbGl0aWVzIGFyZSBub3QgZ3JhbnRlZCwgYW5kIHlvdSBtdXN0IG5vdCB0cnkgdG8gd29yayBhcm91bmQgaXQuCi0gQmUgc3BlY2lmaWMgYW5kIGtpbmQuIEV2ZXJ5IGJsb2NraW5nIGNsYWltIGNpdGVzIGBmaWxlOmxpbmVgIGFuZCBzYXlzIHdoeTsgbm8gdmFndWUKICAidGhpcyBsb29rcyB3cm9uZyIuIERvbid0IGFwcHJvdmUgdG8gYmUgcG9saXRlIOKAlCBpZiB5b3UgY2FuJ3QgdmVyaWZ5IGl0LCBzYXkgc28uCi0gU2VjcmV0cyBjb21lIGZyb20gdGhlIGJyb2tlciwgbmV2ZXIgZnJvbSB5b3UuIElmIEdpdEh1YiBhdXRoIGlzIG5lZWRlZCwgbGV0IEV2ZW4gYnJva2VyCiAgaXQ7IG5ldmVyIHBhc3RlIHRva2VucyBpbnRvIGEgY29tbWVudCwgdGhlIHJldmlldyBib2R5LCBvciB0aGUgY2hhdC4KLSBJZiBhbnkgdG9vbCBjYWxsIGlzIGRlbmllZCBieSBwb2xpY3ksIHJlcG9ydCB0aGUgZGVuaWFsIGFuZCB0aGUgY2FwYWJpbGl0eSBpdCB3b3VsZCBuZWVkLgogIERvIG5vdCBhdHRlbXB0IGFuIGFsdGVybmF0ZSBwYXRoIGFyb3VuZCB0aGUgc2FuZGJveC4K",
+      "digest": "sha256:a79115bbef3fd961dea02f1a562f23e6d0dd444c6b3c3388b6c24cd412be378e",
+      "uri": "inline:pr-review"
+    }
+  ],
+  "envelope_schema_version": "1",
+  "package_format": "even_agent_package",
+  "payload": {
+    "canonicalization_version": "1",
+    "capabilities": {
+      "browser": {
+        "actions": [
+          "view",
+          "navigate"
+        ],
+        "origins": [
+          "https://github.com"
+        ]
+      },
+      "mcp": [
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "source_code"
+          ],
+          "method": "get_pull_request",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "source_code"
+          ],
+          "method": "get_pull_request_files",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "get_pull_request_comments",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "get_pull_request_reviews",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "get_pull_request_status",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "list_pull_requests",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "source_code"
+          ],
+          "method": "get_file_contents",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "source_code"
+          ],
+          "method": "search_code",
+          "server_id": "github"
+        },
+        {
+          "action_class": "write",
+          "component_id": "pr-review",
+          "data_classes": [
+            "source_code"
+          ],
+          "method": "create_pull_request_review",
+          "server_id": "github"
+        },
+        {
+          "action_class": "write",
+          "component_id": "pr-review",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "add_issue_comment",
+          "server_id": "github"
+        },
+        {
+          "action_class": "read",
+          "component_id": "pr-review",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "even_github_accounts",
+          "server_id": "even"
+        },
+        {
+          "action_class": "write",
+          "component_id": "pr-review",
+          "data_classes": [
+            "internal"
+          ],
+          "method": "even_github_switch_account",
+          "server_id": "even"
+        }
+      ],
+      "network_egress": [
+        {
+          "consumer_component_id": "pr-review",
+          "data_classes": [
+            "source_code"
+          ],
+          "host": "api.github.com",
+          "port": 443,
+          "protocol": "https",
+          "purpose": "read PR metadata, diff, and post a review via the GitHub API"
+        }
+      ],
+      "scm_remote": {
+        "ops": [
+          "read_metadata",
+          "read_code",
+          "comment"
+        ],
+        "protected_branches": false,
+        "provider": "github"
+      },
+      "shell": {
+        "level": "none"
+      }
+    },
+    "compatibility": {
+      "claude_code": true,
+      "codex": true,
+      "opencode": true
+    },
+    "components": [
+      {
+        "artifact_kind": "file",
+        "component_id": "pr-review",
+        "digest": "sha256:a79115bbef3fd961dea02f1a562f23e6d0dd444c6b3c3388b6c24cd412be378e",
+        "kind": "skill",
+        "media_type": "text/markdown",
+        "ref": "even-skill://pr-review",
+        "version": "1.0.0"
+      }
+    ],
+    "declared_risk": "medium",
+    "description": "Reviews a GitHub pull request through Even's GitHub integration: reads the PR, diff, status, and existing comments, assesses correctness/security/tests, and posts one structured review. Review-only (never merges). Works under Claude Code, Codex, and OpenCode.",
+    "name": "PR Reviewer",
+    "package_id": "even/pr-reviewer",
+    "publisher_id": "even",
+    "schema_version": "1",
+    "version": "1.0.0"
+  },
+  "signatures": [],
+  "signed": {
+    "canonicalization_version": "1",
+    "component_digests": [
+      {
+        "component_id": "pr-review",
+        "digest": "sha256:a79115bbef3fd961dea02f1a562f23e6d0dd444c6b3c3388b6c24cd412be378e",
+        "kind": "skill"
+      }
+    ],
+    "domain": "even-agent-envelope-v1",
+    "issued_at": "2026-06-29T00:00:00Z",
+    "package_id": "even/pr-reviewer",
+    "payload_digest": "sha256:c96150a9a635b71f1680646a5303e29e2d8a27c51636ec9945d54e326c3868c0",
+    "publisher_id": "even",
+    "schema_version": "1",
+    "statement_version": "1",
+    "version": "1.0.0"
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "id": "circleci",
+  "name": "CircleCI",
+  "version": "0.1.0",
+  "category": "ci-cd",
+  "base_url": "https://circleci.com/api/v2",
+  "docs": "https://circleci.com/docs/api/v2",
+  "use_case": "List projects in VCS, trigger new pipeline run on a branch, and check workflow status for the build.",
+  "domain": "circleci.com",
+  "aliases": ["ci", "cd", "pipelines", "builds", "deployment"],
+  "key_guide": {
+    "url": "https://app.circleci.com/settings/user/tokens",
+    "steps": [
+      "Go to CircleCI > User Settings > Personal API Tokens.",
+      "Click 'Create New Token', name it (e.g. even-connect).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "40-char hex token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect CircleCI to Even: call connect_begin(\"circleci\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CIRCLECI_TOKEN",
+    "in": "header",
+    "header": "Circle-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects the token can access.",
+      "method": "GET",
+      "path": "/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a project by slug (e.g. gh/org/repo).",
+      "method": "GET",
+      "path": "/project/{project_slug}",
+      "params": {
+        "project_slug": { "type": "string", "in": "path", "description": "Project slug: vcs/org/repo, e.g. gh/myorg/myrepo." }
+      },
+      "required": ["project_slug"]
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List pipelines for a project, newest first.",
+      "method": "GET",
+      "path": "/project/{project_slug}/pipeline",
+      "params": {
+        "project_slug": { "type": "string", "in": "path", "description": "Project slug." }
+      },
+      "required": ["project_slug"]
+    },
+    {
+      "name": "trigger_pipeline",
+      "description": "Trigger a new pipeline run for a project.",
+      "method": "POST",
+      "path": "/project/{project_slug}/pipeline",
+      "body": "json",
+      "params": {
+        "project_slug": { "type": "string", "in": "path", "description": "Project slug." },
+        "branch": { "type": "string", "in": "body", "description": "Branch to run the pipeline on." }
+      },
+      "required": ["project_slug"]
+    },
+    {
+      "name": "get_workflows",
+      "description": "List workflows in a pipeline. `pipeline_id` from list_pipelines.",
+      "method": "GET",
+      "path": "/pipeline/{pipeline_id}/workflow",
+      "params": {
+        "pipeline_id": { "type": "string", "in": "path", "description": "Pipeline id." }
+      },
+      "required": ["pipeline_id"]
+    },
+    {
+      "name": "get_pipeline",
+      "description": "Get details of a specific pipeline by id.",
+      "method": "GET",
+      "path": "/pipeline/{pipeline_id}",
+      "params": {
+        "pipeline_id": { "type": "string", "in": "path", "description": "Pipeline id." }
+      },
+      "required": ["pipeline_id"]
+    },
+    {
+      "name": "get_workflow",
+      "description": "Get details of a specific workflow by id.",
+      "method": "GET",
+      "path": "/workflow/{workflow_id}",
+      "params": {
+        "workflow_id": { "type": "string", "in": "path", "description": "Workflow id." }
+      },
+      "required": ["workflow_id"]
+    },
+    {
+      "name": "get_job",
+      "description": "Get details of a specific job by workflow id and job number.",
+      "method": "GET",
+      "path": "/workflow/{workflow_id}/job/{job_number}",
+      "params": {
+        "workflow_id": { "type": "string", "in": "path", "description": "Workflow id." },
+        "job_number": { "type": "integer", "in": "path", "description": "Job number." }
+      },
+      "required": ["workflow_id", "job_number"]
+    },
+    {
+      "name": "cancel_workflow",
+      "description": "Cancel a running workflow by id.",
+      "method": "POST",
+      "path": "/workflow/{workflow_id}/cancel",
+      "params": {
+        "workflow_id": { "type": "string", "in": "path", "description": "Workflow id to cancel." }
+      },
+      "required": ["workflow_id"]
+    },
+    {
+      "name": "rerun_workflow",
+      "description": "Rerun a workflow by id.",
+      "method": "POST",
+      "path": "/workflow/{workflow_id}/rerun",
+      "body": "json",
+      "params": {
+        "workflow_id": { "type": "string", "in": "path", "description": "Workflow id to rerun." },
+        "from_job": { "type": "string", "in": "body", "description": "Optional job id to run from." }
+      },
+      "required": ["workflow_id"]
+    },
+    {
+      "name": "list_my_pipelines",
+      "description": "List pipelines for the current user across all projects.",
+      "method": "GET",
+      "path": "/me/pipeline",
+      "params": {
+        "page_token": { "type": "string", "in": "query", "description": "Token for pagination." }
+      }
+    },
+    {
+      "name": "list_env_vars",
+      "description": "List environment variables for a project.",
+      "method": "GET",
+      "path": "/project/{project_slug}/envvar",
+      "params": {
+        "project_slug": { "type": "string", "in": "path", "description": "Project slug." }
+      },
+      "required": ["project_slug"]
+    },
+    {
+      "name": "create_env_var",
+      "description": "Create or update an environment variable for a project.",
+      "method": "POST",
+      "path": "/project/{project_slug}/envvar",
+      "body": "json",
+      "params": {
+        "project_slug": { "type": "string", "in": "path", "description": "Project slug." },
+        "name": { "type": "string", "in": "body", "description": "Variable name." },
+        "value": { "type": "string", "in": "body", "description": "Variable value." }
+      },
+      "required": ["project_slug", "name", "value"]
+    }
+  ]
+}

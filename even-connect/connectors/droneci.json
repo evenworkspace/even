@@ -1,0 +1,179 @@
+{
+  "id": "droneci",
+  "name": "Drone CI",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://your-drone-instance.com",
+  "base_url_secret": "DRONE_URL",
+  "base_url_hint": "https://drone.your-org.com (your Drone server URL)",
+  "docs": "https://docs.drone.io/api/",
+  "use_case": "Drone CI lists repositories with pipelines, retrieves build executions, and fetches build logs for debugging.",
+  "domain": "drone.io",
+  "aliases": ["ci", "cd", "pipeline", "build", "continuous integration"],
+  "key_guide": {
+    "url": "https://docs.drone.io/api/overview/#authentication",
+    "steps": [
+      "Log into your Drone CI instance. Go to your user settings (avatar > Account).",
+      "Copy the Personal Access Token shown there.",
+      "Enter your Drone server URL. Paste the token."
+    ],
+    "key_hint": "Drone CI personal access token"
+  },
+  "verify": { "tool": "list_repos" },
+  "connect_prompt": "Connect Drone CI to Even: call connect_begin(\"droneci\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DRONE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_repos",
+      "description": "Check the token: list repositories with Drone CI configured.",
+      "method": "GET",
+      "path": "/api/user/repos",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "get_repo",
+      "description": "Get details of a specific repository by namespace and name.",
+      "method": "GET",
+      "path": "/api/repos/{namespace}/{repo_name}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace (owner)." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["namespace", "repo_name"]
+    },
+    {
+      "name": "list_builds",
+      "description": "List builds (executions) for a repository.",
+      "method": "GET",
+      "path": "/api/repos/{namespace}/{repo_name}/builds",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["namespace", "repo_name"]
+    },
+    {
+      "name": "get_build",
+      "description": "Get details of a specific build by number.",
+      "method": "GET",
+      "path": "/api/repos/{namespace}/{repo_name}/builds/{build_number}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number." }
+      },
+      "required": ["namespace", "repo_name", "build_number"]
+    },
+    {
+      "name": "get_build_logs",
+      "description": "Get build logs for a specific build stage.",
+      "method": "GET",
+      "path": "/api/repos/{namespace}/{repo_name}/builds/{build_number}/logs/{stage}/{step}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number." },
+        "stage": { "type": "integer", "in": "path", "description": "Stage number." },
+        "step": { "type": "integer", "in": "path", "description": "Step number." }
+      },
+      "required": ["namespace", "repo_name", "build_number", "stage", "step"]
+    },
+    {
+      "name": "list_secrets",
+      "description": "List secrets for a repository.",
+      "method": "GET",
+      "path": "/api/repos/{namespace}/{repo_name}/secrets",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["namespace", "repo_name"]
+    },
+    {
+      "name": "create_secret",
+      "description": "Create a new secret in a repository with a name and value.",
+      "method": "POST",
+      "path": "/api/repos/{namespace}/{repo_name}/secrets",
+      "body": "json",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "name": { "type": "string", "in": "body", "description": "Secret name." },
+        "data": { "type": "string", "in": "body", "description": "Secret value." }
+      },
+      "required": ["namespace", "repo_name", "name", "data"]
+    },
+    {
+      "name": "delete_secret",
+      "description": "Delete a secret from a repository by name.",
+      "method": "DELETE",
+      "path": "/api/repos/{namespace}/{repo_name}/secrets/{secret_name}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "secret_name": { "type": "string", "in": "path", "description": "Secret name." }
+      },
+      "required": ["namespace", "repo_name", "secret_name"]
+    },
+    {
+      "name": "restart_build",
+      "description": "Restart a build for a repository by build number.",
+      "method": "POST",
+      "path": "/api/repos/{namespace}/{repo_name}/builds/{build_number}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "build_number": { "type": "integer", "in": "path", "description": "Build number to restart." }
+      },
+      "required": ["namespace", "repo_name", "build_number"]
+    },
+    {
+      "name": "list_crons",
+      "description": "List cron jobs configured for a repository.",
+      "method": "GET",
+      "path": "/api/repos/{namespace}/{repo_name}/crons",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["namespace", "repo_name"]
+    },
+    {
+      "name": "create_cron",
+      "description": "Create a new cron job for a repository with an expression and branch.",
+      "method": "POST",
+      "path": "/api/repos/{namespace}/{repo_name}/crons",
+      "body": "json",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "expr": { "type": "string", "in": "body", "description": "Cron expression, e.g. @daily." },
+        "branch": { "type": "string", "in": "body", "description": "Branch name." }
+      },
+      "required": ["namespace", "repo_name", "expr", "branch"]
+    },
+    {
+      "name": "delete_cron",
+      "description": "Delete a cron job from a repository by cron id.",
+      "method": "DELETE",
+      "path": "/api/repos/{namespace}/{repo_name}/crons/{cron_id}",
+      "params": {
+        "namespace": { "type": "string", "in": "path", "description": "Repository namespace." },
+        "repo_name": { "type": "string", "in": "path", "description": "Repository name." },
+        "cron_id": { "type": "integer", "in": "path", "description": "Cron job id." }
+      },
+      "required": ["namespace", "repo_name", "cron_id"]
+    }
+  ]
+}

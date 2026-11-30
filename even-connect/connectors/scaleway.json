@@ -1,0 +1,168 @@
+{
+  "id": "scaleway",
+  "name": "Scaleway",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.scaleway.com",
+  "docs": "https://www.scaleway.com/en/developers/api/instance/",
+  "use_case": "List compute instances in Scaleway zones and create new instances with type.",
+  "domain": "scaleway.com",
+  "aliases": ["cloud", "compute", "instances", "vps", "bare metal"],
+  "key_guide": {
+    "url": "https://console.scaleway.com/iam/api-keys",
+    "steps": [
+      "Go to Scaleway Console > IAM > API Keys.",
+      "Click 'Create API Key', choose 'Generate a new API key'.",
+      "Copy the secret key (it is shown once).",
+      "The access key and secret key together form your API credentials."
+    ],
+    "key_hint": "SCW secret key"
+  },
+  "verify": { "tool": "list_instances", "arguments": { "zone": "fr-par-1" } },
+  "connect_prompt": "Connect Scaleway to Even: call connect_begin(\"scaleway\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCALEWAY_API_KEY",
+    "in": "header",
+    "header": "X-Auth-Token"
+  },
+  "tools": [
+    {
+      "name": "list_instances",
+      "description": "List compute instances in a given availability zone.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/servers",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone, e.g. fr-par-1, nl-ams-1, pl-waw-1." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page (max 100)." }
+      },
+      "required": ["zone"]
+    },
+    {
+      "name": "create_instance",
+      "description": "Create a new compute instance (a server) in a zone.",
+      "method": "POST",
+      "path": "/instance/v1/zones/{zone}/servers",
+      "body": "json",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "name": { "type": "string", "in": "body", "description": "Server name." },
+        "commercial_type": { "type": "string", "in": "body", "description": "Instance type, e.g. GP1-S, DEV1-L." },
+        "image": { "type": "string", "in": "body", "description": "Image label or UUID, e.g. ubuntu_noble." },
+        "project": { "type": "string", "in": "body", "description": "Project UUID to place the instance in." }
+      },
+      "required": ["zone", "name", "commercial_type", "image"]
+    },
+    {
+      "name": "get_instance",
+      "description": "Get details of a specific compute instance by UUID.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/servers/{server_id}",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "server_id": { "type": "string", "in": "path", "description": "Server UUID." }
+      },
+      "required": ["zone", "server_id"]
+    },
+    {
+      "name": "delete_instance",
+      "description": "Delete a compute instance by UUID.",
+      "method": "DELETE",
+      "path": "/instance/v1/zones/{zone}/servers/{server_id}",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "server_id": { "type": "string", "in": "path", "description": "Server UUID." }
+      },
+      "required": ["zone", "server_id"]
+    },
+    {
+      "name": "list_ips",
+      "description": "List all flexible IP addresses on the account.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/ips",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." }
+      },
+      "required": ["zone"]
+    },
+    {
+      "name": "list_volumes",
+      "description": "List volumes in a given availability zone.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/volumes",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["zone"]
+    },
+    {
+      "name": "create_volume",
+      "description": "Create a new volume in a zone.",
+      "method": "POST",
+      "path": "/instance/v1/zones/{zone}/volumes",
+      "body": "json",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "name": { "type": "string", "in": "body", "description": "Volume name." },
+        "volume_type": { "type": "string", "in": "body", "description": "l_ssd or b_ssd." },
+        "size": { "type": "integer", "in": "body", "description": "Size in bytes." }
+      },
+      "required": ["zone", "name", "volume_type", "size"]
+    },
+    {
+      "name": "get_volume",
+      "description": "Get details of a specific volume by UUID.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/volumes/{volume_id}",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "volume_id": { "type": "string", "in": "path", "description": "Volume UUID." }
+      },
+      "required": ["zone", "volume_id"]
+    },
+    {
+      "name": "delete_volume",
+      "description": "Delete a volume by UUID.",
+      "method": "DELETE",
+      "path": "/instance/v1/zones/{zone}/volumes/{volume_id}",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "volume_id": { "type": "string", "in": "path", "description": "Volume UUID." }
+      },
+      "required": ["zone", "volume_id"]
+    },
+    {
+      "name": "list_images",
+      "description": "List available boot images in a zone.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/images",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." }
+      },
+      "required": ["zone"]
+    },
+    {
+      "name": "get_image",
+      "description": "Get details of a specific image by UUID.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/images/{image_id}",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "image_id": { "type": "string", "in": "path", "description": "Image UUID." }
+      },
+      "required": ["zone", "image_id"]
+    },
+    {
+      "name": "list_snapshots",
+      "description": "List volume snapshots in a zone.",
+      "method": "GET",
+      "path": "/instance/v1/zones/{zone}/snapshots",
+      "params": {
+        "zone": { "type": "string", "in": "path", "description": "Availability zone." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["zone"]
+    }
+  ]
+}

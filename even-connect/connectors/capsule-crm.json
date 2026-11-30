@@ -1,0 +1,170 @@
+{
+  "id": "capsule-crm",
+  "name": "Capsule CRM",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.capsulecrm.com",
+  "docs": "https://developer.capsulecrm.com/v2/",
+  "use_case": "Search for contacts by name in Capsule CRM and retrieve open sales opportunities linked to them.",
+  "domain": "capsulecrm.com",
+  "aliases": ["crm", "contacts", "parties", "opportunities", "sales"],
+  "key_guide": {
+    "url": "https://capsulecrm.com/settings/",
+    "steps": [
+      "Log into Capsule and go to My Preferences > API Authentication Tokens.",
+      "Click 'Generate new API token', name it, and copy the token.",
+      "Paste the token into the API key field."
+    ],
+    "key_hint": "Capsule personal access token"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Capsule CRM to Even: call connect_begin(\"capsule-crm\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CAPSULE_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_parties",
+      "description": "List parties (people and organisations) with optional search and pagination.",
+      "method": "GET",
+      "path": "/api/v2/parties",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "Filter: person or organisation." },
+        "q": { "type": "string", "in": "query", "description": "Search by name, email, or phone." },
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page (1-100, default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." }
+      }
+    },
+    {
+      "name": "list_opportunities",
+      "description": "List sales opportunities (deals) in the pipeline.",
+      "method": "GET",
+      "path": "/api/v2/opportunities",
+      "params": {
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page (1-100, default 50)." },
+        "page": { "type": "integer", "in": "query", "description": "Page number for pagination." }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List users on the account.",
+      "method": "GET",
+      "path": "/api/v2/users",
+      "params": {
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks with optional status filter.",
+      "method": "GET",
+      "path": "/api/v2/tasks",
+      "params": {
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_party",
+      "description": "Create a new person or organisation.",
+      "method": "POST",
+      "path": "/api/v2/parties",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "person or organisation." },
+        "firstName": { "type": "string", "in": "body", "description": "First name (person)." },
+        "lastName": { "type": "string", "in": "body", "description": "Last name (person)." },
+        "name": { "type": "string", "in": "body", "description": "Organisation name." },
+        "emailAddresses": { "type": "array", "in": "body", "description": "Array of email objects with address field." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "get_party",
+      "description": "Get a single party by its id.",
+      "method": "GET",
+      "path": "/api/v2/parties/{party_id}",
+      "params": {
+        "party_id": { "type": "string", "in": "path", "description": "Party id." }
+      },
+      "required": ["party_id"]
+    },
+    {
+      "name": "get_opportunity",
+      "description": "Get a single sales opportunity by id.",
+      "method": "GET",
+      "path": "/api/v2/opportunities/{opportunity_id}",
+      "params": {
+        "opportunity_id": { "type": "string", "in": "path", "description": "Opportunity id." }
+      },
+      "required": ["opportunity_id"]
+    },
+    {
+      "name": "create_opportunity",
+      "description": "Create a new sales opportunity.",
+      "method": "POST",
+      "path": "/api/v2/opportunities",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Opportunity name." },
+        "party_id": { "type": "string", "in": "body", "description": "Associated party id." },
+        "value": { "type": "number", "in": "body", "description": "Opportunity value." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. USD." },
+        "milestone": { "type": "string", "in": "body", "description": "Pipeline milestone/stage id." }
+      },
+      "required": ["name", "party_id"]
+    },
+    {
+      "name": "update_opportunity",
+      "description": "Update fields on a sales opportunity.",
+      "method": "PUT",
+      "path": "/api/v2/opportunities/{opportunity_id}",
+      "body": "json",
+      "params": {
+        "opportunity_id": { "type": "string", "in": "path", "description": "Opportunity id." },
+        "name": { "type": "string", "in": "body", "description": "Updated name." },
+        "value": { "type": "number", "in": "body", "description": "Updated value." }
+      },
+      "required": ["opportunity_id"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a new task.",
+      "method": "POST",
+      "path": "/api/v2/tasks",
+      "body": "json",
+      "params": {
+        "description": { "type": "string", "in": "body", "description": "Task description." },
+        "due_date": { "type": "string", "in": "body", "description": "Due date (ISO 8601)." },
+        "owner": { "type": "string", "in": "body", "description": "Assigned user id." },
+        "party_id": { "type": "string", "in": "body", "description": "Associated party id (optional)." },
+        "category": { "type": "string", "in": "body", "description": "Task category: call, meeting, email, todo, or follow-up." }
+      },
+      "required": ["description"]
+    },
+    {
+      "name": "get_task",
+      "description": "Get a single task by its id.",
+      "method": "GET",
+      "path": "/api/v2/tasks/{task_id}",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "list_cases",
+      "description": "List customer support cases.",
+      "method": "GET",
+      "path": "/api/v2/cases",
+      "params": {
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    }
+  ]
+}

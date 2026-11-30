@@ -1,0 +1,195 @@
+{
+  "id": "klaviyo",
+  "name": "Klaviyo",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://a.klaviyo.com/api",
+  "docs": "https://developers.klaviyo.com/en/docs",
+  "use_case": "Manage email marketing lists and profiles in Klaviyo, create customer profiles, and track campaigns and segments.",
+  "domain": "klaviyo.com",
+  "aliases": ["email", "marketing", "automation", "audience", "campaigns"],
+  "key_guide": {
+    "url": "https://www.klaviyo.com/settings/account/api-keys",
+    "steps": [
+      "Go to Klaviyo > Settings > Account > API Keys.",
+      "Click 'Create API Key', select the scopes (campaigns, lists, etc.).",
+      "Copy the Private API Key (not the Public API Key)."
+    ],
+    "key_hint": "pk_... (starts with pk_)"
+  },
+  "connect_prompt": "Connect Klaviyo to Even: call connect_begin(\"klaviyo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KLAVIYO_PRIVATE_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Klaviyo-API-Key {secret}"
+  },
+  "headers": { "revision": "2024-02-15" },
+  "verify": { "tool": "list_lists" },
+  "tools": [
+    {
+      "name": "list_lists",
+      "description": "List all lists.",
+      "method": "GET",
+      "path": "/lists",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-indexed)." }
+      }
+    },
+    {
+      "name": "get_list",
+      "description": "Get a single list by id.",
+      "method": "GET",
+      "path": "/lists/{list_id}",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "List id." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "list_profiles",
+      "description": "List profiles (contacts).",
+      "method": "GET",
+      "path": "/profiles",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-indexed)." }
+      }
+    },
+    {
+      "name": "create_profile",
+      "description": "Create or update a profile. `email` is required for identification.",
+      "method": "POST",
+      "path": "/profiles",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Profile email." },
+        "first_name": { "type": "string", "in": "body", "description": "First name." },
+        "last_name": { "type": "string", "in": "body", "description": "Last name." },
+        "phone_number": { "type": "string", "in": "body", "description": "Phone number." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "list_campaigns",
+      "description": "List campaigns, newest first.",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-indexed)." }
+      }
+    },
+    {
+      "name": "get_profile",
+      "description": "Get a single profile by its id.",
+      "method": "GET",
+      "path": "/profiles/{profile_id}",
+      "params": {
+        "profile_id": { "type": "string", "in": "path", "description": "Profile id." }
+      },
+      "required": ["profile_id"]
+    },
+    {
+      "name": "update_profile",
+      "description": "Update a profile's attributes.",
+      "method": "PATCH",
+      "path": "/profiles/{profile_id}",
+      "body": "json",
+      "params": {
+        "profile_id": { "type": "string", "in": "path", "description": "Profile id." },
+        "email": { "type": "string", "in": "body", "description": "Updated email." },
+        "first_name": { "type": "string", "in": "body", "description": "Updated first name." },
+        "last_name": { "type": "string", "in": "body", "description": "Updated last name." }
+      },
+      "required": ["profile_id"]
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new list.",
+      "method": "POST",
+      "path": "/lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_list",
+      "description": "Update a list's name.",
+      "method": "PATCH",
+      "path": "/lists/{list_id}",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "List id." },
+        "name": { "type": "string", "in": "body", "description": "New list name." }
+      },
+      "required": ["list_id", "name"]
+    },
+    {
+      "name": "add_profile_to_list",
+      "description": "Add a profile to a list.",
+      "method": "POST",
+      "path": "/lists/{list_id}/relationships/profiles",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "List id." },
+        "data": { "type": "array", "in": "body", "description": "Array of {type, id} objects for profiles." }
+      },
+      "required": ["list_id", "data"]
+    },
+    {
+      "name": "remove_profile_from_list",
+      "description": "Remove a profile from a list.",
+      "method": "DELETE",
+      "path": "/lists/{list_id}/relationships/profiles",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "List id." },
+        "data": { "type": "array", "in": "body", "description": "Array of {type, id} objects for profiles." }
+      },
+      "required": ["list_id", "data"]
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get a single campaign by its id.",
+      "method": "GET",
+      "path": "/campaigns/{campaign_id}",
+      "params": {
+        "campaign_id": { "type": "string", "in": "path", "description": "Campaign id." }
+      },
+      "required": ["campaign_id"]
+    },
+    {
+      "name": "create_campaign",
+      "description": "Create a new campaign.",
+      "method": "POST",
+      "path": "/campaigns",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Campaign name." },
+        "list_id": { "type": "string", "in": "body", "description": "Recipient list id." },
+        "template_id": { "type": "string", "in": "body", "description": "Template id." }
+      },
+      "required": ["name", "list_id"]
+    },
+    {
+      "name": "list_flows",
+      "description": "List all flows.",
+      "method": "GET",
+      "path": "/flows",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-indexed)." }
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-indexed)." }
+      }
+    }
+  ]
+}

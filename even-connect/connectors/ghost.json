@@ -1,0 +1,154 @@
+{
+  "id": "ghost",
+  "name": "Ghost",
+  "version": "0.1.0",
+  "category": "cms",
+  "base_url": "https://your-site.ghost.io",
+  "base_url_secret": "GHOST_URL",
+  "base_url_hint": "https://your-site.ghost.io (your blog URL)",
+  "docs": "https://ghost.org/docs/content-api/",
+  "use_case": "List published Ghost posts by tag, retrieve post content by slug, and browse page and author metadata from your blog.",
+  "domain": "ghost.org",
+  "aliases": ["blog", "cms", "posts", "newsletter", "publishing"],
+  "key_guide": {
+    "url": "https://ghost.org/docs/content-api/",
+    "steps": [
+      "In Ghost Admin, open Settings, then Integrations, and add a Custom Integration.",
+      "Copy the Content API Key (read-only; safe for content).",
+      "The site URL is your blog's address."
+    ],
+    "key_hint": "26-char hex Content API Key"
+  },
+  "verify": { "tool": "list_posts" },
+  "connect_prompt": "Connect Ghost to Even: call connect_begin(\"ghost\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GHOST_CONTENT_KEY",
+    "in": "query",
+    "query": "key"
+  },
+  "tools": [
+    {
+      "name": "list_posts",
+      "description": "List published posts, newest first.",
+      "method": "GET",
+      "path": "/ghost/api/content/posts/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max posts (or use 'all')." },
+        "filter": { "type": "string", "in": "query", "description": "NQL filter, e.g. tag:news." }
+      }
+    },
+    {
+      "name": "get_post",
+      "description": "Fetch one post by id, including its HTML.",
+      "method": "GET",
+      "path": "/ghost/api/content/posts/{post_id}/",
+      "params": {
+        "post_id": { "type": "string", "in": "path", "description": "Post id." }
+      },
+      "required": ["post_id"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List the tags used across the blog.",
+      "method": "GET",
+      "path": "/ghost/api/content/tags/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max tags." }
+      }
+    },
+    {
+      "name": "get_post_by_slug",
+      "description": "For an AI agent: fetch one post by its URL slug (not id), including HTML.",
+      "method": "GET",
+      "path": "/ghost/api/content/posts/slug/{slug}/",
+      "params": {
+        "slug": { "type": "string", "in": "path", "description": "Post slug from its URL, e.g. welcome." }
+      },
+      "required": ["slug"]
+    },
+    {
+      "name": "list_pages",
+      "description": "For an AI agent: list published static pages (as opposed to posts), newest first.",
+      "method": "GET",
+      "path": "/ghost/api/content/pages/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max pages (or use 'all')." },
+        "filter": { "type": "string", "in": "query", "description": "NQL filter." }
+      }
+    },
+    {
+      "name": "get_page",
+      "description": "For an AI agent: fetch one static page by id, including its HTML.",
+      "method": "GET",
+      "path": "/ghost/api/content/pages/{page_id}/",
+      "params": {
+        "page_id": { "type": "string", "in": "path", "description": "Page id." }
+      },
+      "required": ["page_id"]
+    },
+    {
+      "name": "list_authors",
+      "description": "For an AI agent: list authors with their profiles and post counts.",
+      "method": "GET",
+      "path": "/ghost/api/content/authors/",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max authors." }
+      }
+    },
+    {
+      "name": "get_settings",
+      "description": "For an AI agent: fetch the blog's public settings (title, description, navigation, social links).",
+      "method": "GET",
+      "path": "/ghost/api/content/settings/",
+      "params": {}
+    },
+    {
+      "name": "get_tag",
+      "description": "Fetch a single tag by its id, including the number of posts with that tag.",
+      "method": "GET",
+      "path": "/ghost/api/content/tags/{tag_id}/",
+      "params": {
+        "tag_id": { "type": "string", "in": "path", "description": "Tag id." }
+      },
+      "required": ["tag_id"]
+    },
+    {
+      "name": "get_tag_by_slug",
+      "description": "Fetch a single tag by its URL slug.",
+      "method": "GET",
+      "path": "/ghost/api/content/tags/slug/{slug}/",
+      "params": {
+        "slug": { "type": "string", "in": "path", "description": "Tag slug, e.g. news." }
+      },
+      "required": ["slug"]
+    },
+    {
+      "name": "get_author",
+      "description": "Fetch a single author by its id.",
+      "method": "GET",
+      "path": "/ghost/api/content/authors/{author_id}/",
+      "params": {
+        "author_id": { "type": "string", "in": "path", "description": "Author id." }
+      },
+      "required": ["author_id"]
+    },
+    {
+      "name": "get_author_by_slug",
+      "description": "Fetch a single author by their URL slug.",
+      "method": "GET",
+      "path": "/ghost/api/content/authors/slug/{slug}/",
+      "params": {
+        "slug": { "type": "string", "in": "path", "description": "Author slug." }
+      },
+      "required": ["slug"]
+    },
+    {
+      "name": "list_tiers",
+      "description": "For an AI agent: list available membership tiers with their prices and benefits.",
+      "method": "GET",
+      "path": "/ghost/api/content/tiers/",
+      "params": {}
+    }
+  ]
+}

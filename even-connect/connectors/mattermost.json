@@ -1,0 +1,117 @@
+{
+  "id": "mattermost",
+  "name": "Mattermost",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://your-mattermost-url.example.com",
+  "base_url_secret": "MATTERMOST_SITE_URL",
+  "base_url_hint": "https://your-mattermost-url.example.com",
+  "docs": "https://developers.mattermost.com/api-documentation/",
+  "use_case": "Search Mattermost posts and list channels to retrieve team messages and discussions.",
+  "domain": "mattermost.com",
+  "aliases": ["chat", "messaging", "team chat", "self-hosted"],
+  "key_guide": {
+    "url": "https://developers.mattermost.com/integrate/reference/personal-access-token/",
+    "steps": [
+      "Log in to your Mattermost server as a user with appropriate permissions.",
+      "Go to Profile > Security > Personal Access Tokens.",
+      "Create a new token and copy it.",
+      "Provide your Mattermost server URL during connection."
+    ],
+    "key_hint": "Personal Access Token"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Mattermost to Even: call connect_begin(\"mattermost\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MATTERMOST_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the credentials: returns the authenticated user.",
+      "method": "GET",
+      "path": "/api/v4/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_channels",
+      "description": "List channels the user belongs to in a team.",
+      "method": "GET",
+      "path": "/api/v4/users/me/channels",
+      "params": {
+        "team_id": { "type": "string", "in": "query", "description": "Team id to list channels for." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (max 200)." }
+      }
+    },
+    {
+      "name": "list_posts",
+      "description": "List posts in a channel, newest first.",
+      "method": "GET",
+      "path": "/api/v4/channels/{channel_id}/posts",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "The channel id." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (max 200)." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "search_posts",
+      "description": "Search posts across the Mattermost server.",
+      "method": "POST",
+      "path": "/api/v4/posts/search",
+      "body": "json",
+      "params": {
+        "terms": { "type": "string", "in": "body", "description": "Search terms." },
+        "page": { "type": "integer", "in": "body", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "body", "description": "Results per page." }
+      },
+      "required": ["terms"]
+    },
+    {
+      "name": "create_post",
+      "description": "Create a new post in a channel. `channel_id` is the target channel, `message` is the post text.",
+      "method": "POST",
+      "path": "/api/v4/channels/{channel_id}/posts",
+      "body": "json",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "The channel id." },
+        "message": { "type": "string", "in": "body", "description": "Post message content." },
+        "root_id": { "type": "string", "in": "body", "description": "Post id to reply to for threaded replies." }
+      },
+      "required": ["channel_id", "message"]
+    },
+    {
+      "name": "get_channel",
+      "description": "Get a single channel by id. Returns name, display name, header, purpose, and type.",
+      "method": "GET",
+      "path": "/api/v4/channels/{channel_id}",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "The channel id." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "list_teams",
+      "description": "List teams the authenticated user belongs to.",
+      "method": "GET",
+      "path": "/api/v4/users/me/teams",
+      "params": {}
+    },
+    {
+      "name": "get_user",
+      "description": "Get a user by id (user_id from list_channels etc.).",
+      "method": "GET",
+      "path": "/api/v4/users/{user_id}",
+      "params": {
+        "user_id": { "type": "string", "in": "path", "description": "User id." }
+      },
+      "required": ["user_id"]
+    }
+  ]
+}

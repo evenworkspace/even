@@ -1,0 +1,68 @@
+{
+  "id": "debounce",
+  "name": "Debounce",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.debounce.io",
+  "docs": "https://debounce.io/docs/api-documentation/",
+  "use_case": "Verify a single email address, submit a batch of emails for verification, and check batch results by ID.",
+  "domain": "debounce.io",
+  "aliases": ["email verification", "email validation", "email hygiene", "deliverability", "bounce"],
+  "key_guide": {
+    "url": "https://app.debounce.io/settings/api",
+    "steps": [
+      "Log into Debounce and go to Settings > API.",
+      "Copy your API key.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "credits" },
+  "connect_prompt": "Connect Debounce to Even: call connect_begin(\"debounce\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEBOUNCE_API_KEY",
+    "in": "query",
+    "query": "api"
+  },
+  "tools": [
+    {
+      "name": "credits",
+      "description": "Check your remaining Debounce credits.",
+      "method": "GET",
+      "path": "/v1.0/credits",
+      "params": {}
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify a single email address. Returns ok, unknown, fail, or risky status with detailed quality analysis.",
+      "method": "GET",
+      "path": "/v1.0/check",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    },
+    {
+      "name": "batch_verify",
+      "description": "Submit a batch of email addresses for verification. Returns a batch ID for tracking.",
+      "method": "POST",
+      "path": "/v1.0/check/batch",
+      "body": "json",
+      "params": {
+        "emails": { "type": "array", "in": "body", "description": "Array of email addresses." }
+      },
+      "required": ["emails"]
+    },
+    {
+      "name": "get_batch_status",
+      "description": "Get the status and results of a batch verification by batch ID.",
+      "method": "GET",
+      "path": "/v1.0/check/batch/{batch_id}",
+      "params": {
+        "batch_id": { "type": "string", "in": "path", "description": "The batch ID." }
+      },
+      "required": ["batch_id"]
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "codecov",
+  "name": "Codecov",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.codecov.io",
+  "docs": "https://docs.codecov.com/docs",
+  "use_case": "List repositories on Codecov, retrieve coverage totals by repository and branch, and track coverage changes across commits.",
+  "domain": "codecov.io",
+  "aliases": ["coverage", "code coverage", "testing", "reports", "test coverage"],
+  "key_guide": {
+    "url": "https://app.codecov.io/account/access",
+    "steps": [
+      "Log in to Codecov. Navigate to your account Settings > Access.",
+      "Click 'Generate Token', give it a name, and copy the token.",
+      "Paste the token."
+    ],
+    "key_hint": "codecov_... (access token)"
+  },
+  "verify": { "tool": "current_user" },
+  "connect_prompt": "Connect Codecov to Even: call connect_begin(\"codecov\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CODECOV_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "current_user",
+      "description": "Check credentials: returns information about the authenticated user.",
+      "method": "GET",
+      "path": "/api/v2/gh/{owner}/users",
+      "params": {
+        "owner": { "type": "string", "in": "path", "description": "GitHub/GitLab username or org." }
+      },
+      "required": ["owner"]
+    },
+    {
+      "name": "list_repos",
+      "description": "List repositories in a given service and owner.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh (GitHub), gl (GitLab), bb (Bitbucket)." },
+        "owner": { "type": "string", "in": "path", "description": "Username or organization." }
+      },
+      "required": ["service", "owner"]
+    },
+    {
+      "name": "get_repo",
+      "description": "Get coverage information for a specific repository.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["service", "owner", "repo"]
+    },
+    {
+      "name": "get_repo_coverage",
+      "description": "Get coverage totals and branch-level data for a repository.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/coverage",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["service", "owner", "repo"]
+    },
+    {
+      "name": "list_commits",
+      "description": "List commits for a repository with coverage data.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/commits",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["service", "owner", "repo"]
+    },
+    {
+      "name": "get_commit",
+      "description": "Get coverage details for a specific commit.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/commits/{commit_sha}",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "commit_sha": { "type": "string", "in": "path", "description": "Full commit SHA." }
+      },
+      "required": ["service", "owner", "repo", "commit_sha"]
+    },
+    {
+      "name": "list_branches",
+      "description": "List branches for a repository with coverage data.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/branches",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["service", "owner", "repo"]
+    },
+    {
+      "name": "get_branch",
+      "description": "Get coverage for a specific branch.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/branches/{branch}",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "branch": { "type": "string", "in": "path", "description": "Branch name." }
+      },
+      "required": ["service", "owner", "repo", "branch"]
+    },
+    {
+      "name": "list_pull_requests",
+      "description": "List pull requests for a repository with coverage data.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/pulls",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["service", "owner", "repo"]
+    },
+    {
+      "name": "get_pull_request",
+      "description": "Get coverage details for a specific pull request.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/pulls/{pull_id}",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." },
+        "pull_id": { "type": "integer", "in": "path", "description": "Pull request number." }
+      },
+      "required": ["service", "owner", "repo", "pull_id"]
+    },
+    {
+      "name": "get_report",
+      "description": "Get the coverage report for the default branch of a repository.",
+      "method": "GET",
+      "path": "/api/v2/{service}/{owner}/repos/{repo}/report",
+      "params": {
+        "service": { "type": "string", "in": "path", "description": "gh, gl, or bb." },
+        "owner": { "type": "string", "in": "path", "description": "Username or org." },
+        "repo": { "type": "string", "in": "path", "description": "Repository name." }
+      },
+      "required": ["service", "owner", "repo"]
+    }
+  ]
+}

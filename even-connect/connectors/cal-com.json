@@ -1,0 +1,143 @@
+{
+  "id": "cal-com",
+  "name": "Cal.com",
+  "version": "0.1.0",
+  "category": "scheduling",
+  "base_url": "https://api.cal.com/v2",
+  "docs": "https://cal.com/docs/enterprise-features/api",
+  "use_case": "Cal.com lists event types and bookings for your scheduling account, retrieves specific booking details for calendar management.",
+  "domain": "cal.com",
+  "aliases": ["scheduling", "calendar", "bookings", "meetings", "availability"],
+  "key_guide": {
+    "url": "https://app.cal.com/settings/security/api-keys",
+    "steps": [
+      "Go to Cal.com > Settings > Security > API Keys.",
+      "Click 'Create API Key', name it (e.g. even-connect).",
+      "Copy the key; it is shown once."
+    ],
+    "key_hint": "cal_... (starts with cal_)"
+  },
+  "verify": { "tool": "list_events" },
+  "connect_prompt": "Connect Cal.com to Even: call connect_begin(\"cal-com\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CALCOM_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": { "cal-api-version": "2024-08-13" },
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "List event types (meeting types) on the account.",
+      "method": "GET",
+      "path": "/event-types",
+      "params": {}
+    },
+    {
+      "name": "get_event_type",
+      "description": "Get details of an event type by id.",
+      "method": "GET",
+      "path": "/event-types/{event_type_id}",
+      "params": {
+        "event_type_id": { "type": "integer", "in": "path", "description": "Event type id." }
+      },
+      "required": ["event_type_id"]
+    },
+    {
+      "name": "list_bookings",
+      "description": "List bookings (scheduled meetings).",
+      "method": "GET",
+      "path": "/bookings",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "upcoming, past, cancelled, or all (default upcoming)." }
+      }
+    },
+    {
+      "name": "get_booking",
+      "description": "Get details of a booking by uid.",
+      "method": "GET",
+      "path": "/bookings/{booking_uid}",
+      "params": {
+        "booking_uid": { "type": "string", "in": "path", "description": "Booking uid." }
+      },
+      "required": ["booking_uid"]
+    },
+    {
+      "name": "create_booking",
+      "description": "Book a meeting for an event type. Provide start time, attendee details, and event type id.",
+      "method": "POST",
+      "path": "/bookings",
+      "body": "json",
+      "params": {
+        "eventTypeId": { "type": "integer", "in": "body", "description": "Event type id to book." },
+        "start": { "type": "string", "in": "body", "description": "Start time in ISO 8601 format." },
+        "attendee": { "type": "object", "in": "body", "description": "{\"email\": \"a@b.com\", \"name\": \"Alice\", \"timeZone\": \"America/New_York\"}." },
+        "guests": { "type": "array", "in": "body", "description": "Optional array of guest email strings." }
+      },
+      "required": ["eventTypeId", "start", "attendee"]
+    },
+    {
+      "name": "cancel_booking",
+      "description": "Cancel a booking by uid with an optional cancellation reason.",
+      "method": "DELETE",
+      "path": "/bookings/{booking_uid}",
+      "params": {
+        "booking_uid": { "type": "string", "in": "path", "description": "Booking uid." },
+        "reason": { "type": "string", "in": "query", "description": "Cancellation reason." }
+      },
+      "required": ["booking_uid"]
+    },
+    {
+      "name": "reschedule_booking",
+      "description": "Reschedule a booking to a new start time by uid.",
+      "method": "POST",
+      "path": "/bookings/{booking_uid}/reschedule",
+      "body": "json",
+      "params": {
+        "booking_uid": { "type": "string", "in": "path", "description": "Booking uid." },
+        "start": { "type": "string", "in": "body", "description": "New start time in ISO 8601." }
+      },
+      "required": ["booking_uid", "start"]
+    },
+    {
+      "name": "get_availability",
+      "description": "Get available time slots for an event type on a given date range.",
+      "method": "GET",
+      "path": "/availability/{event_type_id}",
+      "params": {
+        "event_type_id": { "type": "integer", "in": "path", "description": "Event type id." },
+        "startTime": { "type": "string", "in": "query", "description": "Date range start in ISO 8601." },
+        "endTime": { "type": "string", "in": "query", "description": "Date range end in ISO 8601." }
+      },
+      "required": ["event_type_id"]
+    },
+    {
+      "name": "create_event_type",
+      "description": "Create a new event type (meeting type) with duration, title, and scheduling settings.",
+      "method": "POST",
+      "path": "/event-types",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Event type title." },
+        "slug": { "type": "string", "in": "body", "description": "URL slug." },
+        "length": { "type": "integer", "in": "body", "description": "Duration in minutes." }
+      },
+      "required": ["title", "slug", "length"]
+    },
+    {
+      "name": "update_event_type",
+      "description": "Update an event type's title, duration, or description by id.",
+      "method": "PATCH",
+      "path": "/event-types/{event_type_id}",
+      "body": "json",
+      "params": {
+        "event_type_id": { "type": "integer", "in": "path", "description": "Event type id." },
+        "title": { "type": "string", "in": "body", "description": "Event type title." },
+        "length": { "type": "integer", "in": "body", "description": "Duration in minutes." }
+      },
+      "required": ["event_type_id"]
+    }
+  ]
+}

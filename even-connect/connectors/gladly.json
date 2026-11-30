@@ -1,0 +1,157 @@
+{
+  "id": "gladly",
+  "name": "Gladly",
+  "version": "0.1.0",
+  "category": "support",
+  "base_url": "https://your-org.gladly.com",
+  "base_url_secret": "GLADLY_SITE_URL",
+  "base_url_hint": "https://your-org.gladly.com",
+  "docs": "https://developer.gladly.com/rest/index.html",
+  "use_case": "Search customers in Gladly support, retrieve conversation history with messages, manage customer interactions.",
+  "domain": "gladly.com",
+  "aliases": ["customer service", "support", "helpdesk", "conversations"],
+  "key_guide": {
+    "url": "https://developer.gladly.com/rest/index.html#rest-api-authentication",
+    "steps": [
+      "Log in to your Gladly instance as an administrator.",
+      "Go to Settings > Users, select a user, and enable the API User permission.",
+      "The user then sees 'More settings' where they can create an API token.",
+      "Your instance URL is https://your-org.gladly.com.",
+      "Use the API token with the user's email as Basic auth username."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Gladly to Even: call connect_begin(\"gladly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "GLADLY_API_TOKEN",
+    "username_label": "Agent email (e.g. agent@your-org.com)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Check the credentials: returns the authenticated user's profile.",
+      "method": "GET",
+      "path": "/api/v1/users/me",
+      "params": {}
+    },
+    {
+      "name": "search_customers",
+      "description": "Search customers by name, email, or phone.",
+      "method": "GET",
+      "path": "/api/v1/customers",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query (name, email, or phone)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 20)." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a customer's profile by their id.",
+      "method": "GET",
+      "path": "/api/v1/customers/{customer_id}",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer id." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_customer_conversations",
+      "description": "List all conversations for a customer.",
+      "method": "GET",
+      "path": "/api/v1/customers/{customer_id}/conversations",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer id." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_conversation_items",
+      "description": "List timeline items (messages, notes, events) in a conversation.",
+      "method": "GET",
+      "path": "/api/v1/conversations/{conversation_id}/items",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "The conversation id." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer profile.",
+      "method": "POST",
+      "path": "/api/v1/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "phone": { "type": "string", "in": "body", "description": "Customer phone number." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_customer",
+      "description": "Update a customer's profile.",
+      "method": "PUT",
+      "path": "/api/v1/customers/{customer_id}",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "path", "description": "The customer id." },
+        "name": { "type": "string", "in": "body", "description": "Updated full name." },
+        "email": { "type": "string", "in": "body", "description": "Updated email." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "get_conversation",
+      "description": "Get a conversation by its id.",
+      "method": "GET",
+      "path": "/api/v1/conversations/{conversation_id}",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "The conversation id." }
+      },
+      "required": ["conversation_id"]
+    },
+    {
+      "name": "create_conversation",
+      "description": "Create a new conversation for a customer.",
+      "method": "POST",
+      "path": "/api/v1/conversations",
+      "body": "json",
+      "params": {
+        "customer_id": { "type": "string", "in": "body", "description": "The customer id." },
+        "subject": { "type": "string", "in": "body", "description": "Conversation subject." },
+        "message": { "type": "string", "in": "body", "description": "Initial message body." }
+      },
+      "required": ["customer_id", "message"]
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message in an existing conversation.",
+      "method": "POST",
+      "path": "/api/v1/conversations/{conversation_id}/items",
+      "body": "json",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "The conversation id." },
+        "type": { "type": "string", "in": "body", "description": "message or note." },
+        "body": { "type": "string", "in": "body", "description": "Message body text." }
+      },
+      "required": ["conversation_id", "type", "body"]
+    },
+    {
+      "name": "create_note",
+      "description": "Add an internal note to a conversation.",
+      "method": "POST",
+      "path": "/api/v1/conversations/{conversation_id}/notes",
+      "body": "json",
+      "params": {
+        "conversation_id": { "type": "string", "in": "path", "description": "The conversation id." },
+        "body": { "type": "string", "in": "body", "description": "Note body text." }
+      },
+      "required": ["conversation_id", "body"]
+    }
+  ]
+}

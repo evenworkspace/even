@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://even.dev/schemas/connect-hooks.schema.json",
+  "title": "Even Connect custom hooks file (~/.even/connect/hooks.json)",
+  "description": "User-added tools layered onto shipped connectors. Each service entry records the connector version the hooks were last written or reviewed against (base_version); when the shipped connector moves past it, the service is flagged for review instead of anything breaking. Hooks cannot change base_url or auth: those always come from the connector manifest.",
+  "type": "object",
+  "required": ["version", "services"],
+  "properties": {
+    "version": { "const": 1 },
+    "services": {
+      "type": "object",
+      "description": "Keyed by connector id.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["tools"],
+        "properties": {
+          "base_version": {
+            "type": ["string", "null"],
+            "description": "Connector version these hooks were last written or reviewed against. A mismatch with the installed connector's version flags needs_review."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "description", "method", "path"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_]{0,60}$",
+                  "description": "Short tool name; exposed as <service>_<name>. May not shadow a shipped tool (the shipped tool wins and the hook is superseded)."
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 4,
+                  "description": "Agent-facing description; this is how the tool is found in connect_search."
+                },
+                "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+                "path": {
+                  "type": "string",
+                  "pattern": "^/",
+                  "description": "Path on the connector's base_url, with optional {param} slots. May not contain '..' or '://'."
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "type": { "type": "string" },
+                      "description": { "type": "string" },
+                      "in": { "enum": ["path", "query", "body"] }
+                    }
+                  }
+                },
+                "required": { "type": "array", "items": { "type": "string" } },
+                "body": { "enum": ["json", "form"] },
+                "headers": {
+                  "type": "object",
+                  "description": "Extra static headers. Auth headers (Authorization, any manifest credential header, Cookie) are rejected: auth always comes from the manifest and vault.",
+                  "additionalProperties": { "type": "string" }
+                },
+                "scopes": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "OAuth scopes this endpoint needs, informational: surfaced so the user knows to reconnect with a broader grant when calls return 401/403."
+                },
+                "added_at": { "type": "string", "description": "Bookkeeping: when the hook was added." },
+                "added_against": {
+                  "type": ["string", "null"],
+                  "description": "Bookkeeping: connector version at add time."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

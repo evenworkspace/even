@@ -1,0 +1,140 @@
+{
+  "id": "openproject",
+  "name": "OpenProject",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://your-instance.openproject.com",
+  "base_url_secret": "OPENPROJECT_SITE_URL",
+  "base_url_hint": "https://your-instance.openproject.com",
+  "docs": "https://www.openproject.org/docs/api/introduction/",
+  "use_case": "Track projects and work packages in OpenProject, manage team tasks, and retrieve project status and details.",
+  "domain": "openproject.org",
+  "aliases": ["projects", "tasks", "work packages", "pm"],
+  "key_guide": {
+    "url": "https://www.openproject.org/docs/api/introduction/",
+    "steps": [
+      "Log in to your OpenProject instance and go to your account settings.",
+      "Generate an API token under the Authentication section.",
+      "Copy the token. It is passed as a Bearer token in the Authorization header.",
+      "Provide your instance URL during connection."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": {
+    "tool": "list_projects"
+  },
+  "connect_prompt": "Connect OpenProject to Even: call connect_begin(\"openproject\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENPROJECT_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "List all projects visible to the authenticated user.",
+      "method": "GET",
+      "path": "/api/v3/projects",
+      "params": {
+        "offset": { "type": "integer", "in": "query", "description": "Page offset." },
+        "pageSize": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a single project by its id.",
+      "method": "GET",
+      "path": "/api/v3/projects/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The project id or identifier." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_work_packages",
+      "description": "List work packages in a project.",
+      "method": "GET",
+      "path": "/api/v3/projects/{project_id}/work_packages",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "The project id." },
+        "offset": { "type": "integer", "in": "query", "description": "Page offset." },
+        "pageSize": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_work_package",
+      "description": "Get a single work package by its id.",
+      "method": "GET",
+      "path": "/api/v3/work_packages/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "The work package id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_work_package",
+      "description": "Create a new work package in a project.",
+      "method": "POST",
+      "path": "/api/v3/work_packages",
+      "body": "json",
+      "params": {
+        "subject": { "type": "string", "in": "body", "description": "Work package subject." },
+        "description": { "type": "string", "in": "body", "description": "Work package description in text format." },
+        "_project_id": { "type": "string", "in": "body", "description": "href: /api/v3/projects/{id}" },
+        "_status_id": { "type": "string", "in": "body", "description": "href: /api/v3/statuses/{id}" },
+        "_type_id": { "type": "string", "in": "body", "description": "href: /api/v3/types/{id}" }
+      },
+      "required": ["subject", "_project_id"]
+    },
+    {
+      "name": "update_work_package",
+      "description": "Update an existing work package.",
+      "method": "PATCH",
+      "path": "/api/v3/work_packages/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Work package id." },
+        "subject": { "type": "string", "in": "body", "description": "Work package subject." },
+        "description": { "type": "string", "in": "body", "description": "Work package description." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_work_package",
+      "description": "Delete a work package by its id.",
+      "method": "DELETE",
+      "path": "/api/v3/work_packages/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Work package id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_statuses",
+      "description": "List all work package statuses.",
+      "method": "GET",
+      "path": "/api/v3/statuses",
+      "params": {}
+    },
+    {
+      "name": "list_types",
+      "description": "List all work package types.",
+      "method": "GET",
+      "path": "/api/v3/types",
+      "params": {}
+    },
+    {
+      "name": "get_user",
+      "description": "Get details of a single user by id.",
+      "method": "GET",
+      "path": "/api/v3/users/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "User id." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

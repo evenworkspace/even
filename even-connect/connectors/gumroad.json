@@ -1,0 +1,128 @@
+{
+  "id": "gumroad",
+  "name": "Gumroad",
+  "version": "0.1.0",
+  "category": "commerce",
+  "base_url": "https://api.gumroad.com/v2",
+  "docs": "https://gumroad.com/api",
+  "use_case": "Query Gumroad sales and subscriber lists, then verify product license keys for customers.",
+  "domain": "gumroad.com",
+  "aliases": ["gumroad", "gum", "creators", "digital", "products", "sales", "license"],
+  "key_guide": {
+    "url": "https://gumroad.com/settings/advanced",
+    "steps": [
+      "Go to Settings, then Advanced.",
+      "Scroll to the API section and click Create Application.",
+      "Enter a name and use http://127.0.0.1 as the Redirect URI.",
+      "Click Generate access token and copy the token."
+    ],
+    "key_hint": "OAuth access token"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect Gumroad to Even: call connect_begin(\"gumroad\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GUMROAD_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List all products for the authenticated user.",
+      "method": "GET",
+      "path": "/products",
+      "params": {}
+    },
+    {
+      "name": "get_user",
+      "description": "Get the authenticated user public info.",
+      "method": "GET",
+      "path": "/user",
+      "params": {}
+    },
+    {
+      "name": "list_sales",
+      "description": "List all sales with optional date filtering.",
+      "method": "GET",
+      "path": "/sales",
+      "params": {
+        "after": { "type": "string", "in": "query", "description": "Only return sales after this date (YYYY-MM-DD)." },
+        "before": { "type": "string", "in": "query", "description": "Only return sales before this date (YYYY-MM-DD)." },
+        "product_id": { "type": "string", "in": "query", "description": "Filter sales by product id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "list_subscribers",
+      "description": "List subscribers for a product.",
+      "method": "GET",
+      "path": "/subscribers",
+      "params": {
+        "product_id": { "type": "string", "in": "query", "description": "Product id to list subscribers for." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "verify_license",
+      "description": "Verify a product license key. This endpoint does not require authentication.",
+      "method": "POST",
+      "path": "/licenses/verify",
+      "body": "json",
+      "params": {
+        "product_permalink": { "type": "string", "in": "body", "description": "Product permalink." },
+        "license_key": { "type": "string", "in": "body", "description": "License key to verify." }
+      },
+      "required": ["product_permalink", "license_key"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get details of a specific product by its ID.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "enable_license",
+      "description": "Enable a previously disabled license key for a product.",
+      "method": "PUT",
+      "path": "/licenses/enable",
+      "body": "json",
+      "params": {
+        "product_permalink": { "type": "string", "in": "body", "description": "Product permalink." },
+        "license_key": { "type": "string", "in": "body", "description": "License key to enable." }
+      },
+      "required": ["product_permalink", "license_key"]
+    },
+    {
+      "name": "disable_license",
+      "description": "Disable a license key so it can no longer be verified.",
+      "method": "PUT",
+      "path": "/licenses/disable",
+      "body": "json",
+      "params": {
+        "product_permalink": { "type": "string", "in": "body", "description": "Product permalink." },
+        "license_key": { "type": "string", "in": "body", "description": "License key to disable." }
+      },
+      "required": ["product_permalink", "license_key"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product with name, description, price, and file URL.",
+      "method": "POST",
+      "path": "/products",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "price_cents": { "type": "integer", "in": "body", "description": "Price in cents." },
+        "description": { "type": "string", "in": "body", "description": "Product description." },
+        "file_url": { "type": "string", "in": "body", "description": "URL to the product file." }
+      },
+      "required": ["name", "price_cents"]
+    }
+  ]
+}

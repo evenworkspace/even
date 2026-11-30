@@ -1,0 +1,162 @@
+{
+  "id": "assemblyai",
+  "name": "AssemblyAI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.assemblyai.com",
+  "docs": "https://www.assemblyai.com/docs/api-reference",
+  "use_case": "AssemblyAI transcribes audio from URLs, extracts key phrases and sentences, generates SRT/VTT subtitles, and runs LLM analysis.",
+  "domain": "assemblyai.com",
+  "aliases": ["speech to text", "transcription", "audio", "voice", "stt"],
+  "key_guide": {
+    "url": "https://www.assemblyai.com/app/account",
+    "steps": ["Open your account page.", "Copy your API key."],
+    "key_hint": "32-char key"
+  },
+  "verify": { "tool": "list_transcripts" },
+  "connect_prompt": "Connect AssemblyAI to Even: call connect_begin(\"assemblyai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ASSEMBLYAI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_transcripts",
+      "description": "List recent transcripts.",
+      "method": "GET",
+      "path": "/v2/transcript",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max transcripts (default 10)." },
+        "status": { "type": "string", "in": "query", "description": "queued, processing, completed, or error." }
+      }
+    },
+    {
+      "name": "transcribe",
+      "description": "Start transcribing audio from a URL. Returns an id; poll get_transcript for the result.",
+      "method": "POST",
+      "path": "/v2/transcript",
+      "body": "json",
+      "params": {
+        "audio_url": { "type": "string", "in": "body", "description": "Public URL of the audio file." },
+        "speaker_labels": { "type": "boolean", "in": "body", "description": "Diarize speakers." }
+      },
+      "required": ["audio_url"]
+    },
+    {
+      "name": "get_transcript",
+      "description": "Fetch a transcript (text and status) by id.",
+      "method": "GET",
+      "path": "/v2/transcript/{transcript_id}",
+      "params": {
+        "transcript_id": { "type": "string", "in": "path", "description": "The transcript id from transcribe." }
+      },
+      "required": ["transcript_id"]
+    },
+    {
+      "name": "get_sentences",
+      "description": "Get the transcript split into sentences, each with start/end timestamps and confidence.",
+      "method": "GET",
+      "path": "/v2/transcript/{transcript_id}/sentences",
+      "params": {
+        "transcript_id": { "type": "string", "in": "path", "description": "The transcript id." }
+      },
+      "required": ["transcript_id"]
+    },
+    {
+      "name": "get_paragraphs",
+      "description": "Get the transcript split into paragraphs, each with start/end timestamps.",
+      "method": "GET",
+      "path": "/v2/transcript/{transcript_id}/paragraphs",
+      "params": {
+        "transcript_id": { "type": "string", "in": "path", "description": "The transcript id." }
+      },
+      "required": ["transcript_id"]
+    },
+    {
+      "name": "get_subtitles",
+      "description": "Export subtitles for a completed transcript. `subtitle_format` is srt or vtt; returns the subtitle file as text.",
+      "method": "GET",
+      "path": "/v2/transcript/{transcript_id}/{subtitle_format}",
+      "params": {
+        "transcript_id": { "type": "string", "in": "path", "description": "The transcript id." },
+        "subtitle_format": { "type": "string", "in": "path", "description": "srt or vtt." },
+        "chars_per_caption": { "type": "integer", "in": "query", "description": "Max characters per caption line." }
+      },
+      "required": ["transcript_id", "subtitle_format"]
+    },
+    {
+      "name": "word_search",
+      "description": "Search for words within a completed transcript. `words` is a comma-separated list; returns match counts and timestamps.",
+      "method": "GET",
+      "path": "/v2/transcript/{transcript_id}/word-search",
+      "params": {
+        "transcript_id": { "type": "string", "in": "path", "description": "The transcript id." },
+        "words": { "type": "string", "in": "query", "description": "Comma-separated words to search for." }
+      },
+      "required": ["transcript_id", "words"]
+    },
+    {
+      "name": "delete_transcript",
+      "description": "Permanently delete a transcript and its stored text/audio by id.",
+      "method": "DELETE",
+      "path": "/v2/transcript/{transcript_id}",
+      "params": {
+        "transcript_id": { "type": "string", "in": "path", "description": "The transcript id to delete." }
+      },
+      "required": ["transcript_id"]
+    },
+    {
+      "name": "lemur_task",
+      "description": "Run a custom LLM prompt (LeMUR) over one or more completed transcripts. `transcript_ids` selects the source transcripts; `prompt` is the instruction.",
+      "method": "POST",
+      "path": "/lemur/v3/generate/task",
+      "body": "json",
+      "params": {
+        "transcript_ids": { "type": "array", "in": "body", "description": "Array of completed transcript ids to analyze." },
+        "prompt": { "type": "string", "in": "body", "description": "Instruction for the model, e.g. \"Summarize the key points\"." },
+        "final_model": { "type": "string", "in": "body", "description": "Model, e.g. anthropic/claude-3-5-sonnet." }
+      },
+      "required": ["transcript_ids", "prompt"]
+    },
+    {
+      "name": "upload_audio",
+      "description": "Upload an audio file to AssemblyAI and get a URL that can be used with the transcribe endpoint. Supply a path to a local file or provide `upload_url` directly.",
+      "method": "POST",
+      "path": "/v2/upload",
+      "body": "json",
+      "params": {
+        "upload_url": { "type": "string", "in": "body", "description": "Public URL of the audio file to upload. Returns a URL string for use in transcribe." }
+      },
+      "required": ["upload_url"]
+    },
+    {
+      "name": "lemur_summary",
+      "description": "Generate a summary of one or more transcripts using LeMUR. `transcript_ids` selects source transcripts; `context` provides optional background for the model.",
+      "method": "POST",
+      "path": "/lemur/v3/generate/summary",
+      "body": "json",
+      "params": {
+        "transcript_ids": { "type": "array", "in": "body", "description": "Array of completed transcript ids." },
+        "context": { "type": "string", "in": "body", "description": "Optional context for the summary." },
+        "final_model": { "type": "string", "in": "body", "description": "Model, e.g. anthropic/claude-3-5-sonnet." }
+      },
+      "required": ["transcript_ids"]
+    },
+    {
+      "name": "lemur_question_answer",
+      "description": "Ask a question about one or more transcripts using LeMUR. Returns the answer derived from the transcript content.",
+      "method": "POST",
+      "path": "/lemur/v3/generate/question-answer",
+      "body": "json",
+      "params": {
+        "transcript_ids": { "type": "array", "in": "body", "description": "Array of completed transcript ids." },
+        "questions": { "type": "array", "in": "body", "description": "Array of question objects with a `question` string." },
+        "final_model": { "type": "string", "in": "body", "description": "Model, e.g. anthropic/claude-3-5-sonnet." }
+      },
+      "required": ["transcript_ids", "questions"]
+    }
+  ]
+}

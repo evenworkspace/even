@@ -1,0 +1,180 @@
+{
+  "id": "pocketbase",
+  "name": "PocketBase",
+  "version": "0.1.0",
+  "category": "backend",
+  "base_url": "https://your-instance.pockethost.io",
+  "base_url_secret": "POCKETBASE_URL",
+  "base_url_hint": "https://your-instance.pockethost.io",
+  "docs": "https://pocketbase.io/docs/api-records/",
+  "use_case": "PocketBase lists collections with schema details, retrieves filtered records with relationships, and logs API access.",
+  "domain": "pocketbase.io",
+  "aliases": ["backend", "baas", "sqlite", "realtime", "auth"],
+  "key_guide": {
+    "url": "https://your-instance.pockethost.io/_/",
+    "steps": [
+      "Log in to the PocketBase Admin UI.",
+      "Go to Settings > Admin > API Access and generate a Superuser API token.",
+      "For per-collection access, use Auth tokens from the Users collection record auth endpoints."
+    ],
+    "key_hint": "PocketBase superuser API token"
+  },
+  "verify": { "tool": "get_health" },
+  "connect_prompt": "Connect PocketBase to Even: call connect_begin(\"pocketbase\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POCKETBASE_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_health",
+      "description": "Check if the server is running and healthy.",
+      "method": "GET",
+      "path": "/api/health",
+      "params": {}
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections (base, auth, or view). Superuser access required.",
+      "method": "GET",
+      "path": "/api/collections",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Items per page (default 30, max 500)." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field, e.g. -created." },
+        "filter": { "type": "string", "in": "query", "description": "Filter expression, e.g. type='base'." }
+      }
+    },
+    {
+      "name": "list_records",
+      "description": "List records in a collection with pagination, sorting, and filtering.",
+      "method": "GET",
+      "path": "/api/collections/{collectionIdOrName}/records",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Collection id or name from list_collections." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Items per page (default 30, max 500)." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field, prefix - for descending, @random for random." },
+        "filter": { "type": "string", "in": "query", "description": "Filter expression, e.g. status='active' && created>'2024-01-01'." },
+        "expand": { "type": "string", "in": "query", "description": "Comma-separated relation fields to expand (max 6 levels)." },
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields to return." }
+      },
+      "required": ["collectionIdOrName"]
+    },
+    {
+      "name": "get_record",
+      "description": "Get a single record by id from a collection.",
+      "method": "GET",
+      "path": "/api/collections/{collectionIdOrName}/records/{id}",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Collection id or name." },
+        "id": { "type": "string", "in": "path", "description": "Record id (15-char alphanumeric)." },
+        "expand": { "type": "string", "in": "query", "description": "Relation fields to expand." },
+        "fields": { "type": "string", "in": "query", "description": "Fields to return." }
+      },
+      "required": ["collectionIdOrName", "id"]
+    },
+    {
+      "name": "list_logs",
+      "description": "List recent request logs. Superuser access required.",
+      "method": "GET",
+      "path": "/api/logs",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Items per page (default 30, max 500)." },
+        "filter": { "type": "string", "in": "query", "description": "Filter expression, e.g. method='POST'." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field." }
+      }
+    },
+    {
+      "name": "create_record",
+      "description": "Create a new record in a collection.",
+      "method": "POST",
+      "path": "/api/collections/{collectionIdOrName}/records",
+      "body": "json",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Collection id or name." },
+        "body": { "type": "object", "in": "body", "description": "Record fields as JSON." }
+      },
+      "required": ["collectionIdOrName", "body"]
+    },
+    {
+      "name": "update_record",
+      "description": "Update an existing record by id.",
+      "method": "PATCH",
+      "path": "/api/collections/{collectionIdOrName}/records/{id}",
+      "body": "json",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Collection id or name." },
+        "id": { "type": "string", "in": "path", "description": "Record id." },
+        "body": { "type": "object", "in": "body", "description": "Updated fields as JSON." }
+      },
+      "required": ["collectionIdOrName", "id", "body"]
+    },
+    {
+      "name": "delete_record",
+      "description": "Delete a record by id.",
+      "method": "DELETE",
+      "path": "/api/collections/{collectionIdOrName}/records/{id}",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Collection id or name." },
+        "id": { "type": "string", "in": "path", "description": "Record id." }
+      },
+      "required": ["collectionIdOrName", "id"]
+    },
+    {
+      "name": "get_collection",
+      "description": "Get a single collection by id or name.",
+      "method": "GET",
+      "path": "/api/collections/{collectionIdOrName}",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Collection id or name." }
+      },
+      "required": ["collectionIdOrName"]
+    },
+    {
+      "name": "list_admins",
+      "description": "List all admin users. Superuser access required.",
+      "method": "GET",
+      "path": "/api/admins",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "perPage": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "auth_with_password",
+      "description": "Authenticate a user with email/username and password against an auth collection.",
+      "method": "POST",
+      "path": "/api/collections/{collectionIdOrName}/auth-with-password",
+      "body": "json",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Auth collection id or name." },
+        "identity": { "type": "string", "in": "body", "description": "Email or username." },
+        "password": { "type": "string", "in": "body", "description": "Password." }
+      },
+      "required": ["collectionIdOrName", "identity", "password"]
+    },
+    {
+      "name": "list_collection_export",
+      "description": "Export all records from a collection as JSON.",
+      "method": "GET",
+      "path": "/api/collections/{collectionIdOrName}/records/export",
+      "params": {
+        "collectionIdOrName": { "type": "string", "in": "path", "description": "Collection id or name." },
+        "filter": { "type": "string", "in": "query", "description": "Filter expression." }
+      },
+      "required": ["collectionIdOrName"]
+    },
+    {
+      "name": "realtime_connect",
+      "description": "Connect to the realtime API via WebSocket (SSE). Returns the available subscriptions.",
+      "method": "GET",
+      "path": "/api/realtime",
+      "params": {}
+    }
+  ]
+}

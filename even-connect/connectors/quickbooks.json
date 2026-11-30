@@ -1,0 +1,241 @@
+{
+  "id": "quickbooks",
+  "name": "QuickBooks Online",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://quickbooks.api.intuit.com/v3/company/{realm_id}",
+  "base_url_secret": "QUICKBOOKS_REALM_ID",
+  "base_url_hint": "https://quickbooks.api.intuit.com/v3/company/YOUR_REALM_ID",
+  "docs": "https://developer.intuit.com/app/developer/qbo/docs",
+  "use_case": "Query QuickBooks customers and invoices to track billing and accounting records.",
+  "domain": "intuit.com",
+  "aliases": [
+    "quickbooks",
+    "quickbooks online",
+    "qbo",
+    "intuit",
+    "accounting",
+    "invoices",
+    "finance"
+  ],
+  "oauth": {
+    "provider": "Intuit",
+    "scopes_note": "Read and write accounting data: invoices, customers, vendors, payments, and reports.",
+    "setup_note": "Bring your own Intuit QuickBooks OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. The company/realm id returned with the callback is required for API calls.",
+    "authorize_url": "https://appcenter.intuit.com/connect/oauth2",
+    "token_url": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+    "scopes": "com.intuit.quickbooks.accounting",
+    "token_auth_style": "basic",
+    "authorize_params": {
+      "access_type": "offline"
+    }
+  },
+  "key_guide": {
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/get-started",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Intuit's page in Even's browser.",
+      "Enter your realm id in the base URL field. You can find the realm id in the URL of your QuickBooks company: https://quickbooks.intuit.com/app/qbo/YOUR_REALM_ID."
+    ]
+  },
+  "verify": {
+    "tool": "list_customers"
+  },
+  "connect_prompt": "Connect QuickBooks to Even: call connect_begin(\"quickbooks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "QUICKBOOKS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List customers with optional pagination.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "SQL-like query, e.g. SELECT * FROM Customer MAXRESULTS 10."
+        }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by id.",
+      "method": "GET",
+      "path": "/customer/{customer_id}",
+      "params": {
+        "customer_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Customer id."
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices. Uses the query endpoint with a SQL-like query.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "SQL-like query, e.g. SELECT * FROM Invoice WHERE DocNumber='1001'."
+        }
+      }
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get a single invoice by id.",
+      "method": "GET",
+      "path": "/invoice/{invoice_id}",
+      "params": {
+        "invoice_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Invoice id."
+        }
+      },
+      "required": [
+        "invoice_id"
+      ]
+    },
+    {
+      "name": "get_company_info",
+      "description": "Get company information for the authenticated company.",
+      "method": "GET",
+      "path": "/companyinfo/{realm_id}",
+      "params": {
+        "realm_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The company realm id."
+        }
+      },
+      "required": [
+        "realm_id"
+      ]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/customer",
+      "body": "json",
+      "params": {
+        "DisplayName": {
+          "type": "string",
+          "in": "body",
+          "description": "Customer display name."
+        },
+        "PrimaryEmailAddr": {
+          "type": "object",
+          "in": "body",
+          "description": "{\"Address\": \"customer@example.com\"}."
+        },
+        "BillAddr": {
+          "type": "object",
+          "in": "body",
+          "description": "Billing address object."
+        }
+      },
+      "required": [
+        "DisplayName"
+      ]
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create a new invoice.",
+      "method": "POST",
+      "path": "/invoice",
+      "body": "json",
+      "params": {
+        "CustomerRef": {
+          "type": "object",
+          "in": "body",
+          "description": "{\"value\": \"customer_id\"} (required)."
+        },
+        "Line": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of line items."
+        },
+        "DueDate": {
+          "type": "string",
+          "in": "body",
+          "description": "Due date (YYYY-MM-DD)."
+        }
+      },
+      "required": [
+        "CustomerRef",
+        "Line"
+      ]
+    },
+    {
+      "name": "list_payments",
+      "description": "List payments. Uses the query endpoint with a SQL-like query.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "SQL-like query, e.g. SELECT * FROM Payment MAXRESULTS 10."
+        }
+      }
+    },
+    {
+      "name": "get_payment",
+      "description": "Get a single payment by id.",
+      "method": "GET",
+      "path": "/payment/{payment_id}",
+      "params": {
+        "payment_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Payment id."
+        }
+      },
+      "required": [
+        "payment_id"
+      ]
+    },
+    {
+      "name": "list_vendors",
+      "description": "List vendors. Uses the query endpoint.",
+      "method": "GET",
+      "path": "/query",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "SQL-like query, e.g. SELECT * FROM Vendor MAXRESULTS 10."
+        }
+      }
+    },
+    {
+      "name": "get_vendor",
+      "description": "Get a single vendor by id.",
+      "method": "GET",
+      "path": "/vendor/{vendor_id}",
+      "params": {
+        "vendor_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Vendor id."
+        }
+      },
+      "required": [
+        "vendor_id"
+      ]
+    }
+  ]
+}

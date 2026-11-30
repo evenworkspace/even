@@ -1,0 +1,141 @@
+{
+  "id": "opsgenie",
+  "name": "Opsgenie (by Atlassian)",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.opsgenie.com",
+  "docs": "https://docs.opsgenie.com/docs/alert-api",
+  "use_case": "List and filter active alerts from Opsgenie, check on-call schedules by team, and close resolved incidents.",
+  "domain": "opsgenie.com",
+  "aliases": ["incident", "on-call", "alerting", "notification", "scheduling"],
+  "key_guide": {
+    "url": "https://your-app.app.opsgenie.com/settings/api-key",
+    "steps": [
+      "Log in to Opsgenie, go to Settings > API Key Management.",
+      "Click 'Generate API Key', name it, and copy the key.",
+      "Paste the key."
+    ],
+    "key_hint": "Opsgenie API key"
+  },
+  "verify": { "tool": "list_alerts" },
+  "connect_prompt": "Connect Opsgenie to Even: call connect_begin(\"opsgenie\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPSGENIE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "GenieKey {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_alerts",
+      "description": "Check the token: list alerts, optionally filtered by status or tag.",
+      "method": "GET",
+      "path": "/v2/alerts",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Opsgenie search query, e.g. status: open." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "get_alert",
+      "description": "Get details of a specific alert by id.",
+      "method": "GET",
+      "path": "/v2/alerts/{alert_id}",
+      "params": {
+        "alert_id": { "type": "string", "in": "path", "description": "Alert ID." }
+      },
+      "required": ["alert_id"]
+    },
+    {
+      "name": "get_on_call",
+      "description": "Get the current on-call schedule data for a schedule.",
+      "method": "GET",
+      "path": "/v2/schedules/{schedule_id}/on-calls",
+      "params": {
+        "schedule_id": { "type": "string", "in": "path", "description": "Schedule ID." }
+      },
+      "required": ["schedule_id"]
+    },
+    {
+      "name": "list_schedules",
+      "description": "List all on-call schedules.",
+      "method": "GET",
+      "path": "/v2/schedules",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "close_alert",
+      "description": "Close an alert by id.",
+      "method": "POST",
+      "path": "/v2/alerts/{alert_id}/close",
+      "body": "json",
+      "params": {
+        "alert_id": { "type": "string", "in": "path", "description": "Alert ID to close." }
+      },
+      "required": ["alert_id"]
+    },
+    {
+      "name": "create_alert",
+      "description": "Create a new alert. `message` is required; `description`, `priority`, `teams` are optional.",
+      "method": "POST",
+      "path": "/v2/alerts",
+      "body": "json",
+      "params": {
+        "message": { "type": "string", "in": "body", "description": "Alert message (required)." },
+        "description": { "type": "string", "in": "body", "description": "Detailed description." },
+        "priority": { "type": "string", "in": "body", "description": "P1, P2, P3, P4, or P5." },
+        "source": { "type": "string", "in": "body", "description": "Display source of the alert." }
+      },
+      "required": ["message"]
+    },
+    {
+      "name": "acknowledge_alert",
+      "description": "Acknowledge an alert by id. Prevents duplicate responses from other team members.",
+      "method": "POST",
+      "path": "/v2/alerts/{alert_id}/acknowledge",
+      "body": "json",
+      "params": {
+        "alert_id": { "type": "string", "in": "path", "description": "Alert ID to acknowledge." }
+      },
+      "required": ["alert_id"]
+    },
+    {
+      "name": "snooze_alert",
+      "description": "Snooze an alert for a specified duration in minutes.",
+      "method": "POST",
+      "path": "/v2/alerts/{alert_id}/snooze",
+      "body": "json",
+      "params": {
+        "alert_id": { "type": "string", "in": "path", "description": "Alert ID to snooze." },
+        "endTime": { "type": "string", "in": "body", "description": "ISO 8601 end time for the snooze." }
+      },
+      "required": ["alert_id", "endTime"]
+    },
+    {
+      "name": "add_alert_note",
+      "description": "Add a note to an alert by id.",
+      "method": "POST",
+      "path": "/v2/alerts/{alert_id}/notes",
+      "body": "json",
+      "params": {
+        "alert_id": { "type": "string", "in": "path", "description": "Alert ID." },
+        "note": { "type": "string", "in": "body", "description": "Note text." }
+      },
+      "required": ["alert_id", "note"]
+    },
+    {
+      "name": "list_alert_notes",
+      "description": "List all notes on an alert by id.",
+      "method": "GET",
+      "path": "/v2/alerts/{alert_id}/notes",
+      "params": {
+        "alert_id": { "type": "string", "in": "path", "description": "Alert ID." }
+      },
+      "required": ["alert_id"]
+    }
+  ]
+}

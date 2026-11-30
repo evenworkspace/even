@@ -1,0 +1,86 @@
+{
+  "id": "budpay",
+  "name": "BudPay",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.budpay.com",
+  "docs": "https://docs.budpay.com",
+  "use_case": "Charge cards in Nigeria via BudPay and transfer funds to customer bank accounts.",
+  "domain": "budpay.com",
+  "aliases": ["payments", "africa", "nigeria", "merchant", "gateway"],
+  "key_guide": {
+    "url": "https://dashboard.budpay.com/settings/api-keys",
+    "steps": [
+      "Log into the BudPay dashboard and go to Settings > API Keys.",
+      "Copy the secret key.",
+      "For testing, use sandbox keys from the test mode toggle."
+    ],
+    "key_hint": "Secret key"
+  },
+  "verify": { "tool": "list_banks" },
+  "connect_prompt": "Connect BudPay to Even: call connect_begin(\"budpay\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BUDPAY_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_banks",
+      "description": "List all supported banks in Nigeria. Returns bank codes and names for transfers.",
+      "method": "GET",
+      "path": "/api/v1/banks",
+      "params": {}
+    },
+    {
+      "name": "charge_card",
+      "description": "Charge a card by sending card details, amount, currency, and a unique reference.",
+      "method": "POST",
+      "path": "/api/v1/charge",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your unique transaction reference." },
+        "amount": { "type": "number", "in": "body", "description": "Charge amount." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "card_number": { "type": "string", "in": "body", "description": "Card number." },
+        "card_expiry": { "type": "string", "in": "body", "description": "Expiry in MM/YY format." },
+        "card_cvv": { "type": "string", "in": "body", "description": "Card CVV." }
+      },
+      "required": ["reference", "amount", "currency", "card_number", "card_expiry", "card_cvv"]
+    },
+    {
+      "name": "verify_transaction",
+      "description": "Verify the status of a transaction by its reference.",
+      "method": "GET",
+      "path": "/api/v1/transaction/verify/{reference}",
+      "params": {
+        "reference": { "type": "string", "in": "path", "description": "The transaction reference to verify." }
+      },
+      "required": ["reference"]
+    },
+    {
+      "name": "initiate_transfer",
+      "description": "Make a bank transfer to a Nigerian account using bank code, account number, and amount.",
+      "method": "POST",
+      "path": "/api/v1/transfer",
+      "body": "json",
+      "params": {
+        "reference": { "type": "string", "in": "body", "description": "Your unique transfer reference." },
+        "amount": { "type": "number", "in": "body", "description": "Transfer amount." },
+        "bank_code": { "type": "string", "in": "body", "description": "Destination bank code." },
+        "account_number": { "type": "string", "in": "body", "description": "Destination account number." },
+        "account_name": { "type": "string", "in": "body", "description": "Destination account name." }
+      },
+      "required": ["reference", "amount", "bank_code", "account_number"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get your BudPay wallet balance.",
+      "method": "GET",
+      "path": "/api/v1/balance",
+      "params": {}
+    }
+  ]
+}

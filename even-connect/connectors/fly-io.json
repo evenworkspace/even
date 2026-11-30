@@ -1,0 +1,165 @@
+{
+  "id": "fly-io",
+  "name": "Fly.io",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.fly.io/graphql",
+  "docs": "https://fly.io/docs/reference/api/",
+  "use_case": "List all deployed applications, retrieve details of app machines, and list organizations you can access.",
+  "domain": "fly.io",
+  "aliases": ["hosting", "deploy", "containers", "infra", "apps"],
+  "key_guide": {
+    "url": "https://fly.io/user/personal_access_tokens",
+    "steps": [
+      "Go to Fly.io > User Settings > Personal Access Tokens.",
+      "Click 'Create Token', name it (e.g. even-connect).",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "fo_... (starts with fo_)"
+  },
+  "connect_prompt": "Connect Fly.io to Even: call connect_begin(\"fly-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FLY_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_apps",
+      "description": "List all applications on the account.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_app",
+      "description": "Get application details by name.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." }
+      },
+      "required": ["app_name"]
+    },
+    {
+      "name": "list_machines",
+      "description": "List machines (VMs) in an application.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." }
+      },
+      "required": ["app_name"]
+    },
+    {
+      "name": "list_orgs",
+      "description": "List organizations the token can access.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "create_machine",
+      "description": "Create a new machine (VM) in an application with a specified image and config.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." },
+        "image": { "type": "string", "in": "body", "description": "Container image to deploy." },
+        "name": { "type": "string", "in": "body", "description": "Machine name." },
+        "region": { "type": "string", "in": "body", "description": "Region code, e.g. iad." }
+      },
+      "required": ["app_name", "image"]
+    },
+    {
+      "name": "get_machine",
+      "description": "Get details of a specific machine (VM) by its id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." },
+        "machine_id": { "type": "string", "in": "body", "description": "Machine id." }
+      },
+      "required": ["app_name", "machine_id"]
+    },
+    {
+      "name": "delete_machine",
+      "description": "Delete a specific machine (VM) by id from an application.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." },
+        "machine_id": { "type": "string", "in": "body", "description": "Machine id." }
+      },
+      "required": ["app_name", "machine_id"]
+    },
+    {
+      "name": "list_volumes",
+      "description": "List volumes for an application.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." }
+      },
+      "required": ["app_name"]
+    },
+    {
+      "name": "create_volume",
+      "description": "Create a new volume for an application.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." },
+        "name": { "type": "string", "in": "body", "description": "Volume name." },
+        "size_gb": { "type": "integer", "in": "body", "description": "Volume size in GB." },
+        "region": { "type": "string", "in": "body", "description": "Region code." }
+      },
+      "required": ["app_name", "name", "size_gb"]
+    },
+    {
+      "name": "delete_volume",
+      "description": "Delete a volume by id.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." },
+        "volume_id": { "type": "string", "in": "body", "description": "Volume id." }
+      },
+      "required": ["app_name", "volume_id"]
+    },
+    {
+      "name": "list_ips",
+      "description": "List IP addresses allocated to an application.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." }
+      },
+      "required": ["app_name"]
+    },
+    {
+      "name": "get_app_secrets",
+      "description": "List secret names (but not values) for an application.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "app_name": { "type": "string", "in": "body", "description": "Application name." }
+      },
+      "required": ["app_name"]
+    }
+  ]
+}

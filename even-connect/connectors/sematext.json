@@ -1,0 +1,130 @@
+{
+  "id": "sematext",
+  "name": "Sematext",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://apps.sematext.com",
+  "docs": "https://sematext.com/docs/api/",
+  "use_case": "Sematext lists monitoring apps and synthetics monitors, retrieves monitoring details, and manages monitor configurations.",
+  "domain": "sematext.com",
+  "aliases": ["monitoring", "logs", "synthetics", "apm", "infrastructure"],
+  "key_guide": {
+    "url": "https://apps.sematext.com/ui/account/api",
+    "steps": [
+      "Log into Sematext and open Account > API Access.",
+      "Copy your API key (a UUID string).",
+      "Use this key in the Authorization header as 'apiKey {key}'."
+    ],
+    "key_hint": "UUID-formatted API key"
+  },
+  "connect_prompt": "Connect Sematext to Even: call connect_begin(\"sematext\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SEMATEXT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "apiKey {secret}"
+  },
+  "verify": { "tool": "list_apps" },
+  "tools": [
+    {
+      "name": "list_monitors",
+      "description": "List all synthetics monitors for an app.",
+      "method": "GET",
+      "path": "/synthetics-api/api/apps/{app_id}/monitors",
+      "params": {
+        "app_id": { "type": "integer", "in": "path", "description": "Monitoring app id (numeric, from the Sematext dashboard URL)." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "get_monitor",
+      "description": "Get a single synthetics monitor by id.",
+      "method": "GET",
+      "path": "/synthetics-api/api/apps/{app_id}/monitors/{monitor_id}",
+      "params": {
+        "app_id": { "type": "integer", "in": "path", "description": "Monitoring app id." },
+        "monitor_id": { "type": "integer", "in": "path", "description": "Monitor id." }
+      },
+      "required": ["app_id", "monitor_id"]
+    },
+    {
+      "name": "list_apps",
+      "description": "List all monitoring apps in the account.",
+      "method": "GET",
+      "path": "/users-web/api/v3/apps",
+      "params": {}
+    },
+    {
+      "name": "get_app",
+      "description": "Get one monitoring app's details by id.",
+      "method": "GET",
+      "path": "/users-web/api/v3/apps/{app_id}",
+      "params": {
+        "app_id": { "type": "integer", "in": "path", "description": "Monitoring app id." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "delete_monitor",
+      "description": "Delete a synthetics monitor from an app.",
+      "method": "DELETE",
+      "path": "/synthetics-api/api/apps/{app_id}/monitors/{monitor_id}",
+      "params": {
+        "app_id": { "type": "integer", "in": "path", "description": "Monitoring app id." },
+        "monitor_id": { "type": "integer", "in": "path", "description": "Monitor id." }
+      },
+      "required": ["app_id", "monitor_id"]
+    },
+    {
+      "name": "create_monitor",
+      "description": "Create a new synthetics monitor for an app.",
+      "method": "POST",
+      "path": "/synthetics-api/api/apps/{app_id}/monitors",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "integer", "in": "path", "description": "Monitoring app id." },
+        "name": { "type": "string", "in": "body", "description": "Monitor name." },
+        "url": { "type": "string", "in": "body", "description": "URL to monitor." },
+        "type": { "type": "string", "in": "body", "description": "http, browser, or api." },
+        "frequency": { "type": "integer", "in": "body", "description": "Check frequency in minutes." },
+        "locations": { "type": "array", "in": "body", "description": "Location codes for monitoring." }
+      },
+      "required": ["app_id", "name", "url", "type"]
+    },
+    {
+      "name": "update_monitor",
+      "description": "Update an existing synthetics monitor.",
+      "method": "PUT",
+      "path": "/synthetics-api/api/apps/{app_id}/monitors/{monitor_id}",
+      "body": "json",
+      "params": {
+        "app_id": { "type": "integer", "in": "path", "description": "Monitoring app id." },
+        "monitor_id": { "type": "integer", "in": "path", "description": "Monitor id." },
+        "name": { "type": "string", "in": "body", "description": "Monitor name." },
+        "url": { "type": "string", "in": "body", "description": "URL to monitor." },
+        "frequency": { "type": "integer", "in": "body", "description": "Check frequency in minutes." }
+      },
+      "required": ["app_id", "monitor_id"]
+    },
+    {
+      "name": "get_app_usage",
+      "description": "Get usage data for an app.",
+      "method": "GET",
+      "path": "/users-web/api/v3/apps/{app_id}/usage",
+      "params": {
+        "app_id": { "type": "integer", "in": "path", "description": "Monitoring app id." },
+        "from": { "type": "string", "in": "query", "description": "Start date YYYY-MM-DD." },
+        "to": { "type": "string", "in": "query", "description": "End date YYYY-MM-DD." }
+      },
+      "required": ["app_id"]
+    },
+    {
+      "name": "list_logs_apps",
+      "description": "List log management apps.",
+      "method": "GET",
+      "path": "/logs-web/api/v3/apps",
+      "params": {}
+    }
+  ]
+}

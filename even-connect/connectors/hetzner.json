@@ -1,0 +1,153 @@
+{
+  "id": "hetzner",
+  "name": "Hetzner Cloud",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.hetzner.cloud/v1",
+  "docs": "https://docs.hetzner.cloud",
+  "use_case": "List all cloud servers in project, retrieve details of specific server, and check recent server actions.",
+  "domain": "hetzner.cloud",
+  "aliases": ["hosting", "servers", "cloud", "infra", "vps"],
+  "key_guide": {
+    "url": "https://console.hetzner.cloud/projects",
+    "steps": [
+      "Select a project in Hetzner Cloud Console.",
+      "Go to Security > API Tokens.",
+      "Click 'Create API Token', name it (e.g. even-connect).",
+      "Select read or read/write permissions.",
+      "Copy the token; it is shown once."
+    ],
+    "key_hint": "40-char hex token"
+  },
+  "verify": { "tool": "list_servers" },
+  "connect_prompt": "Connect Hetzner Cloud to Even: call connect_begin(\"hetzner\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HETZNER_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_servers",
+      "description": "List all servers in the project.",
+      "method": "GET",
+      "path": "/servers",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-indexed)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-50)." }
+      }
+    },
+    {
+      "name": "get_server",
+      "description": "Get a single server by id.",
+      "method": "GET",
+      "path": "/servers/{server_id}",
+      "params": {
+        "server_id": { "type": "integer", "in": "path", "description": "Server id." }
+      },
+      "required": ["server_id"]
+    },
+    {
+      "name": "list_actions",
+      "description": "List actions (recent events) for a server.",
+      "method": "GET",
+      "path": "/servers/{server_id}/actions",
+      "params": {
+        "server_id": { "type": "integer", "in": "path", "description": "Server id." }
+      },
+      "required": ["server_id"]
+    },
+    {
+      "name": "list_floating_ips",
+      "description": "List floating IPs on the project.",
+      "method": "GET",
+      "path": "/floating_ips",
+      "params": {}
+    },
+    {
+      "name": "list_ssh_keys",
+      "description": "List registered SSH keys.",
+      "method": "GET",
+      "path": "/ssh_keys",
+      "params": {}
+    },
+    {
+      "name": "list_images",
+      "description": "List available images (OS, snapshot, backup) in the project.",
+      "method": "GET",
+      "path": "/images",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-50)." }
+      }
+    },
+    {
+      "name": "list_server_types",
+      "description": "List available server types with their specs (cores, memory, disk, prices).",
+      "method": "GET",
+      "path": "/server_types",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-50)." }
+      }
+    },
+    {
+      "name": "list_datacenters",
+      "description": "List all datacenters and their locations.",
+      "method": "GET",
+      "path": "/datacenters",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (1-50)." }
+      }
+    },
+    {
+      "name": "create_server",
+      "description": "Create a new server with the given parameters.",
+      "method": "POST",
+      "path": "/servers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Server name." },
+        "server_type": { "type": "string", "in": "body", "description": "Server type slug, e.g. cpx11." },
+        "image": { "type": "string", "in": "body", "description": "Image name or id." },
+        "location": { "type": "string", "in": "body", "description": "Location slug, e.g. nbg1." },
+        "ssh_keys": { "type": "array", "in": "body", "description": "Array of SSH key IDs or names." },
+        "automount": { "type": "boolean", "in": "body", "description": "Automount volumes." }
+      },
+      "required": ["name", "server_type", "image"]
+    },
+    {
+      "name": "power_on_server",
+      "description": "Power on a server by id.",
+      "method": "POST",
+      "path": "/servers/{server_id}/actions/poweron",
+      "params": {
+        "server_id": { "type": "integer", "in": "path", "description": "Server id." }
+      },
+      "required": ["server_id"]
+    },
+    {
+      "name": "power_off_server",
+      "description": "Power off a server by id (hard shutdown).",
+      "method": "POST",
+      "path": "/servers/{server_id}/actions/poweroff",
+      "params": {
+        "server_id": { "type": "integer", "in": "path", "description": "Server id." }
+      },
+      "required": ["server_id"]
+    },
+    {
+      "name": "reboot_server",
+      "description": "Reboot a server by id.",
+      "method": "POST",
+      "path": "/servers/{server_id}/actions/reboot",
+      "params": {
+        "server_id": { "type": "integer", "in": "path", "description": "Server id." }
+      },
+      "required": ["server_id"]
+    }
+  ]
+}

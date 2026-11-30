@@ -1,0 +1,98 @@
+{
+  "id": "cartesia",
+  "name": "Cartesia AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.cartesia.ai/v1",
+  "docs": "https://docs.cartesia.ai",
+  "use_case": "List available Cartesia text-to-speech voices and generate speech from text.",
+  "domain": "cartesia.ai",
+  "aliases": ["tts", "text to speech", "voice", "audio", "sonic"],
+  "key_guide": {
+    "url": "https://console.cartesia.ai/api-keys",
+    "steps": [
+      "Sign in to Cartesia.",
+      "Go to Console > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "sk-cart-..."
+  },
+  "verify": { "tool": "list_voices" },
+  "connect_prompt": "Connect Cartesia AI to Even: call connect_begin(\"cartesia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CARTESIA_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "synthesize_speech",
+      "description": "Synthesize speech from text using a Cartesia voice. Returns audio bytes. `text` is the text to speak. `voice_id` selects the voice. `model` defaults to sonic.",
+      "method": "POST",
+      "path": "/text-to-speech",
+      "body": "json",
+      "params": {
+        "text": { "type": "string", "in": "body", "description": "Text to convert to speech." },
+        "voice_id": { "type": "string", "in": "body", "description": "Voice id to use for synthesis." },
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. sonic-2." },
+        "output_format": { "type": "string", "in": "body", "description": "Audio format, e.g. wav or mp3." }
+      },
+      "required": ["text", "voice_id"]
+    },
+    {
+      "name": "list_voices",
+      "description": "List available voices for speech synthesis.",
+      "method": "GET",
+      "path": "/voices",
+      "params": {}
+    },
+    {
+      "name": "get_voice",
+      "description": "Get a single voice's details by id, including its name, language, and description.",
+      "method": "GET",
+      "path": "/voices/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Voice id to fetch." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_voice",
+      "description": "Delete a voice from your account by id. Irreversible; only works on voices you own.",
+      "method": "DELETE",
+      "path": "/voices/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Voice id to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_voice",
+      "description": "Create a new cloned voice from an audio file.",
+      "method": "POST",
+      "path": "/voices",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Voice name." },
+        "description": { "type": "string", "in": "body", "description": "Voice description." },
+        "file": { "type": "string", "in": "body", "description": "Audio file URL or base64 content for cloning." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_voice",
+      "description": "Update a voice's name or description.",
+      "method": "PUT",
+      "path": "/voices/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Voice id to update." },
+        "name": { "type": "string", "in": "body", "description": "New voice name." },
+        "description": { "type": "string", "in": "body", "description": "New voice description." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

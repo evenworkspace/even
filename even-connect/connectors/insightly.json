@@ -1,0 +1,160 @@
+{
+  "id": "insightly",
+  "name": "Insightly",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.na1.insightly.com",
+  "base_url_secret": "INSIGHTLY_URL",
+  "base_url_hint": "https://api.YOUR_POD.insightly.com (e.g. https://api.na1.insightly.com)",
+  "docs": "https://api.insightly.com/v3.1/Help",
+  "use_case": "List contacts and opportunities in Insightly to find prospects for outreach.",
+  "domain": "insightly.com",
+  "aliases": ["crm", "contacts", "opportunities", "leads", "organizations"],
+  "key_guide": {
+    "url": "https://login.insightly.com/",
+    "steps": [
+      "Log into Insightly and open User Settings from your profile menu.",
+      "Scroll to the API Key section and copy your personal API key.",
+      "Your pod (e.g. na1) is shown in the API URL just below the key. The base URL is https://api.YOUR_POD.insightly.com/v3.1."
+    ],
+    "key_hint": "alphanumeric API key"
+  },
+  "verify": { "tool": "list_users" },
+  "connect_prompt": "Connect Insightly to Even: call connect_begin(\"insightly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "INSIGHTLY_API_KEY",
+    "username_label": "API key (used as username, leave password blank)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List contacts, with optional OData-style filters.",
+      "method": "GET",
+      "path": "/v3.1/Contacts",
+      "params": {
+        "$filter": { "type": "string", "in": "query", "description": "OData filter, e.g. EMAIL_ADDRESS eq 'a@b.com'." },
+        "$top": { "type": "integer", "in": "query", "description": "Max records to return (max 500)." },
+        "$skip": { "type": "integer", "in": "query", "description": "Records to skip for pagination." },
+        "$orderby": { "type": "string", "in": "query", "description": "Sort field, e.g. DATE_UPDATED_UTC desc." }
+      }
+    },
+    {
+      "name": "list_leads",
+      "description": "List leads in the CRM.",
+      "method": "GET",
+      "path": "/v3.1/Leads",
+      "params": {
+        "$filter": { "type": "string", "in": "query", "description": "OData filter expression." },
+        "$top": { "type": "integer", "in": "query", "description": "Max records to return (max 500)." },
+        "$skip": { "type": "integer", "in": "query", "description": "Records to skip for pagination." }
+      }
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations (companies).",
+      "method": "GET",
+      "path": "/v3.1/Organisations",
+      "params": {
+        "$top": { "type": "integer", "in": "query", "description": "Max records to return (max 500)." },
+        "$skip": { "type": "integer", "in": "query", "description": "Records to skip for pagination." }
+      }
+    },
+    {
+      "name": "list_opportunities",
+      "description": "List sales opportunities.",
+      "method": "GET",
+      "path": "/v3.1/Opportunities",
+      "params": {
+        "$top": { "type": "integer", "in": "query", "description": "Max records to return (max 500)." },
+        "$skip": { "type": "integer", "in": "query", "description": "Records to skip for pagination." }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List users in the account.",
+      "method": "GET",
+      "path": "/v3.1/Users",
+      "params": {
+        "$top": { "type": "integer", "in": "query", "description": "Max records to return (max 500)." }
+      }
+    },
+    {
+      "name": "get_contact",
+      "description": "Get a single contact by ID.",
+      "method": "GET",
+      "path": "/v3.1/Contacts/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Contact ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_contact",
+      "description": "Create a new contact.",
+      "method": "POST",
+      "path": "/v3.1/Contacts",
+      "body": "json",
+      "params": {
+        "FIRST_NAME": { "type": "string", "in": "body", "description": "Contact first name." },
+        "LAST_NAME": { "type": "string", "in": "body", "description": "Contact last name." },
+        "EMAIL_ADDRESS": { "type": "string", "in": "body", "description": "Contact email address." },
+        "PHONE": { "type": "string", "in": "body", "description": "Contact phone number." },
+        "ORGANISATION_ID": { "type": "integer", "in": "body", "description": "Organisation ID to link contact to." }
+      },
+      "required": ["FIRST_NAME", "LAST_NAME"]
+    },
+    {
+      "name": "update_contact",
+      "description": "Update an existing contact.",
+      "method": "PUT",
+      "path": "/v3.1/Contacts/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Contact ID." },
+        "FIRST_NAME": { "type": "string", "in": "body", "description": "Contact first name." },
+        "LAST_NAME": { "type": "string", "in": "body", "description": "Contact last name." },
+        "EMAIL_ADDRESS": { "type": "string", "in": "body", "description": "Contact email address." },
+        "PHONE": { "type": "string", "in": "body", "description": "Contact phone number." },
+        "ORGANISATION_ID": { "type": "integer", "in": "body", "description": "Organisation ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_contact",
+      "description": "Delete a contact by ID.",
+      "method": "DELETE",
+      "path": "/v3.1/Contacts/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Contact ID to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_lead",
+      "description": "Get a single lead by ID.",
+      "method": "GET",
+      "path": "/v3.1/Leads/{id}",
+      "params": {
+        "id": { "type": "integer", "in": "path", "description": "Lead ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_lead",
+      "description": "Create a new lead.",
+      "method": "POST",
+      "path": "/v3.1/Leads",
+      "body": "json",
+      "params": {
+        "FIRST_NAME": { "type": "string", "in": "body", "description": "Lead first name." },
+        "LAST_NAME": { "type": "string", "in": "body", "description": "Lead last name." },
+        "EMAIL_ADDRESS": { "type": "string", "in": "body", "description": "Lead email address." },
+        "PHONE": { "type": "string", "in": "body", "description": "Lead phone number." },
+        "ORGANISATION": { "type": "string", "in": "body", "description": "Lead organisation name." }
+      },
+      "required": ["FIRST_NAME", "LAST_NAME"]
+    }
+  ]
+}

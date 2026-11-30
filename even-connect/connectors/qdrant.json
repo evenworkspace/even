@@ -1,0 +1,186 @@
+{
+  "id": "qdrant",
+  "name": "Qdrant",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://your-instance.qdrant.tech",
+  "base_url_secret": "QDRANT_URL",
+  "base_url_hint": "https://xxx-xxx.cloud.qdrant.io (your Qdrant cluster URL)",
+  "docs": "https://qdrant.github.io/qdrant/redoc/index.html",
+  "use_case": "List vector collections in Qdrant and perform similarity searches with filters.",
+  "domain": "qdrant.tech",
+  "aliases": ["vector database", "embeddings", "similarity search", "nearest neighbor", "rag"],
+  "key_guide": {
+    "url": "https://cloud.qdrant.io/accounts/apikeys",
+    "steps": [
+      "Log in to Qdrant Cloud, go to API Keys from the sidebar.",
+      "Click 'Create API Key', name it, and copy the key.",
+      "Enter your Qdrant cluster URL (e.g. https://xxx-xxx.cloud.qdrant.io)."
+    ],
+    "key_hint": "Qdrant API key"
+  },
+  "verify": { "tool": "get_collections" },
+  "connect_prompt": "Connect Qdrant to Even: call connect_begin(\"qdrant\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "QDRANT_API_KEY",
+    "in": "header",
+    "header": "api-key"
+  },
+  "tools": [
+    {
+      "name": "get_collections",
+      "description": "List all collections in the Qdrant instance.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {}
+    },
+    {
+      "name": "get_collection",
+      "description": "Get detailed information about a specific collection.",
+      "method": "GET",
+      "path": "/collections/{collection_name}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "search_points",
+      "description": "Search for nearest neighbors in a collection. Provide a vector or filter.",
+      "method": "POST",
+      "path": "/collections/{collection_name}/points/search",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "vector": { "type": "array", "in": "body", "description": "Query vector as array of floats." },
+        "limit": { "type": "integer", "in": "body", "description": "Number of results." },
+        "filter": { "type": "object", "in": "body", "description": "Filter conditions." },
+        "with_payload": { "type": "boolean", "in": "body", "description": "Include payload in results." }
+      },
+      "required": ["collection_name", "vector"]
+    },
+    {
+      "name": "get_cluster_info",
+      "description": "Get cluster status and peer information.",
+      "method": "GET",
+      "path": "/cluster",
+      "params": {}
+    },
+    {
+      "name": "get_alias_list",
+      "description": "List all aliases for collections.",
+      "method": "GET",
+      "path": "/collections/aliases",
+      "params": {}
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a new collection with a name and vector configuration.",
+      "method": "PUT",
+      "path": "/collections/{collection_name}",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "vectors": { "type": "object", "in": "body", "description": "Vector config: {size: 384, distance: \"Cosine\"}." }
+      },
+      "required": ["collection_name", "vectors"]
+    },
+    {
+      "name": "delete_collection",
+      "description": "Delete a collection and all its points.",
+      "method": "DELETE",
+      "path": "/collections/{collection_name}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name to delete." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "update_collection",
+      "description": "Update collection parameters (optimizers, hnsw config, etc.).",
+      "method": "PATCH",
+      "path": "/collections/{collection_name}",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "optimizers_config": { "type": "object", "in": "body", "description": "Optimizer configuration overrides." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "upsert_points",
+      "description": "Insert or update points in a collection.",
+      "method": "PUT",
+      "path": "/collections/{collection_name}/points",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "points": { "type": "array", "in": "body", "description": "Array of point objects with id, vector, and optional payload." }
+      },
+      "required": ["collection_name", "points"]
+    },
+    {
+      "name": "scroll_points",
+      "description": "Scroll/iterate over points in a collection with optional filter and sorting.",
+      "method": "POST",
+      "path": "/collections/{collection_name}/points/scroll",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "filter": { "type": "object", "in": "body", "description": "Filter conditions." },
+        "limit": { "type": "integer", "in": "body", "description": "Max results per page (default 10)." },
+        "offset": { "type": "integer", "in": "body", "description": "Pagination offset." },
+        "with_payload": { "type": "boolean", "in": "body", "description": "Include payload in results." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "delete_points",
+      "description": "Delete points from a collection by filter or by point ids.",
+      "method": "POST",
+      "path": "/collections/{collection_name}/points/delete",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "filter": { "type": "object", "in": "body", "description": "Filter to match points to delete." },
+        "points": { "type": "array", "in": "body", "description": "Explicit list of point ids to delete." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "get_point",
+      "description": "Get a single point by its id.",
+      "method": "GET",
+      "path": "/collections/{collection_name}/points/{point_id}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "point_id": { "type": "integer", "in": "path", "description": "Point id." }
+      },
+      "required": ["collection_name", "point_id"]
+    },
+    {
+      "name": "count_points",
+      "description": "Count points in a collection, optionally filtered.",
+      "method": "POST",
+      "path": "/collections/{collection_name}/points/count",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "filter": { "type": "object", "in": "body", "description": "Filter conditions to count matching points." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "create_alias",
+      "description": "Create an alias for a collection.",
+      "method": "POST",
+      "path": "/collections/aliases",
+      "body": "json",
+      "params": {
+        "actions": { "type": "array", "in": "body", "description": "Array of alias actions, e.g. [{create_alias: {collection_name: \"src\", alias_name: \"dest\"}}]." }
+      },
+      "required": ["actions"]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "printful",
+  "name": "Printful",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.printful.com",
+  "docs": "https://developers.printful.com",
+  "use_case": "Query Printful products and shipping rates, then create print-on-demand orders.",
+  "domain": "printful.com",
+  "aliases": ["print on demand", "ecommerce", "merch", "fulfillment", "products"],
+  "key_guide": {
+    "url": "https://www.printful.com/dashboard/store/api",
+    "steps": [
+      "Log into Printful and go to Dashboard > Stores > API.",
+      "Generate an API key for your store.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "get_store_info" },
+  "connect_prompt": "Connect Printful to Even: call connect_begin(\"printful\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PRINTFUL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_store_info",
+      "description": "Get your Printful store information including name, type, and status.",
+      "method": "GET",
+      "path": "/store",
+      "params": {}
+    },
+    {
+      "name": "list_products",
+      "description": "List all products available for print-on-demand with their variants, sizes, and colors.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products to return." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get detailed information about a specific product including available variants and prices.",
+      "method": "GET",
+      "path": "/products/{product_id}",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product ID." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "calculate_shipping",
+      "description": "Calculate shipping rates for an order with items, address, and country.",
+      "method": "POST",
+      "path": "/shipping/rates",
+      "body": "json",
+      "params": {
+        "recipient": { "type": "object", "in": "body", "description": "Recipient object with name, address1, city, state_code, country_code, zip." },
+        "items": { "type": "array", "in": "body", "description": "Array of items with variant_id, quantity." }
+      },
+      "required": ["recipient", "items"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new print-on-demand order with items, recipient address, and shipping option.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "recipient": { "type": "object", "in": "body", "description": "Recipient contact and address." },
+        "items": { "type": "array", "in": "body", "description": "Array of order items with variant_id, quantity." },
+        "shipping": { "type": "string", "in": "body", "description": "Shipping method name." }
+      },
+      "required": ["recipient", "items"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List all orders with optional status filter and pagination.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "Filter: draft, pending, failed, canceled, shipped." },
+        "limit": { "type": "integer", "in": "query", "description": "Max orders." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by ID with its items, recipient, and shipment status.",
+      "method": "GET",
+      "path": "/orders/{order_id}",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order ID." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "get_product_variant",
+      "description": "Get details for a specific product variant including size, color, and available quantities.",
+      "method": "GET",
+      "path": "/products/variant/{variant_id}",
+      "params": {
+        "variant_id": { "type": "integer", "in": "path", "description": "Variant ID." }
+      },
+      "required": ["variant_id"]
+    },
+    {
+      "name": "list_countries",
+      "description": "List all countries and states Printful ships to, including display names.",
+      "method": "GET",
+      "path": "/countries",
+      "params": {}
+    },
+    {
+      "name": "get_tax_rates",
+      "description": "Calculate tax rates for an order by recipient address and items.",
+      "method": "POST",
+      "path": "/tax/rates",
+      "body": "json",
+      "params": {
+        "recipient": { "type": "object", "in": "body", "description": "Recipient address with city, state_code, country_code, zip." },
+        "items": { "type": "array", "in": "body", "description": "Items with variant_id and quantity." }
+      },
+      "required": ["recipient", "items"]
+    }
+  ]
+}

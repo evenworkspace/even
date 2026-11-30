@@ -1,0 +1,98 @@
+# Lightweight CI on every push + PR: typecheck/build the frontend and check the
+# Rust backend. Fast (cargo check, not a full bundle) so the in-app CI tracker
+# has per-commit status to show. The release build lives in release.yml (tags).
+name: CI
+
+env:
+  # Monaco + the lazy Shiki language/theme chunks exceed Node's ~2 GB default
+  # heap while Rollup renders the production graph on Linux runners.
+  NODE_OPTIONS: --max-old-space-size=4096
+
+on:
+  push:
+  pull_request:
+
+# Cancel superseded runs on the same ref so the tracker shows the latest only.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web (tsc + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test # vitest (pure-logic unit tests)
+      - run: npm run connect:test # even-connect runtime/broker/compiler/triggers + manifest validation
+      - run: node even-connect/test/contract.mjs --quiet # top-50 connector contract suite (fails on any tool regression)
+      - run: npm run build # tsc && vite build
+      - run: npm run release:check
+
+  rust:
+    name: rust (cargo check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux deps (Tauri)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev
+      - uses: dtolnay/rust-toolchain@stable
+      # The R2 policy tests load the generated codex/opencode config through the
+      # REAL pinned CLIs (a substring match is how the invalid codex TOML shipped
+      # green). Install the exact versions the app pins; `EVEN_REQUIRE_CLI_TESTS`
+      # makes a missing binary a hard failure instead of a silent skip.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned agent CLIs
+        run: npm i -g @openai/codex@0.155.1 opencode-ai@1.18.31
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: cargo check
+        working-directory: src-tauri
+        run: cargo check --locked
+      # Run the unit tests (signing, audit ledger, canonicalization, installer,
+      # launch-IPC, adblock, agents). These guard the security-relevant core and
+      # were previously never exercised in CI.
+      - name: cargo test
+        working-directory: src-tauri
+        env:
+          EVEN_REQUIRE_CLI_TESTS: "1"
+        run: cargo test --locked --lib
+
+  # Dependency vulnerability scanning — a standard enterprise procurement ask.
+  # Non-blocking for now (audit advisories can appear faster than fixes ship);
+  # surfaces issues in the tracker without failing every unrelated PR.
+  audit:
+    name: security audit (cargo + npm)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo audit
+        run: |
+          cargo install cargo-audit --locked || true
+          # Ignore the quick-xml XML-DoS advisories: quick-xml is only reached via
+          # (a) plist parsing trusted admin/app-bundle plists (the macOS runtime
+          # path is now on quick-xml 0.41 via plist 1.10), and (b) wayland-scanner
+          # at BUILD TIME parsing the trusted Wayland protocol XML on Linux.
+          # Neither is attacker-controlled, so the runtime-DoS advisories don't apply.
+          cd src-tauri && cargo audit --ignore RUSTSEC-2026-0194 --ignore RUSTSEC-2026-0195
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: npm audit (prod deps)
+        run: npm audit --omit=dev || true

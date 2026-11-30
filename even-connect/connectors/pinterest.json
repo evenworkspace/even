@@ -1,0 +1,419 @@
+{
+  "id": "pinterest",
+  "name": "Pinterest",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.pinterest.com",
+  "docs": "https://developers.pinterest.com/docs/api/v5",
+  "use_case": "Pinterest lists user boards and their pins, creates new pins with images and links, and searches pins by keyword.",
+  "domain": "pinterest.com",
+  "aliases": [
+    "boards",
+    "pins",
+    "ideas",
+    "inspiration"
+  ],
+  "oauth": {
+    "provider": "Pinterest",
+    "scopes_note": "Read and manage your Pinterest boards, pins, and account data.",
+    "setup_note": "Bring your own Pinterest OAuth app. Enter its client id and secret; tokens are exchanged device-to-provider and stored on your machine, nothing on Even's cloud. Register http://127.0.0.1:<even-bridge-port>/connect/callback as the redirect URI. Pinterest requires the redirect URI to match your app registration exactly.",
+    "authorize_url": "https://www.pinterest.com/oauth/",
+    "token_url": "https://api.pinterest.com/v5/oauth/token",
+    "scopes": "user_accounts:read boards:read boards:write pins:read pins:write",
+    "token_auth_style": "basic"
+  },
+  "key_guide": {
+    "url": "https://developers.pinterest.com/apps/",
+    "steps": [
+      "This service uses OAuth: there is no key to paste.",
+      "Click Connect and approve access on Pinterest's page in Even's browser.",
+      "If Connect reports no OAuth app is configured, an admin must register a Pinterest app and configure the broker first."
+    ]
+  },
+  "connect_prompt": "Connect Pinterest to Even: call connect_begin(\"pinterest\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "oauth2",
+    "secret": "PINTEREST_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": {
+    "tool": "get_user_account"
+  },
+  "tools": [
+    {
+      "name": "get_user_account",
+      "description": "Check the connection: returns the authenticated Pinterest user account.",
+      "method": "GET",
+      "path": "/v5/user_account",
+      "params": {}
+    },
+    {
+      "name": "list_boards",
+      "description": "List boards for the authenticated user. Use pageSize to limit results.",
+      "method": "GET",
+      "path": "/v5/boards",
+      "params": {
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-250)."
+        },
+        "bookmark": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      }
+    },
+    {
+      "name": "get_board",
+      "description": "Fetch a board by id: its name, description, owner, pin count.",
+      "method": "GET",
+      "path": "/v5/boards/{board_id}",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board id."
+        }
+      },
+      "required": [
+        "board_id"
+      ]
+    },
+    {
+      "name": "list_board_pins",
+      "description": "List pins on a board. Returns pin title, description, link, media, and destination URL.",
+      "method": "GET",
+      "path": "/v5/boards/{board_id}/pins",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board id."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-250)."
+        },
+        "bookmark": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      },
+      "required": [
+        "board_id"
+      ]
+    },
+    {
+      "name": "create_pin",
+      "description": "Create a pin on a board. `board_id` and `media_source` are required. For image pins use media_source like {\"source_type\": \"image_url\", \"url\": \"https://...\"}.",
+      "method": "POST",
+      "path": "/v5/pins",
+      "body": "json",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination board id."
+        },
+        "media_source": {
+          "type": "object",
+          "in": "body",
+          "description": "Media source object with source_type and url."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Pin title."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Pin description."
+        },
+        "link": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination link URL."
+        },
+        "alt_text": {
+          "type": "string",
+          "in": "body",
+          "description": "Alt text (max 500 characters)."
+        }
+      },
+      "required": [
+        "board_id",
+        "media_source"
+      ]
+    },
+    {
+      "name": "search_pins",
+      "description": "Search pins by keyword. Returns matching pins with their board and destination info.",
+      "method": "GET",
+      "path": "/v5/search/pins",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-250)."
+        },
+        "bookmark": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "create_board",
+      "description": "Create a new board for the authenticated user.",
+      "method": "POST",
+      "path": "/v5/boards",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Board name."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Board description."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "update_board",
+      "description": "Update a board by ID.",
+      "method": "PATCH",
+      "path": "/v5/boards/{board_id}",
+      "body": "json",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board ID."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Board name."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Board description."
+        }
+      },
+      "required": [
+        "board_id"
+      ]
+    },
+    {
+      "name": "delete_board",
+      "description": "Delete a board by ID.",
+      "method": "DELETE",
+      "path": "/v5/boards/{board_id}",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board ID."
+        }
+      },
+      "required": [
+        "board_id"
+      ]
+    },
+    {
+      "name": "get_pin",
+      "description": "Get a pin by ID.",
+      "method": "GET",
+      "path": "/v5/pins/{pin_id}",
+      "params": {
+        "pin_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Pin ID."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-250)."
+        },
+        "bookmark": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      },
+      "required": [
+        "pin_id"
+      ]
+    },
+    {
+      "name": "update_pin",
+      "description": "Update a pin by ID.",
+      "method": "PATCH",
+      "path": "/v5/pins/{pin_id}",
+      "body": "json",
+      "params": {
+        "pin_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Pin ID."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Pin title."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Pin description."
+        },
+        "link": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination link URL."
+        },
+        "alt_text": {
+          "type": "string",
+          "in": "body",
+          "description": "Alt text (max 500 characters)."
+        }
+      },
+      "required": [
+        "pin_id"
+      ]
+    },
+    {
+      "name": "delete_pin",
+      "description": "Delete a pin by ID.",
+      "method": "DELETE",
+      "path": "/v5/pins/{pin_id}",
+      "params": {
+        "pin_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Pin ID."
+        }
+      },
+      "required": [
+        "pin_id"
+      ]
+    },
+    {
+      "name": "list_user_followers",
+      "description": "List followers of the authenticated user.",
+      "method": "GET",
+      "path": "/v5/user_account/followers",
+      "params": {
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-250)."
+        },
+        "bookmark": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      }
+    },
+    {
+      "name": "create_board_section",
+      "description": "Create a section on a board.",
+      "method": "POST",
+      "path": "/v5/boards/{board_id}/sections",
+      "body": "json",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board ID."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Section title."
+        }
+      },
+      "required": [
+        "board_id",
+        "title"
+      ]
+    },
+    {
+      "name": "list_board_sections",
+      "description": "List sections on a board.",
+      "method": "GET",
+      "path": "/v5/boards/{board_id}/sections",
+      "params": {
+        "board_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Board ID."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-250)."
+        },
+        "bookmark": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      },
+      "required": [
+        "board_id"
+      ]
+    },
+    {
+      "name": "search_boards",
+      "description": "Search boards by keyword.",
+      "method": "GET",
+      "path": "/v5/search/boards",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page (1-250)."
+        },
+        "bookmark": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for pagination."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

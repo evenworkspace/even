@@ -1,0 +1,133 @@
+{
+  "id": "gumlet",
+  "name": "Gumlet",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://api.gumlet.com",
+  "docs": "https://docs.gumlet.com/reference/",
+  "use_case": "Manage media assets in Gumlet CDN, delete old images or videos, monitor bandwidth usage, and purge cached URLs.",
+  "domain": "gumlet.com",
+  "aliases": ["image optimization", "video hosting", "cdn", "media processing", "responsive images"],
+  "key_guide": {
+    "url": "https://dashboard.gumlet.com/settings/api",
+    "steps": [
+      "Log in to Gumlet Dashboard.",
+      "Go to Settings > API Tokens and click Create Token.",
+      "Copy the API token and enter it as the Bearer token."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": { "tool": "list_assets" },
+  "connect_prompt": "Connect Gumlet to Even: call connect_begin(\"gumlet\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GUMLET_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_assets",
+      "description": "List all image and video assets in the account with pagination.",
+      "method": "GET",
+      "path": "/v1/assets",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "limit": { "type": "integer", "in": "query", "description": "Items per page." },
+        "search": { "type": "string", "in": "query", "description": "Search by filename." }
+      }
+    },
+    {
+      "name": "get_asset",
+      "description": "Get detailed information about a specific asset by ID.",
+      "method": "GET",
+      "path": "/v1/assets/{asset_id}",
+      "params": {
+        "asset_id": { "type": "string", "in": "path", "description": "Asset ID." }
+      },
+      "required": ["asset_id"]
+    },
+    {
+      "name": "delete_asset",
+      "description": "Delete an asset by its ID from the account.",
+      "method": "DELETE",
+      "path": "/v1/assets/{asset_id}",
+      "params": {
+        "asset_id": { "type": "string", "in": "path", "description": "Asset ID." }
+      },
+      "required": ["asset_id"]
+    },
+    {
+      "name": "purge_cache",
+      "description": "Purge the CDN cache for a specific URL path.",
+      "method": "POST",
+      "path": "/v1/cache/purge",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to purge from cache." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get bandwidth and storage usage statistics.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {
+        "start": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "end": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      }
+    },
+    {
+      "name": "create_asset",
+      "description": "Create a new asset by fetching from a URL.",
+      "method": "POST",
+      "path": "/v1/assets",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to fetch the asset from." },
+        "filename": { "type": "string", "in": "body", "description": "Optional filename." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "update_asset",
+      "description": "Update an asset's metadata (title, alt text, tags).",
+      "method": "PUT",
+      "path": "/v1/assets/{asset_id}",
+      "body": "json",
+      "params": {
+        "asset_id": { "type": "string", "in": "path", "description": "Asset ID." },
+        "title": { "type": "string", "in": "body", "description": "Asset title." },
+        "alt": { "type": "string", "in": "body", "description": "Alt text." },
+        "tags": { "type": "array", "in": "body", "description": "Asset tags." }
+      },
+      "required": ["asset_id"]
+    },
+    {
+      "name": "list_domains",
+      "description": "List all domains configured in the account.",
+      "method": "GET",
+      "path": "/v1/domains",
+      "params": {}
+    },
+    {
+      "name": "get_domain",
+      "description": "Get details of a specific domain.",
+      "method": "GET",
+      "path": "/v1/domains/{domain_id}",
+      "params": {
+        "domain_id": { "type": "string", "in": "path", "description": "Domain ID." }
+      },
+      "required": ["domain_id"]
+    },
+    {
+      "name": "get_settings",
+      "description": "Get account-level settings.",
+      "method": "GET",
+      "path": "/v1/settings",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "id": "pipedrive",
+  "name": "Pipedrive",
+  "version": "0.1.0",
+  "category": "crm",
+  "base_url": "https://api.pipedrive.com/v1",
+  "docs": "https://developers.pipedrive.com/docs/api/v1",
+  "use_case": "List CRM deals filtered by status, retrieve people and organizations, and create a new sales deal.",
+  "domain": "pipedrive.com",
+  "aliases": ["crm", "sales", "deals", "pipeline", "leads"],
+  "key_guide": {
+    "url": "https://company.pipedrive.com/settings/api",
+    "steps": [
+      "Go to Pipedrive > Settings > Integrations > API.",
+      "Copy your personal API token, or click 'Generate new token' if none exists."
+    ],
+    "key_hint": "30-char hex string"
+  },
+  "verify": { "tool": "list_deals" },
+  "connect_prompt": "Connect Pipedrive to Even: call connect_begin(\"pipedrive\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PIPEDRIVE_API_TOKEN",
+    "in": "query",
+    "query": "api_token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_deals",
+      "description": "List deals with optional status filter.",
+      "method": "GET",
+      "path": "/deals",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "open, won, lost, deleted, all_not_deleted (default all_not_deleted)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "get_deal",
+      "description": "Get a single deal by id.",
+      "method": "GET",
+      "path": "/deals/{deal_id}",
+      "params": {
+        "deal_id": { "type": "integer", "in": "path", "description": "Deal id." }
+      },
+      "required": ["deal_id"]
+    },
+    {
+      "name": "list_persons",
+      "description": "List persons (contacts).",
+      "method": "GET",
+      "path": "/persons",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations (companies).",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." }
+      }
+    },
+    {
+      "name": "create_deal",
+      "description": "Create a new deal.",
+      "method": "POST",
+      "path": "/deals",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Deal title." },
+        "value": { "type": "number", "in": "body", "description": "Deal value." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code (USD, EUR, etc.)." },
+        "person_id": { "type": "integer", "in": "body", "description": "Person id from list_persons." },
+        "org_id": { "type": "integer", "in": "body", "description": "Organization id from list_organizations." }
+      },
+      "required": ["title"]
+    },
+    {
+      "name": "create_person",
+      "description": "Create a new person (contact). `name` is required, optionally add `email` and `phone`.",
+      "method": "POST",
+      "path": "/persons",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Person name." },
+        "email": { "type": "string", "in": "body", "description": "Email address." },
+        "phone": { "type": "string", "in": "body", "description": "Phone number." },
+        "org_id": { "type": "integer", "in": "body", "description": "Organization id to associate with." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "create_organization",
+      "description": "Create a new organization (company). `name` is required.",
+      "method": "POST",
+      "path": "/organizations",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Organization name." },
+        "address": { "type": "string", "in": "body", "description": "Street address." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_person",
+      "description": "Get a single person by id with all their details.",
+      "method": "GET",
+      "path": "/persons/{person_id}",
+      "params": {
+        "person_id": { "type": "integer", "in": "path", "description": "Person id." }
+      },
+      "required": ["person_id"]
+    },
+    {
+      "name": "update_deal",
+      "description": "Update one or more fields on a deal. Include only the fields you want to change.",
+      "method": "PUT",
+      "path": "/deals/{deal_id}",
+      "body": "json",
+      "params": {
+        "deal_id": { "type": "integer", "in": "path", "description": "Deal id." },
+        "title": { "type": "string", "in": "body", "description": "New deal title." },
+        "value": { "type": "number", "in": "body", "description": "New deal value." },
+        "status": { "type": "string", "in": "body", "description": "open, won, lost, or deleted." }
+      },
+      "required": ["deal_id"]
+    },
+    {
+      "name": "list_pipelines",
+      "description": "List all deal pipelines and their stages.",
+      "method": "GET",
+      "path": "/pipelines",
+      "params": {}
+    }
+  ]
+}

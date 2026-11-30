@@ -1,0 +1,138 @@
+{
+  "id": "ubidots",
+  "name": "Ubidots",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://industrial.api.ubidots.com/api/v2.0",
+  "docs": "https://docs.ubidots.com/",
+  "use_case": "List all IoT devices in Ubidots and send real-time sensor data values for processing.",
+  "domain": "ubidots.com",
+  "aliases": ["iot", "sensors", "dashboards", "data", "industrial", "visualization"],
+  "connect_params": [
+    {
+      "name": "org_id",
+      "label": "Ubidots Organization ID",
+      "hint": "ubidots.com dashboard URL (the org slug)"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://industrial.ubidots.com/accounts/api/",
+    "steps": [
+      "Log into the Ubidots Industrial Dashboard.",
+      "Click on your profile icon and go to API Credentials.",
+      "Copy your API Token or generate a temporary one."
+    ],
+    "key_hint": "API Token (X-Auth-Token)"
+  },
+  "verify": { "tool": "list_devices", "arguments": {} },
+  "connect_prompt": "Connect Ubidots to Even: call connect_begin(\"ubidots\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UBIDOTS_API_TOKEN",
+    "in": "header",
+    "header": "X-Auth-Token"
+  },
+  "tools": [
+    {
+      "name": "list_devices",
+      "description": "Get all devices in the account. Returns device id, label, name, and last activity.",
+      "method": "GET",
+      "path": "/devices",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      }
+    },
+    {
+      "name": "get_device",
+      "description": "Get details of a specific device by its id. Includes variables and last values.",
+      "method": "GET",
+      "path": "/devices/{device_id}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "Device id." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "get_device_values",
+      "description": "Get the last values of a device's variables.",
+      "method": "GET",
+      "path": "/devices/{device_id}/values",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "Device id." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "create_device_data",
+      "description": "Send data values to a device. Creates the device if force=true.",
+      "method": "POST",
+      "path": "/devices/{device_label}/values",
+      "body": "json",
+      "params": {
+        "device_label": { "type": "string", "in": "path", "description": "Device label (dot-notation for context)." },
+        "value": { "type": "number", "in": "body", "description": "The numeric value to send." },
+        "context": { "type": "object", "in": "body", "description": "Optional context key-value pairs." }
+      },
+      "required": ["device_label", "value"]
+    },
+    {
+      "name": "get_variable",
+      "description": "Get details of a specific variable by ID.",
+      "method": "GET",
+      "path": "/variables/{variable_id}",
+      "params": {
+        "variable_id": { "type": "string", "in": "path", "description": "Variable ID." }
+      },
+      "required": ["variable_id"]
+    },
+    {
+      "name": "get_variable_values",
+      "description": "Get values for a variable within a time range.",
+      "method": "GET",
+      "path": "/variables/{variable_id}/values",
+      "params": {
+        "variable_id": { "type": "string", "in": "path", "description": "Variable ID." },
+        "start": { "type": "integer", "in": "query", "description": "Unix ms start." },
+        "end": { "type": "integer", "in": "query", "description": "Unix ms end." },
+        "page_size": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["variable_id"]
+    },
+    {
+      "name": "delete_device",
+      "description": "Delete a device by ID.",
+      "method": "DELETE",
+      "path": "/devices/{device_id}",
+      "params": {
+        "device_id": { "type": "string", "in": "path", "description": "Device ID." }
+      },
+      "required": ["device_id"]
+    },
+    {
+      "name": "create_device",
+      "description": "Create a new device.",
+      "method": "POST",
+      "path": "/devices",
+      "body": "json",
+      "params": {
+        "label": { "type": "string", "in": "body", "description": "Device label." },
+        "name": { "type": "string", "in": "body", "description": "Device name." },
+        "parent_id": { "type": "string", "in": "body", "description": "Parent device ID." },
+        "properties": { "type": "object", "in": "body", "description": "Device properties." }
+      },
+      "required": ["label"]
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of an organization by ID.",
+      "method": "GET",
+      "path": "/organizations/{org_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["org_id"]
+    }
+  ]
+}

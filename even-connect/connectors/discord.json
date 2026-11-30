@@ -1,0 +1,215 @@
+{
+  "id": "discord",
+  "name": "Discord",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://discord.com",
+  "docs": "https://discord.com/developers/docs/reference",
+  "use_case": "Send notifications to Discord channels, retrieve message history, and list guild members for community moderation.",
+  "domain": "discord.com",
+  "aliases": ["chat", "server", "guild", "community", "message"],
+  "key_guide": {
+    "url": "https://discord.com/developers/applications",
+    "steps": [
+      "Create an application (or open yours), then open its Bot tab.",
+      "Click 'Reset Token' and copy the bot token.",
+      "Invite the bot to your server with the channels it should reach (OAuth2 URL generator, scope 'bot', permissions Send Messages + Read Message History)."
+    ],
+    "key_hint": "bot token (two dots, ~70 chars)"
+  },
+  "verify": { "tool": "me" },
+  "connect_prompt": "Connect Discord to Even: call connect_begin(\"discord\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DISCORD_BOT_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bot {secret}"
+  },
+  "tools": [
+    {
+      "name": "me",
+      "description": "Check the token: returns the bot user.",
+      "method": "GET",
+      "path": "/api/v10/users/@me",
+      "params": {}
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message to a channel (the bot must be in the server with send permission; channel id from Discord's Copy ID).",
+      "method": "POST",
+      "path": "/api/v10/channels/{channel_id}/messages",
+      "body": "json",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "Channel id (snowflake)." },
+        "content": { "type": "string", "in": "body", "description": "Message text (up to 2000 chars)." }
+      },
+      "required": ["channel_id", "content"]
+    },
+    {
+      "name": "channel_messages",
+      "description": "Recent messages in a channel.",
+      "method": "GET",
+      "path": "/api/v10/channels/{channel_id}/messages",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "Channel id (snowflake)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max messages (1-100)." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "get_channel",
+      "description": "Get a channel's metadata (name, type, topic, guild) by id.",
+      "method": "GET",
+      "path": "/api/v10/channels/{channel_id}",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "Channel id (snowflake)." }
+      },
+      "required": ["channel_id"]
+    },
+    {
+      "name": "edit_message",
+      "description": "Edit a message the bot sent. Only the author (this bot) can edit its own messages.",
+      "method": "PATCH",
+      "path": "/api/v10/channels/{channel_id}/messages/{message_id}",
+      "body": "json",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "Channel id (snowflake)." },
+        "message_id": { "type": "string", "in": "path", "description": "Message id to edit." },
+        "content": { "type": "string", "in": "body", "description": "New message text (up to 2000 chars)." }
+      },
+      "required": ["channel_id", "message_id", "content"]
+    },
+    {
+      "name": "delete_message",
+      "description": "Delete a message by id (needs Manage Messages permission unless it is the bot's own).",
+      "method": "DELETE",
+      "path": "/api/v10/channels/{channel_id}/messages/{message_id}",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "Channel id (snowflake)." },
+        "message_id": { "type": "string", "in": "path", "description": "Message id to delete." }
+      },
+      "required": ["channel_id", "message_id"]
+    },
+    {
+      "name": "get_guild",
+      "description": "Get a server (guild) by id: name, icon, owner, and settings.",
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake); use Discord's Copy ID on the server." }
+      },
+      "required": ["guild_id"]
+    },
+    {
+      "name": "list_guild_channels",
+      "description": "List all channels in a server (guild).",
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/channels",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake)." }
+      },
+      "required": ["guild_id"]
+    },
+    {
+      "name": "list_guild_members",
+      "description": "List members of a server. Requires the Guild Members privileged intent enabled for the bot. `after` paginates by the highest member id from the previous page.",
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/members",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max members (1-1000, default 1)." },
+        "after": { "type": "string", "in": "query", "description": "Return members with id greater than this (pagination)." }
+      },
+      "required": ["guild_id"]
+    },
+    {
+      "name": "create_guild_channel",
+      "description": "Create a new channel in a guild.",
+      "method": "POST",
+      "path": "/api/v10/guilds/{guild_id}/channels",
+      "body": "json",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake)." },
+        "name": { "type": "string", "in": "body", "description": "Channel name (2-100 chars, no spaces)." },
+        "type": { "type": "integer", "in": "body", "description": "Channel type: 0=text, 2=voice, 4=category, 5=announcement, 13=stage." },
+        "topic": { "type": "string", "in": "body", "description": "Channel topic (0-1024 chars)." }
+      },
+      "required": ["guild_id", "name"]
+    },
+    {
+      "name": "list_guild_roles",
+      "description": "List all roles in a guild.",
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/roles",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake)." }
+      },
+      "required": ["guild_id"]
+    },
+    {
+      "name": "create_role",
+      "description": "Create a new role in a guild.",
+      "method": "POST",
+      "path": "/api/v10/guilds/{guild_id}/roles",
+      "body": "json",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake)." },
+        "name": { "type": "string", "in": "body", "description": "Role name (up to 100 chars)." },
+        "permissions": { "type": "string", "in": "body", "description": "Permission bitwise value." },
+        "color": { "type": "integer", "in": "body", "description": "RGB color value." },
+        "mentionable": { "type": "boolean", "in": "body", "description": "Whether the role is mentionable." }
+      },
+      "required": ["guild_id"]
+    },
+    {
+      "name": "get_guild_member",
+      "description": "Get a specific member of a guild.",
+      "method": "GET",
+      "path": "/api/v10/guilds/{guild_id}/members/{user_id}",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake)." },
+        "user_id": { "type": "string", "in": "path", "description": "User id (snowflake)." }
+      },
+      "required": ["guild_id", "user_id"]
+    },
+    {
+      "name": "modify_guild",
+      "description": "Modify a guild's settings.",
+      "method": "PATCH",
+      "path": "/api/v10/guilds/{guild_id}",
+      "body": "json",
+      "params": {
+        "guild_id": { "type": "string", "in": "path", "description": "Guild id (snowflake)." },
+        "name": { "type": "string", "in": "body", "description": "New guild name." },
+        "description": { "type": "string", "in": "body", "description": "Guild description (0-1024 chars)." },
+        "verification_level": { "type": "integer", "in": "body", "description": "Verification level: 0=none, 1=low, 2=medium, 3=high, 4=very_high." },
+        "default_message_notifications": { "type": "integer", "in": "body", "description": "0=all, 1=only_mentions." }
+      },
+      "required": ["guild_id"]
+    },
+    {
+      "name": "create_reaction",
+      "description": "Add a reaction to a message (uses the bot's own user id). The emoji must be URL-encoded: unicode or name:id format.",
+      "method": "PUT",
+      "path": "/api/v10/channels/{channel_id}/messages/{message_id}/reactions/{emoji}/@me",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "Channel id (snowflake)." },
+        "message_id": { "type": "string", "in": "path", "description": "Message id." },
+        "emoji": { "type": "string", "in": "path", "description": "URL-encoded emoji, e.g. %F0%9F%91%8D (thumbs up) or name:123." }
+      },
+      "required": ["channel_id", "message_id", "emoji"]
+    },
+    {
+      "name": "delete_all_reactions",
+      "description": "Delete all reactions from a message. Requires Manage Messages permission.",
+      "method": "DELETE",
+      "path": "/api/v10/channels/{channel_id}/messages/{message_id}/reactions",
+      "params": {
+        "channel_id": { "type": "string", "in": "path", "description": "Channel id (snowflake)." },
+        "message_id": { "type": "string", "in": "path", "description": "Message id." }
+      },
+      "required": ["channel_id", "message_id"]
+    }
+  ]
+}

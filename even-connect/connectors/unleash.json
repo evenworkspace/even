@@ -1,0 +1,162 @@
+{
+  "id": "unleash",
+  "name": "Unleash",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://your-unleash-instance.com",
+  "base_url_secret": "UNLEASH_URL",
+  "base_url_hint": "https://app.unleash-hosted.com (your Unleash instance)",
+  "docs": "https://docs.getunleash.io/reference/api/",
+  "use_case": "Manage feature flags in Unleash, toggle features across environments, and control release rollouts by project.",
+  "domain": "getunleash.io",
+  "aliases": ["feature flags", "feature toggle", "flag management", "canary", "release"],
+  "key_guide": {
+    "url": "https://app.unleash-hosted.com/admin/api",
+    "steps": [
+      "Log in to Unleash, go to Admin > API Keys.",
+      "Click 'Add API Key', set permissions (admin or read-only), and copy the token.",
+      "Enter your Unleash instance URL. Paste the token."
+    ],
+    "key_hint": "Unleash API token"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Unleash to Even: call connect_begin(\"unleash\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UNLEASH_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "Check the token: list all projects.",
+      "method": "GET",
+      "path": "/api/admin/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by id.",
+      "method": "GET",
+      "path": "/api/admin/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID (name)." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_features",
+      "description": "List feature toggles in a project.",
+      "method": "GET",
+      "path": "/api/admin/projects/{project_id}/features",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "tag": { "type": "string", "in": "query", "description": "Filter by tag." },
+        "namePrefix": { "type": "string", "in": "query", "description": "Filter by name prefix." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_feature",
+      "description": "Get details of a specific feature toggle.",
+      "method": "GET",
+      "path": "/api/admin/projects/{project_id}/features/{feature_name}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "feature_name": { "type": "string", "in": "path", "description": "Feature toggle name." }
+      },
+      "required": ["project_id", "feature_name"]
+    },
+    {
+      "name": "list_environments",
+      "description": "List all environments.",
+      "method": "GET",
+      "path": "/api/admin/environments",
+      "params": {}
+    },
+    {
+      "name": "get_feature_env",
+      "description": "Get the state of a feature toggle in a specific environment.",
+      "method": "GET",
+      "path": "/api/admin/projects/{project_id}/features/{feature_name}/environments/{environment}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "feature_name": { "type": "string", "in": "path", "description": "Feature toggle name." },
+        "environment": { "type": "string", "in": "path", "description": "Environment name." }
+      },
+      "required": ["project_id", "feature_name", "environment"]
+    },
+    {
+      "name": "create_feature",
+      "description": "Create a new feature toggle in a project. `name` is the toggle name; `type` is release, experiment, operational, or permission.",
+      "method": "POST",
+      "path": "/api/admin/projects/{project_id}/features",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "name": { "type": "string", "in": "body", "description": "Feature toggle name." },
+        "type": { "type": "string", "in": "body", "description": "release, experiment, operational, or permission." },
+        "description": { "type": "string", "in": "body", "description": "Feature description." }
+      },
+      "required": ["project_id", "name"]
+    },
+    {
+      "name": "toggle_feature_on",
+      "description": "Enable a feature toggle in a specific environment.",
+      "method": "POST",
+      "path": "/api/admin/projects/{project_id}/features/{feature_name}/environments/{environment}/on",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "feature_name": { "type": "string", "in": "path", "description": "Feature toggle name." },
+        "environment": { "type": "string", "in": "path", "description": "Environment name." }
+      },
+      "required": ["project_id", "feature_name", "environment"]
+    },
+    {
+      "name": "toggle_feature_off",
+      "description": "Disable a feature toggle in a specific environment.",
+      "method": "POST",
+      "path": "/api/admin/projects/{project_id}/features/{feature_name}/environments/{environment}/off",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "feature_name": { "type": "string", "in": "path", "description": "Feature toggle name." },
+        "environment": { "type": "string", "in": "path", "description": "Environment name." }
+      },
+      "required": ["project_id", "feature_name", "environment"]
+    },
+    {
+      "name": "delete_feature",
+      "description": "Archive (delete) a feature toggle. The toggle name becomes available for reuse.",
+      "method": "DELETE",
+      "path": "/api/admin/projects/{project_id}/features/{feature_name}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "feature_name": { "type": "string", "in": "path", "description": "Feature toggle name." }
+      },
+      "required": ["project_id", "feature_name"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags configured in the Unleash instance.",
+      "method": "GET",
+      "path": "/api/admin/tags",
+      "params": {}
+    },
+    {
+      "name": "update_feature",
+      "description": "Update a feature toggle's name, description, or type. Provide only the fields to change.",
+      "method": "PUT",
+      "path": "/api/admin/projects/{project_id}/features/{feature_name}",
+      "body": "json",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "feature_name": { "type": "string", "in": "path", "description": "Feature toggle name." },
+        "description": { "type": "string", "in": "body", "description": "Updated description." },
+        "type": { "type": "string", "in": "body", "description": "release, experiment, operational, or permission." }
+      },
+      "required": ["project_id", "feature_name"]
+    }
+  ]
+}

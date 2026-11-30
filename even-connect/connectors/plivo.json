@@ -1,0 +1,168 @@
+{
+  "id": "plivo",
+  "name": "Plivo",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.plivo.com",
+  "docs": "https://www.plivo.com/docs/api/",
+  "use_case": "Send SMS message to phone number, retrieve account balance, and list recent call logs.",
+  "domain": "plivo.com",
+  "aliases": ["sms", "voice", "phone", "messaging", "call"],
+  "key_guide": {
+    "url": "https://console.plivo.com/account/api-keys/",
+    "steps": [
+      "Log into the Plivo console and go to Account > API Keys.",
+      "Create or copy an Auth ID and Auth Token.",
+      "The first field is the Auth ID; the second is the Auth Token."
+    ],
+    "key_hint": "Auth ID + Auth Token"
+  },
+  "connect_prompt": "Connect Plivo to Even: call connect_begin(\"plivo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "PLIVO_AUTH_TOKEN",
+    "username_label": "Auth ID",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message. Specify src (sender number), dst (recipient in E.164), and text.",
+      "method": "POST",
+      "path": "/v1/Account/{auth_id}/Message/",
+      "body": "json",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "src": { "type": "string", "in": "body", "description": "Sender phone number." },
+        "dst": { "type": "string", "in": "body", "description": "Recipient phone number in E.164 format." },
+        "text": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["auth_id", "src", "dst", "text"]
+    },
+    {
+      "name": "get_account",
+      "description": "Get your Plivo account details and current balance.",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." }
+      },
+      "required": ["auth_id"]
+    },
+    {
+      "name": "list_messages",
+      "description": "List recent SMS messages on your account with optional date filtering.",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/Message/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max messages to return (default 20)." }
+      },
+      "required": ["auth_id"]
+    },
+    {
+      "name": "make_call",
+      "description": "Initiate a voice call between two numbers. The first leg rings your `from` number, then connects to the `to` number.",
+      "method": "POST",
+      "path": "/v1/Account/{auth_id}/Call/",
+      "body": "json",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "from": { "type": "string", "in": "body", "description": "Caller phone number (must be a Plivo number)." },
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number." },
+        "answer_url": { "type": "string", "in": "body", "description": "URL for Plivo XML controlling the call." }
+      },
+      "required": ["auth_id", "from", "to", "answer_url"]
+    },
+    {
+      "name": "list_calls",
+      "description": "List call logs with optional date range filtering.",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/Call/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max calls to return." }
+      },
+      "required": ["auth_id"]
+    },
+    {
+      "name": "get_message",
+      "description": "Get details of a specific SMS message by message uuid.",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/Message/{message_uuid}/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "message_uuid": { "type": "string", "in": "path", "description": "Message UUID." }
+      },
+      "required": ["auth_id", "message_uuid"]
+    },
+    {
+      "name": "get_call",
+      "description": "Get details of a specific call by its call uuid.",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/Call/{call_uuid}/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "call_uuid": { "type": "string", "in": "path", "description": "Call UUID." }
+      },
+      "required": ["auth_id", "call_uuid"]
+    },
+    {
+      "name": "hangup_call",
+      "description": "Hang up an active call by its call uuid.",
+      "method": "DELETE",
+      "path": "/v1/Account/{auth_id}/Call/{call_uuid}/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "call_uuid": { "type": "string", "in": "path", "description": "Call UUID." }
+      },
+      "required": ["auth_id", "call_uuid"]
+    },
+    {
+      "name": "list_numbers",
+      "description": "List all Plivo phone numbers on the account.",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/Number/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max numbers to return." }
+      },
+      "required": ["auth_id"]
+    },
+    {
+      "name": "search_numbers",
+      "description": "Search available phone numbers in a specific country code (e.g. US, GB).",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/PhoneNumber/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "country_iso": { "type": "string", "in": "query", "description": "Country ISO code, e.g. US." },
+        "type": { "type": "string", "in": "query", "description": "local, national, or tollfree." },
+        "pattern": { "type": "string", "in": "query", "description": "Number pattern to search." }
+      },
+      "required": ["auth_id", "country_iso"]
+    },
+    {
+      "name": "buy_number",
+      "description": "Purchase a phone number on your account.",
+      "method": "POST",
+      "path": "/v1/Account/{auth_id}/PhoneNumber/{number}/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "number": { "type": "string", "in": "path", "description": "Phone number to purchase." }
+      },
+      "required": ["auth_id", "number"]
+    },
+    {
+      "name": "list_pricing",
+      "description": "Get pricing details for a country, including SMS and voice rates.",
+      "method": "GET",
+      "path": "/v1/Account/{auth_id}/Pricing/",
+      "params": {
+        "auth_id": { "type": "string", "in": "path", "description": "Your Plivo Auth ID." },
+        "country_iso": { "type": "string", "in": "query", "description": "Country ISO code." }
+      },
+      "required": ["auth_id"]
+    }
+  ]
+}

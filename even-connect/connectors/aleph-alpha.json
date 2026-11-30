@@ -1,0 +1,128 @@
+{
+  "id": "aleph-alpha",
+  "name": "Aleph Alpha",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.aleph-alpha.com",
+  "docs": "https://docs.aleph-alpha.com",
+  "use_case": "Generate text with Luminous, create semantic embeddings for similarity search, and score how likely a completion matches the prompt.",
+  "domain": "aleph-alpha.com",
+  "aliases": ["llm", "luminous", "embedding", "multimodal"],
+  "key_guide": {
+    "url": "https://dashboard.aleph-alpha.com/api-keys",
+    "steps": [
+      "Sign in to Aleph Alpha.",
+      "Go to Dashboard > API Keys.",
+      "Create a new API key and copy it."
+    ],
+    "key_hint": "AA-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Aleph Alpha to Even: call connect_begin(\"aleph-alpha\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ALEPH_ALPHA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "complete",
+      "description": "Generate text completion using a Luminous model. `prompt` is the input text. `model` specifies the model (e.g. luminous-base, luminous-extended, luminous-supreme).",
+      "method": "POST",
+      "path": "/complete",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. luminous-base." },
+        "prompt": { "type": "string", "in": "body", "description": "Input text for completion." },
+        "maximum_tokens": { "type": "integer", "in": "body", "description": "Max tokens to generate." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create an embedding for text input.",
+      "method": "POST",
+      "path": "/embed",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Embedding model id." },
+        "prompt": { "type": "string", "in": "body", "description": "Text to embed." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models and their capabilities.",
+      "method": "GET",
+      "path": "/model-settings",
+      "params": {}
+    },
+    {
+      "name": "semantic_embed",
+      "description": "Create a semantic embedding tuned for similarity/search. `representation` is one of symmetric (compare two texts of similar length), document (index a passage), or query (a search query). Pair query + document representations for asymmetric search.",
+      "method": "POST",
+      "path": "/semantic_embed",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id, e.g. luminous-base." },
+        "prompt": { "type": "string", "in": "body", "description": "Text to embed." },
+        "representation": { "type": "string", "in": "body", "description": "symmetric, document, or query." }
+      },
+      "required": ["model", "prompt", "representation"]
+    },
+    {
+      "name": "tokenize",
+      "description": "Split a prompt into a model's tokens. Set tokens for the string pieces and token_ids for the integer ids.",
+      "method": "POST",
+      "path": "/tokenize",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id whose tokenizer to use." },
+        "prompt": { "type": "string", "in": "body", "description": "Text to tokenize." },
+        "tokens": { "type": "boolean", "in": "body", "description": "Return the string tokens." },
+        "token_ids": { "type": "boolean", "in": "body", "description": "Return the integer token ids." }
+      },
+      "required": ["model", "prompt"]
+    },
+    {
+      "name": "detokenize",
+      "description": "Turn a list of integer token ids back into text using a model's tokenizer.",
+      "method": "POST",
+      "path": "/detokenize",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id whose tokenizer to use." },
+        "token_ids": { "type": "array", "in": "body", "description": "Array of integer token ids." }
+      },
+      "required": ["model", "token_ids"]
+    },
+    {
+      "name": "evaluate",
+      "description": "Score how likely a specific completion is for a prompt. Returns log-probabilities and perplexity for `completion_expected` given `prompt`.",
+      "method": "POST",
+      "path": "/evaluate",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "The context prompt." },
+        "completion_expected": { "type": "string", "in": "body", "description": "The continuation to score." }
+      },
+      "required": ["model", "prompt", "completion_expected"]
+    },
+    {
+      "name": "explain",
+      "description": "Attribute which parts of the prompt drove a target output (AtMan explainability). `target` is the completion whose drivers you want explained.",
+      "method": "POST",
+      "path": "/explain",
+      "body": "json",
+      "params": {
+        "model": { "type": "string", "in": "body", "description": "Model id." },
+        "prompt": { "type": "string", "in": "body", "description": "The input prompt." },
+        "target": { "type": "string", "in": "body", "description": "The completion/target to explain." }
+      },
+      "required": ["model", "prompt", "target"]
+    }
+  ]
+}

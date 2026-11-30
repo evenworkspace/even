@@ -1,0 +1,93 @@
+{
+  "id": "squad",
+  "name": "Squad",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api-d.squadco.com",
+  "docs": "https://docs.squadco.com/",
+  "aliases": ["payments", "nigeria", "africa", "gateway", "checkout"],
+  "key_guide": {
+    "url": "https://dashboard.squadco.com/settings/api-keys",
+    "steps": [
+      "Log into the Squad dashboard and go to Settings > API Keys.",
+      "Copy your Secret Key.",
+      "Use the key as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "sandbox_sk_... or live_sk_..."
+  },
+  "verify": { "tool": "list_transactions" },
+  "connect_prompt": "Connect Squad to Even: call connect_begin(\"squad\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SQUAD_SECRET_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_transactions",
+      "description": "List all transactions with optional pagination.",
+      "method": "GET",
+      "path": "/transaction",
+      "params": {
+        "perPage": { "type": "integer", "in": "query", "description": "Results per page." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "initiate_payment",
+      "description": "Initiate a payment transaction and get a checkout URL to redirect the customer.",
+      "method": "POST",
+      "path": "/transaction/initiate",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Amount in kobo." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "initiate_type": { "type": "string", "in": "body", "description": "Initiate type: inline or standard." },
+        "callback_url": { "type": "string", "in": "body", "description": "URL to redirect after payment." },
+        "transaction_ref": { "type": "string", "in": "body", "description": "Your unique transaction reference." }
+      },
+      "required": ["amount", "email"]
+    },
+    {
+      "name": "verify_transaction",
+      "description": "Verify the status of a transaction by its reference.",
+      "method": "POST",
+      "path": "/transaction/verify",
+      "body": "json",
+      "params": {
+        "transaction_ref": { "type": "string", "in": "body", "description": "The transaction reference to verify." }
+      },
+      "required": ["transaction_ref"]
+    },
+    {
+      "name": "initiate_transfer",
+      "description": "Send funds to a bank account with bank code, account number, and amount.",
+      "method": "POST",
+      "path": "/payout/transfer",
+      "body": "json",
+      "params": {
+        "amount": { "type": "integer", "in": "body", "description": "Transfer amount in kobo." },
+        "bank_code": { "type": "string", "in": "body", "description": "Destination bank code." },
+        "account_number": { "type": "string", "in": "body", "description": "Destination account number." },
+        "account_name": { "type": "string", "in": "body", "description": "Destination account name." },
+        "transaction_ref": { "type": "string", "in": "body", "description": "Your unique transfer reference." }
+      },
+      "required": ["amount", "bank_code", "account_number", "transaction_ref"]
+    },
+    {
+      "name": "resolve_account",
+      "description": "Resolve a bank account name using bank code and account number for verification before transfer.",
+      "method": "POST",
+      "path": "/payout/account/lookup",
+      "body": "json",
+      "params": {
+        "bank_code": { "type": "string", "in": "body", "description": "Bank code." },
+        "account_number": { "type": "string", "in": "body", "description": "Account number to resolve." }
+      },
+      "required": ["bank_code", "account_number"]
+    }
+  ]
+}

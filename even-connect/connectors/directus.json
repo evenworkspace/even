@@ -1,0 +1,191 @@
+{
+  "id": "directus",
+  "name": "Directus",
+  "version": "0.1.0",
+  "category": "backend",
+  "base_url": "https://your-project.directus.app",
+  "base_url_secret": "DIRECTUS_URL",
+  "base_url_hint": "https://your-project.directus.app",
+  "docs": "https://directus.com/docs/api",
+  "use_case": "Directus lists collections and their schema, retrieves filtered items from databases, and accesses uploaded files.",
+  "domain": "directus.io",
+  "aliases": ["headless cms", "cms", "content management", "database", "api"],
+  "key_guide": {
+    "url": "https://your-project.directus.app/admin/settings/api",
+    "steps": [
+      "Open your Directus project admin, go to Settings > API.",
+      "Under 'Static Token', generate or copy an access token.",
+      "Alternatively, create a user with a token in Users > {user} > Token field."
+    ],
+    "key_hint": "Directus static access token"
+  },
+  "verify": { "tool": "get_server_info" },
+  "connect_prompt": "Connect Directus to Even: call connect_begin(\"directus\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DIRECTUS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_server_info",
+      "description": "Get server information including API version and project name.",
+      "method": "GET",
+      "path": "/server/info",
+      "params": {}
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections (database tables) with their schema metadata.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." },
+        "limit": { "type": "integer", "in": "query", "description": "Max items per page." }
+      }
+    },
+    {
+      "name": "list_items",
+      "description": "List items in a collection with optional filtering and sorting.",
+      "method": "GET",
+      "path": "/items/{collection}",
+      "params": {
+        "collection": { "type": "string", "in": "path", "description": "Collection name from list_collections." },
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields to return." },
+        "search": { "type": "string", "in": "query", "description": "Search term across fields." },
+        "filter": { "type": "object", "in": "query", "description": "JSON filter object, e.g. {\"status\":{\"_eq\":\"published\"}}." },
+        "sort": { "type": "string", "in": "query", "description": "Sort field, prefix with - for descending." },
+        "limit": { "type": "integer", "in": "query", "description": "Max items per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      },
+      "required": ["collection"]
+    },
+    {
+      "name": "get_item",
+      "description": "Get a single item by primary key from a collection.",
+      "method": "GET",
+      "path": "/items/{collection}/{id}",
+      "params": {
+        "collection": { "type": "string", "in": "path", "description": "Collection name." },
+        "id": { "type": "string", "in": "path", "description": "Item primary key value." },
+        "fields": { "type": "string", "in": "query", "description": "Comma-separated fields to return." }
+      },
+      "required": ["collection", "id"]
+    },
+    {
+      "name": "list_files",
+      "description": "List all uploaded files in the project.",
+      "method": "GET",
+      "path": "/files",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max files per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." },
+        "search": { "type": "string", "in": "query", "description": "Search term." }
+      }
+    },
+    {
+      "name": "create_item",
+      "description": "Create a new item in a collection.",
+      "method": "POST",
+      "path": "/items/{collection}",
+      "body": "json",
+      "params": {
+        "collection": { "type": "string", "in": "path", "description": "Collection name." },
+        "data": { "type": "object", "in": "body", "description": "Item fields as a JSON object." }
+      },
+      "required": ["collection", "data"]
+    },
+    {
+      "name": "update_item",
+      "description": "Update an existing item in a collection (PATCH semantics).",
+      "method": "PATCH",
+      "path": "/items/{collection}/{id}",
+      "body": "json",
+      "params": {
+        "collection": { "type": "string", "in": "path", "description": "Collection name." },
+        "id": { "type": "string", "in": "path", "description": "Item primary key value." },
+        "data": { "type": "object", "in": "body", "description": "Fields to update." }
+      },
+      "required": ["collection", "id", "data"]
+    },
+    {
+      "name": "delete_item",
+      "description": "Delete an item from a collection.",
+      "method": "DELETE",
+      "path": "/items/{collection}/{id}",
+      "params": {
+        "collection": { "type": "string", "in": "path", "description": "Collection name." },
+        "id": { "type": "string", "in": "path", "description": "Item primary key value." }
+      },
+      "required": ["collection", "id"]
+    },
+    {
+      "name": "get_file",
+      "description": "Get metadata for a specific file by id.",
+      "method": "GET",
+      "path": "/files/{file_id}",
+      "params": {
+        "file_id": { "type": "string", "in": "path", "description": "File id (UUID)." }
+      },
+      "required": ["file_id"]
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a file. `data` is the file content as binary; `filename` is how it should be named in Directus.",
+      "method": "POST",
+      "path": "/files",
+      "body": "form",
+      "params": {
+        "data": { "type": "string", "in": "body", "description": "File content (multipart form data)." },
+        "filename_download": { "type": "string", "in": "body", "description": "Download filename." },
+        "folder": { "type": "string", "in": "body", "description": "Folder UUID to upload into." },
+        "title": { "type": "string", "in": "body", "description": "File title." }
+      },
+      "required": ["data", "filename_download"]
+    },
+    {
+      "name": "list_users",
+      "description": "List all users in the project.",
+      "method": "GET",
+      "path": "/users",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max items per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    },
+    {
+      "name": "list_roles",
+      "description": "List all user roles in the project.",
+      "method": "GET",
+      "path": "/roles",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max items per page." }
+      }
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a new collection (table) with optional schema.",
+      "method": "POST",
+      "path": "/collections",
+      "body": "json",
+      "params": {
+        "collection": { "type": "string", "in": "body", "description": "Collection name." },
+        "fields": { "type": "array", "in": "body", "description": "Array of field objects defining the schema." },
+        "meta": { "type": "object", "in": "body", "description": "Optional collection metadata." }
+      },
+      "required": ["collection"]
+    },
+    {
+      "name": "get_activity",
+      "description": "List activity log entries (create, update, delete events) in the project.",
+      "method": "GET",
+      "path": "/activity",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset for pagination." }
+      }
+    }
+  ]
+}

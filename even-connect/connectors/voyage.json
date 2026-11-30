@@ -1,0 +1,87 @@
+{
+  "id": "voyage",
+  "name": "Voyage AI",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.voyageai.com",
+  "docs": "https://docs.voyageai.com/reference",
+  "use_case": "Voyage AI creates semantic embeddings from text, images, and documents, rerranks retrieved documents by query relevance.",
+  "domain": "voyageai.com",
+  "aliases": ["embeddings", "rerank", "retrieval", "rag", "vectors"],
+  "key_guide": {
+    "url": "https://dashboard.voyageai.com/api-keys",
+    "steps": ["Open the API keys page.", "Create a key and copy it."],
+    "key_hint": "pa-... key"
+  },
+  "connect_prompt": "Connect Voyage AI to Even: call connect_begin(\"voyage\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VOYAGE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_models" },
+  "tools": [
+    {
+      "name": "embeddings",
+      "description": "Create embeddings for texts. `model` e.g. voyage-3.",
+      "method": "POST",
+      "path": "/v1/embeddings",
+      "body": "json",
+      "params": {
+        "input": { "type": "array", "in": "body", "description": "Array of strings to embed." },
+        "model": { "type": "string", "in": "body", "description": "Embedding model, e.g. voyage-3." },
+        "input_type": { "type": "string", "in": "body", "description": "query or document (optional)." }
+      },
+      "required": ["input", "model"]
+    },
+    {
+      "name": "rerank",
+      "description": "Rerank documents against a query.",
+      "method": "POST",
+      "path": "/v1/rerank",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "The query." },
+        "documents": { "type": "array", "in": "body", "description": "Array of candidate strings." },
+        "model": { "type": "string", "in": "body", "description": "Rerank model, e.g. rerank-2." },
+        "top_k": { "type": "integer", "in": "body", "description": "Return the top K." }
+      },
+      "required": ["query", "documents", "model"]
+    },
+    {
+      "name": "multimodal_embeddings",
+      "description": "For an AI agent: embed mixed text and images into one shared space. `inputs` is an array of {content:[...]} items whose content parts are {type:'text',text} or {type:'image_url',image_url}. Use model voyage-multimodal-3.",
+      "method": "POST",
+      "path": "/v1/multimodalembeddings",
+      "body": "json",
+      "params": {
+        "inputs": { "type": "array", "in": "body", "description": "[{\"content\": [{\"type\":\"text\",\"text\":\"...\"}, {\"type\":\"image_url\",\"image_url\":\"https://...\"}]}]." },
+        "model": { "type": "string", "in": "body", "description": "voyage-multimodal-3." },
+        "input_type": { "type": "string", "in": "body", "description": "query or document (optional)." }
+      },
+      "required": ["inputs", "model"]
+    },
+    {
+      "name": "contextualized_embeddings",
+      "description": "For an AI agent: embed chunks with document context so each chunk vector reflects its surrounding text. `inputs` is an array of arrays (each inner array is one document's chunks). Use model voyage-context-3.",
+      "method": "POST",
+      "path": "/v1/contextualizedembeddings",
+      "body": "json",
+      "params": {
+        "inputs": { "type": "array", "in": "body", "description": "Array of arrays of strings; each inner array is one document's ordered chunks." },
+        "model": { "type": "string", "in": "body", "description": "voyage-context-3." },
+        "input_type": { "type": "string", "in": "body", "description": "query or document (optional)." }
+      },
+      "required": ["inputs", "model"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available Voyage AI models with their capabilities, context length, and max batch size.",
+      "method": "GET",
+      "path": "/v1/models",
+      "params": {}
+    }
+  ]
+}

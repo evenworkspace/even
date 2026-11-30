@@ -1,0 +1,157 @@
+{
+  "id": "clarifai",
+  "name": "Clarifai",
+  "version": "0.1.0",
+  "category": "ai",
+  "base_url": "https://api.clarifai.com",
+  "docs": "https://docs.clarifai.com",
+  "use_case": "Search Clarifai models, upload images for AI analysis, and run workflows to classify content or detect objects.",
+  "domain": "clarifai.com",
+  "aliases": ["vision", "image recognition", "classification", "nlp"],
+  "key_guide": {
+    "url": "https://clarifai.com/settings/authentication",
+    "steps": [
+      "Sign in to Clarifai.",
+      "Go to Settings > Authentication.",
+      "Copy your Personal Access Token (PAT)."
+    ],
+    "key_hint": "PAT-..."
+  },
+  "verify": { "tool": "list_models" },
+  "connect_prompt": "Connect Clarifai to Even: call connect_begin(\"clarifai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLARIFAI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Key {secret}"
+  },
+  "tools": [
+    {
+      "name": "predict_model",
+      "description": "Get predictions from a model. `model_id` is the model id. `inputs` is an array of input data objects (e.g. [{data: {image: {url: \"...\"}}}] ).",
+      "method": "POST",
+      "path": "/v2/models/{model_id}/outputs",
+      "body": "json",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id." },
+        "inputs": { "type": "array", "in": "body", "description": "Array of input objects." }
+      },
+      "required": ["model_id", "inputs"]
+    },
+    {
+      "name": "list_models",
+      "description": "List available models on Clarifai.",
+      "method": "GET",
+      "path": "/v2/models",
+      "params": {}
+    },
+    {
+      "name": "get_model",
+      "description": "Get details of a specific model by its id.",
+      "method": "GET",
+      "path": "/v2/models/{model_id}",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id." }
+      },
+      "required": ["model_id"]
+    },
+    {
+      "name": "list_inputs",
+      "description": "List inputs (images, text, or video) stored in the app.",
+      "method": "GET",
+      "path": "/v2/inputs",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-based)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "add_inputs",
+      "description": "Add inputs to the app for indexing or prediction. `inputs` is an array like [{data:{image:{url:\"...\"}}}].",
+      "method": "POST",
+      "path": "/v2/inputs",
+      "body": "json",
+      "params": {
+        "inputs": { "type": "array", "in": "body", "description": "Array of input objects." }
+      },
+      "required": ["inputs"]
+    },
+    {
+      "name": "list_concepts",
+      "description": "List concepts (labels) available in the app.",
+      "method": "GET",
+      "path": "/v2/concepts",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-based)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "list_workflows",
+      "description": "List workflows (chains of models) in the app.",
+      "method": "GET",
+      "path": "/v2/workflows",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number (1-based)." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "predict_workflow",
+      "description": "Run a workflow (a chain of models) over inputs. `inputs` is an array like [{data:{image:{url:\"...\"}}}].",
+      "method": "POST",
+      "path": "/v2/workflows/{workflow_id}/results",
+      "body": "json",
+      "params": {
+        "workflow_id": { "type": "string", "in": "path", "description": "Workflow id." },
+        "inputs": { "type": "array", "in": "body", "description": "Array of input objects." }
+      },
+      "required": ["workflow_id", "inputs"]
+    },
+    {
+      "name": "get_input",
+      "description": "Get details of a specific input by its id.",
+      "method": "GET",
+      "path": "/v2/inputs/{input_id}",
+      "params": {
+        "input_id": { "type": "string", "in": "path", "description": "Input id." }
+      },
+      "required": ["input_id"]
+    },
+    {
+      "name": "delete_input",
+      "description": "Delete inputs by their ids.",
+      "method": "DELETE",
+      "path": "/v2/inputs",
+      "body": "json",
+      "params": {
+        "input_ids": { "type": "array", "in": "body", "description": "Array of input ids to delete: [\"id1\", \"id2\"]." }
+      },
+      "required": ["input_ids"]
+    },
+    {
+      "name": "list_model_versions",
+      "description": "List versions of a specific model.",
+      "method": "GET",
+      "path": "/v2/models/{model_id}/versions",
+      "params": {
+        "model_id": { "type": "string", "in": "path", "description": "Model id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["model_id"]
+    },
+    {
+      "name": "create_search",
+      "description": "Search inputs by concept, metadata, or text. `query` is the search query object.",
+      "method": "POST",
+      "path": "/v2/searches",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Search query object with concept or text filters." }
+      },
+      "required": ["query"]
+    }
+  ]
+}

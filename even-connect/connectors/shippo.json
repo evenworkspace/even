@@ -1,0 +1,165 @@
+{
+  "id": "shippo",
+  "name": "Shippo",
+  "version": "0.1.0",
+  "category": "shipping",
+  "base_url": "https://api.goshippo.com",
+  "docs": "https://docs.goshippo.com",
+  "use_case": "List shipments and rates with Shippo, create shipping labels, and track packages across multiple carriers.",
+  "domain": "goshippo.com",
+  "aliases": ["rates", "labels", "tracking", "carriers", "parcels", "multi-carrier"],
+  "key_guide": {
+    "url": "https://portal.goshippo.com/api-config/api",
+    "steps": [
+      "Log in to the Shippo API portal and open the API Configuration page.",
+      "Under Developer Keys, click 'Create new live key' or 'Create new test key'.",
+      "Copy the key (starts with shippo_live_ or shippo_test_). It is only shown once."
+    ],
+    "key_hint": "shippo_live_... or shippo_test_..."
+  },
+  "verify": { "tool": "list_shipments", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Shippo to Even: call connect_begin(\"shippo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHIPPO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "ShippoToken {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_shipments",
+      "description": "List recent shipments, optionally filtered by date range or status.",
+      "method": "GET",
+      "path": "/shipments",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 5, max 100)." },
+        "object_created_gt": { "type": "string", "in": "query", "description": "ISO 8601 date filter, e.g. 2024-01-01T00:00:00Z." }
+      }
+    },
+    {
+      "name": "get_rates",
+      "description": "Get shipping rates for a shipment. Pass the rate ID from a created shipment to return available carrier rates.",
+      "method": "GET",
+      "path": "/rates/{rate_id}",
+      "params": {
+        "rate_id": { "type": "string", "in": "path", "description": "Shippo rate object ID." }
+      },
+      "required": ["rate_id"]
+    },
+    {
+      "name": "create_label",
+      "description": "Purchase a shipping label using a rate ID (previous step) or by providing shipment details directly.",
+      "method": "POST",
+      "path": "/transactions",
+      "body": "json",
+      "params": {
+        "rate": { "type": "string", "in": "body", "description": "Rate object ID from get_rates." },
+        "label_file_type": { "type": "string", "in": "body", "description": "PDF, PNG, or ZPL." }
+      },
+      "required": ["rate"]
+    },
+    {
+      "name": "get_tracking",
+      "description": "Track a package by carrier and tracking number. Returns checkpoint events and status.",
+      "method": "GET",
+      "path": "/track/{carrier}/{tracking_number}",
+      "params": {
+        "carrier": { "type": "string", "in": "path", "description": "Carrier token, e.g. usps, ups, fedex, dhl_express." },
+        "tracking_number": { "type": "string", "in": "path", "description": "Carrier tracking number." }
+      },
+      "required": ["carrier", "tracking_number"]
+    },
+    {
+      "name": "list_addresses",
+      "description": "List addresses in the address book.",
+      "method": "GET",
+      "path": "/addresses",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "create_address",
+      "description": "Create a new address (sender or recipient).",
+      "method": "POST",
+      "path": "/addresses",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Recipient/sender name." },
+        "street1": { "type": "string", "in": "body", "description": "Street address." },
+        "city": { "type": "string", "in": "body", "description": "City." },
+        "state": { "type": "string", "in": "body", "description": "State or province." },
+        "zip": { "type": "string", "in": "body", "description": "Postal code." },
+        "country": { "type": "string", "in": "body", "description": "ISO country code." }
+      },
+      "required": ["name", "street1", "city", "zip", "country"]
+    },
+    {
+      "name": "create_parcel",
+      "description": "Create a parcel template with dimensions and weight.",
+      "method": "POST",
+      "path": "/parcels",
+      "body": "json",
+      "params": {
+        "length": { "type": "string", "in": "body", "description": "Length in inches." },
+        "width": { "type": "string", "in": "body", "description": "Width in inches." },
+        "height": { "type": "string", "in": "body", "description": "Height in inches." },
+        "weight": { "type": "string", "in": "body", "description": "Weight in oz or lbs." },
+        "mass_unit": { "type": "string", "in": "body", "description": "lb or oz." },
+        "distance_unit": { "type": "string", "in": "body", "description": "in or cm." }
+      },
+      "required": ["length", "width", "height", "weight", "mass_unit", "distance_unit"]
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get details of a specific shipment by id.",
+      "method": "GET",
+      "path": "/shipments/{shipment_id}",
+      "params": {
+        "shipment_id": { "type": "string", "in": "path", "description": "Shipment id." }
+      },
+      "required": ["shipment_id"]
+    },
+    {
+      "name": "list_carrier_accounts",
+      "description": "List all carrier accounts registered with Shippo.",
+      "method": "GET",
+      "path": "/carrier_accounts",
+      "params": {}
+    },
+    {
+      "name": "create_order",
+      "description": "Create an order representing a collection of shipments.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "order_number": { "type": "string", "in": "body", "description": "Order number." },
+        "placed_at": { "type": "string", "in": "body", "description": "ISO 8601 order date." },
+        "to_address": { "type": "object", "in": "body", "description": "Shipping address object." },
+        "currency": { "type": "string", "in": "body", "description": "ISO currency code." }
+      },
+      "required": ["order_number", "placed_at", "to_address"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List shipping label transactions (purchased labels).",
+      "method": "GET",
+      "path": "/transactions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get details of a specific transaction by id.",
+      "method": "GET",
+      "path": "/transactions/{transaction_id}",
+      "params": {
+        "transaction_id": { "type": "string", "in": "path", "description": "Transaction id." }
+      },
+      "required": ["transaction_id"]
+    }
+  ]
+}

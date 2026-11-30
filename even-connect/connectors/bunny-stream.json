@@ -1,0 +1,157 @@
+{
+  "id": "bunny-stream",
+  "name": "Bunny Stream",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://video.bunnycdn.com/library/{library_id}",
+  "base_url_secret": "BUNNY_STREAM_LIBRARY_URL",
+  "base_url_hint": "https://video.bunnycdn.com/library/123456 (replace with your library ID)",
+  "docs": "https://docs.bunny.net/docs/stream-api",
+  "use_case": "List videos in library, upload a new video from URL with custom thumbnail, and track viewing statistics.",
+  "domain": "bunnycdn.com",
+  "aliases": ["video hosting", "streaming", "vod", "video cdn", "hls"],
+  "key_guide": {
+    "url": "https://dashboard.bunny.net/stream",
+    "steps": [
+      "Log in to the Bunny.net Dashboard.",
+      "Go to Stream and select your Video Library.",
+      "Copy the API Access Key from the library settings."
+    ],
+    "key_hint": "API Access Key"
+  },
+  "verify": { "tool": "list_videos" },
+  "connect_prompt": "Connect Bunny Stream to Even: call connect_begin(\"bunny-stream\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BUNNY_STREAM_API_KEY",
+    "in": "header",
+    "header": "AccessKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_videos",
+      "description": "List all videos in the library with pagination.",
+      "method": "GET",
+      "path": "/videos",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "itemsPerPage": { "type": "integer", "in": "query", "description": "Items per page." },
+        "search": { "type": "string", "in": "query", "description": "Search by video title." }
+      }
+    },
+    {
+      "name": "get_video",
+      "description": "Get detailed metadata for a specific video by ID.",
+      "method": "GET",
+      "path": "/videos/{video_id}",
+      "params": {
+        "video_id": { "type": "string", "in": "path", "description": "Video ID (GUID)." }
+      },
+      "required": ["video_id"]
+    },
+    {
+      "name": "upload_video",
+      "description": "Upload a video to the library from a URL.",
+      "method": "POST",
+      "path": "/videos",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL of the video file to import." },
+        "title": { "type": "string", "in": "body", "description": "Video title." },
+        "collectionId": { "type": "string", "in": "body", "description": "Optional collection ID." },
+        "thumbnailUrl": { "type": "string", "in": "body", "description": "Optional thumbnail URL." }
+      },
+      "required": ["url", "title"]
+    },
+    {
+      "name": "delete_video",
+      "description": "Permanently delete a video from the library.",
+      "method": "DELETE",
+      "path": "/videos/{video_id}",
+      "params": {
+        "video_id": { "type": "string", "in": "path", "description": "Video ID." }
+      },
+      "required": ["video_id"]
+    },
+    {
+      "name": "get_statistics",
+      "description": "Get video library statistics including views, bandwidth, and storage.",
+      "method": "GET",
+      "path": "/statistics",
+      "params": {
+        "dateFrom": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "dateTo": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." },
+        "hourly": { "type": "boolean", "in": "query", "description": "Include hourly breakdown." }
+      }
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections in the video library.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "itemsPerPage": { "type": "integer", "in": "query", "description": "Items per page." }
+      }
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a new collection to organise videos.",
+      "method": "POST",
+      "path": "/collections",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Collection name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_collection",
+      "description": "Get details of a specific collection by id.",
+      "method": "GET",
+      "path": "/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id (GUID)." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "delete_collection",
+      "description": "Delete a collection without deleting its videos.",
+      "method": "DELETE",
+      "path": "/collections/{collection_id}",
+      "params": {
+        "collection_id": { "type": "string", "in": "path", "description": "Collection id (GUID)." }
+      },
+      "required": ["collection_id"]
+    },
+    {
+      "name": "update_video",
+      "description": "Update metadata for a video, such as title, thumbnail, or collection assignment.",
+      "method": "POST",
+      "path": "/videos/{video_id}",
+      "body": "json",
+      "params": {
+        "video_id": { "type": "string", "in": "path", "description": "Video ID." },
+        "title": { "type": "string", "in": "body", "description": "New video title." },
+        "collectionId": { "type": "string", "in": "body", "description": "Collection ID to assign." },
+        "thumbnailUrl": { "type": "string", "in": "body", "description": "Custom thumbnail URL." }
+      },
+      "required": ["video_id"]
+    },
+    {
+      "name": "fetch_video_from_url",
+      "description": "Fetch a video from a URL and add it to the library. Returns a video object with id for polling status.",
+      "method": "POST",
+      "path": "/videos/fetch",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL of the video file to fetch." },
+        "title": { "type": "string", "in": "body", "description": "Video title." },
+        "collectionId": { "type": "string", "in": "body", "description": "Optional collection ID." }
+      },
+      "required": ["url"]
+    }
+  ]
+}

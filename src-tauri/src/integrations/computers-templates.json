@@ -1,0 +1,158 @@
+[
+  {
+    "id": "kali",
+    "name": "Kali Linux",
+    "version": "2026.3",
+    "summary": "Penetration testing and security research distro. Boots in seconds; the XFCE desktop installs on first boot.",
+    "user": "kali",
+    "password": "kali",
+    "session": "xfce",
+    "desktopPackages": "kali-desktop-xfce xorg lightdm xdotool",
+    "kernel": {
+      "aarch64": "linux-image-arm64",
+      "x86_64": "linux-image-amd64"
+    },
+    "defaults": {
+      "cpus": 4,
+      "memoryMb": 4096,
+      "diskGb": 40
+    },
+    "images": {
+      "aarch64": {
+        "url": "https://kali.download/cloud-images/kali-2026.3/kali-linux-2026.3-cloud-genericcloud-arm64.tar.xz",
+        "sha256": "99710b573bf64fb6d995fac564923c1d24881cad6a2002ea9c88f4fb48cf78af",
+        "size": 227998904,
+        "inner": "disk.raw",
+        "format": "tar.xz"
+      },
+      "x86_64": {
+        "url": "https://kali.download/cloud-images/kali-2026.3/kali-linux-2026.3-cloud-genericcloud-amd64.tar.xz",
+        "sha256": "087a9c43b6082b0a6aae666debe26c9edf6e3960a90952fc94720e755d628e58",
+        "size": 0,
+        "inner": "disk.raw",
+        "format": "tar.xz"
+      }
+    },
+    "agent": "Kali ships minimal: install tools on demand with even_computer_exec('sudo apt-get install -y nmap sqlmap ...'). The user is kali with passwordless sudo. Run GUI apps with gui:true (sets DISPLAY=:0) and background:true. Networking is NAT: the guest reaches the internet, the host is 10.0.2.2.",
+    "kind": "linux"
+  },
+  {
+    "id": "ubuntu",
+    "name": "Ubuntu",
+    "version": "26.04 LTS",
+    "summary": "The most widely used desktop Linux. Good for testing Linux apps, Even's own Linux build included. XFCE desktop installs on first boot.",
+    "user": "ubuntu",
+    "password": "ubuntu",
+    "session": "xubuntu",
+    "desktopPackages": "xubuntu-core xdotool",
+    "kernel": {
+      "aarch64": "linux-generic",
+      "x86_64": "linux-generic"
+    },
+    "defaults": {
+      "cpus": 4,
+      "memoryMb": 4096,
+      "diskGb": 40
+    },
+    "images": {
+      "aarch64": {
+        "url": "https://cloud-images.ubuntu.com/releases/26.04/release-20261108/ubuntu-26.04-server-cloudimg-arm64.img",
+        "sha256": "cf3b8472b84e7de37cdc2d2e9a9bf82b3edf0ab97113a1422eff048f26688e2f",
+        "size": 943232000,
+        "inner": "",
+        "format": "qcow2"
+      },
+      "x86_64": {
+        "url": "https://cloud-images.ubuntu.com/releases/26.04/release-20261108/ubuntu-26.04-server-cloudimg-amd64.img",
+        "sha256": "7b90593f5532b49b7e3fe3d2743f0d1f0d822e5b07cebcd8e00c0df8069ecab9",
+        "size": 0,
+        "inner": "",
+        "format": "qcow2"
+      }
+    },
+    "agent": "Ubuntu with passwordless sudo for the ubuntu user. Install software with even_computer_exec('sudo apt-get install -y ...'). To test Even's Linux build: download the latest release's arm64 .deb (or amd64 on Intel hosts) from GitHub and `sudo apt-get install -y ./Even_*.deb`, then launch it with gui:true, background:true. Networking is NAT; the host is 10.0.2.2.",
+    "kind": "linux"
+  },
+  {
+    "id": "windows",
+    "kind": "windows",
+    "name": "Windows 11",
+    "version": "26H2",
+    "summary": "Windows 11 from Microsoft's official installer, set up unattended. Good for testing Windows apps, Even's own Windows build included. Runs unactivated (a watermark), which is fine for testing.",
+    "user": "even",
+    "password": "even",
+    "session": "",
+    "desktopPackages": "",
+    "kernel": {},
+    "defaults": {
+      "cpus": 4,
+      "memoryMb": 8192,
+      "diskGb": 80
+    },
+    "images": {},
+    "isoPage": {
+      "aarch64": "https://www.microsoft.com/en-us/software-download/windows11arm64",
+      "x86_64": "https://www.microsoft.com/en-us/software-download/windows11"
+    },
+    "agent": "Windows 11 with an admin account (even/even) and OpenSSH: even_computer_exec runs PowerShell. GUI apps: pass gui:true (runs in the desktop session via a scheduled task). To test Even's Windows build: Invoke-WebRequest the latest release's arm64-setup.exe (x64 on Intel hosts) from GitHub, run it with /S for a silent install, then launch it with gui:true. First boot installs Windows unattended (~20-30 min). The screen has a fixed resolution (set it in Windows Settings > Display)."
+  },
+  {
+    "id": "android",
+    "kind": "android",
+    "name": "Android",
+    "version": "17 (API 37.0)",
+    "summary": "Android 17 with the modern Pixel experience (Pixel Launcher, Chrome, Play Store) on Google's Android Emulator. Test Android apps and sites; agents drive it with taps, typing and adb.",
+    "user": "",
+    "password": "",
+    "session": "",
+    "desktopPackages": "",
+    "kernel": {},
+    "defaults": {
+      "cpus": 4,
+      "memoryMb": 4096,
+      "diskGb": 8
+    },
+    "images": {},
+    "agent": "Android 17 (Google Play image: Pixel Launcher, Chrome, Play Store; no adb root). Coordinates are screen pixels from even_computer_screenshot. even_computer_exec runs `adb shell <cmd>` on the device. Install an app: even_computer_copy({src:'app.apk', to_guest:true}) or the Play Store. Use even_computer_ui_tree (uiautomator XML, bounds in pixels) before tapping. Keys: back, home, recents, enter.",
+    "androidImage": "google_apis_playstore"
+  },
+  {
+    "id": "android-aosp",
+    "kind": "android",
+    "name": "Android (AOSP, root)",
+    "version": "17 (API 37.0)",
+    "summary": "Android 17 from the open-source AOSP image with root: adb root and su work, for security testing and system-level work. Plain stock apps, no Google services.",
+    "user": "",
+    "password": "",
+    "session": "",
+    "desktopPackages": "",
+    "kernel": {},
+    "defaults": {
+      "cpus": 4,
+      "memoryMb": 4096,
+      "diskGb": 8
+    },
+    "images": {},
+    "agent": "Android 17 AOSP with root. even_computer_exec runs `adb shell <cmd>`; for root use `su 0 sh -c '<cmd>'` (or run `adb root` on the host via the ANDROID_SERIAL it sets). Coordinates are screen pixels. Use even_computer_ui_tree before tapping. Install apps with even_computer_copy({src:'app.apk', to_guest:true}). Keys: back, home, recents, enter.",
+    "androidImage": "default"
+  },
+  {
+    "id": "ios",
+    "kind": "ios",
+    "name": "iPhone (iOS Simulator)",
+    "version": "latest installed",
+    "summary": "Apple's iOS Simulator from Xcode (Mac only). Not a full iPhone: runs apps built for the simulator, Safari and system apps. Agents tap, type and read the accessibility tree.",
+    "user": "",
+    "password": "",
+    "session": "",
+    "desktopPackages": "",
+    "kernel": {},
+    "defaults": {
+      "cpus": 0,
+      "memoryMb": 0,
+      "diskGb": 0
+    },
+    "images": {},
+    "agent": "iOS Simulator. Coordinates are screenshot pixels. Prefer even_computer_ui_tree (labels + frames in points; multiply by the screenshot scale, usually 3) to find targets. even_computer_exec runs on the Mac with $UDID set: e.g. `xcrun simctl openurl $UDID https://example.com`, `xcrun simctl install $UDID MyApp.app`, `xcrun simctl launch $UDID com.apple.mobilesafari`. Keys: home, enter, backspace, arrows."
+  }
+]

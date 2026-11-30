@@ -1,0 +1,101 @@
+{
+  "id": "tomorrow-io",
+  "name": "Tomorrow.io",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.tomorrow.io",
+  "docs": "https://docs.tomorrow.io/reference",
+  "use_case": "Get current weather for coordinates, retrieve hourly and daily forecasts, and check weather alerts by location.",
+  "domain": "tomorrow.io",
+  "aliases": ["weather", "forecast", "climate", "precipitation", "temperature"],
+  "key_guide": {
+    "url": "https://app.tomorrow.io/home",
+    "steps": [
+      "Log into Tomorrow.io and go to the API Keys section.",
+      "Create a new API key or copy an existing one.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "current_weather", "arguments": { "location": "52.5,13.4" } },
+  "connect_prompt": "Connect Tomorrow.io to Even: call connect_begin(\"tomorrow-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TOMORROW_IO_API_KEY",
+    "in": "query",
+    "query": "apikey"
+  },
+  "tools": [
+    {
+      "name": "current_weather",
+      "description": "Get current weather conditions for a location. Returns temperature, humidity, wind speed, precipitation, and conditions.",
+      "method": "GET",
+      "path": "/v4/timelines",
+      "params": {
+        "location": { "type": "string", "in": "query", "description": "Coordinates, e.g. 52.5,13.4." },
+        "timesteps": { "type": "string", "in": "query", "description": "Set to 'current' for current conditions." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial." }
+      },
+      "required": ["location", "timesteps"]
+    },
+    {
+      "name": "forecast",
+      "description": "Get hourly or daily weather forecast for a location. Returns temperature, precipitation, wind, and other metrics.",
+      "method": "GET",
+      "path": "/v4/timelines",
+      "params": {
+        "location": { "type": "string", "in": "query", "description": "Coordinates, e.g. 52.5,13.4." },
+        "timesteps": { "type": "string", "in": "query", "description": "1h for hourly, 1d for daily." },
+        "startTime": { "type": "string", "in": "query", "description": "ISO start time, e.g. 2024-12-01T00:00:00Z." },
+        "endTime": { "type": "string", "in": "query", "description": "ISO end time." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial." }
+      },
+      "required": ["location", "timesteps"]
+    },
+    {
+      "name": "weather_alerts",
+      "description": "Get active weather alerts for a location including warnings for storms, floods, and extreme temperatures.",
+      "method": "GET",
+      "path": "/v4/alerts",
+      "params": {
+        "location": { "type": "string", "in": "query", "description": "Coordinates, e.g. 52.5,13.4." }
+      },
+      "required": ["location"]
+    },
+    {
+      "name": "realtime",
+      "description": "Get real-time weather for a location via the simplified Weather Data API. Returns the current values directly. `location` can be coordinates (52.5,13.4) or a place name.",
+      "method": "GET",
+      "path": "/v4/weather/realtime",
+      "params": {
+        "location": { "type": "string", "in": "query", "description": "Coordinates or place name, e.g. 52.5,13.4 or \"new york\"." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial." }
+      },
+      "required": ["location"]
+    },
+    {
+      "name": "weather_forecast",
+      "description": "Get a combined minutely/hourly/daily forecast for a location via the simplified Weather Data API.",
+      "method": "GET",
+      "path": "/v4/weather/forecast",
+      "params": {
+        "location": { "type": "string", "in": "query", "description": "Coordinates or place name." },
+        "timesteps": { "type": "string", "in": "query", "description": "1m, 1h, or 1d (may repeat)." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial." }
+      },
+      "required": ["location"]
+    },
+    {
+      "name": "recent_history",
+      "description": "Get recent historical weather (past hours/days) for a location via the simplified Weather Data API.",
+      "method": "GET",
+      "path": "/v4/weather/history/recent",
+      "params": {
+        "location": { "type": "string", "in": "query", "description": "Coordinates or place name." },
+        "timesteps": { "type": "string", "in": "query", "description": "1h or 1d." },
+        "units": { "type": "string", "in": "query", "description": "metric or imperial." }
+      },
+      "required": ["location"]
+    }
+  ]
+}

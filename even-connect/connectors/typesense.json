@@ -1,0 +1,155 @@
+{
+  "id": "typesense",
+  "name": "Typesense",
+  "version": "0.1.0",
+  "category": "infrastructure",
+  "base_url": "https://your-instance.typesense.net",
+  "base_url_secret": "TYPESENSE_URL",
+  "base_url_hint": "https://xxx-xxx.a1.typesense.net (your Typesense server or cloud host)",
+  "docs": "https://typesense.org/docs/26.0/api/",
+  "use_case": "Search Typesense collections and filter results by document properties.",
+  "domain": "typesense.org",
+  "aliases": ["search", "full text", "typo tolerant", "faceted search", "vector search"],
+  "key_guide": {
+    "url": "https://cloud.typesense.org/keys",
+    "steps": [
+      "Log in to Typesense Cloud (or your self-hosted dashboard).",
+      "Under API Keys, copy an admin API key or generate a new scoped key.",
+      "Enter your Typesense server URL (e.g. https://xxx.a1.typesense.net)."
+    ],
+    "key_hint": "Typesense API key (scoped or admin)"
+  },
+  "verify": { "tool": "health" },
+  "connect_prompt": "Connect Typesense to Even: call connect_begin(\"typesense\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TYPESENSE_API_KEY",
+    "in": "header",
+    "header": "X-Typesense-API-Key"
+  },
+  "tools": [
+    {
+      "name": "health",
+      "description": "Check if the Typesense server is reachable and healthy.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    },
+    {
+      "name": "list_collections",
+      "description": "List all collections (indexes) in Typesense.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {}
+    },
+    {
+      "name": "get_collection",
+      "description": "Get the schema of a specific collection.",
+      "method": "GET",
+      "path": "/collections/{collection_name}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "search_collection",
+      "description": "Search a collection. `q` is the search query, `query_by` is comma-separated fields to search.",
+      "method": "GET",
+      "path": "/collections/{collection_name}/documents/search",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "query_by": { "type": "string", "in": "query", "description": "Comma-separated fields to search." },
+        "filter_by": { "type": "string", "in": "query", "description": "Filter condition." },
+        "sort_by": { "type": "string", "in": "query", "description": "Sort field and direction." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page." }
+      },
+      "required": ["collection_name", "q", "query_by"]
+    },
+    {
+      "name": "get_collection_metrics",
+      "description": "Get metrics about the Typesense server (query time, requests, etc.).",
+      "method": "GET",
+      "path": "/metrics.json",
+      "params": {}
+    },
+    {
+      "name": "create_collection",
+      "description": "Create a new collection (index) with a schema of fields.",
+      "method": "POST",
+      "path": "/collections",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Collection name." },
+        "fields": { "type": "array", "in": "body", "description": "Array of field definitions with name, type, and optional options." },
+        "default_sorting_field": { "type": "string", "in": "body", "description": "Field to sort by default." }
+      },
+      "required": ["name", "fields"]
+    },
+    {
+      "name": "delete_collection",
+      "description": "Delete a collection and all its documents.",
+      "method": "DELETE",
+      "path": "/collections/{collection_name}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name to delete." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "create_document",
+      "description": "Index a new document in a collection.",
+      "method": "POST",
+      "path": "/collections/{collection_name}/documents",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "id": { "type": "string", "in": "body", "description": "Document ID (optional, auto-generated if omitted)." }
+      },
+      "required": ["collection_name"]
+    },
+    {
+      "name": "get_document",
+      "description": "Get a single document by ID from a collection.",
+      "method": "GET",
+      "path": "/collections/{collection_name}/documents/{document_id}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "document_id": { "type": "string", "in": "path", "description": "Document ID." }
+      },
+      "required": ["collection_name", "document_id"]
+    },
+    {
+      "name": "update_document",
+      "description": "Update specific fields of an existing document (partial update).",
+      "method": "PATCH",
+      "path": "/collections/{collection_name}/documents/{document_id}",
+      "body": "json",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "document_id": { "type": "string", "in": "path", "description": "Document ID." }
+      },
+      "required": ["collection_name", "document_id"]
+    },
+    {
+      "name": "delete_document",
+      "description": "Delete a document by ID from a collection.",
+      "method": "DELETE",
+      "path": "/collections/{collection_name}/documents/{document_id}",
+      "params": {
+        "collection_name": { "type": "string", "in": "path", "description": "Collection name." },
+        "document_id": { "type": "string", "in": "path", "description": "Document ID to delete." }
+      },
+      "required": ["collection_name", "document_id"]
+    },
+    {
+      "name": "list_aliases",
+      "description": "List all collection aliases.",
+      "method": "GET",
+      "path": "/aliases",
+      "params": {}
+    }
+  ]
+}

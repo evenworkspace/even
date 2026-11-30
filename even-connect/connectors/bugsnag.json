@@ -1,0 +1,130 @@
+{
+  "id": "bugsnag",
+  "name": "Bugsnag",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.bugsnag.com",
+  "docs": "https://www.bugsnag.com/docs/api/",
+  "use_case": "List recent errors in a Bugsnag project and check stability metrics to assess release quality.",
+  "domain": "bugsnag.com",
+  "aliases": ["error tracking", "crash reporting", "errors", "exceptions", "stability"],
+  "connect_params": [
+    {
+      "name": "organization_id",
+      "label": "BugSnag Organization ID",
+      "hint": "Settings > Organization > General Settings page"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://app.bugsnag.com/user/settings/api_tokens",
+    "steps": [
+      "Log in to Bugsnag, go to User Settings > API Tokens.",
+      "Click 'Generate token', set scopes (read-only for safety), and copy it.",
+      "Paste the token."
+    ],
+    "key_hint": "Bugsnag API token (hex string)"
+  },
+  "verify": { "tool": "list_projects" },
+  "connect_prompt": "Connect Bugsnag to Even: call connect_begin(\"bugsnag\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BUGSNAG_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "token {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_projects",
+      "description": "Check the token: list projects in your Bugsnag account.",
+      "method": "GET",
+      "path": "/user/projects",
+      "params": {}
+    },
+    {
+      "name": "get_project",
+      "description": "Get details of a specific project by id.",
+      "method": "GET",
+      "path": "/projects/{project_id}",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_errors",
+      "description": "List errors in a project, newest first.",
+      "method": "GET",
+      "path": "/projects/{project_id}/errors",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." },
+        "status": { "type": "string", "in": "query", "description": "open, reopened, or resolved." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_error",
+      "description": "Get details of a specific error by id.",
+      "method": "GET",
+      "path": "/errors/{error_id}",
+      "params": {
+        "error_id": { "type": "string", "in": "path", "description": "Error ID." }
+      },
+      "required": ["error_id"]
+    },
+    {
+      "name": "get_project_stability",
+      "description": "Get stability scores and crash rate for a project over a time period.",
+      "method": "GET",
+      "path": "/projects/{project_id}/stability",
+      "params": {
+        "project_id": { "type": "string", "in": "path", "description": "Project ID." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "list_organizations",
+      "description": "List organizations the API token can access.",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {}
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details of a Bugsnag organization by id.",
+      "method": "GET",
+      "path": "/organizations/{organization_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "list_error_events",
+      "description": "List individual error events (occurrences) for an error, newest first.",
+      "method": "GET",
+      "path": "/errors/{error_id}/events",
+      "params": {
+        "error_id": { "type": "string", "in": "path", "description": "Error ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["error_id"]
+    },
+    {
+      "name": "list_org_projects",
+      "description": "List projects in an organization.",
+      "method": "GET",
+      "path": "/organizations/{organization_id}/projects",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "Organization ID." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Items per page." }
+      },
+      "required": ["organization_id"]
+    }
+  ]
+}

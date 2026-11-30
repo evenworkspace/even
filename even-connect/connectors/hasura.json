@@ -1,0 +1,177 @@
+{
+  "id": "hasura",
+  "name": "Hasura",
+  "version": "0.1.0",
+  "category": "backend",
+  "base_url": "https://your-project.hasura.app",
+  "base_url_secret": "HASURA_URL",
+  "base_url_hint": "https://your-project.hasura.app",
+  "docs": "https://hasura.io/docs/2.0/api-reference/overview/",
+  "use_case": "Export Hasura metadata, run GraphQL queries against the database, and execute raw SQL on connected Postgres.",
+  "domain": "hasura.io",
+  "aliases": ["graphql", "api gateway", "database", "postgres", "realtime"],
+  "key_guide": {
+    "url": "https://your-project.hasura.app/console/settings/api-limits",
+    "steps": [
+      "Log in to the Hasura Console, navigate to Settings.",
+      "Under 'Admin Secret', copy the admin secret.",
+      "Use it as the x-hasura-admin-secret header value for all API calls."
+    ],
+    "key_hint": "Hasura admin secret string"
+  },
+  "verify": { "tool": "get_health" },
+  "connect_prompt": "Connect Hasura to Even: call connect_begin(\"hasura\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HASURA_ADMIN_SECRET",
+    "key_label": "Admin Secret",
+    "in": "header",
+    "header": "x-hasura-admin-secret"
+  },
+  "tools": [
+    {
+      "name": "get_health",
+      "description": "Check if the GraphQL Engine is running and healthy.",
+      "method": "GET",
+      "path": "/healthz",
+      "params": {}
+    },
+    {
+      "name": "export_metadata",
+      "description": "Export the full Hasura metadata (tables, relationships, permissions, actions).",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Metadata query type. Must be 'export_metadata'." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "list_tables",
+      "description": "List all tracked tables in the database with their schema.",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'get_tables'." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "run_graphql",
+      "description": "Execute a raw GraphQL query or mutation against the database.",
+      "method": "POST",
+      "path": "/v1/graphql",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL query string." },
+        "variables": { "type": "object", "in": "body", "description": "Optional query variables as key-value pairs." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "run_sql",
+      "description": "Run a raw SQL query on the connected Postgres database.",
+      "method": "POST",
+      "path": "/v2/query",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Query type, e.g. 'run_sql'." },
+        "args": { "type": "object", "in": "body", "description": "Query arguments, e.g. {\"sql\": \"SELECT * FROM users\"}." }
+      },
+      "required": ["type", "args"]
+    },
+    {
+      "name": "reload_metadata",
+      "description": "Reload Hasura metadata from the database. Use after schema changes.",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'reload_metadata'." },
+        "args": { "type": "object", "in": "body", "description": "Optional: { reload_sources: true/false }." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "get_inconsistent_metadata",
+      "description": "List inconsistent objects in metadata (e.g. tables that no longer exist in the DB).",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'get_inconsistent_metadata'." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "drop_inconsistent_metadata",
+      "description": "Drop all inconsistent metadata objects.",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'drop_inconsistent_metadata'." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "replace_metadata",
+      "description": "Replace all metadata with the provided definition (full replace).",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'replace_metadata'." },
+        "args": { "type": "object", "in": "body", "description": "Full metadata definition including tables, relationships, permissions." }
+      },
+      "required": ["type", "args"]
+    },
+    {
+      "name": "clear_metadata",
+      "description": "Clear all metadata (tables, relationships, permissions).",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'clear_metadata'." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "get_cron_triggers",
+      "description": "List all cron triggers configured in Hasura.",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'get_cron_triggers'." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "get_event_triggers",
+      "description": "List all event triggers in the metadata.",
+      "method": "POST",
+      "path": "/v1/metadata",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'get_event_triggers'." }
+      },
+      "required": ["type"]
+    },
+    {
+      "name": "get_schema",
+      "description": "Get the database schema (tables, views, functions) from the connected source.",
+      "method": "POST",
+      "path": "/v2/query",
+      "body": "json",
+      "params": {
+        "type": { "type": "string", "in": "body", "description": "Must be 'get_table_info' or 'track_tables'." },
+        "args": { "type": "object", "in": "body", "description": "Arguments for the query." }
+      },
+      "required": ["type", "args"]
+    }
+  ]
+}

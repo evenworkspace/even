@@ -1,0 +1,48 @@
+{
+  "id": "mailboxlayer",
+  "name": "Mailboxlayer",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.mailboxlayer.com",
+  "docs": "https://mailboxlayer.com/documentation",
+  "use_case": "Verify email addresses with Mailboxlayer and check SMTP validity for deliverability.",
+  "domain": "mailboxlayer.com",
+  "aliases": ["email verification", "email validation", "email hygiene", "deliverability", "bounce"],
+  "key_guide": {
+    "url": "https://mailboxlayer.com/dashboard",
+    "steps": [
+      "Sign in at mailboxlayer.com and go to your Dashboard.",
+      "Copy your API access key.",
+      "The key is sent as a query parameter."
+    ],
+    "key_hint": "API access key"
+  },
+  "verify": { "tool": "credits" },
+  "connect_prompt": "Connect Mailboxlayer to Even: call connect_begin(\"mailboxlayer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MAILBOXLAYER_API_KEY",
+    "in": "query",
+    "query": "access_key"
+  },
+  "tools": [
+    {
+      "name": "credits",
+      "description": "Check your remaining Mailboxlayer credits for the current month.",
+      "method": "GET",
+      "path": "/api/check",
+      "params": {}
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify a single email address. Returns format_valid, mx_found, smtp_check, catch_all, and score data.",
+      "method": "GET",
+      "path": "/api/check",
+      "params": {
+        "email": { "type": "string", "in": "query", "description": "Email address to verify." },
+        "smtp": { "type": "integer", "in": "query", "description": "Set to 1 to enable SMTP check (uses more credits)." }
+      },
+      "required": ["email"]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "aviationstack",
+  "name": "AviationStack",
+  "version": "0.1.0",
+  "category": "aviation",
+  "base_url": "https://api.aviationstack.com/v1",
+  "docs": "https://aviationstack.com/documentation",
+  "use_case": "Query active flights between two airports with AviationStack and retrieve details about their schedules and routes.",
+  "domain": "aviationstack.com",
+  "aliases": ["aviation-stack", "flight data", "airport data", "flight tracking"],
+  "key_guide": {
+    "url": "https://aviationstack.com/signup/basic",
+    "steps": [
+      "Sign up for a free AviationStack account.",
+      "Free tier: 100 requests/month.",
+      "Get your API key from the dashboard.",
+      "Pass as ?access_key=YOUR_KEY on every request."
+    ],
+    "key_hint": "your-aviationstack-access-key"
+  },
+  "verify": { "tool": "get_flights", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect AviationStack to Even: call connect_begin(\"aviationstack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AVIATIONSTACK_ACCESS_KEY",
+    "in": "query",
+    "query": "access_key"
+  },
+  "tools": [
+    {
+      "name": "get_flights",
+      "description": "Get real-time and scheduled flight information. Filter by status, date, or flight number.",
+      "method": "GET",
+      "path": "/flights",
+      "params": {
+        "flight_status": { "type": "string", "in": "query", "description": "active, scheduled, landed, cancelled, incident, diverted." },
+        "flight_date": { "type": "string", "in": "query", "description": "Date in YYYY-MM-DD format." },
+        "dep_iata": { "type": "string", "in": "query", "description": "Departure airport IATA code." },
+        "arr_iata": { "type": "string", "in": "query", "description": "Arrival airport IATA code." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 25, max 100)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_airports",
+      "description": "Get details about airports worldwide.",
+      "method": "GET",
+      "path": "/airports",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search by IATA/ICAO code or airport name." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_airlines",
+      "description": "Get information about airlines including IATA/ICAO codes and country.",
+      "method": "GET",
+      "path": "/airlines",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search by name or code." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_routes",
+      "description": "Get flight route information between origin and destination airports.",
+      "method": "GET",
+      "path": "/routes",
+      "params": {
+        "departure_iata": { "type": "string", "in": "query", "description": "Departure airport IATA code." },
+        "arrival_iata": { "type": "string", "in": "query", "description": "Arrival airport IATA code." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_taxies",
+      "description": "Get information about aircraft taxiways and detailed aircraft data.",
+      "method": "GET",
+      "path": "/taxies",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_cities",
+      "description": "Get information about cities with airports.",
+      "method": "GET",
+      "path": "/cities",
+      "params": {
+        "search": { "type": "string", "in": "query", "description": "Search by city name or code." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_aircraft_types",
+      "description": "Get aircraft type classifications and details.",
+      "method": "GET",
+      "path": "/aircraft_types",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Results per page." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_flight",
+      "description": "Get a single flight by its unique flight ID.",
+      "method": "GET",
+      "path": "/flights/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Flight ID from get_flights." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

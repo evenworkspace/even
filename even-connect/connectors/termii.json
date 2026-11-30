@@ -1,0 +1,116 @@
+{
+  "id": "termii",
+  "name": "Termii",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.termii.com",
+  "docs": "https://developers.termii.com/reference",
+  "use_case": "Send SMS messages and one-time PINs via Termii for user verification.",
+  "domain": "termii.com",
+  "aliases": ["sms", "africa", "nigeria", "messaging", "verify"],
+  "key_guide": {
+    "url": "https://dashboard.termii.com/account/api-keys",
+    "steps": [
+      "Log into the Termii dashboard and go to Account > API Keys.",
+      "Copy your API key.",
+      "The key is sent as a query parameter or in the request body."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect Termii to Even: call connect_begin(\"termii\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TERMII_API_KEY",
+    "in": "query",
+    "query": "api_key"
+  },
+  "verify": { "tool": "get_balance" },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Check your Termii account balance.",
+      "method": "GET",
+      "path": "/api/get-balance",
+      "params": {}
+    },
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message through Termii. Supports alphanumeric sender IDs and numeric sender numbers.",
+      "method": "POST",
+      "path": "/api/sms/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number." },
+        "from": { "type": "string", "in": "body", "description": "Sender ID or phone number." },
+        "sms": { "type": "string", "in": "body", "description": "Message text." },
+        "type": { "type": "string", "in": "body", "description": "Message type: plain or alphanumeric." },
+        "channel": { "type": "string", "in": "body", "description": "Delivery channel: generic or whatsapp." }
+      },
+      "required": ["to", "from", "sms"]
+    },
+    {
+      "name": "send_otp",
+      "description": "Send a one-time PIN code via SMS to a phone number for user verification.",
+      "method": "POST",
+      "path": "/api/sms/otp/send",
+      "body": "json",
+      "params": {
+        "to": { "type": "string", "in": "body", "description": "Recipient phone number." },
+        "from": { "type": "string", "in": "body", "description": "Sender ID." },
+        "message_text": { "type": "string", "in": "body", "description": "OTP message template." }
+      },
+      "required": ["to", "message_text"]
+    },
+    {
+      "name": "verify_otp",
+      "description": "Verify a one-time PIN code sent to a phone number using the PIN ID and code.",
+      "method": "POST",
+      "path": "/api/sms/otp/verify",
+      "body": "json",
+      "params": {
+        "pin_id": { "type": "string", "in": "body", "description": "The PIN ID from the send OTP response." },
+        "pin": { "type": "string", "in": "body", "description": "The code entered by the user." }
+      },
+      "required": ["pin_id", "pin"]
+    },
+    {
+      "name": "list_sender_ids",
+      "description": "List registered alphanumeric sender IDs and their approval status.",
+      "method": "GET",
+      "path": "/api/sender-id",
+      "params": {}
+    },
+    {
+      "name": "register_sender_id",
+      "description": "Register a new alphanumeric sender ID. Requires approval before use.",
+      "method": "POST",
+      "path": "/api/sender-id",
+      "body": "json",
+      "params": {
+        "sender_id": { "type": "string", "in": "body", "description": "Alphanumeric sender ID (3-11 chars)." },
+        "use_case": { "type": "string", "in": "body", "description": "Why you need this sender ID, e.g. transaction alerts." }
+      },
+      "required": ["sender_id"]
+    },
+    {
+      "name": "get_phone_status",
+      "description": "Get the status and details of a phone number (network, DND status, etc.).",
+      "method": "GET",
+      "path": "/api/sms/status",
+      "params": {
+        "phone_number": { "type": "string", "in": "query", "description": "Phone number in international format." }
+      },
+      "required": ["phone_number"]
+    },
+    {
+      "name": "search_phone_number",
+      "description": "Lookup phone number details including carrier, location, and line type.",
+      "method": "GET",
+      "path": "/api/check/dnd",
+      "params": {
+        "phone_number": { "type": "string", "in": "query", "description": "Phone number to lookup." }
+      },
+      "required": ["phone_number"]
+    }
+  ]
+}

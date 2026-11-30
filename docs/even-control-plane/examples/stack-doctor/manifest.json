@@ -1,0 +1,54 @@
+{
+  "schema_version": "1",
+  "canonicalization_version": "1",
+  "package_id": "even/stack-doctor",
+  "publisher_id": "even",
+  "version": "1.0.0",
+  "name": "Stack Doctor",
+  "description": "Launches a self-hosted service with Even's Docker/Stacks, opens it in the Even browser, smoke-tests the UI, and reports health. Works under Claude Code, Codex, and OpenCode.",
+  "compatibility": {
+    "claude_code": true,
+    "codex": true,
+    "opencode": true
+  },
+  "components": [
+    {
+      "component_id": "stack-smoke-test",
+      "kind": "skill",
+      "ref": "even-skill://stack-smoke-test",
+      "version": "1.0.0",
+      "digest": "sha256:a1454f79311b2a550c4bf4e77879f03cb7e0371863304b245bb4ce3562e26179",
+      "artifact_kind": "file",
+      "media_type": "text/markdown"
+    }
+  ],
+  "capabilities": {
+    "shell": {
+      "level": "none"
+    },
+    "mcp": [
+      { "component_id": "stack-smoke-test", "server_id": "even", "method": "even_docker_templates", "action_class": "read", "data_classes": ["public"] },
+      { "component_id": "stack-smoke-test", "server_id": "even", "method": "even_docker_status", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "stack-smoke-test", "server_id": "even", "method": "even_docker_logs", "action_class": "read", "data_classes": ["internal"] },
+      { "component_id": "stack-smoke-test", "server_id": "even", "method": "even_docker_launch", "action_class": "write", "data_classes": ["internal"] },
+      { "component_id": "stack-smoke-test", "server_id": "even", "method": "even_docker_compose_up", "action_class": "write", "data_classes": ["internal"] },
+      { "component_id": "stack-smoke-test", "server_id": "even", "method": "even_docker_compose_down", "action_class": "destructive", "data_classes": ["internal"] },
+      { "component_id": "stack-smoke-test", "server_id": "even", "method": "even_open_app", "action_class": "write", "data_classes": ["public"] }
+    ],
+    "browser": {
+      "actions": ["view", "navigate"],
+      "origins": ["http://localhost", "http://127.0.0.1"]
+    },
+    "network_egress": [
+      {
+        "consumer_component_id": "stack-smoke-test",
+        "protocol": "https",
+        "host": "registry-1.docker.io",
+        "port": 443,
+        "purpose": "pull container images",
+        "data_classes": ["public"]
+      }
+    ]
+  },
+  "declared_risk": "medium"
+}

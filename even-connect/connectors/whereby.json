@@ -1,0 +1,178 @@
+{
+  "id": "whereby",
+  "name": "Whereby",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.whereby.dev",
+  "docs": "https://docs.whereby.com/reference/whereby-rest-api-reference",
+  "use_case": "Create video meeting room with scheduling, list cloud recordings for meetings, and delete recordings.",
+  "domain": "whereby.dev",
+  "aliases": ["video", "meetings", "rooms", "video conferencing"],
+  "key_guide": {
+    "url": "https://whereby.com/dashboard/embedded",
+    "steps": [
+      "Log in to the Whereby Embedded dashboard.",
+      "Go to the Configure section and generate an API key.",
+      "Copy the API key.",
+      "Use it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect Whereby to Even: call connect_begin(\"whereby\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WHEREBY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_rooms" },
+  "tools": [
+    {
+      "name": "create_room",
+      "description": "Create a new meeting room. Returns the room URL and hostRoomUrl. Set endDate for scheduling.",
+      "method": "POST",
+      "path": "/v1/meetings",
+      "body": "json",
+      "params": {
+        "endDate": { "type": "string", "in": "body", "description": "ISO 8601 end date/time, e.g. 2099-02-18T14:23:00.000Z." },
+        "fields": { "type": "array", "in": "body", "description": "Additional fields to return, e.g. [\"hostRoomUrl\"]." },
+        "roomMode": { "type": "string", "in": "body", "description": "normal or group (default normal)." }
+      }
+    },
+    {
+      "name": "get_room",
+      "description": "Get details of a meeting room by its id.",
+      "method": "GET",
+      "path": "/v1/meetings/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The meeting room id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_room",
+      "description": "Delete a meeting room by its id.",
+      "method": "DELETE",
+      "path": "/v1/meetings/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The meeting room id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_recordings",
+      "description": "List cloud recordings. Filter by room name or date range; results are paginated.",
+      "method": "GET",
+      "path": "/v1/recordings",
+      "params": {
+        "roomName": { "type": "string", "in": "query", "description": "Filter to a specific room name (optional)." },
+        "startDate": { "type": "string", "in": "query", "description": "ISO 8601 lower bound for recording start." },
+        "endDate": { "type": "string", "in": "query", "description": "ISO 8601 upper bound for recording start." },
+        "limit": { "type": "integer", "in": "query", "description": "Max recordings per page." }
+      }
+    },
+    {
+      "name": "get_recording",
+      "description": "Get metadata for a single recording by id (room, duration, status).",
+      "method": "GET",
+      "path": "/v1/recordings/{recording_id}",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "The recording id." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "get_recording_access_link",
+      "description": "Get a short-lived signed URL to download or stream a recording's file.",
+      "method": "GET",
+      "path": "/v1/recordings/{recording_id}/access-link",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "The recording id." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "delete_recording",
+      "description": "Permanently delete a recording by id.",
+      "method": "DELETE",
+      "path": "/v1/recordings/{recording_id}",
+      "params": {
+        "recording_id": { "type": "string", "in": "path", "description": "The recording id to delete." }
+      },
+      "required": ["recording_id"]
+    },
+    {
+      "name": "list_room_sessions",
+      "description": "Insights: list past room sessions (participants, start/end times) for reporting. Filter by room name and date range.",
+      "method": "GET",
+      "path": "/v1/insights/room-sessions",
+      "params": {
+        "roomName": { "type": "string", "in": "query", "description": "Filter to a specific room name (optional)." },
+        "rangeStart": { "type": "string", "in": "query", "description": "ISO 8601 start of the reporting window." },
+        "rangeEnd": { "type": "string", "in": "query", "description": "ISO 8601 end of the reporting window." },
+        "limit": { "type": "integer", "in": "query", "description": "Max sessions per page." }
+      }
+    },
+    {
+      "name": "update_room",
+      "description": "Update an existing meeting room's settings.",
+      "method": "PATCH",
+      "path": "/v1/meetings/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The meeting room id." },
+        "endDate": { "type": "string", "in": "body", "description": "ISO 8601 end date/time, e.g. 2099-02-18T14:23:00.000Z." },
+        "roomMode": { "type": "string", "in": "body", "description": "normal or group." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_room_with_token",
+      "description": "Create a meeting room with a pre-generated room token for authentication.",
+      "method": "POST",
+      "path": "/v1/meetings",
+      "body": "json",
+      "params": {
+        "endDate": { "type": "string", "in": "body", "description": "ISO 8601 end date/time." },
+        "fields": { "type": "array", "in": "body", "description": "Additional fields to return, e.g. [\"hostRoomUrl\", \"roomToken\"]." },
+        "roomMode": { "type": "string", "in": "body", "description": "normal or group." },
+        "token": { "type": "string", "in": "query", "description": "Pre-generated room token for auth." }
+      }
+    },
+    {
+      "name": "list_rooms",
+      "description": "List all meeting rooms on the account.",
+      "method": "GET",
+      "path": "/v1/meetings",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max rooms per page." },
+        "startDate": { "type": "string", "in": "query", "description": "ISO 8601 lower bound." },
+        "endDate": { "type": "string", "in": "query", "description": "ISO 8601 upper bound." }
+      }
+    },
+    {
+      "name": "get_room_session",
+      "description": "Insights: get details of a single room session by id.",
+      "method": "GET",
+      "path": "/v1/insights/room-sessions/{session_id}",
+      "params": {
+        "session_id": { "type": "string", "in": "path", "description": "The room session id." }
+      },
+      "required": ["session_id"]
+    },
+    {
+      "name": "create_sip_endpoint",
+      "description": "Create a SIP endpoint to dial into a meeting room from a phone system.",
+      "method": "POST",
+      "path": "/v1/sip-endpoints",
+      "body": "json",
+      "params": {
+        "meetingId": { "type": "string", "in": "body", "description": "The meeting room id to connect the SIP endpoint to." },
+        "displayName": { "type": "string", "in": "body", "description": "Display name for the SIP participant." },
+        "transferMode": { "type": "string", "in": "body", "description": "default, none, or automatic." }
+      },
+      "required": ["meetingId"]
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "id": "moralis",
+  "name": "Moralis",
+  "version": "0.1.0",
+  "category": "crypto",
+  "base_url": "https://deep-index.moralis.io/api/v2",
+  "docs": "https://docs.moralis.com",
+  "use_case": "Get wallet token balances and NFTs on EVM chains using Moralis, retrieve token prices, and look up transactions.",
+  "domain": "moralis.io",
+  "aliases": ["moralis-api", "deep-index", "web3 api", "blockchain data"],
+  "key_guide": {
+    "url": "https://docs.moralis.com/get-started/get-your-api-key",
+    "steps": [
+      "Sign up for a free Moralis account.",
+      "Go to the API Keys section in your dashboard.",
+      "Copy your Web3 API key.",
+      "Send it in the X-API-Key header."
+    ],
+    "key_hint": "your-moralis-api-key"
+  },
+  "verify": { "tool": "get_wallet_native_balance", "arguments": { "chain": "eth", "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" } },
+  "connect_prompt": "Connect Moralis to Even: call connect_begin(\"moralis\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MORALIS_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_wallet_native_balance",
+      "description": "Get native token balance for a wallet on any EVM chain.",
+      "method": "GET",
+      "path": "/{chain}/wallets/{address}/balance",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex, e.g. eth, polygon, 0x1." },
+        "address": { "type": "string", "in": "path", "description": "Wallet address." }
+      },
+      "required": ["chain", "address"]
+    },
+    {
+      "name": "get_wallet_token_balances",
+      "description": "Get ERC-20 token balances for a wallet on a chain.",
+      "method": "GET",
+      "path": "/{chain}/wallets/{address}/tokens",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Wallet address." }
+      },
+      "required": ["chain", "address"]
+    },
+    {
+      "name": "get_wallet_nfts",
+      "description": "Get NFTs owned by a wallet address, paginated.",
+      "method": "GET",
+      "path": "/wallets/{address}/nfts",
+      "params": {
+        "address": { "type": "string", "in": "path", "description": "Wallet address." },
+        "chain": { "type": "string", "in": "query", "description": "Chain name or hex (default eth)." },
+        "limit": { "type": "integer", "in": "query", "description": "Results per page (default 100)." }
+      },
+      "required": ["address"]
+    },
+    {
+      "name": "get_token_price",
+      "description": "Get the current price of an ERC-20 token in native and USD.",
+      "method": "GET",
+      "path": "/{chain}/erc20/{address}/price",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Token contract address." }
+      },
+      "required": ["chain", "address"]
+    },
+    {
+      "name": "get_transaction",
+      "description": "Get transaction details by transaction hash.",
+      "method": "GET",
+      "path": "/transaction/{transaction_hash}",
+      "params": {
+        "transaction_hash": { "type": "string", "in": "path", "description": "Transaction hash." },
+        "chain": { "type": "string", "in": "query", "description": "Chain name or hex (default eth)." }
+      },
+      "required": ["transaction_hash"]
+    },
+    {
+      "name": "get_wallet_transactions",
+      "description": "Get native transactions for a wallet, paginated.",
+      "method": "GET",
+      "path": "/{chain}/wallets/{address}/transactions",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Wallet address." },
+        "from_date": { "type": "string", "in": "query", "description": "Start date (ISO 8601)." },
+        "to_date": { "type": "string", "in": "query", "description": "End date (ISO 8601)." }
+      },
+      "required": ["chain", "address"]
+    },
+    {
+      "name": "get_wallet_logs",
+      "description": "Get event logs for a wallet, paginated.",
+      "method": "GET",
+      "path": "/{chain}/wallets/{address}/logs",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Wallet address." },
+        "topic0": { "type": "string", "in": "query", "description": "Filter by event signature hash." }
+      },
+      "required": ["chain", "address"]
+    },
+    {
+      "name": "get_nft_transfers",
+      "description": "Get NFT transfers for a wallet or contract.",
+      "method": "GET",
+      "path": "/{chain}/nfts/{address}/transfers",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Contract or wallet address." }
+      },
+      "required": ["chain", "address"]
+    },
+    {
+      "name": "get_token_metadata",
+      "description": "Get metadata for an ERC-20 token by contract address.",
+      "method": "GET",
+      "path": "/{chain}/erc20/{address}/metadata",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Token contract address." }
+      },
+      "required": ["chain", "address"]
+    },
+    {
+      "name": "get_token_allowance",
+      "description": "Get the ERC-20 allowance from a wallet for a spender.",
+      "method": "GET",
+      "path": "/{chain}/erc20/{address}/allowance",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Token contract address." },
+        "owner_address": { "type": "string", "in": "query", "description": "Token owner wallet." },
+        "spender_address": { "type": "string", "in": "query", "description": "Spender wallet." }
+      },
+      "required": ["chain", "address", "owner_address", "spender_address"]
+    },
+    {
+      "name": "get_date_to_block",
+      "description": "Get the block number closest to a given date.",
+      "method": "GET",
+      "path": "/dateToBlock",
+      "params": {
+        "chain": { "type": "string", "in": "query", "description": "Chain name or hex." },
+        "date": { "type": "string", "in": "query", "description": "Date (ISO 8601 or unix timestamp)." }
+      },
+      "required": ["chain", "date"]
+    },
+    {
+      "name": "run_contract_function",
+      "description": "Run a read-only function on a smart contract (eth_call).",
+      "method": "POST",
+      "path": "/{chain}/contracts/{address}/function",
+      "body": "json",
+      "params": {
+        "chain": { "type": "string", "in": "path", "description": "Chain name or hex." },
+        "address": { "type": "string", "in": "path", "description": "Contract address." },
+        "function_name": { "type": "string", "in": "body", "description": "Function name to call." },
+        "params": { "type": "object", "in": "body", "description": "Function parameters as a JSON object." }
+      },
+      "required": ["chain", "address", "function_name"]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "id": "chargebee",
+  "name": "Chargebee",
+  "version": "0.1.0",
+  "category": "subscription-billing",
+  "base_url": "https://your-site.chargebee.com/api/v2",
+  "base_url_secret": "CHARGEBEE_SITE",
+  "base_url_hint": "https://your-site.chargebee.com",
+  "docs": "https://apidocs.chargebee.com/docs/api",
+  "use_case": "List active subscriptions by customer, retrieve invoice data for billing, and check subscription plan details.",
+  "domain": "chargebee.com",
+  "aliases": ["subscriptions", "billing", "saas", "recurring", "invoicing"],
+  "key_guide": {
+    "url": "https://your-site.chargebee.com",
+    "steps": [
+      "Log into your Chargebee site at https://{your-site}.chargebee.com.",
+      "Navigate to Settings, then API Keys.",
+      "Create an API key and copy it. It is used as the password in Basic auth."
+    ],
+    "key_hint": "Chargebee API key"
+  },
+  "verify": { "tool": "list_subscriptions" },
+  "connect_prompt": "Connect Chargebee to Even: call connect_begin(\"chargebee\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CHARGEBEE_API_KEY",
+    "username_label": "API key (used as password; username is ignored)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions with optional status and customer filters.",
+      "method": "GET",
+      "path": "/subscriptions/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max subscriptions to return." },
+        "offset": { "type": "string", "in": "query", "description": "Pagination offset." },
+        "status": { "type": "string", "in": "query", "description": "Filter: active, cancelled, non_renewing, future, paused." }
+      }
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers with optional filters and pagination.",
+      "method": "GET",
+      "path": "/customers/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers to return." },
+        "offset": { "type": "string", "in": "query", "description": "Pagination offset." },
+        "email": { "type": "string", "in": "query", "description": "Filter by email." }
+      }
+    },
+    {
+      "name": "list_invoices",
+      "description": "List invoices with optional date range and status filters.",
+      "method": "GET",
+      "path": "/invoices/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max invoices to return." },
+        "offset": { "type": "string", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by its ID.",
+      "method": "GET",
+      "path": "/subscriptions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_plans",
+      "description": "List all plans with optional pagination.",
+      "method": "GET",
+      "path": "/plans/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max plans to return." },
+        "offset": { "type": "string", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by its ID.",
+      "method": "GET",
+      "path": "/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a new subscription for a customer with a plan.",
+      "method": "POST",
+      "path": "/subscriptions",
+      "body": "json",
+      "params": {
+        "plan_id": { "type": "string", "in": "body", "description": "Plan ID." },
+        "customer_id": { "type": "string", "in": "body", "description": "Customer ID (required if no customer object)." },
+        "customer": { "type": "object", "in": "body", "description": "Customer object to create a new customer simultaneously." }
+      },
+      "required": ["plan_id"]
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "customer": { "type": "object", "in": "body", "description": "Customer object with email (required), first_name, last_name, company." }
+      },
+      "required": ["customer"]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions (payments, refunds) with optional filters.",
+      "method": "GET",
+      "path": "/transactions/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max transactions to return." },
+        "offset": { "type": "string", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "list_coupons",
+      "description": "List all coupons defined in the site.",
+      "method": "GET",
+      "path": "/coupons/list",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max coupons to return." },
+        "offset": { "type": "string", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_invoice",
+      "description": "Get a single invoice by its ID.",
+      "method": "GET",
+      "path": "/invoices/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Invoice ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

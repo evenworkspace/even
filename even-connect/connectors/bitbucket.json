@@ -1,0 +1,142 @@
+{
+  "id": "bitbucket",
+  "name": "Bitbucket",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.bitbucket.org",
+  "docs": "https://developer.atlassian.com/cloud/bitbucket/rest/intro/",
+  "use_case": "Bitbucket lists repositories and pull requests, retrieves commits by branch, and checks pull request details and status.",
+  "domain": "bitbucket.org",
+  "aliases": ["git", "repository", "pull request", "atlassian", "code"],
+  "key_guide": {
+    "url": "https://bitbucket.org/account/settings/app-passwords/",
+    "steps": [
+      "Create an App password with Repositories (read) and Pull requests (read) scopes.",
+      "Copy the app password.",
+      "The username is your Bitbucket username (not your email)."
+    ],
+    "key_hint": "app password"
+  },
+  "verify": { "tool": "current_user" },
+  "connect_prompt": "Connect Bitbucket to Even: call connect_begin(\"bitbucket\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "BITBUCKET_APP_PASSWORD",
+    "username_label": "Bitbucket username",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "current_user",
+      "description": "Check the credentials: returns the authenticated user.",
+      "method": "GET",
+      "path": "/2.0/user",
+      "params": {}
+    },
+    {
+      "name": "list_repositories",
+      "description": "List repositories in a workspace.",
+      "method": "GET",
+      "path": "/2.0/repositories/{workspace}",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "q": { "type": "string", "in": "query", "description": "Filter query, e.g. name~\"api\"." }
+      },
+      "required": ["workspace"]
+    },
+    {
+      "name": "list_pull_requests",
+      "description": "List pull requests in a repository.",
+      "method": "GET",
+      "path": "/2.0/repositories/{workspace}/{repo_slug}/pullrequests",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "repo_slug": { "type": "string", "in": "path", "description": "Repository slug." },
+        "state": { "type": "string", "in": "query", "description": "OPEN, MERGED, DECLINED, or SUPERSEDED." }
+      },
+      "required": ["workspace", "repo_slug"]
+    },
+    {
+      "name": "get_repository",
+      "description": "Get a single repository's metadata (description, main branch, size, privacy).",
+      "method": "GET",
+      "path": "/2.0/repositories/{workspace}/{repo_slug}",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "repo_slug": { "type": "string", "in": "path", "description": "Repository slug." }
+      },
+      "required": ["workspace", "repo_slug"]
+    },
+    {
+      "name": "get_pull_request",
+      "description": "Get one pull request by its numeric id, including state, author, and source/destination branches.",
+      "method": "GET",
+      "path": "/2.0/repositories/{workspace}/{repo_slug}/pullrequests/{pull_request_id}",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "repo_slug": { "type": "string", "in": "path", "description": "Repository slug." },
+        "pull_request_id": { "type": "integer", "in": "path", "description": "Pull request number." }
+      },
+      "required": ["workspace", "repo_slug", "pull_request_id"]
+    },
+    {
+      "name": "list_commits",
+      "description": "List commits on a repository, newest first. Use `include` to start the log from a branch, tag, or commit hash.",
+      "method": "GET",
+      "path": "/2.0/repositories/{workspace}/{repo_slug}/commits",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "repo_slug": { "type": "string", "in": "path", "description": "Repository slug." },
+        "include": { "type": "string", "in": "query", "description": "Branch, tag, or commit hash to start history from." }
+      },
+      "required": ["workspace", "repo_slug"]
+    },
+    {
+      "name": "list_branches",
+      "description": "List branches in a repository.",
+      "method": "GET",
+      "path": "/2.0/repositories/{workspace}/{repo_slug}/refs/branches",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "repo_slug": { "type": "string", "in": "path", "description": "Repository slug." },
+        "q": { "type": "string", "in": "query", "description": "Filter query, e.g. name~\"release\"." }
+      },
+      "required": ["workspace", "repo_slug"]
+    },
+    {
+      "name": "list_workspaces",
+      "description": "List the workspaces the authenticated user is a member of.",
+      "method": "GET",
+      "path": "/2.0/workspaces",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Filter query, e.g. name~\"acme\"." }
+      }
+    },
+    {
+      "name": "create_pull_request",
+      "description": "Create a pull request in a repository.",
+      "method": "POST",
+      "path": "/2.0/repositories/{workspace}/{repo_slug}/pullrequests",
+      "body": "json",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "repo_slug": { "type": "string", "in": "path", "description": "Repository slug." },
+        "title": { "type": "string", "in": "body", "description": "Pull request title." },
+        "source": { "type": "object", "in": "body", "description": "Source branch: {branch: {name: \"feature\"}}." },
+        "destination": { "type": "object", "in": "body", "description": "Destination branch: {branch: {name: \"main\"}}." }
+      },
+      "required": ["workspace", "repo_slug", "title", "source", "destination"]
+    },
+    {
+      "name": "list_tags",
+      "description": "List tags in a repository.",
+      "method": "GET",
+      "path": "/2.0/repositories/{workspace}/{repo_slug}/refs/tags",
+      "params": {
+        "workspace": { "type": "string", "in": "path", "description": "Workspace id or slug." },
+        "repo_slug": { "type": "string", "in": "path", "description": "Repository slug." }
+      },
+      "required": ["workspace", "repo_slug"]
+    }
+  ]
+}

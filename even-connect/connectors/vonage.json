@@ -1,0 +1,138 @@
+{
+  "id": "vonage",
+  "name": "Vonage",
+  "version": "0.1.0",
+  "category": "communication",
+  "base_url": "https://api.nexmo.com",
+  "docs": "https://developer.vonage.com/api",
+  "use_case": "Send SMS messages via Vonage, check your account balance, and start phone number verification workflows.",
+  "domain": "nexmo.com",
+  "aliases": ["sms", "voice", "phone", "messaging", "verify"],
+  "key_guide": {
+    "url": "https://dashboard.nexmo.com/settings",
+    "steps": [
+      "Log into the Vonage API dashboard and go to Settings.",
+      "Copy your API Key and API Secret.",
+      "The API key is the first field; the API secret is the second."
+    ],
+    "key_hint": "API Key + API Secret"
+  },
+  "connect_prompt": "Connect Vonage to Even: call connect_begin(\"vonage\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "multi",
+    "secret": "VONAGE_API_SECRET",
+    "credentials": [
+      { "secret": "VONAGE_API_KEY", "label": "API Key", "in": "query", "query": "api_key" },
+      { "secret": "VONAGE_API_SECRET", "label": "API Secret", "in": "query", "query": "api_secret" }
+    ]
+  },
+  "verify": { "tool": "get_balance" },
+  "tools": [
+    {
+      "name": "send_sms",
+      "description": "Send an SMS message. Specify From (sender name or number), To (E.164 format), and Text of the message.",
+      "method": "POST",
+      "path": "/sms/json",
+      "body": "json",
+      "params": {
+        "from": { "type": "string", "in": "body", "description": "Sender name or phone number." },
+        "to": { "type": "string", "in": "body", "description": "Recipient in E.164 format, e.g. 447700900001." },
+        "text": { "type": "string", "in": "body", "description": "Message text." }
+      },
+      "required": ["from", "to", "text"]
+    },
+    {
+      "name": "get_balance",
+      "description": "Check your Vonage account balance.",
+      "method": "GET",
+      "path": "/account/get-balance",
+      "params": {}
+    },
+    {
+      "name": "start_verification",
+      "description": "Start a phone verification by sending a code via SMS or voice to a phone number.",
+      "method": "POST",
+      "path": "/verify/json",
+      "body": "json",
+      "params": {
+        "number": { "type": "string", "in": "body", "description": "Phone number in E.164 format." },
+        "brand": { "type": "string", "in": "body", "description": "Brand name shown in the verification message." }
+      },
+      "required": ["number", "brand"]
+    },
+    {
+      "name": "check_verification",
+      "description": "Check the result of a phone verification using the request ID and code.",
+      "method": "POST",
+      "path": "/verify/check/json",
+      "body": "json",
+      "params": {
+        "request_id": { "type": "string", "in": "body", "description": "The verification request ID." },
+        "code": { "type": "string", "in": "body", "description": "The verification code received by the user." }
+      },
+      "required": ["request_id", "code"]
+    },
+    {
+      "name": "search_messages",
+      "description": "Search sent messages by date range or recipient ID.",
+      "method": "GET",
+      "path": "/search/messages",
+      "params": {
+        "ids": { "type": "string", "in": "query", "description": "Comma-separated message IDs." }
+      }
+    },
+    {
+      "name": "get_account",
+      "description": "Get your Vonage account details and settings.",
+      "method": "GET",
+      "path": "/account/settings",
+      "params": {}
+    },
+    {
+      "name": "get_sms_pricing",
+      "description": "Get per-country SMS pricing information.",
+      "method": "GET",
+      "path": "/account/get-pricing/outbound/sms",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "2-letter country code, e.g. US, GB, NG." }
+      },
+      "required": ["country"]
+    },
+    {
+      "name": "send_2fa",
+      "description": "Send a 2FA code via SMS using the Verify API workflow.",
+      "method": "POST",
+      "path": "/verify/json",
+      "body": "json",
+      "params": {
+        "number": { "type": "string", "in": "body", "description": "Phone number in E.164." },
+        "brand": { "type": "string", "in": "body", "description": "Brand name showing in the message." },
+        "code_length": { "type": "string", "in": "body", "description": "4 or 6 (default 4)." }
+      },
+      "required": ["number", "brand"]
+    },
+    {
+      "name": "list_available_numbers",
+      "description": "Search for available virtual phone numbers to purchase.",
+      "method": "GET",
+      "path": "/account/numbers",
+      "params": {
+        "country": { "type": "string", "in": "query", "description": "2-letter country code." },
+        "pattern": { "type": "string", "in": "query", "description": "Search pattern for the number." }
+      },
+      "required": ["country"]
+    },
+    {
+      "name": "submit_sms_conversion",
+      "description": "Submit a conversion (opt-in or opt-out) for an SMS recipient to improve deliverability.",
+      "method": "POST",
+      "path": "/conversions/sms",
+      "body": "json",
+      "params": {
+        "message_id": { "type": "string", "in": "body", "description": "The message ID from send_sms." },
+        "opt_in": { "type": "boolean", "in": "body", "description": "true if recipient opted in, false for opt-out." }
+      },
+      "required": ["message_id", "opt_in"]
+    }
+  ]
+}

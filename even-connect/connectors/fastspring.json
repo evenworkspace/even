@@ -1,0 +1,137 @@
+{
+  "id": "fastspring",
+  "name": "FastSpring",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.fastspring.com",
+  "docs": "https://developer.fastspring.com/reference",
+  "use_case": "List all orders and subscriptions in FastSpring with optional status filtering options.",
+  "domain": "fastspring.com",
+  "aliases": ["ecommerce", "subscriptions", "saas billing", "digital commerce", "revenue"],
+  "key_guide": {
+    "url": "https://account.fastspring.com/app/account/api",
+    "steps": [
+      "Log into your FastSpring account and navigate to Account > API.",
+      "Click 'Generate API Key' and give it a descriptive name.",
+      "Copy the API key. It is used as the username in Basic auth with an empty password."
+    ],
+    "key_hint": "FastSpring API key"
+  },
+  "verify": { "tool": "list_orders" },
+  "connect_prompt": "Connect FastSpring to Even: call connect_begin(\"fastspring\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "FASTSPRING_API_KEY",
+    "username_label": "Your FastSpring API key (use the same value as the password field)",
+    "header": "Authorization"
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List orders with optional date range, status, and pagination.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max orders to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Filter by order status." }
+      }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List subscriptions with optional status, product, and date filters.",
+      "method": "GET",
+      "path": "/subscriptions",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max subscriptions to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "status": { "type": "string", "in": "query", "description": "Filter: active, canceled, paused, past_due." },
+        "product": { "type": "string", "in": "query", "description": "Filter by product path." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by its ID with line items, payments, and fulfillment details.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_products",
+      "description": "List products in the catalog with optional pagination.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products to return." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_subscription",
+      "description": "Create a new subscription for a customer and product.",
+      "method": "POST",
+      "path": "/subscriptions",
+      "body": "json",
+      "params": {
+        "product": { "type": "string", "in": "body", "description": "Product path to subscribe to." },
+        "customer": { "type": "object", "in": "body", "description": "Customer object with email, name, etc." },
+        "quantity": { "type": "integer", "in": "body", "description": "Subscription quantity (default 1)." }
+      },
+      "required": ["product", "customer"]
+    },
+    {
+      "name": "get_subscription",
+      "description": "Get a single subscription by its ID.",
+      "method": "GET",
+      "path": "/subscriptions/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "cancel_subscription",
+      "description": "Cancel a subscription immediately or at period end.",
+      "method": "POST",
+      "path": "/subscriptions/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Subscription ID." },
+        "action": { "type": "string", "in": "body", "description": "cancel or deactivate." }
+      },
+      "required": ["id", "action"]
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by its path.",
+      "method": "GET",
+      "path": "/products/{path}",
+      "params": {
+        "path": { "type": "string", "in": "path", "description": "Product path, e.g. monthly-plan." }
+      },
+      "required": ["path"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new order with one or more items.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Array of {product, quantity} objects." },
+        "customer": { "type": "object", "in": "body", "description": "Customer info: {email, firstName, lastName}." }
+      },
+      "required": ["items", "customer"]
+    },
+    {
+      "name": "get_company_info",
+      "description": "Get company and account information.",
+      "method": "GET",
+      "path": "/companies",
+      "params": {}
+    }
+  ]
+}

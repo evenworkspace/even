@@ -1,0 +1,165 @@
+{
+  "id": "cin7",
+  "name": "Cin7",
+  "version": "0.1.0",
+  "category": "inventory",
+  "base_url": "https://api.cin7.com/v2",
+  "docs": "https://developers.cin7.com/reference",
+  "use_case": "Query inventory stock levels across Cin7 warehouses, list sales orders and products, track supply chain status.",
+  "domain": "cin7.com",
+  "aliases": ["inventory management", "stock control", "warehouse", "supply chain", "order management"],
+  "key_guide": {
+    "url": "https://portal.cin7.com",
+    "steps": [
+      "Log in to your Cin7 portal at portal.cin7.com.",
+      "Go to Settings > API and click Generate API Key.",
+      "Copy the API key and store it securely."
+    ],
+    "key_hint": "Cin7 API key"
+  },
+  "verify": { "tool": "list_products", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Cin7 to Even: call connect_begin(\"cin7\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CIN7_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products with optional filters for SKU, name, or category.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "sku": { "type": "string", "in": "query", "description": "Filter by product SKU." }
+      }
+    },
+    {
+      "name": "list_orders",
+      "description": "List sales orders with optional status and date range filters.",
+      "method": "GET",
+      "path": "/sales/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by order status." },
+        "orderDateFrom": { "type": "string", "in": "query", "description": "Start date for order date filter." }
+      }
+    },
+    {
+      "name": "list_inventory",
+      "description": "List inventory stock levels across all warehouses.",
+      "method": "GET",
+      "path": "/inventory",
+      "params": {
+        "location": { "type": "string", "in": "query", "description": "Filter by warehouse location name." },
+        "sku": { "type": "string", "in": "query", "description": "Filter by product SKU." }
+      }
+    },
+    {
+      "name": "list_warehouses",
+      "description": "List all warehouse locations and their details.",
+      "method": "GET",
+      "path": "/warehouses",
+      "params": {}
+    },
+    {
+      "name": "get_product",
+      "description": "Get detailed information about a specific product by ID.",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a new product.",
+      "method": "POST",
+      "path": "/products",
+      "body": "json",
+      "params": {
+        "code": { "type": "string", "in": "body", "description": "Product code/SKU." },
+        "name": { "type": "string", "in": "body", "description": "Product name." },
+        "categoryId": { "type": "string", "in": "body", "description": "Category id." }
+      },
+      "required": ["code", "name"]
+    },
+    {
+      "name": "update_product",
+      "description": "Update a product's details.",
+      "method": "PUT",
+      "path": "/products/{id}",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Product ID." },
+        "name": { "type": "string", "in": "body", "description": "Updated product name." },
+        "categoryId": { "type": "string", "in": "body", "description": "Updated category id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single sales order by id.",
+      "method": "GET",
+      "path": "/sales/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new sales order.",
+      "method": "POST",
+      "path": "/sales/orders",
+      "body": "json",
+      "params": {
+        "contactId": { "type": "string", "in": "body", "description": "Customer/contact id." },
+        "orderDate": { "type": "string", "in": "body", "description": "Order date." },
+        "lines": { "type": "array", "in": "body", "description": "Array of order line items with productId and quantity." }
+      },
+      "required": ["contactId", "lines"]
+    },
+    {
+      "name": "list_purchase_orders",
+      "description": "List purchase orders with optional filters.",
+      "method": "GET",
+      "path": "/purchase/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status." }
+      }
+    },
+    {
+      "name": "get_purchase_order",
+      "description": "Get a single purchase order by id.",
+      "method": "GET",
+      "path": "/purchase/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Purchase order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_categories",
+      "description": "List product categories.",
+      "method": "GET",
+      "path": "/categories",
+      "params": {}
+    },
+    {
+      "name": "list_contacts",
+      "description": "List customer/supplier contacts.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "search": { "type": "string", "in": "query", "description": "Search by name or code." }
+      }
+    }
+  ]
+}

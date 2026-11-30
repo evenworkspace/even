@@ -1,0 +1,135 @@
+{
+  "id": "apollo",
+  "name": "Apollo",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.apollo.io",
+  "docs": "https://apolloio.github.io/apollo-api-docs",
+  "use_case": "Search for sales prospects by job title and company, then enrich contact data via email.",
+  "domain": "apollo.io",
+  "aliases": ["data enrichment", "people", "leads", "prospecting", "sales"],
+  "key_guide": {
+    "url": "https://app.apollo.io/#/settings/api-key",
+    "steps": [
+      "Log into Apollo and go to Settings > API Key.",
+      "Click 'Regenerate' or copy the existing API key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "account_info" },
+  "connect_prompt": "Connect Apollo to Even: call connect_begin(\"apollo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APOLLO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "account_info",
+      "description": "Get your Apollo account details and remaining API credits.",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "params": {}
+    },
+    {
+      "name": "search_people",
+      "description": "Search for people by title, company, location, and more. Returns names, emails, phone numbers, and social profiles.",
+      "method": "POST",
+      "path": "/api/v1/mixed_people/search",
+      "body": "json",
+      "params": {
+        "q_person_title": { "type": "string", "in": "body", "description": "Job title keywords, e.g. engineer." },
+        "q_company_domain": { "type": "string", "in": "body", "description": "Company domain to filter by." },
+        "page": { "type": "integer", "in": "body", "description": "Page number for pagination." }
+      }
+    },
+    {
+      "name": "enrich_person",
+      "description": "Enrich a person by their email or LinkedIn URL. Returns detailed contact data including direct phone and email.",
+      "method": "POST",
+      "path": "/api/v1/people/match",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Email address to enrich." },
+        "linkedin_url": { "type": "string", "in": "body", "description": "LinkedIn profile URL." }
+      }
+    },
+    {
+      "name": "search_companies",
+      "description": "Search for companies by name, domain, or industry. Returns company details with funding, headcount, and tech stack.",
+      "method": "POST",
+      "path": "/api/v1/mixed_companies/search",
+      "body": "json",
+      "params": {
+        "q_organization_domain": { "type": "string", "in": "body", "description": "Company domain to search." },
+        "q_organization_industry": { "type": "string", "in": "body", "description": "Industry filter." },
+        "page": { "type": "integer", "in": "body", "description": "Page number for pagination." }
+      }
+    },
+    {
+      "name": "get_organization",
+      "description": "Get detailed company information by organization ID including headcount, funding, tech used, and social profiles.",
+      "method": "GET",
+      "path": "/api/v1/organizations/{organization_id}",
+      "params": {
+        "organization_id": { "type": "string", "in": "path", "description": "The Apollo organization ID." }
+      },
+      "required": ["organization_id"]
+    },
+    {
+      "name": "list_contact_lists",
+      "description": "List contact lists (sequences) in the account.",
+      "method": "GET",
+      "path": "/api/v1/contact_lists",
+      "params": {
+        "page": { "type": "integer", "in": "query", "description": "Page number." }
+      }
+    },
+    {
+      "name": "create_contact_list",
+      "description": "Create a new contact list.",
+      "method": "POST",
+      "path": "/api/v1/contact_lists",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "List name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_contact_list",
+      "description": "Get details of a specific contact list by id.",
+      "method": "GET",
+      "path": "/api/v1/contact_lists/{list_id}",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "Contact list id." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "add_people_to_list",
+      "description": "Add people to a contact list by their ids.",
+      "method": "POST",
+      "path": "/api/v1/contact_lists/{list_id}/add",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "Contact list id." },
+        "contact_ids": { "type": "array", "in": "body", "description": "Array of contact person ids to add." }
+      },
+      "required": ["list_id", "contact_ids"]
+    },
+    {
+      "name": "get_person",
+      "description": "Get details for a specific person by their Apollo ID.",
+      "method": "GET",
+      "path": "/api/v1/people/{person_id}",
+      "params": {
+        "person_id": { "type": "string", "in": "path", "description": "Person id." }
+      },
+      "required": ["person_id"]
+    }
+  ]
+}

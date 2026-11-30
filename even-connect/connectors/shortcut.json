@@ -1,0 +1,155 @@
+{
+  "id": "shortcut",
+  "name": "Shortcut",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://api.app.shortcut.com",
+  "docs": "https://developer.shortcut.com/api/rest/v3",
+  "use_case": "View stories in a Shortcut project and create a new story with description and type.",
+  "domain": "shortcut.com",
+  "aliases": ["clubhouse", "stories", "projects", "epics", "sprint"],
+  "key_guide": {
+    "url": "https://app.shortcut.com/settings/account/api-tokens",
+    "steps": [
+      "Go to Settings > API Tokens in Shortcut.",
+      "Click Generate Token, give it a label, and copy the generated token.",
+      "The token is passed in the Shortcut-Token header."
+    ],
+    "key_hint": "alphanumeric token"
+  },
+  "verify": {
+    "tool": "get_member"
+  },
+  "connect_prompt": "Connect Shortcut to Even: call connect_begin(\"shortcut\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHORTCUT_API_TOKEN",
+    "in": "header",
+    "header": "Shortcut-Token"
+  },
+  "tools": [
+    {
+      "name": "get_member",
+      "description": "Check the credentials: returns the member associated with the API token.",
+      "method": "GET",
+      "path": "/api/v3/member",
+      "params": {}
+    },
+    {
+      "name": "list_projects",
+      "description": "List all projects in the workspace.",
+      "method": "GET",
+      "path": "/api/v3/projects",
+      "params": {}
+    },
+    {
+      "name": "list_stories",
+      "description": "List stories in a project.",
+      "method": "GET",
+      "path": "/api/v3/projects/{project_id}/stories",
+      "params": {
+        "project_id": { "type": "integer", "in": "path", "description": "The numeric project id." },
+        "includes_description": { "type": "boolean", "in": "query", "description": "Whether to include story descriptions." }
+      },
+      "required": ["project_id"]
+    },
+    {
+      "name": "get_story",
+      "description": "Get a single story by its numeric id.",
+      "method": "GET",
+      "path": "/api/v3/stories/{story_id}",
+      "params": {
+        "story_id": { "type": "integer", "in": "path", "description": "The numeric story id." }
+      },
+      "required": ["story_id"]
+    },
+    {
+      "name": "create_story",
+      "description": "Create a story in a project.",
+      "method": "POST",
+      "path": "/api/v3/stories",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Story title." },
+        "project_id": { "type": "integer", "in": "body", "description": "The project id to add the story to." },
+        "description": { "type": "string", "in": "body", "description": "Story description in markdown." },
+        "story_type": { "type": "string", "in": "body", "description": "feature, bug, or chore." }
+      },
+      "required": ["name", "project_id"]
+    },
+    {
+      "name": "update_story",
+      "description": "Update an existing story.",
+      "method": "PUT",
+      "path": "/api/v3/stories/{story_id}",
+      "body": "json",
+      "params": {
+        "story_id": { "type": "integer", "in": "path", "description": "The numeric story id." },
+        "name": { "type": "string", "in": "body", "description": "Story title." },
+        "description": { "type": "string", "in": "body", "description": "Story description." },
+        "story_type": { "type": "string", "in": "body", "description": "feature, bug, or chore." },
+        "project_id": { "type": "integer", "in": "body", "description": "Project id." },
+        "epic_id": { "type": "integer", "in": "body", "description": "Epic id." }
+      },
+      "required": ["story_id"]
+    },
+    {
+      "name": "delete_story",
+      "description": "Delete a story by its numeric id.",
+      "method": "DELETE",
+      "path": "/api/v3/stories/{story_id}",
+      "params": {
+        "story_id": { "type": "integer", "in": "path", "description": "The numeric story id." }
+      },
+      "required": ["story_id"]
+    },
+    {
+      "name": "search_stories",
+      "description": "Search stories by query.",
+      "method": "GET",
+      "path": "/api/v3/search/stories",
+      "params": {
+        "query": { "type": "string", "in": "query", "description": "Search query." },
+        "page_size": { "type": "integer", "in": "query", "description": "Number of results per page." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "list_epics",
+      "description": "List all epics in the workspace.",
+      "method": "GET",
+      "path": "/api/v3/epics",
+      "params": {}
+    },
+    {
+      "name": "create_epic",
+      "description": "Create a new epic.",
+      "method": "POST",
+      "path": "/api/v3/epics",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Epic name." },
+        "description": { "type": "string", "in": "body", "description": "Epic description." },
+        "epic_state_id": { "type": "integer", "in": "body", "description": "Epic state id." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "get_epic",
+      "description": "Get a single epic by its numeric id.",
+      "method": "GET",
+      "path": "/api/v3/epics/{epic_id}",
+      "params": {
+        "epic_id": { "type": "integer", "in": "path", "description": "The numeric epic id." }
+      },
+      "required": ["epic_id"]
+    },
+    {
+      "name": "list_milestones",
+      "description": "List all milestones in the workspace.",
+      "method": "GET",
+      "path": "/api/v3/milestones",
+      "params": {}
+    }
+  ]
+}

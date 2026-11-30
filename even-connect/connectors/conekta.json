@@ -1,0 +1,145 @@
+{
+  "id": "conekta",
+  "name": "Conekta",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://api.conekta.io",
+  "docs": "https://developers.conekta.com/api-reference",
+  "use_case": "List customers and create orders in Conekta, capture pre-authorized transactions, and process refunds for Latin American payments.",
+  "domain": "conekta.io",
+  "aliases": ["payments", "mexico", "latin-america", "checkout", "billing"],
+  "key_guide": {
+    "url": "https://panel.conekta.com",
+    "steps": [
+      "Log into your Conekta panel and go to API Keys.",
+      "Copy your private key (starts with key_).",
+      "Use it as a Bearer token. For testing, use the sandbox toggle in the panel."
+    ],
+    "key_hint": "key_..."
+  },
+  "verify": { "tool": "list_customers" },
+  "connect_prompt": "Connect Conekta to Even: call connect_begin(\"conekta\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CONEKTA_PRIVATE_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/vnd.conekta-v2.1.0+json",
+    "Accept-Language": "es"
+  },
+  "tools": [
+    {
+      "name": "list_customers",
+      "description": "List all customers, newest first.",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers to return (1-100)." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create an order (charge) with line items, customer info, and payment method.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. MXN or USD." },
+        "customer_info_name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "customer_info_email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "line_items": { "type": "array", "in": "body", "description": "Array of line items with name, unit_price, and quantity." },
+        "charges": { "type": "array", "in": "body", "description": "Array of charges with payment_method.source_id (token or card ID)." }
+      },
+      "required": ["currency", "line_items"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get the full details of an order by ID.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "capture_order",
+      "description": "Capture a pre-authorized order by its ID.",
+      "method": "POST",
+      "path": "/orders/{id}/capture",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The order ID to capture." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "refund_order",
+      "description": "Refund an order by its ID, either fully or partially.",
+      "method": "POST",
+      "path": "/orders/{id}/refund",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The order ID to refund." },
+        "amount": { "type": "integer", "in": "body", "description": "Refund amount in cents. Omit for full refund." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List all orders with pagination and status filter.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." },
+        "next": { "type": "string", "in": "query", "description": "Cursor for the next page." },
+        "status": { "type": "string", "in": "query", "description": "Filter: pending, paid, pre_authorized, cancelled, refunded." }
+      }
+    },
+    {
+      "name": "create_customer",
+      "description": "Create a new customer with name, email, and phone.",
+      "method": "POST",
+      "path": "/customers",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Customer full name." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "phone": { "type": "string", "in": "body", "description": "Customer phone number." }
+      },
+      "required": ["name", "email"]
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by ID with their saved payment sources and shipping contacts.",
+      "method": "GET",
+      "path": "/customers/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The customer ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_charges",
+      "description": "List charges (individual payment attempts) with pagination.",
+      "method": "GET",
+      "path": "/charges",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (1-100)." },
+        "next": { "type": "string", "in": "query", "description": "Cursor for the next page." }
+      }
+    },
+    {
+      "name": "get_charge",
+      "description": "Get the details of a specific charge by ID.",
+      "method": "GET",
+      "path": "/charges/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "The charge ID." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

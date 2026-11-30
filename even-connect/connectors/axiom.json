@@ -1,0 +1,215 @@
+{
+  "id": "axiom",
+  "name": "Axiom",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://api.axiom.co",
+  "docs": "https://axiom.co/docs/api-reference",
+  "use_case": "List datasets in Axiom and run APL queries to analyze logs within a specific date range.",
+  "domain": "axiom.co",
+  "aliases": ["observability", "logs", "apl", "datasets", "monitoring"],
+  "key_guide": {
+    "url": "https://app.axiom.co/account/tokens",
+    "steps": [
+      "Open your Axiom account settings and go to API tokens.",
+      "Click 'Create token', select permissions (at least read access to datasets).",
+      "Copy the generated token."
+    ],
+    "key_hint": "Personal access token or API token"
+  },
+  "verify": { "tool": "list_datasets" },
+  "connect_prompt": "Connect Axiom to Even: call connect_begin(\"axiom\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AXIOM_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_datasets",
+      "description": "List all datasets in the Axiom account.",
+      "method": "GET",
+      "path": "/v2/datasets",
+      "params": {}
+    },
+    {
+      "name": "get_dataset",
+      "description": "Get details about a specific dataset by id.",
+      "method": "GET",
+      "path": "/v2/datasets/{dataset_id}",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id (the name, e.g. my-logs)." }
+      },
+      "required": ["dataset_id"]
+    },
+    {
+      "name": "run_apl_query",
+      "description": "Run an APL (Axiom Processing Language) query against datasets.",
+      "method": "POST",
+      "path": "/v1/datasets/_apl",
+      "body": "json",
+      "params": {
+        "format": { "type": "string", "in": "query", "description": "tabular or legacy (default tabular)." },
+        "apl": { "type": "string", "in": "body", "description": "APL query string, e.g. 'into my-dataset | where foo == \"bar\"'." }
+      },
+      "required": ["apl"]
+    },
+    {
+      "name": "list_annotations",
+      "description": "List annotations (deploy markers, manual notes) across datasets.",
+      "method": "GET",
+      "path": "/v2/annotations",
+      "params": {
+        "dataset": { "type": "string", "in": "query", "description": "Filter by dataset id." },
+        "start": { "type": "string", "in": "query", "description": "ISO 8601 start time." },
+        "end": { "type": "string", "in": "query", "description": "ISO 8601 end time." }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get the authenticated user profile.",
+      "method": "GET",
+      "path": "/v2/user",
+      "params": {}
+    },
+    {
+      "name": "create_dataset",
+      "description": "Create a new dataset.",
+      "method": "POST",
+      "path": "/v2/datasets",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Dataset name (lowercase, hyphens allowed)." },
+        "description": { "type": "string", "in": "body", "description": "Optional dataset description." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "update_dataset",
+      "description": "Update a dataset's description.",
+      "method": "PUT",
+      "path": "/v2/datasets/{dataset_id}",
+      "body": "json",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id." },
+        "description": { "type": "string", "in": "body", "description": "New dataset description." }
+      },
+      "required": ["dataset_id"]
+    },
+    {
+      "name": "delete_dataset",
+      "description": "Permanently delete a dataset and all its data.",
+      "method": "DELETE",
+      "path": "/v2/datasets/{dataset_id}",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id to delete." }
+      },
+      "required": ["dataset_id"]
+    },
+    {
+      "name": "ingest_events",
+      "description": "Ingest (send) JSON events into a dataset.",
+      "method": "POST",
+      "path": "/v2/datasets/{dataset_id}/ingest",
+      "body": "json",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Target dataset id." },
+        "events": { "type": "array", "in": "body", "description": "Array of JSON event objects." },
+        "timestamp_field": { "type": "string", "in": "query", "description": "Field name to use as timestamp." }
+      },
+      "required": ["dataset_id", "events"]
+    },
+    {
+      "name": "get_dataset_stats",
+      "description": "Get ingestion statistics for a dataset.",
+      "method": "GET",
+      "path": "/v2/datasets/{dataset_id}/stats",
+      "params": {
+        "dataset_id": { "type": "string", "in": "path", "description": "Dataset id." }
+      },
+      "required": ["dataset_id"]
+    },
+    {
+      "name": "create_annotation",
+      "description": "Create a new annotation (deploy marker / event note).",
+      "method": "POST",
+      "path": "/v2/annotations",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Annotation title." },
+        "text": { "type": "string", "in": "body", "description": "Annotation body text." },
+        "dataset": { "type": "string", "in": "body", "description": "Dataset id to associate with." },
+        "type": { "type": "string", "in": "body", "description": "deploy, marker, or note." }
+      },
+      "required": ["title"]
+    },
+    {
+      "name": "update_annotation",
+      "description": "Update an existing annotation.",
+      "method": "PUT",
+      "path": "/v2/annotations/{annotation_id}",
+      "body": "json",
+      "params": {
+        "annotation_id": { "type": "string", "in": "path", "description": "Annotation id." },
+        "title": { "type": "string", "in": "body", "description": "New title." },
+        "text": { "type": "string", "in": "body", "description": "New body text." }
+      },
+      "required": ["annotation_id"]
+    },
+    {
+      "name": "delete_annotation",
+      "description": "Delete an annotation.",
+      "method": "DELETE",
+      "path": "/v2/annotations/{annotation_id}",
+      "params": {
+        "annotation_id": { "type": "string", "in": "path", "description": "Annotation id to delete." }
+      },
+      "required": ["annotation_id"]
+    },
+    {
+      "name": "list_monitors",
+      "description": "List monitors configured in the account.",
+      "method": "GET",
+      "path": "/v2/monitors",
+      "params": {
+        "dataset": { "type": "string", "in": "query", "description": "Filter by dataset id." }
+      }
+    },
+    {
+      "name": "get_monitor",
+      "description": "Get details of a specific monitor.",
+      "method": "GET",
+      "path": "/v2/monitors/{monitor_id}",
+      "params": {
+        "monitor_id": { "type": "string", "in": "path", "description": "Monitor id." }
+      },
+      "required": ["monitor_id"]
+    },
+    {
+      "name": "create_monitor",
+      "description": "Create a new query monitor that alerts on conditions.",
+      "method": "POST",
+      "path": "/v2/monitors",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Monitor name." },
+        "dataset": { "type": "string", "in": "body", "description": "Dataset id to query." },
+        "apl": { "type": "string", "in": "body", "description": "APL query that returns results to alert on." },
+        "interval": { "type": "string", "in": "body", "description": "Check interval, e.g. 1m, 5m." }
+      },
+      "required": ["name", "apl"]
+    },
+    {
+      "name": "delete_monitor",
+      "description": "Delete a monitor.",
+      "method": "DELETE",
+      "path": "/v2/monitors/{monitor_id}",
+      "params": {
+        "monitor_id": { "type": "string", "in": "path", "description": "Monitor id to delete." }
+      },
+      "required": ["monitor_id"]
+    }
+  ]
+}

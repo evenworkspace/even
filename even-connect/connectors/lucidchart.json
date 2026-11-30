@@ -1,0 +1,121 @@
+{
+  "id": "lucidchart",
+  "name": "Lucidchart",
+  "version": "0.1.0",
+  "category": "productivity",
+  "base_url": "https://api.lucid.co",
+  "docs": "https://developer.lucid.co/reference",
+  "use_case": "List all Lucidchart diagrams and retrieve the full content of a specific diagram.",
+  "domain": "lucid.co",
+  "aliases": ["diagrams", "flowcharts", "whiteboard", "lucid", "visual"],
+  "key_guide": {
+    "url": "https://developer.lucid.co/reference/authentication-methods",
+    "steps": [
+      "Log in to Lucidchart and go to Account Settings > API.",
+      "Generate an API key and copy it.",
+      "The key is passed as a Bearer token in the Authorization header.",
+      "Also include the Lucid-Api-Version header with value \"1\"."
+    ],
+    "key_hint": "API key (Bearer token)"
+  },
+  "verify": {
+    "tool": "get_profile"
+  },
+  "connect_prompt": "Connect Lucidchart to Even: call connect_begin(\"lucidchart\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LUCID_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Lucid-Api-Version": "1"
+  },
+  "tools": [
+    {
+      "name": "get_profile",
+      "description": "Check the credentials: returns the current user profile.",
+      "method": "GET",
+      "path": "/users/me/profile",
+      "params": {}
+    },
+    {
+      "name": "list_documents",
+      "description": "List documents the user has access to.",
+      "method": "GET",
+      "path": "/documents",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results (default 100)." },
+        "sort": { "type": "string", "in": "query", "description": "Sort order: updated_at, title, created_at (default updated_at)." }
+      }
+    },
+    {
+      "name": "get_document",
+      "description": "Get a single document by its id.",
+      "method": "GET",
+      "path": "/documents/{document_id}",
+      "params": {
+        "document_id": { "type": "string", "in": "path", "description": "The document id (UUID)." }
+      },
+      "required": ["document_id"]
+    },
+    {
+      "name": "get_document_content",
+      "description": "Get the full content of a document including all shapes and elements.",
+      "method": "GET",
+      "path": "/documents/{document_id}/content",
+      "params": {
+        "document_id": { "type": "string", "in": "path", "description": "The document id (UUID)." }
+      },
+      "required": ["document_id"]
+    },
+    {
+      "name": "list_favorites",
+      "description": "List favorited documents.",
+      "method": "GET",
+      "path": "/users/me/favorites",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "create_document",
+      "description": "Create a new blank document.",
+      "method": "POST",
+      "path": "/documents",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Document title." },
+        "type": { "type": "string", "in": "body", "description": "Document type, e.g. lucidchart or lucidspark." }
+      },
+      "required": ["title"]
+    },
+    {
+      "name": "delete_document",
+      "description": "Move a document to the trash by id.",
+      "method": "DELETE",
+      "path": "/documents/{document_id}",
+      "params": {
+        "document_id": { "type": "string", "in": "path", "description": "The document id (UUID)." }
+      },
+      "required": ["document_id"]
+    },
+    {
+      "name": "list_folders",
+      "description": "List folders in the account.",
+      "method": "GET",
+      "path": "/folders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      }
+    },
+    {
+      "name": "get_user_account",
+      "description": "Get the authenticated user's account details.",
+      "method": "GET",
+      "path": "/users/me/account",
+      "params": {}
+    }
+  ]
+}

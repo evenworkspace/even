@@ -1,0 +1,42 @@
+{
+  "id": "uptime-kuma",
+  "name": "Uptime Kuma",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "http://localhost:3001",
+  "base_url_secret": "UPTIME_KUMA_URL",
+  "base_url_hint": "http://localhost:3001 (your Uptime Kuma instance URL)",
+  "docs": "https://github.com/louislam/uptime-kuma/wiki/API",
+  "aliases": ["monitoring", "uptime", "status-page", "heartbeat", "self-hosted"],
+  "key_guide": {
+    "url": "https://github.com/louislam/uptime-kuma/wiki/API-Key",
+    "steps": [
+      "Log into your Uptime Kuma instance as admin.",
+      "Go to Settings > API Keys and create a new key.",
+      "Copy the API key (format: uk<id>_<nanoid>); use it as the password with any username for Basic Auth."
+    ],
+    "key_hint": "uk<id>_<nanoid>"
+  },
+  "connect_prompt": "Connect Uptime Kuma to Even: call connect_begin(\"uptime-kuma\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "UPTIME_KUMA_API_KEY",
+    "username_label": "Username (any value; the API key is the password)"
+  },
+  "tools": [
+    {
+      "name": "prometheus_metrics",
+      "description": "Get Prometheus-format metrics: monitor status, uptime ratio, response time, certificate info.",
+      "method": "GET",
+      "path": "/metrics",
+      "params": {}
+    },
+    {
+      "name": "get_entry_page",
+      "description": "Get entry page configuration (status page routing info).",
+      "method": "GET",
+      "path": "/api/entry-page",
+      "params": {}
+    }
+  ]
+}

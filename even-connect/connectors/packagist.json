@@ -1,0 +1,105 @@
+{
+  "id": "packagist",
+  "name": "Packagist",
+  "version": "0.1.0",
+  "category": "dev",
+  "base_url": "https://packagist.org",
+  "docs": "https://packagist.org/apidoc",
+  "use_case": "Search for PHP packages on Packagist by keyword and get details on a specific package.",
+  "domain": "packagist.org",
+  "aliases": ["php", "composer", "package", "registry", "php packages"],
+  "key_guide": {
+    "url": "https://packagist.org/profile/",
+    "steps": [
+      "Log into packagist.org and go to your profile page.",
+      "Scroll to the 'API Token' section and copy your token.",
+      "Paste the token."
+    ],
+    "key_hint": "Packagist API token (hex string)"
+  },
+  "verify": { "tool": "list_packages" },
+  "connect_prompt": "Connect Packagist to Even: call connect_begin(\"packagist\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PACKAGIST_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_packages",
+      "description": "List packages you maintain on Packagist.",
+      "method": "GET",
+      "path": "/packages/list.json",
+      "params": {}
+    },
+    {
+      "name": "get_package",
+      "description": "Get metadata for a package by vendor/name.",
+      "method": "GET",
+      "path": "/packages/{vendor}/{package}.json",
+      "params": {
+        "vendor": { "type": "string", "in": "path", "description": "Vendor name, e.g. monolog." },
+        "package": { "type": "string", "in": "path", "description": "Package name, e.g. monolog." }
+      },
+      "required": ["vendor", "package"]
+    },
+    {
+      "name": "search_packages",
+      "description": "Search packages by keyword. Returns matching packages sorted by popularity.",
+      "method": "GET",
+      "path": "/search.json",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "tags": { "type": "string", "in": "query", "description": "Comma-separated tag filter." },
+        "page": { "type": "integer", "in": "query", "description": "Page number." },
+        "per_page": { "type": "integer", "in": "query", "description": "Results per page (default 15)." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "get_statistics",
+      "description": "Get global Packagist statistics (total packages, versions, downloads).",
+      "method": "GET",
+      "path": "/statistics.json",
+      "params": {}
+    },
+    {
+      "name": "create_package",
+      "description": "Submit a new package to Packagist by providing its composer repository URL.",
+      "method": "POST",
+      "path": "/api/create-package",
+      "body": "json",
+      "params": {
+        "url": { "type": "string", "in": "body", "description": "URL to the package's composer.json or repository." }
+      },
+      "required": ["url"]
+    },
+    {
+      "name": "update_package",
+      "description": "Update a package's information (e.g. force an update of the package data).",
+      "method": "PATCH",
+      "path": "/packages/{vendor}/{package}",
+      "body": "json",
+      "params": {
+        "vendor": { "type": "string", "in": "path", "description": "Vendor name." },
+        "package": { "type": "string", "in": "path", "description": "Package name." },
+        "repository": { "type": "string", "in": "body", "description": "Updated repository URL." }
+      },
+      "required": ["vendor", "package"]
+    },
+    {
+      "name": "get_downloads",
+      "description": "Get download statistics for a specific package.",
+      "method": "GET",
+      "path": "/packages/{vendor}/{package}/stats.json",
+      "params": {
+        "vendor": { "type": "string", "in": "path", "description": "Vendor name." },
+        "package": { "type": "string", "in": "path", "description": "Package name." },
+        "type": { "type": "string", "in": "query", "description": "daily, monthly, or total." }
+      },
+      "required": ["vendor", "package"]
+    }
+  ]
+}

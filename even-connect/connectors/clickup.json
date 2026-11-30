@@ -1,0 +1,172 @@
+{
+  "id": "clickup",
+  "name": "ClickUp",
+  "version": "0.1.0",
+  "category": "project-management",
+  "base_url": "https://api.clickup.com/api/v2",
+  "docs": "https://clickup.com/api",
+  "use_case": "View all open tasks in a ClickUp list and create a new task with due date and priority.",
+  "domain": "clickup.com",
+  "aliases": ["tasks", "pm", "kanban", "docs", "goals"],
+  "key_guide": {
+    "url": "https://app.clickup.com/settings/apps",
+    "steps": [
+      "Scroll to the API Token section.",
+      "Click 'Generate' (or copy an existing one).",
+      "Copy the token string."
+    ],
+    "key_hint": "pk_... (40+ char token)"
+  },
+  "verify": { "tool": "list_teams" },
+  "connect_prompt": "Connect ClickUp to Even: call connect_begin(\"clickup\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLICKUP_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_teams",
+      "description": "List teams (workspaces) the token can access.",
+      "method": "GET",
+      "path": "/team",
+      "params": {}
+    },
+    {
+      "name": "list_spaces",
+      "description": "List spaces in a team.",
+      "method": "GET",
+      "path": "/team/{team_id}/space",
+      "params": {
+        "team_id": { "type": "string", "in": "path", "description": "Team id from list_teams." }
+      },
+      "required": ["team_id"]
+    },
+    {
+      "name": "list_folders",
+      "description": "List folders in a space.",
+      "method": "GET",
+      "path": "/space/{space_id}/folder",
+      "params": {
+        "space_id": { "type": "string", "in": "path", "description": "Space id from list_spaces." }
+      },
+      "required": ["space_id"]
+    },
+    {
+      "name": "list_tasks",
+      "description": "List tasks in a list.",
+      "method": "GET",
+      "path": "/list/{list_id}/task",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "List id." },
+        "page": { "type": "integer", "in": "query", "description": "Page number (0-indexed)." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "create_task",
+      "description": "Create a task in a list.",
+      "method": "POST",
+      "path": "/list/{list_id}/task",
+      "body": "json",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "List id." },
+        "name": { "type": "string", "in": "body", "description": "Task name." },
+        "description": { "type": "string", "in": "body", "description": "Task description." },
+        "due_date": { "type": "integer", "in": "body", "description": "Due date as unix timestamp in milliseconds." },
+        "priority": { "type": "integer", "in": "body", "description": "1 (urgent), 2 (high), 3 (normal), 4 (low)." }
+      },
+      "required": ["list_id", "name"]
+    },
+    {
+      "name": "get_task",
+      "description": "Get details of a specific task.",
+      "method": "GET",
+      "path": "/task/{task_id}",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id." },
+        "custom_task_ids": { "type": "boolean", "in": "query", "description": "Use custom task IDs." },
+        "team_id": { "type": "string", "in": "query", "description": "Team id (required if custom_task_ids is true)." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "update_task",
+      "description": "Update an existing task's fields.",
+      "method": "PUT",
+      "path": "/task/{task_id}",
+      "body": "json",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id." },
+        "name": { "type": "string", "in": "body", "description": "New task name." },
+        "description": { "type": "string", "in": "body", "description": "New task description." },
+        "status": { "type": "string", "in": "body", "description": "New status string." },
+        "priority": { "type": "integer", "in": "body", "description": "1 (urgent), 2 (high), 3 (normal), 4 (low)." },
+        "due_date": { "type": "integer", "in": "body", "description": "Due date as unix timestamp in milliseconds." },
+        "assignees": { "type": "array", "in": "body", "description": "Array of user IDs to assign." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "delete_task",
+      "description": "Delete a task permanently.",
+      "method": "DELETE",
+      "path": "/task/{task_id}",
+      "params": {
+        "task_id": { "type": "string", "in": "path", "description": "Task id." }
+      },
+      "required": ["task_id"]
+    },
+    {
+      "name": "list_lists",
+      "description": "List lists in a folder.",
+      "method": "GET",
+      "path": "/folder/{folder_id}/list",
+      "params": {
+        "folder_id": { "type": "string", "in": "path", "description": "Folder id from list_folders." },
+        "archived": { "type": "boolean", "in": "query", "description": "Include archived lists." }
+      },
+      "required": ["folder_id"]
+    },
+    {
+      "name": "get_list",
+      "description": "Get details of a specific list.",
+      "method": "GET",
+      "path": "/list/{list_id}",
+      "params": {
+        "list_id": { "type": "string", "in": "path", "description": "List id." }
+      },
+      "required": ["list_id"]
+    },
+    {
+      "name": "create_list",
+      "description": "Create a new list in a folder.",
+      "method": "POST",
+      "path": "/folder/{folder_id}/list",
+      "body": "json",
+      "params": {
+        "folder_id": { "type": "string", "in": "path", "description": "Folder id from list_folders." },
+        "name": { "type": "string", "in": "body", "description": "List name." },
+        "content": { "type": "string", "in": "body", "description": "List description." },
+        "priority": { "type": "integer", "in": "body", "description": "1 (urgent), 2 (high), 3 (normal), 4 (low)." },
+        "due_date": { "type": "integer", "in": "body", "description": "Due date as unix timestamp in milliseconds." },
+        "assignee": { "type": "integer", "in": "body", "description": "User ID to assign." }
+      },
+      "required": ["folder_id", "name"]
+    },
+    {
+      "name": "create_folder",
+      "description": "Create a new folder in a space.",
+      "method": "POST",
+      "path": "/space/{space_id}/folder",
+      "body": "json",
+      "params": {
+        "space_id": { "type": "string", "in": "path", "description": "Space id from list_spaces." },
+        "name": { "type": "string", "in": "body", "description": "Folder name." }
+      },
+      "required": ["space_id", "name"]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "pingdom",
+  "name": "Pingdom",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.pingdom.com",
+  "docs": "https://www.pingdom.com/resources/api/",
+  "use_case": "List uptime checks from Pingdom, retrieve performance summaries, and analyze outage history for your endpoints.",
+  "domain": "pingdom.com",
+  "aliases": ["uptime", "monitoring", "performance", "response time", "availability"],
+  "key_guide": {
+    "url": "https://my.pingdom.com/app/api-tokens",
+    "steps": [
+      "Log in to Pingdom, go to Settings > API Tokens.",
+      "Click 'Add API Token', name it, and copy the token.",
+      "Paste the token."
+    ],
+    "key_hint": "Pingdom API token"
+  },
+  "verify": { "tool": "list_checks" },
+  "connect_prompt": "Connect Pingdom to Even: call connect_begin(\"pingdom\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PINGDOM_API_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_checks",
+      "description": "Check the token: list all uptime checks.",
+      "method": "GET",
+      "path": "/api/3.1/checks",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results." },
+        "offset": { "type": "integer", "in": "query", "description": "Offset." }
+      }
+    },
+    {
+      "name": "get_check",
+      "description": "Get details of a specific check by ID.",
+      "method": "GET",
+      "path": "/api/3.1/checks/{check_id}",
+      "params": {
+        "check_id": { "type": "integer", "in": "path", "description": "Check ID." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "get_check_summary",
+      "description": "Get a summary of average response times for a check.",
+      "method": "GET",
+      "path": "/api/3.1/checks/{check_id}/summary.average",
+      "params": {
+        "check_id": { "type": "integer", "in": "path", "description": "Check ID." },
+        "from": { "type": "integer", "in": "query", "description": "Start timestamp (UNIX)." },
+        "to": { "type": "integer", "in": "query", "description": "End timestamp (UNIX)." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "list_probes",
+      "description": "List all Pingdom probes (testing locations).",
+      "method": "GET",
+      "path": "/api/3.1/probes",
+      "params": {}
+    },
+    {
+      "name": "get_check_outages",
+      "description": "Get recent outage history for a check.",
+      "method": "GET",
+      "path": "/api/3.1/checks/{check_id}/summary.outage",
+      "params": {
+        "check_id": { "type": "integer", "in": "path", "description": "Check ID." },
+        "from": { "type": "integer", "in": "query", "description": "Start timestamp." },
+        "to": { "type": "integer", "in": "query", "description": "End timestamp." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "create_check",
+      "description": "Create a new uptime check (HTTP, ping, tcp, etc.).",
+      "method": "POST",
+      "path": "/api/3.1/checks",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Check name." },
+        "host": { "type": "string", "in": "body", "description": "Host to monitor." },
+        "type": { "type": "string", "in": "body", "description": "http, ping, tcp, dns, or udp." },
+        "resolution": { "type": "integer", "in": "body", "description": "Check interval in minutes (1, 5, 15, 30, or 60)." },
+        "contactids": { "type": "array", "in": "body", "description": "Notification contact ids." }
+      },
+      "required": ["name", "host", "type"]
+    },
+    {
+      "name": "update_check",
+      "description": "Update a check's configuration.",
+      "method": "PUT",
+      "path": "/api/3.1/checks/{check_id}",
+      "body": "json",
+      "params": {
+        "check_id": { "type": "integer", "in": "path", "description": "Check ID to update." },
+        "name": { "type": "string", "in": "body", "description": "New check name." },
+        "resolution": { "type": "integer", "in": "body", "description": "New check interval." }
+      },
+      "required": ["check_id"]
+    },
+    {
+      "name": "delete_check",
+      "description": "Delete a check by ID.",
+      "method": "DELETE",
+      "path": "/api/3.1/checks/{check_id}",
+      "params": {
+        "check_id": { "type": "integer", "in": "path", "description": "Check ID to delete." }
+      },
+      "required": ["check_id"]
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "id": "logrocket",
+  "name": "LogRocket",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.logrocket.com",
+  "docs": "https://docs.logrocket.com/reference",
+  "use_case": "List organizations and apps, retrieve user identification data for analytics and session tracking.",
+  "domain": "logrocket.com",
+  "aliases": ["session replay", "frontend monitoring", "user sessions", "recordings", "logs"],
+  "connect_params": [
+    {
+      "name": "org_id",
+      "label": "LogRocket Organization ID",
+      "hint": "app.logrocket.com URL, the org slug (e.g. abc123)"
+    }
+  ],
+
+  "key_guide": {
+    "url": "https://app.logrocket.com/settings/apikeys",
+    "steps": [
+      "Log in to LogRocket and go to Settings > API Keys.",
+      "Click Create API Key, name it, and select the appropriate permissions.",
+      "Copy the API key (shown only once)."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": { "tool": "get_organizations" },
+  "connect_prompt": "Connect LogRocket to Even: call connect_begin(\"logrocket\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LOGROCKET_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "token {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_organizations",
+      "description": "List organizations accessible with the API key.",
+      "method": "GET",
+      "path": "/v1/orgs",
+      "params": {}
+    },
+    {
+      "name": "get_organization",
+      "description": "Get details about a specific organization by id.",
+      "method": "GET",
+      "path": "/v1/orgs/{org_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." }
+      },
+      "required": ["org_id"]
+    },
+    {
+      "name": "list_apps",
+      "description": "List apps in an organization.",
+      "method": "GET",
+      "path": "/v1/orgs/{org_id}/apps",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." }
+      },
+      "required": ["org_id"]
+    },
+    {
+      "name": "get_user",
+      "description": "Get or create user identification data by user id. Use PUT to send user traits.",
+      "method": "GET",
+      "path": "/v1/orgs/{org_id}/apps/{app_id}/users/{user_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "app_id": { "type": "string", "in": "path", "description": "App id." },
+        "user_id": { "type": "string", "in": "path", "description": "User identifier." }
+      },
+      "required": ["org_id", "app_id", "user_id"]
+    },
+    {
+      "name": "get_app",
+      "description": "Get details of a specific app by id.",
+      "method": "GET",
+      "path": "/v1/orgs/{org_id}/apps/{app_id}",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "app_id": { "type": "string", "in": "path", "description": "App id." }
+      },
+      "required": ["org_id", "app_id"]
+    },
+    {
+      "name": "identify_user",
+      "description": "Create or update a user's identification data and traits.",
+      "method": "PUT",
+      "path": "/v1/orgs/{org_id}/apps/{app_id}/users/{user_id}",
+      "body": "json",
+      "params": {
+        "org_id": { "type": "string", "in": "path", "description": "Organization id." },
+        "app_id": { "type": "string", "in": "path", "description": "App id." },
+        "user_id": { "type": "string", "in": "path", "description": "User identifier." },
+        "traits": { "type": "object", "in": "body", "description": "User traits to set." }
+      },
+      "required": ["org_id", "app_id", "user_id"]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "id": "pirsch",
+  "name": "Pirsch",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.pirsch.io/api/v1",
+  "docs": "https://docs.pirsch.io/api-sdks/api-guide",
+  "use_case": "List Pirsch domains, retrieve overview statistics by date range, and analyze page-level traffic metrics.",
+  "domain": "pirsch.io",
+  "aliases": ["pirsch", "analytics", "privacy", "visitors", "pageviews", "gdpr"],
+  "key_guide": {
+    "url": "https://pirsch.io/settings",
+    "steps": [
+      "Open Integration Settings or Account Settings.",
+      "Click Add Client, select Access Key type, choose read-only scope, and save.",
+      "Copy the access key (starts with pa_) and paste it."
+    ],
+    "key_hint": "pa_... (access key) or OAuth access token"
+  },
+  "verify": { "tool": "list_domains" },
+  "connect_prompt": "Connect Pirsch to Even: call connect_begin(\"pirsch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PIRSCH_ACCESS_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_domains",
+      "description": "List all domains (dashboards) accessible to the client.",
+      "method": "GET",
+      "path": "/domain",
+      "params": {}
+    },
+    {
+      "name": "get_statistics_overview",
+      "description": "Get overview statistics for a domain.",
+      "method": "GET",
+      "path": "/statistics/overview",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Domain id." },
+        "from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_statistics_total",
+      "description": "Get total visitors, page views, sessions, and bounce rate for a domain and time range.",
+      "method": "GET",
+      "path": "/statistics/total",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Domain id." },
+        "from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_statistics_page",
+      "description": "Get page-level statistics for a domain, most viewed pages first.",
+      "method": "GET",
+      "path": "/statistics/page",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Domain id." },
+        "from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_statistics_referrer",
+      "description": "Get referrer-level traffic statistics for a domain and time range.",
+      "method": "GET",
+      "path": "/statistics/referrer",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Domain id." },
+        "from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_statistics_utm",
+      "description": "Get UTM campaign traffic statistics for a domain.",
+      "method": "GET",
+      "path": "/statistics/utm",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Domain id." },
+        "from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_statistics_os",
+      "description": "Get operating system breakdown for a domain's visitors.",
+      "method": "GET",
+      "path": "/statistics/os",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Domain id." },
+        "from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_statistics_browser",
+      "description": "Get browser breakdown for a domain's visitors.",
+      "method": "GET",
+      "path": "/statistics/browser",
+      "params": {
+        "id": { "type": "string", "in": "query", "description": "Domain id." },
+        "from": { "type": "string", "in": "query", "description": "Start date (YYYY-MM-DD)." },
+        "to": { "type": "string", "in": "query", "description": "End date (YYYY-MM-DD)." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

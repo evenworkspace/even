@@ -1,0 +1,55 @@
+import type { Theme } from "../types";
+
+// Retro terminal palette with warm sand backgrounds and vivid retro accents.
+// Reproduces the well-loved earthy color values only; no affiliation implied.
+export const retrobox: Theme = {
+  id: "retrobox",
+  name: "Retrobox",
+  group: "editor",
+  author: "Inspired by Gruvbox",
+  description: "Warm, retro-groove palette inspired by Gruvbox. Sand and charcoal with vivid accents.",
+  radius: "0.25rem",
+  fonts: {
+    sans: '"Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  },
+  fontImport:
+    "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
+  icons: { set: "tabler", strokeWidth: 1.8 },
+  light: {
+    background: "#fbf1c7", foreground: "#3c3836",
+    card: "#f9f5d7", "card-foreground": "#3c3836",
+    popover: "#f9f5d7", "popover-foreground": "#3c3836",
+    primary: "#b57614", "primary-foreground": "#fbf1c7",
+    secondary: "#ebdbb2", "secondary-foreground": "#3c3836",
+    muted: "#ebdbb2", "muted-foreground": "#7c6f64",
+    accent: "#d5c4a1", "accent-foreground": "#3c3836",
+    destructive: "#9d0006", "destructive-foreground": "#fbf1c7",
+    border: "#d5c4a1", input: "#d5c4a1", ring: "#b57614",
+    success: "#79740e", "success-foreground": "#fbf1c7",
+    warning: "#d79921", "warning-foreground": "#282828",
+    info: "#458588", "info-foreground": "#fbf1c7",
+    sidebar: "#ebdbb2", "sidebar-foreground": "#3c3836",
+    "sidebar-primary": "#b57614", "sidebar-primary-foreground": "#fbf1c7",
+    "sidebar-accent": "#d5c4a1", "sidebar-accent-foreground": "#3c3836",
+    "sidebar-border": "#d5c4a1", "sidebar-ring": "#b57614",
+  },
+  dark: {
+    background: "#282828", foreground: "#ebdbb2",
+    card: "#32302f", "card-foreground": "#ebdbb2",
+    popover: "#32302f", "popover-foreground": "#ebdbb2",
+    primary: "#d79921", "primary-foreground": "#282828",
+    secondary: "#3c3836", "secondary-foreground": "#ebdbb2",
+    muted: "#3c3836", "muted-foreground": "#a89984",
+    accent: "#504945", "accent-foreground": "#ebdbb2",
+    destructive: "#fb4934", "destructive-foreground": "#282828",
+    border: "#504945", input: "#3c3836", ring: "#d79921",
+    success: "#b8bb26", "success-foreground": "#282828",
+    warning: "#fabd2f", "warning-foreground": "#282828",
+    info: "#83a598", "info-foreground": "#282828",
+    sidebar: "#1d2021", "sidebar-foreground": "#ebdbb2",
+    "sidebar-primary": "#d79921", "sidebar-primary-foreground": "#282828",
+    "sidebar-accent": "#504945", "sidebar-accent-foreground": "#ebdbb2",
+    "sidebar-border": "#3c3836", "sidebar-ring": "#d79921",
+  },
+};

@@ -1,0 +1,74 @@
+{
+  "id": "producthunt",
+  "name": "Product Hunt",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.producthunt.com/v2/api/graphql",
+  "docs": "https://docs.producthunt.com/docs/api",
+  "use_case": "Get featured posts from Product Hunt, retrieve a specific product by slug, and query with GraphQL.",
+  "domain": "producthunt.com",
+  "aliases": ["products", "launches", "startups", "tech", "voting"],
+  "key_guide": {
+    "url": "https://api.producthunt.com/v2/oauth/applications",
+    "steps": [
+      "Go to the Product Hunt API and create an application.",
+      "Generate a developer token from the application settings.",
+      "Copy the token."
+    ],
+    "key_hint": "base64-encoded JWT token"
+  },
+  "connect_prompt": "Connect Product Hunt to Even: call connect_begin(\"producthunt\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PRODUCTHUNT_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_posts",
+      "description": "Get today's featured posts (products). `after` is optional cursor for pagination.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "after": { "type": "string", "in": "body", "description": "Pagination cursor." }
+      }
+    },
+    {
+      "name": "get_post",
+      "description": "Get a single post by slug (e.g. even-app).",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "slug": { "type": "string", "in": "body", "description": "Post slug, e.g. even-app." }
+      },
+      "required": ["slug"]
+    },
+    {
+      "name": "graphql",
+      "description": "Run any Product Hunt GraphQL query or mutation. Product Hunt is GraphQL-only; `query` is the document and `variables` are optional. Example: `{ posts(first: 10, order: VOTES) { edges { node { name tagline votesCount } } } }`.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "GraphQL document." },
+        "variables": { "type": "object", "in": "body", "description": "GraphQL variables, if the query uses any." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "viewer",
+      "description": "Return the authenticated user (a canned GraphQL query). Handy for verifying the token.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "query": { "type": "string", "in": "body", "description": "Leave as the default viewer query unless customizing.", "default": "{ viewer { user { id name username headline } } }" }
+      },
+      "required": ["query"]
+    }
+  ]
+}

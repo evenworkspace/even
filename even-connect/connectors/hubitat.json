@@ -1,0 +1,108 @@
+{
+  "id": "hubitat",
+  "name": "Hubitat",
+  "version": "0.1.0",
+  "category": "iot-smart-home",
+  "base_url": "https://hubitat.local/apps/api",
+  "base_url_secret": "HUBITAT_URL",
+  "base_url_hint": "https://hubitat.local/apps/api (your hub's Maker API endpoint)",
+  "docs": "https://docs.hubitat.com/index.php/Maker_API",
+  "use_case": "List smart home devices from Hubitat, send device commands like on/off, and retrieve device event history.",
+  "domain": "hubitat.local",
+  "aliases": ["iot", "smart-home", "hub", "zigbee", "z-wave", "automation"],
+  "key_guide": {
+    "url": "https://docs.hubitat.com/index.php/Maker_API",
+    "steps": [
+      "In Hubitat, install the Maker API app from the Apps Code section.",
+      "Open the app and configure which devices to expose.",
+      "Copy the API token and note your hub's IP address. The base URL is https://HUB_IP/apps/api/TOKEN."
+    ],
+    "key_hint": "API token (UUID)"
+  },
+  "verify": { "tool": "list_devices", "arguments": {} },
+  "connect_prompt": "Connect Hubitat to Even: call connect_begin(\"hubitat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HUBITAT_API_TOKEN",
+    "in": "path",
+    "path_token": "token"
+  },
+  "tools": [
+    {
+      "name": "list_devices",
+      "description": "List all devices exposed by the Maker API with their current status and capabilities.",
+      "method": "GET",
+      "path": "/{token}/devices",
+      "params": {
+        "token": { "type": "string", "in": "path", "description": "The Maker API token." }
+      },
+      "required": ["token"]
+    },
+    {
+      "name": "get_device",
+      "description": "Get the current status of a specific device by its numeric id.",
+      "method": "GET",
+      "path": "/{token}/devices/{device_id}",
+      "params": {
+        "token": { "type": "string", "in": "path", "description": "The Maker API token." },
+        "device_id": { "type": "integer", "in": "path", "description": "Device numeric id." }
+      },
+      "required": ["token", "device_id"]
+    },
+    {
+      "name": "send_device_command",
+      "description": "Send a command to a device by id. Command depends on device capability: on, off, setLevel, etc.",
+      "method": "GET",
+      "path": "/{token}/devices/{device_id}/{command}",
+      "params": {
+        "token": { "type": "string", "in": "path", "description": "The Maker API token." },
+        "device_id": { "type": "integer", "in": "path", "description": "Device numeric id." },
+        "command": { "type": "string", "in": "path", "description": "Command: on, off, toggle, setLevel, etc." }
+      },
+      "required": ["token", "device_id", "command"]
+    },
+    {
+      "name": "get_device_events",
+      "description": "Get recent events for devices or a specific device.",
+      "method": "GET",
+      "path": "/{token}/devices/events",
+      "params": {
+        "token": { "type": "string", "in": "path", "description": "The Maker API token." },
+        "device_id": { "type": "integer", "in": "query", "description": "Optional: filter by device id." },
+        "limit": { "type": "integer", "in": "query", "description": "Max events to return." }
+      },
+      "required": ["token"]
+    },
+    {
+      "name": "list_modes",
+      "description": "List all hub modes (e.g. Home, Away, Night).",
+      "method": "GET",
+      "path": "/{token}/modes",
+      "params": {
+        "token": { "type": "string", "in": "path", "description": "The Maker API token." }
+      },
+      "required": ["token"]
+    },
+    {
+      "name": "set_mode",
+      "description": "Set the hub to a specific mode by its id (e.g. 1 for Home, 2 for Away). Use list_modes to get mode ids.",
+      "method": "GET",
+      "path": "/{token}/modes/{mode_id}/on",
+      "params": {
+        "token": { "type": "string", "in": "path", "description": "The Maker API token." },
+        "mode_id": { "type": "integer", "in": "path", "description": "Mode id." }
+      },
+      "required": ["token", "mode_id"]
+    },
+    {
+      "name": "refresh_devices",
+      "description": "Force a refresh of all device states from the hub.",
+      "method": "GET",
+      "path": "/{token}/refresh",
+      "params": {
+        "token": { "type": "string", "in": "path", "description": "The Maker API token." }
+      },
+      "required": ["token"]
+    }
+  ]
+}

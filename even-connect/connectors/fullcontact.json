@@ -1,0 +1,104 @@
+{
+  "id": "fullcontact",
+  "name": "FullContact",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.fullcontact.com",
+  "docs": "https://developers.fullcontact.com/docs",
+  "use_case": "Enrich contact data in FullContact by email, look up company information by domain, build targeted audiences.",
+  "domain": "fullcontact.com",
+  "aliases": ["data enrichment", "people", "contacts", "lead generation", "identity"],
+  "key_guide": {
+    "url": "https://dashboard.fullcontact.com/api-keys",
+    "steps": [
+      "Log into the FullContact dashboard and go to API Keys.",
+      "Copy your API key.",
+      "The key is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect FullContact to Even: call connect_begin(\"fullcontact\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FULLCONTACT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "verify": { "tool": "list_audiences" },
+  "tools": [
+    {
+      "name": "enrich_person",
+      "description": "Enrich a person by email, phone, or social handle. Returns name, location, employment, and social profiles.",
+      "method": "POST",
+      "path": "/v3/person.enrich",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Email address to enrich." },
+        "phone": { "type": "string", "in": "body", "description": "Phone number with country code." },
+        "linkedin": { "type": "string", "in": "body", "description": "LinkedIn profile URL." }
+      }
+    },
+    {
+      "name": "enrich_company",
+      "description": "Enrich a company by domain. Returns company name, logo, description, location, employee count, and social profiles.",
+      "method": "GET",
+      "path": "/v3/company.enrich",
+      "params": {
+        "domain": { "type": "string", "in": "query", "description": "Company domain, e.g. stripe.com." }
+      },
+      "required": ["domain"]
+    },
+    {
+      "name": "resolve_identity",
+      "description": "Resolve a person identifier to a FullContact persona ID. Takes any identifier and returns the canonical ID.",
+      "method": "POST",
+      "path": "/v3/identity.resolve",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Email address to resolve." },
+        "phone": { "type": "string", "in": "body", "description": "Phone number to resolve." }
+      }
+    },
+    {
+      "name": "audience_create",
+      "description": "Create a new audience (list) for storing contacts by name and optional description.",
+      "method": "POST",
+      "path": "/v3/audiences.create",
+      "body": "json",
+      "params": {
+        "name": { "type": "string", "in": "body", "description": "Audience name." }
+      },
+      "required": ["name"]
+    },
+    {
+      "name": "list_audiences",
+      "description": "List all audiences (contact lists) in the account.",
+      "method": "GET",
+      "path": "/v3/audiences.list",
+      "params": {}
+    },
+    {
+      "name": "enrich_person_batch",
+      "description": "Batch enrich up to 250 people by email or phone.",
+      "method": "POST",
+      "path": "/v3/person.enrichBatch",
+      "body": "json",
+      "params": {
+        "emails": { "type": "array", "in": "body", "description": "Array of email addresses to enrich." },
+        "phones": { "type": "array", "in": "body", "description": "Array of phone numbers to enrich." }
+      }
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify email deliverability, risk score, and quality.",
+      "method": "POST",
+      "path": "/v3/email.verification",
+      "body": "json",
+      "params": {
+        "email": { "type": "string", "in": "body", "description": "Email address to verify." }
+      },
+      "required": ["email"]
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "id": "shopify",
+  "name": "Shopify",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://YOUR-STORE.myshopify.com/admin/api/2024-07",
+  "docs": "https://shopify.dev/docs/api/admin-rest",
+  "use_case": "List products and orders from Shopify store and create new products.",
+  "domain": "shopify.com",
+  "aliases": ["ecommerce", "store", "products", "orders", "inventory"],
+  "key_guide": {
+    "url": "https://YOUR-STORE.myshopify.com/admin/settings/integrations",
+    "steps": [
+      "In your Shopify admin, go to Settings > Integrations > Admin API (or create a custom app).",
+      "Enable 'Allow this app to access your admin API' and copy the Admin API access token.",
+      "IMPORTANT: Edit the manifest's base_url to replace 'YOUR-STORE' with your actual store name."
+    ],
+    "key_hint": "shpat_... (starts with shpat)"
+  },
+  "verify": { "tool": "list_products" },
+  "connect_prompt": "Connect Shopify to Even: call connect_begin(\"shopify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHOPIFY_ADMIN_TOKEN",
+    "in": "header",
+    "header": "X-Shopify-Access-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List products, newest first.",
+      "method": "GET",
+      "path": "/products.json",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max products (1-250)." }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product by numeric id.",
+      "method": "GET",
+      "path": "/products/{product_id}.json",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product numeric id." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_orders",
+      "description": "List orders, newest first.",
+      "method": "GET",
+      "path": "/orders.json",
+      "params": {
+        "status": { "type": "string", "in": "query", "description": "Filter: open, closed, cancelled, any (default any)." },
+        "limit": { "type": "integer", "in": "query", "description": "Max orders (1-250)." }
+      }
+    },
+    {
+      "name": "get_order",
+      "description": "Get a single order by numeric id.",
+      "method": "GET",
+      "path": "/orders/{order_id}.json",
+      "params": {
+        "order_id": { "type": "integer", "in": "path", "description": "Order numeric id." }
+      },
+      "required": ["order_id"]
+    },
+    {
+      "name": "create_product",
+      "description": "Create a product.",
+      "method": "POST",
+      "path": "/products.json",
+      "body": "json",
+      "params": {
+        "title": { "type": "string", "in": "body", "description": "Product title." },
+        "body_html": { "type": "string", "in": "body", "description": "Product description (HTML)." },
+        "vendor": { "type": "string", "in": "body", "description": "Vendor name." },
+        "product_type": { "type": "string", "in": "body", "description": "Product type or category." },
+        "status": { "type": "string", "in": "body", "description": "draft, active, or archived." }
+      },
+      "required": ["title"]
+    },
+    {
+      "name": "update_product",
+      "description": "Update a product's title, description, status, or variants.",
+      "method": "PUT",
+      "path": "/products/{product_id}.json",
+      "body": "json",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product numeric id." },
+        "title": { "type": "string", "in": "body", "description": "New product title." },
+        "body_html": { "type": "string", "in": "body", "description": "Updated description (HTML)." },
+        "status": { "type": "string", "in": "body", "description": "draft, active, or archived." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_customers",
+      "description": "List customers, newest first.",
+      "method": "GET",
+      "path": "/customers.json",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max customers (1-250)." }
+      }
+    },
+    {
+      "name": "get_customer",
+      "description": "Get a single customer by numeric id.",
+      "method": "GET",
+      "path": "/customers/{customer_id}.json",
+      "params": {
+        "customer_id": { "type": "integer", "in": "path", "description": "Customer numeric id." }
+      },
+      "required": ["customer_id"]
+    },
+    {
+      "name": "update_inventory_level",
+      "description": "Set the inventory level for a specific inventory item at a location.",
+      "method": "POST",
+      "path": "/inventory_levels/set.json",
+      "body": "json",
+      "params": {
+        "inventory_item_id": { "type": "integer", "in": "body", "description": "Inventory item id." },
+        "location_id": { "type": "integer", "in": "body", "description": "Location id." },
+        "available": { "type": "integer", "in": "body", "description": "New available quantity." }
+      },
+      "required": ["inventory_item_id", "location_id", "available"]
+    },
+    {
+      "name": "delete_product",
+      "description": "Delete a product by its numeric id.",
+      "method": "DELETE",
+      "path": "/products/{product_id}.json",
+      "params": {
+        "product_id": { "type": "integer", "in": "path", "description": "Product numeric id to delete." }
+      },
+      "required": ["product_id"]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List webhooks registered on the store.",
+      "method": "GET",
+      "path": "/webhooks.json",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max webhooks (1-250)." }
+      }
+    }
+  ]
+}

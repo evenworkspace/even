@@ -1,0 +1,142 @@
+{
+  "id": "mastodon",
+  "name": "Mastodon",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://mastodon.social",
+  "base_url_secret": "MASTODON_URL",
+  "base_url_hint": "https://mastodon.social (your instance)",
+  "docs": "https://docs.joinmastodon.org/api/",
+  "use_case": "Fetch home timeline posts and post new statuses to your Mastodon instance.",
+  "domain": "mastodon.social",
+  "aliases": ["social", "toot", "fediverse", "post", "timeline"],
+  "key_guide": {
+    "url": "https://mastodon.social/settings/applications",
+    "steps": [
+      "On YOUR instance, open Preferences, Development, then New application.",
+      "Grant read and write scopes, create it, and copy the access token.",
+      "The instance URL is your Mastodon server, e.g. https://mastodon.social."
+    ],
+    "key_hint": "access token"
+  },
+  "verify": { "tool": "verify_credentials" },
+  "connect_prompt": "Connect Mastodon to Even: call connect_begin(\"mastodon\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MASTODON_ACCESS_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "verify_credentials",
+      "description": "Check the token: returns the authenticated account.",
+      "method": "GET",
+      "path": "/api/v1/accounts/verify_credentials",
+      "params": {}
+    },
+    {
+      "name": "home_timeline",
+      "description": "Fetch the home timeline.",
+      "method": "GET",
+      "path": "/api/v1/timelines/home",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max statuses (default 20, max 40)." }
+      }
+    },
+    {
+      "name": "post_status",
+      "description": "Post a status (toot).",
+      "method": "POST",
+      "path": "/api/v1/statuses",
+      "body": "json",
+      "params": {
+        "status": { "type": "string", "in": "body", "description": "The status text." },
+        "visibility": { "type": "string", "in": "body", "description": "public, unlisted, private, or direct." }
+      },
+      "required": ["status"]
+    },
+    {
+      "name": "notifications",
+      "description": "List recent notifications.",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max notifications." }
+      }
+    },
+    {
+      "name": "get_status",
+      "description": "Fetch a single status by its ID.",
+      "method": "GET",
+      "path": "/api/v1/statuses/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Status ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "delete_status",
+      "description": "Delete a status by its ID.",
+      "method": "DELETE",
+      "path": "/api/v1/statuses/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Status ID to delete." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_account",
+      "description": "Fetch an account by its ID.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Account ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "search_accounts",
+      "description": "Search for accounts by display name or handle.",
+      "method": "GET",
+      "path": "/api/v1/accounts/search",
+      "params": {
+        "q": { "type": "string", "in": "query", "description": "Search query." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["q"]
+    },
+    {
+      "name": "favourite_status",
+      "description": "Favourite (like) a status by its ID.",
+      "method": "POST",
+      "path": "/api/v1/statuses/{id}/favourite",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Status ID to favourite." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "reblog_status",
+      "description": "Reblog (boost) a status by its ID.",
+      "method": "POST",
+      "path": "/api/v1/statuses/{id}/reblog",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Status ID to reblog." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_followers",
+      "description": "Get an account's followers.",
+      "method": "GET",
+      "path": "/api/v1/accounts/{id}/followers",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Account ID." },
+        "limit": { "type": "integer", "in": "query", "description": "Max results." }
+      },
+      "required": ["id"]
+    }
+  ]
+}

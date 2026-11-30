@@ -1,0 +1,131 @@
+{
+  "id": "pendo",
+  "name": "Pendo",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://app.pendo.io",
+  "docs": "https://engageapi.pendo.io",
+  "use_case": "List tracked pages and in-app guides from Pendo to understand feature usage.",
+  "domain": "pendo.io",
+  "aliases": ["product analytics", "engagement", "user analytics", "guides", "features"],
+  "key_guide": {
+    "url": "https://app.pendo.io/admin/integrationkeys",
+    "steps": [
+      "Log in to Pendo as an admin and go to Settings > Integrations > Integration Keys.",
+      "Click Add Integration Key, optionally grant write access, and create it.",
+      "Copy the integration key immediately (it is shown only once)."
+    ],
+    "key_hint": "Integration key"
+  },
+  "verify": { "tool": "list_pages" },
+  "connect_prompt": "Connect Pendo to Even: call connect_begin(\"pendo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PENDO_INTEGRATION_KEY",
+    "in": "header",
+    "header": "x-pendo-integration-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_pages",
+      "description": "List all tracked pages and their metadata.",
+      "method": "GET",
+      "path": "/api/v1/page",
+      "params": {}
+    },
+    {
+      "name": "list_features",
+      "description": "List all tracked features in the application.",
+      "method": "GET",
+      "path": "/api/v1/feature",
+      "params": {}
+    },
+    {
+      "name": "list_guides",
+      "description": "List all in-app guides with their status and metadata.",
+      "method": "GET",
+      "path": "/api/v1/guide",
+      "params": {}
+    },
+    {
+      "name": "run_aggregation",
+      "description": "Run a custom aggregation query against Pendo data. Body is a JSON aggregation query following the Aggregation API syntax (source, pipeline stages).",
+      "method": "POST",
+      "path": "/api/v1/aggregation",
+      "body": "json",
+      "params": {
+        "query": { "type": "object", "in": "body", "description": "Aggregation query JSON with source, pipeline, and optional group/project." }
+      },
+      "required": ["query"]
+    },
+    {
+      "name": "get_page",
+      "description": "Get details of a specific tracked page by its id.",
+      "method": "GET",
+      "path": "/api/v1/page/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Page id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_feature",
+      "description": "Get details of a specific feature by its id.",
+      "method": "GET",
+      "path": "/api/v1/feature/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Feature id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_guide",
+      "description": "Get details of a specific in-app guide by its id, including steps.",
+      "method": "GET",
+      "path": "/api/v1/guide/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Guide id." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_visitors",
+      "description": "List visitors tracked by Pendo.",
+      "method": "GET",
+      "path": "/api/v1/visitor",
+      "params": {}
+    },
+    {
+      "name": "get_visitor",
+      "description": "Get details of a specific visitor by their visitor id.",
+      "method": "GET",
+      "path": "/api/v1/visitor/{visitor_id}",
+      "params": {
+        "visitor_id": { "type": "string", "in": "path", "description": "Visitor id." }
+      },
+      "required": ["visitor_id"]
+    },
+    {
+      "name": "list_events",
+      "description": "List custom events defined on the account.",
+      "method": "GET",
+      "path": "/api/v1/event",
+      "params": {}
+    },
+    {
+      "name": "list_tags",
+      "description": "List all tags used to organize Pendo metadata.",
+      "method": "GET",
+      "path": "/api/v1/tag",
+      "params": {}
+    },
+    {
+      "name": "list_reports",
+      "description": "List saved reports in the account.",
+      "method": "GET",
+      "path": "/api/v1/report",
+      "params": {}
+    }
+  ]
+}

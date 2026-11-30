@@ -1,0 +1,76 @@
+{
+  "id": "seerbit",
+  "name": "SeerBit",
+  "version": "0.1.0",
+  "category": "payments",
+  "base_url": "https://seerbitapi.com",
+  "docs": "https://doc.seerbit.com/",
+  "aliases": ["payments", "nigeria", "africa", "gateway", "checkout"],
+  "key_guide": {
+    "url": "https://dashboard.seerbit.com/settings/api-keys",
+    "steps": [
+      "Log into the SeerBit dashboard and go to Settings > API Keys.",
+      "Copy your Public Key and Secret Key.",
+      "Call POST /api/v2/encrypt/keys with body {\"key\": \"{secretKey}.{publicKey}\"} once.",
+      "Use the returned token as your Bearer token."
+    ],
+    "key_hint": "Bearer token obtained by exchanging Public Key + Secret Key"
+  },
+  "connect_prompt": "Connect SeerBit to Even: call connect_begin(\"seerbit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SEERBIT_BEARER_TOKEN",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_banks",
+      "description": "List supported banks for a merchant. Returns bank codes and names for transfers.",
+      "method": "GET",
+      "path": "/api/v2/banks/merchant/{publicKey}",
+      "params": {
+        "publicKey": { "type": "string", "in": "path", "description": "Your SeerBit public key." }
+      },
+      "required": ["publicKey"]
+    },
+    {
+      "name": "verify_payment",
+      "description": "Get the status and details of a payment by its payment reference.",
+      "method": "GET",
+      "path": "/api/v3/payments/query/{paymentReference}",
+      "params": {
+        "paymentReference": { "type": "string", "in": "path", "description": "The payment reference to verify." }
+      },
+      "required": ["paymentReference"]
+    },
+    {
+      "name": "initiate_checkout",
+      "description": "Initiate a standard checkout payment. Returns a checkout URL for the customer.",
+      "method": "POST",
+      "path": "/api/v2/payments",
+      "body": "json",
+      "params": {
+        "amount": { "type": "string", "in": "body", "description": "Payment amount as string." },
+        "currency": { "type": "string", "in": "body", "description": "Currency code, e.g. NGN." },
+        "email": { "type": "string", "in": "body", "description": "Customer email address." },
+        "publicKey": { "type": "string", "in": "body", "description": "Your SeerBit public key." },
+        "paymentReference": { "type": "string", "in": "body", "description": "Your unique payment reference." }
+      },
+      "required": ["amount", "currency", "email", "publicKey"]
+    },
+    {
+      "name": "refund_payment",
+      "description": "Refund a payment by its payment reference with the refund amount.",
+      "method": "POST",
+      "path": "/api/v2/payments/refund",
+      "body": "json",
+      "params": {
+        "paymentReference": { "type": "string", "in": "body", "description": "The payment reference to refund." },
+        "amount": { "type": "string", "in": "body", "description": "Refund amount." }
+      },
+      "required": ["paymentReference", "amount"]
+    }
+  ]
+}

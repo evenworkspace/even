@@ -1,0 +1,117 @@
+{
+  "id": "postmark",
+  "name": "Postmark",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.postmarkapp.com",
+  "docs": "https://postmarkapp.com/developer/api/overview",
+  "use_case": "Send transactional emails via Postmark and list available email templates.",
+  "domain": "postmarkapp.com",
+  "aliases": ["email", "transactional", "smtp", "deliverability"],
+  "key_guide": {
+    "url": "https://account.postmarkapp.com/servers",
+    "steps": [
+      "Open your Server, then the API Tokens tab.",
+      "Copy the Server API Token.",
+      "The From address must use a verified Sender Signature or domain."
+    ],
+    "key_hint": "server API token (UUID)"
+  },
+  "verify": { "tool": "get_server" },
+  "connect_prompt": "Connect Postmark to Even: call connect_begin(\"postmark\") on the even-connect MCP and walk me through it.",
+  "headers": { "Accept": "application/json" },
+  "auth": {
+    "kind": "api_key",
+    "secret": "POSTMARK_SERVER_TOKEN",
+    "in": "header",
+    "header": "X-Postmark-Server-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_server",
+      "description": "Check the token: returns the server config.",
+      "method": "GET",
+      "path": "/server",
+      "params": {}
+    },
+    {
+      "name": "send_email",
+      "description": "Send an email. From must be a verified signature or domain.",
+      "method": "POST",
+      "path": "/email",
+      "body": "json",
+      "params": {
+        "From": { "type": "string", "in": "body", "description": "Sender address (verified)." },
+        "To": { "type": "string", "in": "body", "description": "Recipient address." },
+        "Subject": { "type": "string", "in": "body", "description": "Subject line." },
+        "TextBody": { "type": "string", "in": "body", "description": "Plain-text body." },
+        "HtmlBody": { "type": "string", "in": "body", "description": "HTML body." }
+      },
+      "required": ["From", "To", "Subject"]
+    },
+    {
+      "name": "outbound_messages",
+      "description": "List sent messages with delivery status.",
+      "method": "GET",
+      "path": "/messages/outbound",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max messages (default 50)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "send_email_with_template",
+      "description": "Send an email rendered from a Postmark template. Identify the template by `TemplateId` or `TemplateAlias`, and pass `TemplateModel` with the merge fields. From must be a verified signature or domain.",
+      "method": "POST",
+      "path": "/email/withTemplate",
+      "body": "json",
+      "params": {
+        "From": { "type": "string", "in": "body", "description": "Sender address (verified)." },
+        "To": { "type": "string", "in": "body", "description": "Recipient address." },
+        "TemplateAlias": { "type": "string", "in": "body", "description": "Template alias (or use TemplateId)." },
+        "TemplateId": { "type": "integer", "in": "body", "description": "Numeric template id (or use TemplateAlias)." },
+        "TemplateModel": { "type": "object", "in": "body", "description": "Merge fields consumed by the template." }
+      },
+      "required": ["From", "To", "TemplateModel"]
+    },
+    {
+      "name": "get_message_details",
+      "description": "Get full delivery detail and event history for a single outbound message by its Postmark MessageID.",
+      "method": "GET",
+      "path": "/messages/outbound/{messageid}/details",
+      "params": {
+        "messageid": { "type": "string", "in": "path", "description": "Postmark outbound MessageID." }
+      },
+      "required": ["messageid"]
+    },
+    {
+      "name": "list_bounces",
+      "description": "List bounced messages. Filter by `type` (e.g. HardBounce, SpamComplaint) and page with count/offset.",
+      "method": "GET",
+      "path": "/bounces",
+      "params": {
+        "type": { "type": "string", "in": "query", "description": "Bounce type filter, e.g. HardBounce." },
+        "count": { "type": "integer", "in": "query", "description": "Max bounces (default 50)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    },
+    {
+      "name": "get_delivery_stats",
+      "description": "Get a summary of delivery, bounce, and inactive-recipient statistics for the server.",
+      "method": "GET",
+      "path": "/deliverystats",
+      "params": {}
+    },
+    {
+      "name": "list_templates",
+      "description": "List email templates configured on the server.",
+      "method": "GET",
+      "path": "/templates",
+      "params": {
+        "count": { "type": "integer", "in": "query", "description": "Max templates (default 100)." },
+        "offset": { "type": "integer", "in": "query", "description": "Pagination offset." }
+      }
+    }
+  ]
+}

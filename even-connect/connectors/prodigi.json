@@ -1,0 +1,134 @@
+{
+  "id": "prodigi",
+  "name": "Prodigi",
+  "version": "0.1.0",
+  "category": "print-on-demand",
+  "base_url": "https://api.prodigi.com/v4.0",
+  "docs": "https://www.prodigi.com/print-api/docs/reference",
+  "use_case": "List print-on-demand products, create orders with recipient info, and quote pricing for different shipping methods.",
+  "domain": "prodigi.com",
+  "aliases": ["print on demand", "fulfillment", "custom printing", "merchandise", "printful"],
+  "key_guide": {
+    "url": "https://www.prodigi.com",
+    "steps": [
+      "Log in to your Prodigi account and navigate to the Dashboard.",
+      "Go to Settings > API Keys and generate a new API key.",
+      "Copy the key and store it securely."
+    ],
+    "key_hint": "Prodigi API key"
+  },
+  "verify": { "tool": "list_orders", "arguments": { "limit": "1" } },
+  "connect_prompt": "Connect Prodigi to Even: call connect_begin(\"prodigi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PRODIGI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_orders",
+      "description": "List orders with optional filters by status, date, or merchant reference.",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": { "type": "integer", "in": "query", "description": "Max results to return." },
+        "status": { "type": "string", "in": "query", "description": "Filter by status: InProgress, Complete, Cancelled, etc." },
+        "merchantReference": { "type": "string", "in": "query", "description": "Filter by your merchant reference ID." }
+      }
+    },
+    {
+      "name": "create_order",
+      "description": "Create a new print order with items, shipping, and recipient details.",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "recipient": { "type": "object", "in": "body", "description": "Recipient details including name, address, email." },
+        "items": { "type": "array", "in": "body", "description": "Items to print with sku, copies, sizing, and asset references." },
+        "shippingMethod": { "type": "string", "in": "body", "description": "Shipping method: Budget, Standard, Express, Overnight." },
+        "idempotencyKey": { "type": "string", "in": "body", "description": "Idempotency key for safe retries." }
+      },
+      "required": ["recipient", "items"]
+    },
+    {
+      "name": "get_order",
+      "description": "Get full details and current status of a specific order.",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_products",
+      "description": "Browse the full product catalog with available variants and pricing.",
+      "method": "GET",
+      "path": "/catalog/products",
+      "params": {
+        "sku": { "type": "string", "in": "query", "description": "Filter by specific product SKU." }
+      }
+    },
+    {
+      "name": "list_quotations",
+      "description": "Get a pricing quotation for a set of items before placing an order.",
+      "method": "POST",
+      "path": "/quotations",
+      "body": "json",
+      "params": {
+        "items": { "type": "array", "in": "body", "description": "Items to quote with sku, copies, and country of delivery." },
+        "currency": { "type": "string", "in": "body", "description": "Currency for the quote, e.g. USD, EUR, GBP." },
+        "deliveryAddress": { "type": "object", "in": "body", "description": "Delivery address for accurate shipping cost estimation." }
+      },
+      "required": ["items"]
+    },
+    {
+      "name": "cancel_order",
+      "description": "Cancel an order that has not yet been shipped.",
+      "method": "POST",
+      "path": "/orders/{id}/cancellations",
+      "body": "json",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID to cancel." },
+        "merchantReason": { "type": "string", "in": "body", "description": "Reason for cancellation." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "get_shipment",
+      "description": "Get shipment details and tracking information for an order.",
+      "method": "GET",
+      "path": "/orders/{id}/shipments",
+      "params": {
+        "id": { "type": "string", "in": "path", "description": "Order ID." }
+      },
+      "required": ["id"]
+    },
+    {
+      "name": "list_currencies",
+      "description": "List all supported currencies and their details.",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {}
+    },
+    {
+      "name": "list_countries",
+      "description": "List all supported destination countries for shipping.",
+      "method": "GET",
+      "path": "/countries",
+      "params": {}
+    },
+    {
+      "name": "get_product_detail",
+      "description": "Get detailed info for a specific product by SKU, including available variants, sizes, and pricing.",
+      "method": "GET",
+      "path": "/catalog/products/{sku}",
+      "params": {
+        "sku": { "type": "string", "in": "path", "description": "Product SKU." }
+      },
+      "required": ["sku"]
+    }
+  ]
+}
