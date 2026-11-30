@@ -139,7 +139,7 @@ sha2 = "0.10"
 serde_json_canonicalizer = "0.3"
 hex = "0.4"
 # Even Agents S2b verifier: Ed25519 signatures, base64url, RFC3339 validity windows.
-ed25519-dalek = "2"
+ed25519-dalek = "3"
 base64 = "0.22"
 # WP6 idle gate: local wall-clock hour for consolidation windows.
 time = { version = "0.3", features = ["parsing", "local-offset"] }

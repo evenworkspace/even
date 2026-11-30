@@ -120,6 +120,62 @@ impl KeyDescriptor {
 mod tests {
     use super::*;
 
+    /// Known-answer vectors pinning key and signature encodings across
+    /// ed25519-dalek upgrades. RFC 8032 section 7.1 TEST 1 plus outputs
+    /// captured from ed25519-dalek 2.2.0 for seeds this codebase uses in tests.
+    #[test]
+    fn ed25519_known_answer_vectors_are_stable() {
+        use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
+        let cases: [(&str, &[u8], &str, &str); 3] = [
+            (
+                "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+                b"",
+                "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+                "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+            ),
+            (
+                "0505050505050505050505050505050505050505050505050505050505050505",
+                b"even-agents signing provider",
+                "6e7a1cdd29b0b78fd13af4c5598feff4ef2a97166e3ca6f2e4fbfccd80505bf1",
+                "fef9468db4ff46140c77b5040676740ecefc0dfb4eec4e298748cdd877264a8b97fa349db97d23d80576896952c151373b4191af5e56b1f2788a6668666ffd06",
+            ),
+            (
+                "0707070707070707070707070707070707070707070707070707070707070707",
+                b"even-ledger-checkpoint-v1\x003\x00abc",
+                "ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c",
+                "3ec7649b782e8426f23862ce632d881d01122c5235d51ba768c9ca3bffe28fc9f71ef8b547d0fed0b739b3686823e1cb226170135810f2af7954094d3be3b407",
+            ),
+        ];
+        for (seed_hex, msg, pk_hex, sig_hex) in cases {
+            let seed: [u8; 32] = hex::decode(seed_hex).unwrap().try_into().unwrap();
+            let sk = SigningKey::from_bytes(&seed);
+            assert_eq!(hex::encode(sk.to_bytes()), seed_hex);
+            assert_eq!(hex::encode(sk.verifying_key().to_bytes()), pk_hex);
+            assert_eq!(hex::encode(sk.sign(msg).to_bytes()), sig_hex);
+
+            let pk: [u8; 32] = hex::decode(pk_hex).unwrap().try_into().unwrap();
+            let sb: [u8; 64] = hex::decode(sig_hex).unwrap().try_into().unwrap();
+            let vk = VerifyingKey::from_bytes(&pk).unwrap();
+            assert!(vk.verify_strict(msg, &Signature::from_bytes(&sb)).is_ok());
+            let mut bad = sb;
+            bad[0] ^= 1;
+            assert!(vk.verify_strict(msg, &Signature::from_bytes(&bad)).is_err());
+        }
+
+        // Shipped trust anchors must still decode as valid Ed25519 points.
+        use base64::Engine as _;
+        let root = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(crate::even_agents::verify::EVEN_ROOT_PUBLIC_KEY)
+            .unwrap();
+        assert!(VerifyingKey::from_bytes(&root.try_into().unwrap()).is_ok());
+        let policy_root = include_str!("../../../config/even-policy-root.txt");
+        let pr: [u8; 32] = hex::decode(policy_root.trim().trim_start_matches("ed25519:"))
+            .unwrap()
+            .try_into()
+            .unwrap();
+        assert!(VerifyingKey::from_bytes(&pr).is_ok());
+    }
+
     #[test]
     fn software_ed25519_sign_verify_and_descriptor() {
         let s = SoftwareEd25519Signer::from_seed([5u8; 32]);
