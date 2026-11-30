@@ -53,7 +53,7 @@ windows = { version = "0.62", features = [
 ] }
 # Managed policy on Windows: read the GPO-deployed HKLM\Software\Policies\Even
 # registry key (the standard machine policy store IT pushes via Group Policy).
-windows-registry = "0.5"
+windows-registry = "0.100"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
