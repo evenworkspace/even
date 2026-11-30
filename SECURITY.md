@@ -5,7 +5,7 @@
 Please report security issues privately. Do not open a public issue for a
 suspected vulnerability.
 
-- Email: security@eventerm.com
+- Email: security@even.dev
 - Or use GitHub's private vulnerability reporting (Security tab -> "Report a
   vulnerability") on this repository.
 
