@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -48,7 +48,7 @@ jobs:
       # REAL pinned CLIs (a substring match is how the invalid codex TOML shipped
       # green). Install the exact versions the app pins; `EVEN_REQUIRE_CLI_TESTS`
       # makes a missing binary a hard failure instead of a silent skip.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
       - name: Install pinned agent CLIs
@@ -91,7 +91,7 @@ jobs:
           # at BUILD TIME parsing the trusted Wayland protocol XML on Linux.
           # Neither is attacker-controlled, so the runtime-DoS advisories don't apply.
           cd src-tauri && cargo audit --ignore RUSTSEC-2026-0194 --ignore RUSTSEC-2026-0195
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
       - name: npm audit (prod deps)
