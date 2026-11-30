@@ -53,7 +53,7 @@ jobs:
           node-version: 20
       - name: Install pinned agent CLIs
         run: npm i -g @openai/codex@0.155.1 opencode-ai@1.18.31
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
