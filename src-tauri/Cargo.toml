@@ -146,7 +146,7 @@ time = { version = "0.3", features = ["parsing", "local-offset"] }
 # Even Agents S2c installer: cross-platform advisory file locks for package installs.
 fs2 = "0.4"
 # Native cross-OS open dialog for "Browse… a .even package" (AppKit / IFileDialog / GTK).
-rfd = "0.15"
+rfd = "0.18"
 # Persist imported saved-passwords encrypted at rest (AES-256-GCM) under a key
 # kept in the OS keychain, so they survive a restart without re-importing.
 aes-gcm = "0.10"
