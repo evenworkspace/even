@@ -34,7 +34,9 @@ const GOOSE_INSTALL =
 // Goose isn't installed, the install path runs first (exec $SHELL), so its message
 // stays visible and the clear never runs.
 function gooseCommand(env: string, attachMcp: boolean): string {
-  const ext = attachMcp ? ` --with-extension "node ${EVEN_MCP}"` : "";
+  // --no-profile: skip the user's own Goose extensions. With them loaded the base
+  // prompt alone can pass 32k tokens and every request fails with a context error.
+  const ext = ` --no-profile --with-builtin developer${attachMcp ? ` --with-extension "node ${EVEN_MCP}"` : ""}`;
   return `command -v goose >/dev/null 2>&1 || { ${GOOSE_INSTALL}; }; clear; ${env} goose session${ext}`;
 }
 
@@ -115,7 +117,7 @@ export function LlmsSection() {
     // Only genuinely capable, long-context models get Even's full toolset. Even's
     // MCP injects ~15k tokens of tool schemas, and Goose's own base prompt is ~12k,
     // so a ~32k window is the floor for leaving any room for the conversation.
-    const attachMcp = meta.tools && meta.paramsB >= 7 && meta.ctx >= 32768;
+    const attachMcp = meta.tools && meta.paramsB >= 7 && meta.ctx > 32768; // at exactly 32k, Even's tools made a 7B take ~2 min per reply
     const launch = async () => {
       const run = await llmsRun(id); // ensure running; base_url has no /v1 (Goose adds it)
       const ep = await llmsEndpoint(id);
