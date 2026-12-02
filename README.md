@@ -2,7 +2,7 @@
 
 **The agent-native workspace.** A native terminal, a real browser agents can drive, one-click self-hosted services, and local AI models, all in one window.
 
-Even is a desktop app where you and your AI agents work side by side. Agents get the same tools you use, not a chat box bolted onto an editor. They run commands in real terminal panes, navigate and fill in a real browser, launch services, and call 550+ SaaS APIs as tools. All of it runs under a deny-by-default policy with a tamper-evident audit trail.
+Even is a desktop app where you and your AI agents work side by side. Agents get the same tools you use, not a chat box bolted onto an editor. They run commands in real terminal panes, navigate and fill in a real browser, launch services, and call 1000+ SaaS APIs as tools. All of it runs under a deny-by-default policy with a tamper-evident audit trail.
 
 - Website: [even.dev](https://even.dev)
 - Download: [even.dev/download](https://even.dev/download) (macOS, Windows, Linux)
@@ -12,7 +12,7 @@ Even is a desktop app where you and your AI agents work side by side. Agents get
 
 - **A native terminal, shared with agents.** Claude Code, Codex, and opencode run in real panes next to yours. Watch them work, take over, or launch more agents into isolated folders.
 - **A real browser agents can drive.** A full tabbed browser (WKWebView/WebView2) with workspaces, downloads, ad blocking, and camera/mic support. Agents navigate, click, fill forms, and take screenshots through MCP tools.
-- **Even Connect.** 550+ SaaS services exposed to every agent. Keys stay in an on-device vault, and calls go straight from your machine to each API. No cloud proxy, no per-action billing.
+- **Even Connect.** 1000+ SaaS services exposed to every agent. Keys stay in an on-device vault, and calls go straight from your machine to each API. No cloud proxy, no per-action billing.
 - **Even Stacks.** One-click self-hosted services on Docker: n8n, Postgres, Grafana, Ollama, Qdrant and more.
 - **Local AI models.** Models built on llama.cpp for fully offline agent work, with recommendations based on your machine.
 - **Computers.** Local virtual machines that agents can see and operate.
