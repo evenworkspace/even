@@ -1,0 +1,490 @@
+{
+  "id": "plaid",
+  "name": "Plaid",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://production.plaid.com",
+  "docs": "https://raw.githubusercontent.com/plaid/plaid-openapi/master",
+  "use_case": "The Plaid REST API. Please see https://plaid.com/docs/api for more details.",
+  "domain": "plaid.com",
+  "aliases": [
+    "financial",
+    "the",
+    "plaid"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/plaid/plaid-openapi/master",
+    "steps": [
+      "Sign in to Plaid and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Plaid to Even: call connect_begin(\"plaid\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PLAID_API_KEY",
+    "in": "header",
+    "header": "PLAID-CLIENT-ID",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "accounts_get",
+      "description": "Retrieve accounts (POST /accounts/get)",
+      "method": "POST",
+      "path": "/accounts/get",
+      "body": "json",
+      "params": {
+        "access_token": {
+          "type": "string",
+          "in": "body",
+          "description": "The access token associated with the Item data is being requested for."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "An optional object to filter /accounts/get results."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "access_token"
+      ]
+    },
+    {
+      "name": "application_get",
+      "description": "Retrieve information about a Plaid application",
+      "method": "POST",
+      "path": "/application/get",
+      "body": "json",
+      "params": {
+        "application_id": {
+          "type": "string",
+          "in": "body",
+          "description": "This field will map to the application ID that is returned from /item/applications/list, or provided to the institution in an oauth redirect."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "application_id",
+        "client_id",
+        "secret"
+      ]
+    },
+    {
+      "name": "asset_report_create",
+      "description": "Create an Asset Report (POST /asset_report/create)",
+      "method": "POST",
+      "path": "/asset_report/create",
+      "body": "json",
+      "params": {
+        "access_tokens": {
+          "type": "array",
+          "in": "body",
+          "description": "An array of access tokens corresponding to the Items that will be included in the report. The assets product must have been initialized for the Items during l"
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "days_requested": {
+          "type": "integer",
+          "in": "body",
+          "description": "The maximum integer number of days of history to include in the Asset Report. If using Fannie Mae Day 1 Certainty, daysrequested must be at least 61 for new"
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "An optional object to filter /assetreport/create results. If provided, must be non-null. The optional user object is required for the report to be eligib"
+        },
+        "report_type": {
+          "type": "string",
+          "in": "body",
+          "description": "When set to VERIFICATIONOFEMPLOYMENT and the Asset Report is added to an Audit Copy Token, the Asset Report will be retrieved by Freddie Mac in the Verifica"
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "access_tokens",
+        "days_requested"
+      ]
+    },
+    {
+      "name": "asset_report_filter",
+      "description": "Filter Asset Report (POST /asset_report/filter)",
+      "method": "POST",
+      "path": "/asset_report/filter",
+      "body": "json",
+      "params": {
+        "account_ids_to_exclude": {
+          "type": "array",
+          "in": "body",
+          "description": "The accounts to exclude from the Asset Report, identified by accountid."
+        },
+        "asset_report_token": {
+          "type": "string",
+          "in": "body",
+          "description": "A token that can be provided to endpoints such as /assetreport/get or /assetreport/pdf/get to fetch or update an Asset Report."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "account_ids_to_exclude",
+        "asset_report_token"
+      ]
+    },
+    {
+      "name": "asset_report_get",
+      "description": "Retrieve an Asset Report",
+      "method": "POST",
+      "path": "/asset_report/get",
+      "body": "json",
+      "params": {
+        "asset_report_token": {
+          "type": "string",
+          "in": "body",
+          "description": "A token that can be provided to endpoints such as /assetreport/get or /assetreport/pdf/get to fetch or update an Asset Report."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "fast_report": {
+          "type": "boolean",
+          "in": "body",
+          "description": "true to fetch \"fast\" version of asset report. Defaults to false if omitted."
+        },
+        "include_insights": {
+          "type": "boolean",
+          "in": "body",
+          "description": "true if you would like to retrieve the Asset Report with Insights, false otherwise. This field defaults to false if omitted."
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "An optional object to filter or add data to /assetreport/get results. If provided, must be non-null."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "asset_report_token"
+      ]
+    },
+    {
+      "name": "asset_report_refresh",
+      "description": "Refresh an Asset Report (POST /asset_report/refresh)",
+      "method": "POST",
+      "path": "/asset_report/refresh",
+      "body": "json",
+      "params": {
+        "asset_report_token": {
+          "type": "string",
+          "in": "body",
+          "description": "The assetreporttoken returned by the original call to /assetreport/create"
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "days_requested": {
+          "type": "integer",
+          "in": "body",
+          "description": "The maximum number of days of history to include in the Asset Report. Must be an integer. If not specified, the value from the original call to /assetreport/c"
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "An optional object to filter /assetreport/refresh results. If provided, cannot be null. If not specified, the options from the original call to /assetr"
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "asset_report_token"
+      ]
+    },
+    {
+      "name": "asset_report_remove",
+      "description": "Delete an Asset Report (POST /asset_report/remove)",
+      "method": "POST",
+      "path": "/asset_report/remove",
+      "body": "json",
+      "params": {
+        "asset_report_token": {
+          "type": "string",
+          "in": "body",
+          "description": "A token that can be provided to endpoints such as /assetreport/get or /assetreport/pdf/get to fetch or update an Asset Report."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "asset_report_token"
+      ]
+    },
+    {
+      "name": "auth_get",
+      "description": "Retrieve auth data (POST /auth/get)",
+      "method": "POST",
+      "path": "/auth/get",
+      "body": "json",
+      "params": {
+        "access_token": {
+          "type": "string",
+          "in": "body",
+          "description": "The access token associated with the Item data is being requested for."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "An optional object to filter /auth/get results."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "access_token"
+      ]
+    },
+    {
+      "name": "bank_transfer_cancel",
+      "description": "Cancel a bank transfer (POST /bank_transfer/cancel)",
+      "method": "POST",
+      "path": "/bank_transfer/cancel",
+      "body": "json",
+      "params": {
+        "bank_transfer_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Plaid\u2019s unique identifier for a bank transfer."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "bank_transfer_id"
+      ]
+    },
+    {
+      "name": "bank_transfer_create",
+      "description": "Create a bank transfer (POST /bank_transfer/create)",
+      "method": "POST",
+      "path": "/bank_transfer/create",
+      "body": "json",
+      "params": {
+        "access_token": {
+          "type": "string",
+          "in": "body",
+          "description": "The Plaid accesstoken for the account that will be debited or credited."
+        },
+        "account_id": {
+          "type": "string",
+          "in": "body",
+          "description": "The Plaid accountid for the account that will be debited or credited."
+        },
+        "ach_class": {
+          "type": "string",
+          "in": "body",
+          "description": "Specifies the use case of the transfer. Required for transfers on an ACH network."
+        },
+        "amount": {
+          "type": "string",
+          "in": "body",
+          "description": "The amount of the bank transfer (decimal string with two digits of precision e.g. \"10.00\")."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "custom_tag": {
+          "type": "string",
+          "in": "body",
+          "description": "An arbitrary string provided by the client for storage with the bank transfer. May be up to 100 characters."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "The transfer description. Maximum of 10 characters."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "in": "body",
+          "description": "A random key provided by the client, per unique bank transfer. Maximum of 50 characters."
+        },
+        "iso_currency_code": {
+          "type": "string",
+          "in": "body",
+          "description": "The currency of the transfer amount , should be set to \"USD\"."
+        },
+        "metadata": {
+          "type": "object",
+          "in": "body",
+          "description": "The Metadata object is a mapping of client-provided string fields to any string value. The following limitations apply:"
+        },
+        "network": {
+          "type": "string",
+          "in": "body",
+          "description": "The network or rails used for the transfer. Valid options are ach, same-day-ach, or wire."
+        },
+        "origination_account_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Plaid\u2019s unique identifier for the origination account for this transfer. If you have more than one origination account, this value must be specified. Otherwise,"
+        }
+      },
+      "required": [
+        "access_token",
+        "account_id",
+        "amount",
+        "description",
+        "idempotency_key",
+        "iso_currency_code",
+        "network"
+      ]
+    },
+    {
+      "name": "bank_transfer_get",
+      "description": "Retrieve a bank transfer",
+      "method": "POST",
+      "path": "/bank_transfer/get",
+      "body": "json",
+      "params": {
+        "bank_transfer_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Plaid\u2019s unique identifier for a bank transfer."
+        },
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        }
+      },
+      "required": [
+        "bank_transfer_id"
+      ]
+    },
+    {
+      "name": "bank_transfer_list",
+      "description": "List bank transfers (POST /bank_transfer/list)",
+      "method": "POST",
+      "path": "/bank_transfer/list",
+      "body": "json",
+      "params": {
+        "client_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API clientid. The clientid is required and may be provided either in the PLAID-CLIENT-ID header or as part of a request body."
+        },
+        "count": {
+          "type": "integer",
+          "in": "body",
+          "description": "The maximum number of bank transfers to return."
+        },
+        "direction": {
+          "type": "string",
+          "in": "body",
+          "description": "Indicates the direction of the transfer: outbound for API-initiated transfers, or inbound for payments received by the FBO account."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "body",
+          "description": "The end datetime of bank transfers to list. This should be in RFC 3339 format (i.e. 2019-12-06T22:35:49Z)"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "body",
+          "description": "The number of bank transfers to skip before returning results."
+        },
+        "origination_account_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Filter bank transfers to only those originated through the specified origination account."
+        },
+        "secret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Plaid API secret. The secret is required and may be provided either in the PLAID-SECRET header or as part of a request body."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "body",
+          "description": "The start datetime of bank transfers to list. This should be in RFC 3339 format (i.e. 2019-12-06T22:35:49Z)"
+        }
+      }
+    }
+  ]
+}

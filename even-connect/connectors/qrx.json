@@ -1,0 +1,179 @@
+{
+  "id": "qrx",
+  "name": "QRX",
+  "version": "0.1.0",
+  "category": "Development",
+  "base_url": "https://qrx.codes/v1",
+  "docs": "https://qrx.codes/developers",
+  "use_case": "Create artistic, scannable QR codes from a text prompt and a destination URL, then retrieve the finished PNG and short link.",
+  "domain": "qrx.codes",
+  "aliases": [
+    "qr code",
+    "qr",
+    "artistic qr",
+    "qrcode",
+    "barcode"
+  ],
+  "key_guide": {
+    "url": "https://qrx.codes/developers/keys",
+    "steps": [
+      "Go to the API keys page at qrx.codes/developers/keys.",
+      "Click to create a new key.",
+      "Copy the secret; it is shown only once.",
+      "Store it as QRX_API_KEY and send it as a Bearer token."
+    ],
+    "key_hint": "qrx_live_... (QRX API key)"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect QRX to Even: call connect_begin(\"qrx\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "QRX_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_code",
+      "description": "Create a new artistic QR code from a prompt and a destination URL.",
+      "method": "POST",
+      "path": "/codes",
+      "body": "json",
+      "params": {
+        "destination": {
+          "type": "string",
+          "in": "body",
+          "description": "The URL the code opens when scanned."
+        },
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Words describing the picture the code is painted into."
+        },
+        "imageUrl": {
+          "type": "string",
+          "in": "body",
+          "description": "Public https URL of a picture to base the code on."
+        },
+        "style": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional style id for the artwork."
+        },
+        "callbackUrl": {
+          "type": "string",
+          "in": "body",
+          "description": "https URL QRX POSTs the finished code to."
+        }
+      },
+      "required": [
+        "destination"
+      ]
+    },
+    {
+      "name": "list_codes",
+      "description": "List your codes, optionally filtered by status and completion time.",
+      "method": "GET",
+      "path": "/codes",
+      "params": {
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by status, e.g. succeeded or failed."
+        },
+        "completedAfter": {
+          "type": "string",
+          "in": "query",
+          "description": "Only codes finished after this time."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor from a previous list."
+        }
+      }
+    },
+    {
+      "name": "get_code",
+      "description": "Get a single code by id, optionally waiting for it to finish.",
+      "method": "GET",
+      "path": "/codes/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The code id."
+        },
+        "wait": {
+          "type": "integer",
+          "in": "query",
+          "description": "Seconds to hold the request until the code finishes (max 50)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "update_code",
+      "description": "Change where a finished link code points on a Starter plan.",
+      "method": "PATCH",
+      "path": "/codes/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The code id."
+        },
+        "destination": {
+          "type": "string",
+          "in": "body",
+          "description": "The new URL the code should open."
+        }
+      },
+      "required": [
+        "id",
+        "destination"
+      ]
+    },
+    {
+      "name": "create_variation",
+      "description": "Make a new code from one of yours with a change to its picture.",
+      "method": "POST",
+      "path": "/codes/{id}/variations",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the succeeded code to vary."
+        },
+        "change": {
+          "type": "string",
+          "in": "body",
+          "description": "The change in words, e.g. more trees."
+        }
+      },
+      "required": [
+        "id",
+        "change"
+      ]
+    },
+    {
+      "name": "get_account",
+      "description": "Return your plan, codes left today, and rate limits.",
+      "method": "GET",
+      "path": "/account"
+    },
+    {
+      "name": "list_styles",
+      "description": "List the available artwork styles for codes.",
+      "method": "GET",
+      "path": "/styles"
+    }
+  ]
+}

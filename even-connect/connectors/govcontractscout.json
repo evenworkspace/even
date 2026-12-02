@@ -1,0 +1,164 @@
+{
+  "id": "govcontractscout",
+  "name": "GovContractScout",
+  "version": "0.1.0",
+  "category": "government",
+  "base_url": "https://scout.govbidportals.com/api/v1",
+  "docs": "https://scout.govbidportals.com/docs/api",
+  "use_case": "Search active US government contracts by NAICS code, state, keyword, value and deadline, and fetch one contract's details.",
+  "domain": "govbidportals.com",
+  "aliases": [
+    "government contracts",
+    "federal bids",
+    "procurement",
+    "naics",
+    "rfp search"
+  ],
+  "key_guide": {
+    "url": "https://scout.govbidportals.com/docs/api",
+    "steps": [
+      "Open the GovContractScout API docs at https://scout.govbidportals.com/docs/api.",
+      "Go to the API keys page linked from the docs and create a free key (100 requests per month).",
+      "Copy the key, which starts with gcs_live_. It is shown only once.",
+      "Paste the key into Even Connect when prompted."
+    ],
+    "key_hint": "gcs_live_... (GovContractScout API key)"
+  },
+  "connect_prompt": "Connect GovContractScout to Even: call connect_begin(\"govcontractscout\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOVCONTRACTSCOUT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_contracts",
+      "description": "Search active government contracts by NAICS, state, keyword, value range, agency and deadline.",
+      "method": "GET",
+      "path": "/contracts",
+      "params": {
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter state code."
+        },
+        "states": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated state codes."
+        },
+        "naics": {
+          "type": "string",
+          "in": "query",
+          "description": "NAICS code or prefix."
+        },
+        "naics_codes": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated exact NAICS codes."
+        },
+        "min_value": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum contract value in dollars."
+        },
+        "max_value": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum contract value in dollars."
+        },
+        "keyword": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword searched in contract titles."
+        },
+        "agency": {
+          "type": "string",
+          "in": "query",
+          "description": "Partial, case-insensitive agency name."
+        },
+        "due_after": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 date, deadline after."
+        },
+        "due_before": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 date, deadline before."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "active (default), expired or all."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "One of due_date, posted_date, value, title."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "asc or desc (default desc)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number (default 1, max 20)."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (default 20, max 100)."
+        }
+      }
+    },
+    {
+      "name": "get_contract",
+      "description": "Get the full details of one government contract by its UUID.",
+      "method": "GET",
+      "path": "/contracts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Contract UUID from a search result."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_states",
+      "description": "List the US states and codes that GovContractScout covers for contract search.",
+      "method": "GET",
+      "path": "/states",
+      "params": {}
+    },
+    {
+      "name": "search_naics_codes",
+      "description": "Look up NAICS industry codes by prefix or by name search.",
+      "method": "GET",
+      "path": "/naics",
+      "params": {
+        "prefix": {
+          "type": "string",
+          "in": "query",
+          "description": "NAICS prefix, 2 to 6 digits."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Case-insensitive name search."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "search_contracts"
+  }
+}

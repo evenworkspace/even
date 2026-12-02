@@ -1,0 +1,111 @@
+{
+  "id": "twenty",
+  "name": "Twenty",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.twenty.com",
+  "docs": "https://docs.twenty.com/developers/extend/api",
+  "use_case": "List people and other CRM records, and read the data model objects in a Twenty workspace.",
+  "domain": "twenty.com",
+  "aliases": [
+    "twenty",
+    "crm",
+    "contacts",
+    "people",
+    "companies"
+  ],
+  "key_guide": {
+    "url": "https://docs.twenty.com/developers/extend/api",
+    "steps": [
+      "Open Twenty and go to Settings, then Developers.",
+      "On the API tab, under API Keys, click 'Create API key'.",
+      "Enter a name, select a role and set an expiration date, then save.",
+      "Copy the key right away, because it is shown only once."
+    ],
+    "key_hint": "API key for the Authorization Bearer header"
+  },
+  "verify": {
+    "tool": "list_metadata_objects"
+  },
+  "connect_prompt": "Connect Twenty to Even: call connect_begin(\"twenty\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TWENTY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_metadata_objects",
+      "description": "List the data model objects in the workspace, including the nameSingular and id of each object.",
+      "method": "GET",
+      "path": "/rest/metadata/objects",
+      "params": {}
+    },
+    {
+      "name": "list_people",
+      "description": "List person records with selected fields and cursor pagination.",
+      "method": "GET",
+      "path": "/rest/people",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return, for example id,name,emails,company."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return (default 60, max 200)."
+        },
+        "starting_after": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to fetch the records after."
+        },
+        "ending_before": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to fetch the records before."
+        }
+      }
+    },
+    {
+      "name": "list_records",
+      "description": "List records of any workspace object by its plural API name, with field selection and cursor pagination.",
+      "method": "GET",
+      "path": "/rest/{objects}",
+      "params": {
+        "objects": {
+          "type": "string",
+          "in": "path",
+          "description": "Plural object name, for example people or companies."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return (default 60, max 200)."
+        },
+        "starting_after": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to fetch the records after."
+        },
+        "ending_before": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to fetch the records before."
+        }
+      },
+      "required": [
+        "objects"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "deeparteffects",
+  "name": "Deep Art Effects",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.deeparteffects.com/v1",
+  "docs": "https://deeparteffects.com",
+  "use_case": "Work with Deep Art Effects through its API.",
+  "domain": "deeparteffects.com",
+  "aliases": [
+    "media",
+    "deep",
+    "art",
+    "effects",
+    "deeparteffects"
+  ],
+  "key_guide": {
+    "url": "https://deeparteffects.com",
+    "steps": [
+      "Sign in to Deep Art Effects and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_noauth_result"
+  },
+  "connect_prompt": "Connect Deep Art Effects to Even: call connect_begin(\"deeparteffects\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEPARTEFFECTS_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_noauth_result",
+      "description": "GET /noauth/result (GET /noauth/result)",
+      "method": "GET",
+      "path": "/noauth/result",
+      "params": {
+        "submissionId": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "get_noauth_styles",
+      "description": "GET /noauth/styles (GET /noauth/styles)",
+      "method": "GET",
+      "path": "/noauth/styles",
+      "params": {}
+    },
+    {
+      "name": "post_noauth_upload",
+      "description": "POST /noauth/upload (POST /noauth/upload)",
+      "method": "POST",
+      "path": "/noauth/upload",
+      "body": "json",
+      "params": {
+        "imageBase64Encoded": {
+          "type": "string",
+          "in": "body",
+          "description": "Base64 decoded image"
+        },
+        "imageSize": {
+          "type": "integer",
+          "in": "body",
+          "description": "Image size in px. Picture will be resized for processing."
+        },
+        "optimizeForPrint": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Use this flag to get an artwork optimized for print."
+        },
+        "partnerId": {
+          "type": "string",
+          "in": "body",
+          "description": "The unique identifier for a partner with dedicated api access."
+        },
+        "styleId": {
+          "type": "string",
+          "in": "body",
+          "description": "The unique identifier for a style"
+        },
+        "useOriginalColors": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Use this flag to use the original color from your photo for the artwork."
+        }
+      }
+    }
+  ]
+}

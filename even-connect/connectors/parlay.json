@@ -1,0 +1,218 @@
+{
+  "id": "parlay",
+  "name": "Parlay",
+  "version": "0.1.0",
+  "category": "Sports & Fitness",
+  "base_url": "https://parlay-api.com/v1",
+  "docs": "https://parlay-api.com/docs",
+  "use_case": "Pull real-time sports odds, player props, consensus lines and line movement from many sportsbooks across 90+ sports.",
+  "domain": "parlay-api.com",
+  "aliases": [
+    "sports odds",
+    "betting odds",
+    "player props",
+    "sportsbook",
+    "odds api"
+  ],
+  "key_guide": {
+    "url": "https://parlay-api.com/signup",
+    "steps": [
+      "Go to parlay-api.com/signup and create an account. The free tier needs no card.",
+      "Copy your key from the dashboard at parlay-api.com/dashboard.",
+      "Store the key outside source control.",
+      "Send it in the X-API-Key header. Rotate it from the dashboard if it is ever exposed."
+    ],
+    "key_hint": "Parlay API key (free tier includes 1,000 credits per month)"
+  },
+  "verify": {
+    "tool": "list_sports"
+  },
+  "connect_prompt": "Connect Parlay to Even: call connect_begin(\"parlay\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PARLAY_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_sports",
+      "description": "List the sports and leagues available, with their sport keys. Costs no credits.",
+      "method": "GET",
+      "path": "/sports",
+      "params": {}
+    },
+    {
+      "name": "list_events",
+      "description": "List upcoming events for one sport within an optional start and end time window.",
+      "method": "GET",
+      "path": "/sports/{sport_key}/events",
+      "params": {
+        "sport_key": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport key from list_sports, for example basketball_nba."
+        },
+        "commenceTimeFrom": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest event start time, in ISO format."
+        },
+        "commenceTimeTo": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest event start time, in ISO format."
+        },
+        "dateFormat": {
+          "type": "string",
+          "in": "query",
+          "description": "Date format for the response: iso or unix."
+        }
+      },
+      "required": [
+        "sport_key"
+      ]
+    },
+    {
+      "name": "get_odds",
+      "description": "Get current odds for one sport across the requested regions, markets and bookmakers.",
+      "method": "GET",
+      "path": "/sports/{sport_key}/odds",
+      "params": {
+        "sport_key": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport key from list_sports."
+        },
+        "regions": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated bookmaker regions."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated markets, for example h2h."
+        },
+        "bookmakers": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated bookmaker keys to include."
+        },
+        "oddsFormat": {
+          "type": "string",
+          "in": "query",
+          "description": "Odds format, for example decimal or american."
+        },
+        "eventIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated event IDs to limit the results to."
+        }
+      },
+      "required": [
+        "sport_key"
+      ]
+    },
+    {
+      "name": "get_consensus",
+      "description": "Get the consensus line across sportsbooks for one sport and market.",
+      "method": "GET",
+      "path": "/sports/{sport_key}/consensus",
+      "params": {
+        "sport_key": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport key from list_sports."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Market to compare, for example h2h."
+        }
+      },
+      "required": [
+        "sport_key"
+      ]
+    },
+    {
+      "name": "get_player_props",
+      "description": "Get player prop odds for one sport, optionally for one event or player. Costs 3 credits per call.",
+      "method": "GET",
+      "path": "/sports/{sport_key}/props",
+      "params": {
+        "sport_key": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport key from list_sports."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Prop market names to include."
+        },
+        "bookmakers": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated bookmaker keys."
+        },
+        "player": {
+          "type": "string",
+          "in": "query",
+          "description": "Player name to filter by."
+        },
+        "eventId": {
+          "type": "string",
+          "in": "query",
+          "description": "Event ID to filter by."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results (1 to 10000)."
+        }
+      },
+      "required": [
+        "sport_key"
+      ]
+    },
+    {
+      "name": "get_line_movement",
+      "description": "Get how the odds for one event have moved over the last few hours. Costs 2 credits per call.",
+      "method": "GET",
+      "path": "/sports/{sport_key}/line-movement",
+      "params": {
+        "sport_key": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport key from list_sports."
+        },
+        "eventId": {
+          "type": "string",
+          "in": "query",
+          "description": "Event ID to track."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "Market to track, for example h2h."
+        },
+        "bookmaker": {
+          "type": "string",
+          "in": "query",
+          "description": "Bookmaker key to track."
+        },
+        "hours": {
+          "type": "integer",
+          "in": "query",
+          "description": "How many hours back to look (1 to 168)."
+        }
+      },
+      "required": [
+        "sport_key",
+        "eventId"
+      ]
+    }
+  ]
+}

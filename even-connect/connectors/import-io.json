@@ -1,0 +1,65 @@
+{
+  "id": "import-io",
+  "name": "Import.io",
+  "version": "0.1.0",
+  "category": "tools",
+  "base_url": "https://data.import.io",
+  "docs": "https://import.io",
+  "use_case": "Work with Import.io through its API.",
+  "domain": "import.io",
+  "aliases": [
+    "tools",
+    "import"
+  ],
+  "key_guide": {
+    "url": "https://import.io",
+    "steps": [
+      "Sign in to Import.io and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Import.io to Even: call connect_begin(\"import-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IMPORT_IO_API_KEY",
+    "in": "query",
+    "query": "_apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_extractor_extractor_id_csv_latest",
+      "description": "Get the latest crawl run results as a csv",
+      "method": "GET",
+      "path": "/extractor/{extractorId}/csv/latest",
+      "params": {
+        "extractorId": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the extractor to start get the latest crawl run data"
+        }
+      },
+      "required": [
+        "extractorId"
+      ]
+    },
+    {
+      "name": "get_extractor_extractor_id_json_latest",
+      "description": "Get the latest crawl run results as json",
+      "method": "GET",
+      "path": "/extractor/{extractorId}/json/latest",
+      "params": {
+        "extractorId": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the extractor to start get the latest crawl run data"
+        }
+      },
+      "required": [
+        "extractorId"
+      ]
+    }
+  ]
+}

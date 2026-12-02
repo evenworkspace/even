@@ -1,0 +1,188 @@
+{
+  "id": "medium-rapidapi",
+  "name": "Medium (via RapidAPI)",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://medium2.p.rapidapi.com",
+  "docs": "https://github.com/Medium/medium-api-docs",
+  "use_case": "Medium API helps you to quickly extract data from Medium's Website .",
+  "domain": "medium.com",
+  "aliases": [
+    "media",
+    "social",
+    "medium"
+  ],
+  "key_guide": {
+    "url": "https://github.com/Medium/medium-api-docs",
+    "steps": [
+      "Sign in to Medium (via RapidAPI) and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get"
+  },
+  "connect_prompt": "Connect Medium (via RapidAPI) to Even: call connect_begin(\"medium-rapidapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MEDIUM_RAPIDAPI_API_KEY",
+    "in": "header",
+    "header": "x-rapidapi-host",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get",
+      "description": "Get Welcome (GET /)",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "get_article_article_id",
+      "description": "Get Article Info (GET /article/{article_id})",
+      "method": "GET",
+      "path": "/article/{article_id}",
+      "params": {
+        "article_id": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique hash id assigned to every Medium Article."
+        }
+      },
+      "required": [
+        "article_id"
+      ]
+    },
+    {
+      "name": "get_latestposts_topic_slug",
+      "description": "Get Latest Posts (GET /latestposts/{topic_slug})",
+      "method": "GET",
+      "path": "/latestposts/{topic_slug}",
+      "params": {
+        "topic_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique string, usually hyphen-separated, representing a topic/niche, as classified by Medium."
+        }
+      },
+      "required": [
+        "topic_slug"
+      ]
+    },
+    {
+      "name": "get_list_list_id",
+      "description": "Get List Info (GET /list/{list_id})",
+      "method": "GET",
+      "path": "/list/{list_id}",
+      "params": {
+        "list_id": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique hash id assigned to every Medium List."
+        }
+      },
+      "required": [
+        "list_id"
+      ]
+    },
+    {
+      "name": "get_publication_publication_id",
+      "description": "Get Publication Info (GET /publication/{publication_id})",
+      "method": "GET",
+      "path": "/publication/{publication_id}",
+      "params": {
+        "publication_id": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique hash id assigned to every Medium Publication."
+        }
+      },
+      "required": [
+        "publication_id"
+      ]
+    },
+    {
+      "name": "get_user_user_id",
+      "description": "Get User Info (GET /user/{user_id})",
+      "method": "GET",
+      "path": "/user/{user_id}",
+      "params": {
+        "user_id": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique hash id assigned to every single Medium user."
+        }
+      },
+      "required": [
+        "user_id"
+      ]
+    },
+    {
+      "name": "get_article_article_id_content",
+      "description": "Get Article's Content (GET /article/{article_id}/content)",
+      "method": "GET",
+      "path": "/article/{article_id}/content",
+      "params": {
+        "article_id": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique hash id assigned to every Medium Article."
+        }
+      },
+      "required": [
+        "article_id"
+      ]
+    },
+    {
+      "name": "get_related_tags_tag",
+      "description": "Get Related Tags (GET /related_tags/{tag})",
+      "method": "GET",
+      "path": "/related_tags/{tag}",
+      "params": {
+        "tag": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique string, usually hyphen-separated, representing a class of content."
+        }
+      },
+      "required": [
+        "tag"
+      ]
+    },
+    {
+      "name": "get_list_list_id_articles",
+      "description": "Get List Articles (GET /list/{list_id}/articles)",
+      "method": "GET",
+      "path": "/list/{list_id}/articles",
+      "params": {
+        "list_id": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a unique hash id assigned to every Medium List."
+        }
+      },
+      "required": [
+        "list_id"
+      ]
+    },
+    {
+      "name": "get_publication_id_for_publication_slug",
+      "description": "Get Publication ID (GET /publication/id_for/{publication_slug})",
+      "method": "GET",
+      "path": "/publication/id_for/{publication_slug}",
+      "params": {
+        "publication_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "It's a lowercased hyphen-separated unique string alloted to each Medium Publication."
+        }
+      },
+      "required": [
+        "publication_slug"
+      ]
+    }
+  ]
+}

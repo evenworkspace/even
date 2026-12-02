@@ -1,0 +1,205 @@
+{
+  "id": "duceus",
+  "name": "Duceus",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.duceusapi.com",
+  "docs": "https://duceusapi.com/docs",
+  "use_case": "Search insider (PDMR) trades, major shareholdings and threshold events from EU, EEA and UK registers, plus issuer and holder data in one schema.",
+  "domain": "duceusapi.com",
+  "aliases": [
+    "insider trades",
+    "pdmr",
+    "shareholdings",
+    "major holders",
+    "insider dealing"
+  ],
+  "key_guide": {
+    "url": "https://duceusapi.com/account/keys",
+    "steps": [
+      "Create an account through the sign-up page on the Duceus website.",
+      "Open the API key page at /account/keys and generate a key.",
+      "Store the key in a secret manager. It is shown only once, and generating a new key revokes the old one."
+    ],
+    "key_hint": "API key sent as a Bearer token"
+  },
+  "verify": {
+    "tool": "list_transactions"
+  },
+  "connect_prompt": "Connect Duceus to Even: call connect_begin(\"duceus\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DUCEUS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_transactions",
+      "description": "List insider (PDMR) transactions, filterable by country, issuer, ISIN, LEI and type.",
+      "method": "GET",
+      "path": "/transactions",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code."
+        },
+        "issuer": {
+          "type": "string",
+          "in": "query",
+          "description": "Issuer name substring."
+        },
+        "isin": {
+          "type": "string",
+          "in": "query",
+          "description": "ISIN of the security."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 500, default 50."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to skip."
+        },
+        "published_after": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 datetime lower bound on publication."
+        }
+      }
+    },
+    {
+      "name": "list_holdings",
+      "description": "List major shareholdings disclosed by holders, filterable by country, issuer and ISIN.",
+      "method": "GET",
+      "path": "/holdings",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code."
+        },
+        "issuer": {
+          "type": "string",
+          "in": "query",
+          "description": "Issuer name substring."
+        },
+        "isin": {
+          "type": "string",
+          "in": "query",
+          "description": "ISIN of the security."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 500, default 50."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to skip."
+        }
+      }
+    },
+    {
+      "name": "list_threshold_events",
+      "description": "List shareholding threshold crossing events, above or below a minimum percentage.",
+      "method": "GET",
+      "path": "/threshold-events",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "ABOVE or BELOW."
+        },
+        "min_pct": {
+          "type": "number",
+          "in": "query",
+          "description": "Minimum percentage threshold."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 500, default 50."
+        }
+      }
+    },
+    {
+      "name": "list_issuers",
+      "description": "Search listed issuers by country, ISIN, LEI or name.",
+      "method": "GET",
+      "path": "/issuers",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code."
+        },
+        "isin": {
+          "type": "string",
+          "in": "query",
+          "description": "ISIN of the security."
+        },
+        "issuer": {
+          "type": "string",
+          "in": "query",
+          "description": "Issuer name substring."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        }
+      }
+    },
+    {
+      "name": "get_issuer",
+      "description": "Get one issuer by its id, including its identifiers and filings summary.",
+      "method": "GET",
+      "path": "/issuers/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Issuer id, for example iss_...."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_feed",
+      "description": "List the latest published disclosures across registers, optionally from one country.",
+      "method": "GET",
+      "path": "/feed",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code."
+        },
+        "published_after": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 datetime lower bound."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        }
+      }
+    }
+  ]
+}

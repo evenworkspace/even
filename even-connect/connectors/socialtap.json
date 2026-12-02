@@ -1,0 +1,115 @@
+{
+  "id": "socialtap",
+  "name": "SocialTap",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://socialtap.dev/v1",
+  "docs": "https://socialtap.dev/docs/",
+  "use_case": "Read public profiles, posts, repositories and search results from social platforms such as TikTok, Instagram, YouTube and GitHub in one schema.",
+  "domain": "socialtap.dev",
+  "aliases": [
+    "social media data",
+    "tiktok profile",
+    "instagram profile",
+    "youtube search",
+    "public posts"
+  ],
+  "key_guide": {
+    "url": "https://socialtap.dev/signup/",
+    "steps": [
+      "Sign up at socialtap.dev/signup. No card is needed, and signup includes free credits.",
+      "Copy your API key from the dashboard.",
+      "Store the key in an environment variable, outside source control."
+    ],
+    "key_hint": "API key from the SocialTap dashboard"
+  },
+  "connect_prompt": "Connect SocialTap to Even: call connect_begin(\"socialtap\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SOCIALTAP_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_tiktok_profile",
+      "description": "Get a public TikTok profile by username, profile link, user id or secUid.",
+      "method": "GET",
+      "path": "/tiktok/profile",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "TikTok username, profile link or user id."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "get_instagram_profile",
+      "description": "Get a public Instagram profile by username, user id or profile link.",
+      "method": "GET",
+      "path": "/instagram/profile",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram username, user id or profile link."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "search_youtube_posts",
+      "description": "Search YouTube videos, shorts and live streams by query text.",
+      "method": "GET",
+      "path": "/youtube/search_posts",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Words or phrase to search for."
+        },
+        "kind": {
+          "type": "string",
+          "in": "query",
+          "description": "all, video, short or live. Default all."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "relevance or popular. Default relevance."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, 1 to 30."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_github_repository",
+      "description": "Get details for a GitHub repository from an owner/name string or a GitHub link.",
+      "method": "GET",
+      "path": "/github/repository",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Repository as owner/name, github:owner/name or a github.com link."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "id": "localscreenshot",
+  "name": "localscreenshot",
+  "version": "0.1.0",
+  "category": "photography",
+  "base_url": "https://api.localscreenshot.com",
+  "docs": "https://docs.localscreenshot.com/overview",
+  "use_case": "Capture a screenshot or PDF of any public web page from many countries, and list or read past captures.",
+  "domain": "localscreenshot.com",
+  "aliases": [
+    "screenshot",
+    "page capture",
+    "pdf render",
+    "website preview",
+    "geo screenshot"
+  ],
+  "key_guide": {
+    "url": "https://docs.localscreenshot.com/auth",
+    "steps": [
+      "Sign in to your localscreenshot account at https://localscreenshot.com/dashboard.",
+      "Get your API key from the account (see the auth guide).",
+      "Store it as LOCALSCREENSHOT_API_KEY and send it in the Authorization header as a Bearer token."
+    ],
+    "key_hint": "Bearer token"
+  },
+  "verify": {
+    "tool": "list_countries"
+  },
+  "connect_prompt": "Connect localscreenshot to Even: call connect_begin(\"localscreenshot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LOCALSCREENSHOT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "take_screenshot",
+      "description": "Take a screenshot of a public web page and return the image or a JSON result.",
+      "method": "GET",
+      "path": "/v1/screenshot",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public page address to capture."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Capture the full scrollable page."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format such as png, jpeg, webp or pdf."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "list_screenshots",
+      "description": "List your screenshots, newest first.",
+      "method": "GET",
+      "path": "/v1/screenshots",
+      "params": {}
+    },
+    {
+      "name": "get_screenshot",
+      "description": "Read one of your screenshots by id.",
+      "method": "GET",
+      "path": "/v1/screenshots/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Screenshot id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_credits",
+      "description": "Check remaining credits, free monthly credits and plan limits.",
+      "method": "GET",
+      "path": "/v1/credits",
+      "params": {}
+    },
+    {
+      "name": "list_countries",
+      "description": "List the countries a screenshot can be taken from.",
+      "method": "GET",
+      "path": "/v1/countries",
+      "params": {}
+    }
+  ]
+}

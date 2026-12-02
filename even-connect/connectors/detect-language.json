@@ -1,0 +1,86 @@
+{
+  "id": "detect-language",
+  "name": "Detect Language",
+  "version": "0.1.0",
+  "category": "Text Analysis",
+  "base_url": "https://ws.detectlanguage.com/v3",
+  "docs": "https://detectlanguage.com/documentation/v3",
+  "use_case": "Detect the language of one or many texts, list supported languages and check the account status and remaining quota.",
+  "domain": "detectlanguage.com",
+  "aliases": [
+    "language detection",
+    "detect language",
+    "translation",
+    "text language",
+    "locale"
+  ],
+  "key_guide": {
+    "url": "https://detectlanguage.com/users/sign_up",
+    "steps": [
+      "Sign up for a Detect Language account.",
+      "Open the account page and copy your API key.",
+      "Paste the key into Even; it is sent as a Bearer token."
+    ]
+  },
+  "verify": {
+    "tool": "get_account_status"
+  },
+  "connect_prompt": "Connect Detect Language to Even: call connect_begin(\"detect-language\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DETECT_LANGUAGE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_status",
+      "description": "Show the account status and plan for this API key.",
+      "method": "GET",
+      "path": "/account/status",
+      "params": {}
+    },
+    {
+      "name": "list_languages",
+      "description": "List the languages that Detect Language can detect.",
+      "method": "GET",
+      "path": "/languages",
+      "params": {}
+    },
+    {
+      "name": "detect_language",
+      "description": "Detect the language of a single text and return the language code with confidence.",
+      "method": "POST",
+      "path": "/detect",
+      "body": "json",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "body",
+          "description": "The text to analyse, valid UTF-8."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "detect_languages_batch",
+      "description": "Detect the language of several texts in one request.",
+      "method": "POST",
+      "path": "/detect-batch",
+      "body": "json",
+      "params": {
+        "q": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of texts to analyse."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

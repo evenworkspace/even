@@ -1,0 +1,117 @@
+{
+  "id": "hyperserve",
+  "name": "Hyperserve",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://api.hyperserve.io",
+  "docs": "https://docs.hyperserve.io",
+  "use_case": "Create a video record, complete an upload, transcode to MP4 resolutions, and fetch public or signed private playback URLs.",
+  "domain": "hyperserve.io",
+  "aliases": [
+    "video hosting",
+    "video transcoding",
+    "video cdn",
+    "video upload",
+    "mp4"
+  ],
+  "key_guide": {
+    "url": "https://hyperserve.io/api-keys",
+    "steps": [
+      "Sign up for a free account at https://hyperserve.io/signup (14-day free tier, no card required).",
+      "Open the API keys page at https://hyperserve.io/api-keys and create a key.",
+      "Copy the key. It is sent as a plain X-API-KEY header value."
+    ],
+    "key_hint": "Hyperserve API key"
+  },
+  "connect_prompt": "Connect Hyperserve to Even: call connect_begin(\"hyperserve\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HYPERSERVE_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "create_video",
+      "description": "Create a video record and get an upload URL. Upload the file to uploadUrl, then call complete_upload.",
+      "method": "POST",
+      "path": "/api/video",
+      "body": "json",
+      "params": {
+        "filename": {
+          "type": "string",
+          "in": "body",
+          "description": "Original file name, for example clip.mov."
+        },
+        "resolutions": {
+          "type": "array",
+          "in": "body",
+          "description": "Output resolutions such as 480p or 1080p."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Whether the video is public."
+        }
+      },
+      "required": [
+        "filename"
+      ]
+    },
+    {
+      "name": "complete_upload",
+      "description": "Tell Hyperserve the file upload finished so it can verify the file and start transcoding.",
+      "method": "POST",
+      "path": "/api/video/{id}/complete-upload",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Video id returned by create_video."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_public_video",
+      "description": "Get a public video with its status (ready or fail) and resolution URLs.",
+      "method": "GET",
+      "path": "/api/video/{id}/public",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Video id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_private_video",
+      "description": "Get signed URLs for a private video that expire after the given number of seconds.",
+      "method": "GET",
+      "path": "/api/video/{id}/private/{EXPIRATION_SECONDS}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Video id."
+        },
+        "EXPIRATION_SECONDS": {
+          "type": "integer",
+          "in": "path",
+          "description": "How long the signed URLs stay valid, in seconds (for example 3600)."
+        }
+      },
+      "required": [
+        "id",
+        "EXPIRATION_SECONDS"
+      ]
+    }
+  ]
+}

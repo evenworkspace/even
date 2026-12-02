@@ -1,0 +1,140 @@
+{
+  "id": "drint",
+  "name": "Drint",
+  "version": "0.1.0",
+  "category": "Art & Design",
+  "base_url": "https://drint.io/api/v1",
+  "docs": "https://drint.io/developers",
+  "use_case": "Search 3D packaging mockups, render your artwork onto a mockup, and check your plan and usage.",
+  "domain": "drint.io",
+  "aliases": [
+    "packaging",
+    "mockup",
+    "dieline",
+    "print",
+    "3d mockup"
+  ],
+  "key_guide": {
+    "url": "https://drint.io/developers",
+    "steps": [
+      "Sign in to Drint and open Account, then Sign-in & security, then API keys.",
+      "Create a new API key. Keys start with drk_.",
+      "Copy the key now; Drint shows it only once.",
+      "Paste it into Even. It is sent as a Bearer token."
+    ],
+    "key_hint": "drk_... (API key)"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect Drint to Even: call connect_begin(\"drint\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DRINT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Show the API key's space, plan and monthly usage.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "search_mockups",
+      "description": "Search packaging mockups by keyword.",
+      "method": "GET",
+      "path": "/mockups",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (up to 50)."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code, e.g. en, vi, th, zh, ja."
+        }
+      }
+    },
+    {
+      "name": "get_mockup",
+      "description": "Get one packaging mockup by id.",
+      "method": "GET",
+      "path": "/mockups/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Mockup id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search_dielines",
+      "description": "Search die structures by FEFCO or ECMA code or by words such as mailer box.",
+      "method": "GET",
+      "path": "/dielines",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "A code such as 0201, or words such as mailer box."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "create_render",
+      "description": "Render a mockup with your artwork image and return the render job.",
+      "method": "POST",
+      "path": "/renders",
+      "body": "json",
+      "params": {
+        "mockup_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Mockup id to render onto."
+        },
+        "artwork_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public URL of the artwork image."
+        },
+        "mode": {
+          "type": "string",
+          "in": "body",
+          "description": "label or pattern."
+        },
+        "size": {
+          "type": "integer",
+          "in": "body",
+          "description": "Output size from 512 to 2048."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "png or webp."
+        }
+      },
+      "required": [
+        "mockup_id",
+        "artwork_url"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "haterpicks",
+  "name": "HaterPicks",
+  "version": "0.1.0",
+  "category": "sports",
+  "base_url": "https://www.haterpicks.app",
+  "docs": "https://www.haterpicks.app/api",
+  "use_case": "Compare Australian bookmaker odds and player props, check live scores and injury reports for major sports leagues.",
+  "domain": "haterpicks.app",
+  "aliases": [
+    "odds",
+    "sports betting",
+    "player props",
+    "scores",
+    "bookmakers"
+  ],
+  "key_guide": {
+    "url": "https://www.haterpicks.app/developer",
+    "steps": [
+      "Open the developer page linked above and sign in.",
+      "Create an API key on the Free plan, which needs no card and does not expire.",
+      "Keep the key on your server. Keys start with hp_live_.",
+      "Paste the key here. It is sent as a Bearer token."
+    ],
+    "key_hint": "hp_live_... (HaterPicks API key)"
+  },
+  "verify": {
+    "tool": "get_coverage"
+  },
+  "connect_prompt": "Connect HaterPicks to Even: call connect_begin(\"haterpicks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HATERPICKS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_coverage",
+      "description": "List the bookmakers with current prices, by sport. This endpoint needs no key.",
+      "method": "GET",
+      "path": "/api/v1/coverage",
+      "params": {
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Region code, such as us."
+        }
+      }
+    },
+    {
+      "name": "get_scores",
+      "description": "Get live scores for a league, or list the available league keys when league is omitted.",
+      "method": "GET",
+      "path": "/api/v1/scores",
+      "params": {
+        "league": {
+          "type": "string",
+          "in": "query",
+          "description": "League key. Omit to list all league keys."
+        }
+      }
+    },
+    {
+      "name": "get_odds",
+      "description": "Get live bookmaker odds, one row per market and line, optionally for one sport.",
+      "method": "GET",
+      "path": "/api/v1/odds",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "query",
+          "description": "Sport to filter by."
+        },
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Region code, such as us (Pro and Business plans)."
+        }
+      }
+    },
+    {
+      "name": "get_injuries",
+      "description": "Get the injury report for a sport (NBA and NFL).",
+      "method": "GET",
+      "path": "/api/v1/injuries",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "query",
+          "description": "Sport, such as nba."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,419 @@
+{
+  "id": "botify",
+  "name": "Botify",
+  "version": "0.1.0",
+  "category": "analytics",
+  "base_url": "https://api.botify.com/v1",
+  "docs": "https://developers.botify.com/",
+  "use_case": "Botify Saas API",
+  "domain": "botify.com",
+  "aliases": [
+    "analytics",
+    "tools",
+    "botify"
+  ],
+  "key_guide": {
+    "url": "https://developers.botify.com/",
+    "steps": [
+      "Sign in to Botify and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Botify to Even: call connect_begin(\"botify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BOTIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_project_analyses",
+      "description": "List all analyses for a project",
+      "method": "GET",
+      "path": "/analyses/{username}/{project_slug}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Number"
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Size"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug"
+      ]
+    },
+    {
+      "name": "get_analysis_summary",
+      "description": "Get an Analysis detail (GET /analyses/{username}/{project_slug}/{analysis_slug})",
+      "method": "GET",
+      "path": "/analyses/{username}/{project_slug}/{analysis_slug}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "analysis_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Analysis' identifier"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug",
+        "analysis_slug"
+      ]
+    },
+    {
+      "name": "get_user_projects",
+      "description": "List all active projects for the user",
+      "method": "GET",
+      "path": "/projects/{username}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Number"
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Size"
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "get_saved_filters",
+      "description": "List all the project's saved filters (each filter's name, ID and filter value)",
+      "method": "GET",
+      "path": "/projects/{username}/{project_slug}/filters",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Number"
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Size"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug"
+      ]
+    },
+    {
+      "name": "get_crawl_statistics",
+      "description": "Return global statistics for an analysis",
+      "method": "GET",
+      "path": "/analyses/{username}/{project_slug}/{analysis_slug}/crawl_statistics",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "analysis_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Analysis' identifier"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug",
+        "analysis_slug"
+      ]
+    },
+    {
+      "name": "get_saved_filter",
+      "description": "Retrieves a specific saved filter's name, ID and filter value",
+      "method": "GET",
+      "path": "/projects/{username}/{project_slug}/filters/{identifier}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "identifier": {
+          "type": "string",
+          "in": "path",
+          "description": "Saved Filter's identifier"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug",
+        "identifier"
+      ]
+    },
+    {
+      "name": "get_crawl_statistics_by_frequency",
+      "description": "Return crawl statistics grouped by time frequency (1 min, 5 mins or 60 min)",
+      "method": "GET",
+      "path": "/analyses/{username}/{project_slug}/{analysis_slug}/crawl_statistics/time",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "analysis_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Analysis' identifier"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "max number of elements to retrieve"
+        },
+        "frequency": {
+          "type": "string",
+          "in": "query",
+          "description": "Aggregation frequency"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug",
+        "analysis_slug",
+        "frequency"
+      ]
+    },
+    {
+      "name": "test_url_rewriting_rules",
+      "description": "Match and replace parts of a URL based on rules passed in POST data",
+      "method": "POST",
+      "path": "/projects/{username}/{project_slug}/features/url_rewriting/rules_validator",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug"
+      ]
+    },
+    {
+      "name": "get_crawl_statistics_urls",
+      "description": "Return a list of 1000 latest URLs crawled (all crawled URLs or only URLS with HTTP errors)",
+      "method": "GET",
+      "path": "/analyses/{username}/{project_slug}/{analysis_slug}/crawl_statistics/urls/{list_type}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "analysis_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Analysis' identifier"
+        },
+        "list_type": {
+          "type": "string",
+          "in": "path",
+          "description": "URLs list type (crawled URLs or error URLs)"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug",
+        "analysis_slug",
+        "list_type"
+      ]
+    },
+    {
+      "name": "get_project_urls_aggs",
+      "description": "Project Query aggregator",
+      "method": "POST",
+      "path": "/projects/{username}/{project_slug}/urls/aggs",
+      "body": "json",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "area": {
+          "type": "string",
+          "in": "query",
+          "description": "Analysis context to execute the queries"
+        },
+        "last_analysis_slug": {
+          "type": "string",
+          "in": "query",
+          "description": "Last analysis on the trend"
+        },
+        "nb_analyses": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max number of analysis to return"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug"
+      ]
+    },
+    {
+      "name": "get_ganalytics_orphan_urls",
+      "description": "List of Orphan URLs (GET /analyses/{username}/{project_slug}/{analysis_slug}/features/ganalytics/orphan_urls/{medium}/{source})",
+      "method": "GET",
+      "path": "/analyses/{username}/{project_slug}/{analysis_slug}/features/ganalytics/orphan_urls/{medium}/{source}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "analysis_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Analysis' identifier"
+        },
+        "medium": {
+          "type": "string",
+          "in": "path",
+          "description": "Type of traffic, value: 'organic' (from search engine)or 'social' (from a social network)"
+        },
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Traffic source, value: name of the search engine or social network"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Number"
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page Size"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug",
+        "analysis_slug",
+        "medium",
+        "source"
+      ]
+    },
+    {
+      "name": "get_links_percentiles",
+      "description": "Get inlinks percentiles (GET /analyses/{username}/{project_slug}/{analysis_slug}/features/links/percentiles)",
+      "method": "GET",
+      "path": "/analyses/{username}/{project_slug}/{analysis_slug}/features/links/percentiles",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "User's identifier"
+        },
+        "project_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project's identifier"
+        },
+        "analysis_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Analysis' identifier"
+        }
+      },
+      "required": [
+        "username",
+        "project_slug",
+        "analysis_slug"
+      ]
+    }
+  ]
+}

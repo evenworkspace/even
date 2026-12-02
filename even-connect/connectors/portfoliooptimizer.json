@@ -1,0 +1,229 @@
+{
+  "id": "portfoliooptimizer",
+  "name": "Portfolio Optimizer",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.portfoliooptimizer.io/v1",
+  "docs": "https://docs.portfoliooptimizer.io/",
+  "use_case": "Portfolio Optimizer is a Web API to analyze and optimize investment portfolios (collection of financial assets such as stocks, bonds, ETFs, crypto-currencies) using modern portfolio theory algorithms",
+  "domain": "portfoliooptimizer.io",
+  "aliases": [
+    "financial",
+    "portfolio",
+    "optimizer",
+    "portfoliooptimizer"
+  ],
+  "key_guide": {
+    "url": "https://docs.portfoliooptimizer.io/",
+    "steps": [
+      "Sign in to Portfolio Optimizer and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Portfolio Optimizer to Even: call connect_begin(\"portfoliooptimizer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PORTFOLIOOPTIMIZER_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "post_assets_analysis_absorption_ratio",
+      "description": "Absorption Ratio (POST /assets/analysis/absorption-ratio)",
+      "method": "POST",
+      "path": "/assets/analysis/absorption-ratio",
+      "body": "json",
+      "params": {
+        "assets": {
+          "type": "integer",
+          "in": "body",
+          "description": "The number of assets"
+        },
+        "assetsCovarianceMatrix": {
+          "type": "array",
+          "in": "body",
+          "description": "assetsCovarianceMatrixij is the covariance between the asset i and the asset j"
+        },
+        "assetsCovarianceMatrixEigenvectors": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "assets",
+        "assetsCovarianceMatrix"
+      ]
+    },
+    {
+      "name": "post_assets_correlation_matrix",
+      "description": "Correlation Matrix (POST /assets/correlation/matrix)",
+      "method": "POST",
+      "path": "/assets/correlation/matrix",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "post_assets_covariance_matrix",
+      "description": "Covariance Matrix (POST /assets/covariance/matrix)",
+      "method": "POST",
+      "path": "/assets/covariance/matrix",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "post_assets_kurtosis",
+      "description": "Kurtosis (POST /assets/kurtosis)",
+      "method": "POST",
+      "path": "/assets/kurtosis",
+      "body": "json",
+      "params": {
+        "assets": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "assets"
+      ]
+    },
+    {
+      "name": "post_assets_prices_adjusted",
+      "description": "Adjusted Prices (POST /assets/prices/adjusted)",
+      "method": "POST",
+      "path": "/assets/prices/adjusted",
+      "body": "json",
+      "params": {
+        "assets": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "assets"
+      ]
+    },
+    {
+      "name": "post_assets_returns",
+      "description": "Arithmetic Returns (POST /assets/returns)",
+      "method": "POST",
+      "path": "/assets/returns",
+      "body": "json",
+      "params": {
+        "assets": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "assets"
+      ]
+    },
+    {
+      "name": "post_assets_returns_simulation_bootstrap",
+      "description": "Bootstrap (POST /assets/returns/simulation/bootstrap)",
+      "method": "POST",
+      "path": "/assets/returns/simulation/bootstrap",
+      "body": "json",
+      "params": {
+        "assets": {
+          "type": "array",
+          "in": "body"
+        },
+        "bootstrapAverageBlockLength": {
+          "type": "number",
+          "in": "body",
+          "description": "The average length of the blocks to use in case the bootstrap method is 'stationaryBlock', in time periods; if not provided, defaults to the inverse of 3.15 t"
+        },
+        "bootstrapBlockLength": {
+          "type": "integer",
+          "in": "body",
+          "description": "The length of the blocks to use in case the bootstrap method is 'circularBlock', in time periods; if not provided, defaults to 3.15 the common length of the"
+        },
+        "bootstrapMethod": {
+          "type": "string",
+          "in": "body",
+          "description": "The bootstrap method to use"
+        },
+        "simulations": {
+          "type": "integer",
+          "in": "body",
+          "description": "The number of simulations to perform"
+        },
+        "simulationsLength": {
+          "type": "integer",
+          "in": "body",
+          "description": "The number of time period(s) to simulate per simulation; if not provided, defaults to the common length of the assetReturns arrays"
+        }
+      },
+      "required": [
+        "assets"
+      ]
+    },
+    {
+      "name": "post_assets_skewness",
+      "description": "Skewness (POST /assets/skewness)",
+      "method": "POST",
+      "path": "/assets/skewness",
+      "body": "json",
+      "params": {
+        "assets": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "assets"
+      ]
+    },
+    {
+      "name": "post_assets_variance",
+      "description": "Variance (POST /assets/variance)",
+      "method": "POST",
+      "path": "/assets/variance",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "post_assets_volatility",
+      "description": "Volatility (POST /assets/volatility)",
+      "method": "POST",
+      "path": "/assets/volatility",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "post_factors_residualization",
+      "description": "Residualization (POST /factors/residualization)",
+      "method": "POST",
+      "path": "/factors/residualization",
+      "body": "json",
+      "params": {
+        "factors": {
+          "type": "array",
+          "in": "body"
+        },
+        "residualizedFactor": {
+          "type": "integer",
+          "in": "body",
+          "description": "The index of the factor to residualize"
+        }
+      },
+      "required": [
+        "factors",
+        "residualizedFactor"
+      ]
+    },
+    {
+      "name": "post_portfolio_analysis_alpha",
+      "description": "Alpha (POST /portfolio/analysis/alpha)",
+      "method": "POST",
+      "path": "/portfolio/analysis/alpha",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

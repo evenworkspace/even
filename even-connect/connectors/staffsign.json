@@ -1,0 +1,76 @@
+{
+  "id": "staffsign",
+  "name": "staffSign",
+  "version": "0.1.0",
+  "category": "Documents & Productivity",
+  "base_url": "https://api.promotionbasis.de",
+  "docs": "https://staffsign.de/docs",
+  "use_case": "List and read employment contracts and contract templates in staffSign, the digital employment contract platform with QES/eIDAS signing.",
+  "domain": "staffsign.de",
+  "aliases": [
+    "contracts",
+    "employment contracts",
+    "hr documents",
+    "e-signature",
+    "staffing"
+  ],
+  "key_guide": {
+    "url": "https://staffsign.promotionbasis.de/login",
+    "steps": [
+      "Log in to the staffSign dashboard.",
+      "Open the API-Zugang section.",
+      "Click API-Key erstellen and optionally give it a title.",
+      "Copy the full key immediately. It is shown only once."
+    ],
+    "key_hint": "{userId}.{random part}"
+  },
+  "verify": {
+    "tool": "list_contracts"
+  },
+  "connect_prompt": "Connect staffSign to Even: call connect_begin(\"staffsign\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STAFFSIGN_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_contracts",
+      "description": "List employment contracts in staffSign with paging.",
+      "method": "GET",
+      "path": "/staffsign/contracts",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "itemsPerPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (default 30, max 100)."
+        }
+      }
+    },
+    {
+      "name": "list_contract_templates",
+      "description": "List contract templates in staffSign with paging.",
+      "method": "GET",
+      "path": "/staffsign/contract_templates",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "itemsPerPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page (default 30, max 100)."
+        }
+      }
+    }
+  ]
+}

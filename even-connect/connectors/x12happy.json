@@ -1,0 +1,179 @@
+{
+  "id": "x12happy",
+  "name": "12happy",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://be.12hpy.com/v1",
+  "docs": "https://be.12hpy.com/docs/api",
+  "use_case": "Create uptime monitors and read incidents, uptime and response-time reports for your sites.",
+  "domain": "12hpy.com",
+  "aliases": [
+    "uptime",
+    "monitoring",
+    "incidents",
+    "status pages",
+    "latency"
+  ],
+  "key_guide": {
+    "url": "https://be.12hpy.com/docs",
+    "steps": [
+      "Sign up for 12happy and log in.",
+      "Open your organization's API keys in settings.",
+      "Create a new API key.",
+      "Copy the key; send it as Authorization: Bearer."
+    ],
+    "key_hint": "mon_live_... (sent as Authorization: Bearer)"
+  },
+  "verify": {
+    "tool": "list_organizations"
+  },
+  "connect_prompt": "Connect 12happy to Even: call connect_begin(\"x12happy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "X12HAPPY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_organizations",
+      "description": "List the organizations the authenticated user belongs to.",
+      "method": "GET",
+      "path": "/organizations",
+      "params": {}
+    },
+    {
+      "name": "list_monitors",
+      "description": "List uptime monitors in an organization.",
+      "method": "GET",
+      "path": "/organizations/{organization}/monitors",
+      "params": {
+        "organization": {
+          "type": "string",
+          "in": "path",
+          "description": "Organization id."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        }
+      },
+      "required": [
+        "organization"
+      ]
+    },
+    {
+      "name": "get_monitor",
+      "description": "Get details of a single uptime monitor by id.",
+      "method": "GET",
+      "path": "/monitors/{monitor}",
+      "params": {
+        "monitor": {
+          "type": "string",
+          "in": "path",
+          "description": "Monitor id."
+        }
+      },
+      "required": [
+        "monitor"
+      ]
+    },
+    {
+      "name": "get_monitor_results",
+      "description": "List recent up/down check results for a monitor.",
+      "method": "GET",
+      "path": "/monitors/{monitor}/results",
+      "params": {
+        "monitor": {
+          "type": "string",
+          "in": "path",
+          "description": "Monitor id."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results."
+        },
+        "is_up": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Filter to up or down results."
+        }
+      },
+      "required": [
+        "monitor"
+      ]
+    },
+    {
+      "name": "get_monitor_uptime",
+      "description": "Get uptime percentage for a monitor.",
+      "method": "GET",
+      "path": "/monitors/{monitor}/uptime",
+      "params": {
+        "monitor": {
+          "type": "string",
+          "in": "path",
+          "description": "Monitor id."
+        }
+      },
+      "required": [
+        "monitor"
+      ]
+    },
+    {
+      "name": "get_monitor_latency",
+      "description": "Get response-time and latency data for a monitor.",
+      "method": "GET",
+      "path": "/monitors/{monitor}/latency",
+      "params": {
+        "monitor": {
+          "type": "string",
+          "in": "path",
+          "description": "Monitor id."
+        }
+      },
+      "required": [
+        "monitor"
+      ]
+    },
+    {
+      "name": "list_incidents",
+      "description": "List incidents for an organization.",
+      "method": "GET",
+      "path": "/organizations/{organization}/incidents",
+      "params": {
+        "organization": {
+          "type": "string",
+          "in": "path",
+          "description": "Organization id."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        }
+      },
+      "required": [
+        "organization"
+      ]
+    },
+    {
+      "name": "get_incident",
+      "description": "Get details of a single incident by id.",
+      "method": "GET",
+      "path": "/incidents/{incident}",
+      "params": {
+        "incident": {
+          "type": "string",
+          "in": "path",
+          "description": "Incident id."
+        }
+      },
+      "required": [
+        "incident"
+      ]
+    }
+  ]
+}

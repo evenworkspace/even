@@ -8,7 +8,7 @@ import {
   type ChatMessage,
   type PersistedMessage,
 } from "@/lib/agentChat";
-import { chatReset, chatStart, type ChatStreamMsg } from "@/lib/agentPackages";
+import { chatReset, chatStart, chatSteer, type ChatStreamMsg } from "@/lib/agentPackages";
 import {
   deleteThread,
   listThreads,
@@ -20,7 +20,7 @@ import {
   type ThreadInfo,
 } from "@/lib/agentThreads";
 
-export type SendOpts = { cwd?: string; agent?: string; model?: string; resumeSession?: string };
+export type SendOpts = { cwd?: string; agent?: string; model?: string; resumeSession?: string; channel?: string };
 
 // An agent can hold several chat threads, each its own conversation with its
 // own CLI sessions, running side by side. A thread is addressed by its KEY: the
@@ -324,9 +324,26 @@ function ensureStarted() {
       }
       return;
     }
-    const result = applyStreamEvent(s.messages[idx], p);
+    // A tool started before a mid-turn follow-up belongs to the reply above
+    // the follow-up: its input and result fill that block, instead of landing
+    // as a nameless block in the continued reply (and leaving the earlier one
+    // spinning).
+    let target = idx;
+    if ((p.kind === "tool" || p.kind === "tool_result") && p.toolId) {
+      const has = (m: ChatMessage) => m.parts.some((pt) => pt.type === "tool" && pt.tool.id === p.toolId);
+      if (!has(s.messages[idx])) {
+        // Tool ids are unique: the nearest earlier reply holding it is the one.
+        for (let i = idx - 1; i >= 0; i--) {
+          if (s.messages[i].role === "assistant" && has(s.messages[i])) {
+            target = i;
+            break;
+          }
+        }
+      }
+    }
+    const result = applyStreamEvent(s.messages[target], p);
     const messages = [...s.messages];
-    messages[idx] = result.message;
+    messages[target] = target === idx ? result.message : { ...result.message, pending: false };
     const done = result.done || p.kind === "done" || p.kind === "error";
 
     store.set(installId, { ...s, messages, streaming: !done });
@@ -342,9 +359,43 @@ function ensureStarted() {
   });
 }
 
+/** The agent + model each thread's running turn started with. A follow-up
+ *  steers that turn only while the choice is unchanged; after a switch it
+ *  waits and runs as the next turn, on the newly chosen agent/model. */
+const turnChoice = new Map<string, { agent: string; model: string }>();
+const choiceOf = (o?: SendOpts) => ({ agent: o?.agent ?? "", model: o?.model ?? "" });
+
 export function sendMessage(installId: string, text: string, opts?: SendOpts) {
   ensureStarted();
   const s = getOrCreate(installId);
+  const running = turnChoice.get(installId);
+  const next = choiceOf(opts);
+  const sameChoice = !running || (running.agent === next.agent && running.model === next.model);
+  // Mid-turn follow-up: steer the running turn (Claude, Codex and the others
+  // take it at their next step without stopping). It waits in the queue for
+  // the next turn when the agent cannot be steered or the user switched the
+  // agent or model since the turn started.
+  if (s.streaming && sameChoice && !opts?.channel?.startsWith("routine")) {
+    // Show it at once; then either it steers the running turn or it waits.
+    const userId = nextId();
+    store.set(installId, {
+      ...s,
+      messages: [...s.messages, { id: userId, role: "user" as const, parts: [{ type: "text" as const, text }] }],
+    });
+    persist(installId);
+    emitMeta(installId);
+    const { installId: agentId, thread } = splitKey(installId);
+    let p: Promise<boolean>;
+    try {
+      p = chatSteer(agentId, text, thread);
+    } catch {
+      p = Promise.resolve(false);
+    }
+    void p
+      .catch(() => false)
+      .then((ok) => (ok ? steered(installId, userId) : queueShown(installId, text, opts)));
+    return;
+  }
   if (s.streaming) {
     // Mid-run follow-up: show the message in the thread now, deliver it as the
     // next turn the moment the current one finishes.
@@ -358,6 +409,48 @@ export function sendMessage(installId: string, text: string, opts?: SendOpts) {
     return;
   }
   dispatch(installId, text, opts, true);
+}
+
+/** A follow-up was delivered into the running turn: show it in order, and let
+ *  the agent's continued output land in a NEW reply below it (the earlier
+ *  reply keeps what was said before the follow-up). */
+function steered(installId: string, userId: string) {
+  const s = store.get(installId);
+  if (!s) return;
+  let rid: string | undefined;
+  let oldAssistant: string | undefined;
+  for (const [r, v] of activeStreams) {
+    if (v.installId === installId) {
+      rid = r;
+      oldAssistant = v.assistantId;
+    }
+  }
+  // The turn ended in between: the bubble is shown and the agent has it.
+  if (!s.streaming || !rid) return;
+  const assistantId = nextId();
+  const messages = s.messages.map((m) => (m.id === oldAssistant ? { ...m, pending: false } : m));
+  // The continued reply goes right after the follow-up bubble.
+  const at = messages.findIndex((m) => m.id === userId);
+  const reply = { id: assistantId, role: "assistant" as const, parts: [], pending: true };
+  if (at === -1) messages.push(reply);
+  else messages.splice(at + 1, 0, reply);
+  activeStreams.set(rid, { installId, assistantId });
+  store.set(installId, { ...s, messages });
+  persist(installId);
+  emitMeta(installId);
+}
+
+/** Not steerable: the bubble is already shown; deliver it as the next turn. */
+function queueShown(installId: string, text: string, opts?: SendOpts) {
+  const s = getOrCreate(installId);
+  if (!s.streaming) {
+    // The turn ended while we asked: run it now (its bubble already exists).
+    dispatch(installId, text, opts, false);
+    return;
+  }
+  store.set(installId, { ...s, queue: [...s.queue, { text, opts }] });
+  persist(installId);
+  emitMeta(installId);
 }
 
 /** Start one agent turn. `addUserBubble` is false for queued follow-ups, whose
@@ -375,6 +468,7 @@ function dispatch(installId: string, text: string, opts: SendOpts | undefined, a
   ];
   store.set(installId, { ...s, messages, streaming: true });
   activeStreams.set(rid, { installId, assistantId });
+  turnChoice.set(installId, choiceOf(opts));
   emitMeta(installId);
   persist(installId);
 
@@ -385,6 +479,7 @@ function dispatch(installId: string, text: string, opts: SendOpts | undefined, a
     cwd: opts?.cwd,
     agent: opts?.agent,
     model: opts?.model,
+    channel: opts?.channel,
     // Continue whatever session this thread established with the agent about to
     // run. All three CLIs resume (claude --resume, codex exec resume, opencode
     // --session); restricting this to Claude is what left codex and opencode

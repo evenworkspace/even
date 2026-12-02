@@ -1,0 +1,180 @@
+{
+  "id": "chompthis",
+  "name": "Chomp Food Database",
+  "version": "0.1.0",
+  "category": "tools",
+  "base_url": "https://chompthis.com/api/v2",
+  "docs": "https://raw.githubusercontent.com/chompfoods/examples/master",
+  "use_case": "Important An API key is required for access to this API.",
+  "domain": "chompthis.com",
+  "aliases": [
+    "tools",
+    "chomp",
+    "food",
+    "database",
+    "chompthis"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/chompfoods/examples/master",
+    "steps": [
+      "Sign in to Chomp Food Database and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_food_branded_search_php"
+  },
+  "connect_prompt": "Connect Chomp Food Database to Even: call connect_begin(\"chompthis\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CHOMPTHIS_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_food_branded_barcode_php",
+      "description": "Get a branded food item using a barcode",
+      "method": "GET",
+      "path": "/food/branded/barcode.php",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "UPC/EAN barcode"
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "name": "get_food_branded_name_php",
+      "description": "Get a branded food item by name",
+      "method": "GET",
+      "path": "/food/branded/name.php",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Search for branded food items using a general food name keyword. This does not have to exactly match the \"official\" name for the food."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set maximum number of records you want the API to return. The default value is \"10.\""
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "This is how you paginate the search result. By default, you will see the first 10 records. You must increment the page number to access the next 10 records"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_food_branded_search_php",
+      "description": "Get data for branded food items using various search parameters",
+      "method": "GET",
+      "path": "/food/branded/search.php",
+      "params": {
+        "allergen": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that contain a specific allergen."
+        },
+        "brand": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that are owned by a specific brand."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods from a specific category."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that are sold in a specific country."
+        },
+        "diet": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that are considered compatible with a specific diet."
+        },
+        "ingredient": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that contain a specific ingredient."
+        },
+        "keyword": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that are associated with a specific keyword."
+        },
+        "mineral": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that contain a specific mineral."
+        },
+        "nutrient": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that contain a specific nutrient."
+        },
+        "palm_oil": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that contain a specific ingredient made using palm oil."
+        },
+        "trace": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that contain a specific trace ingredient."
+        },
+        "vitamin": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the search to only include branded foods that contain a specific vitamin."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set maximum number of records you want the API to return. The default value is \"10.\""
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "This is how you paginate the search result. By default, you will see the first 10 records. You must increment the page number to access the next 10 records"
+        }
+      }
+    },
+    {
+      "name": "get_food_ingredient_search_php",
+      "description": "Get raw/generic food ingredient item(s)",
+      "method": "GET",
+      "path": "/food/ingredient/search.php",
+      "params": {
+        "find": {
+          "type": "string",
+          "in": "query",
+          "description": "Search our database for a single ingredient or a specific set of ingredients."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set maximum number of records you want the API to return, per search term. The default value is \"1.\""
+        }
+      },
+      "required": [
+        "find"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "id": "finbridge",
+  "name": "FinBridge",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://mcp.gronox.kr/api/v1",
+  "docs": "https://finbridge.gronox.kr/docs",
+  "use_case": "Get official-source financials, segment and valuation data, peers and prices for listed companies in KR, US, JP and TW markets.",
+  "domain": "gronox.kr",
+  "aliases": [
+    "financials",
+    "stock fundamentals",
+    "korean stocks",
+    "valuation",
+    "peers"
+  ],
+  "key_guide": {
+    "url": "https://finbridge.gronox.kr",
+    "steps": [
+      "Open finbridge.gronox.kr and sign in with Google.",
+      "Find your issued API key, which starts with smcp_.",
+      "Use the key as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "smcp_... (Bearer token)"
+  },
+  "connect_prompt": "Connect FinBridge to Even: call connect_begin(\"finbridge\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FINBRIDGE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_company_profile",
+      "description": "Get the profile of a listed company in a given market.",
+      "method": "GET",
+      "path": "/companies/{market}/{symbol}",
+      "params": {
+        "market": {
+          "type": "string",
+          "in": "path",
+          "description": "Market code: kr, us, jp or tw."
+        },
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Company ticker or code, for example 005930 for KR or AAPL for US."
+        }
+      },
+      "required": [
+        "market",
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_financials",
+      "description": "Get annual or quarterly financial statements for a listed company.",
+      "method": "GET",
+      "path": "/companies/{market}/{symbol}/financials",
+      "params": {
+        "market": {
+          "type": "string",
+          "in": "path",
+          "description": "Market code: kr, us, jp or tw."
+        },
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Company ticker or code."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "annual or quarterly. Default annual."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of periods, 1 to 200. Default 40."
+        }
+      },
+      "required": [
+        "market",
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_valuation",
+      "description": "Get valuation multiples for a listed company.",
+      "method": "GET",
+      "path": "/companies/{market}/{symbol}/valuation",
+      "params": {
+        "market": {
+          "type": "string",
+          "in": "path",
+          "description": "Market code: kr, us, jp or tw."
+        },
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Company ticker or code."
+        },
+        "per_multiples": {
+          "type": "array",
+          "in": "query",
+          "description": "PER multiples to compute, 1 to 5 items."
+        },
+        "pbr_multiples": {
+          "type": "array",
+          "in": "query",
+          "description": "PBR multiples to compute, 1 to 5 items."
+        }
+      },
+      "required": [
+        "market",
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_peers",
+      "description": "Get peer companies for a listed company, ranked by size or segment overlap.",
+      "method": "GET",
+      "path": "/companies/{market}/{symbol}/peers",
+      "params": {
+        "market": {
+          "type": "string",
+          "in": "path",
+          "description": "Market code: kr, us, jp or tw."
+        },
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Company ticker or code."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of peers, 1 to 10. Default 5."
+        },
+        "rank": {
+          "type": "string",
+          "in": "query",
+          "description": "size or segments. Default size."
+        }
+      },
+      "required": [
+        "market",
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_prices",
+      "description": "Get historical stock prices for a listed company over a date range.",
+      "method": "GET",
+      "path": "/companies/{market}/{symbol}/prices",
+      "params": {
+        "market": {
+          "type": "string",
+          "in": "path",
+          "description": "Market code: kr, us, jp or tw."
+        },
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Company ticker or code."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of rows, 1 to 500. Default 60."
+        }
+      },
+      "required": [
+        "market",
+        "symbol"
+      ]
+    }
+  ]
+}

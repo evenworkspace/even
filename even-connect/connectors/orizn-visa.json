@@ -1,0 +1,133 @@
+{
+  "id": "orizn-visa",
+  "name": "Orizn Visa",
+  "version": "0.1.0",
+  "category": "transportation",
+  "base_url": "https://visa.orizn.app",
+  "docs": "https://visa.orizn.app/dashboard/docs",
+  "use_case": "Check visa requirements between passport and destination countries, compare passport strength scores and read live visa statistics.",
+  "domain": "orizn.app",
+  "aliases": [
+    "visa requirements",
+    "visa check",
+    "passport index",
+    "travel visa",
+    "passport score"
+  ],
+  "key_guide": {
+    "url": "https://visa.orizn.app/dashboard/docs",
+    "steps": [
+      "Open the Orizn Visa docs at visa.orizn.app/dashboard/docs.",
+      "Create an API key in the Orizn dashboard. Example keys start with orizn_visa_.",
+      "Copy the key. It is sent in the x-api-key header.",
+      "Some endpoints are public and need no key. Bulk and group checks need a paid plan."
+    ]
+  },
+  "verify": {
+    "tool": "get_visa_stats"
+  },
+  "connect_prompt": "Connect Orizn Visa to Even: call connect_begin(\"orizn-visa\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ORIZN_VISA_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "check_visa",
+      "description": "Quick visa check: whether a passport holder needs a visa for a destination country.",
+      "method": "GET",
+      "path": "/api/v1/visa/check",
+      "params": {
+        "passport": {
+          "type": "string",
+          "in": "query",
+          "description": "Passport country, ISO 3166-1 alpha-3, for example FRA."
+        },
+        "destination": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination country, ISO alpha-3, for example THA."
+        }
+      },
+      "required": [
+        "passport",
+        "destination"
+      ]
+    },
+    {
+      "name": "get_full_visa_details",
+      "description": "Get full visa requirement details for a passport and destination pair, in a chosen language.",
+      "method": "GET",
+      "path": "/api/v1/visa",
+      "params": {
+        "passport": {
+          "type": "string",
+          "in": "query",
+          "description": "Passport country, ISO alpha-3, for example FRA."
+        },
+        "destination": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination country, ISO alpha-3, for example JPN."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code such as en, fr, es or de. Default en."
+        }
+      },
+      "required": [
+        "passport",
+        "destination"
+      ]
+    },
+    {
+      "name": "get_passport_score",
+      "description": "Get the travel freedom score for a passport country.",
+      "method": "GET",
+      "path": "/api/v1/visa/score",
+      "params": {
+        "passport": {
+          "type": "string",
+          "in": "query",
+          "description": "Passport country, ISO alpha-3."
+        }
+      },
+      "required": [
+        "passport"
+      ]
+    },
+    {
+      "name": "compare_passport_scores",
+      "description": "Compare the travel freedom scores of two passport countries.",
+      "method": "GET",
+      "path": "/api/v1/visa/score/compare",
+      "params": {
+        "passport1": {
+          "type": "string",
+          "in": "query",
+          "description": "First passport country, ISO alpha-3."
+        },
+        "passport2": {
+          "type": "string",
+          "in": "query",
+          "description": "Second passport country, ISO alpha-3."
+        }
+      },
+      "required": [
+        "passport1",
+        "passport2"
+      ]
+    },
+    {
+      "name": "get_visa_stats",
+      "description": "Get aggregate visa statistics across the passport and destination dataset.",
+      "method": "GET",
+      "path": "/api/v1/visa/stats",
+      "params": {}
+    }
+  ]
+}

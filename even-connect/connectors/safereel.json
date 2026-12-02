@@ -1,0 +1,84 @@
+{
+  "id": "safereel",
+  "name": "SafeReel",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://api.safereel.ai",
+  "docs": "https://safereel.ai/docs",
+  "use_case": "Submit a video by public URL for NSFW and safety review, poll the job for its verdict and flagged timestamps, and check service status.",
+  "domain": "safereel.ai",
+  "aliases": [
+    "nsfw detection",
+    "content moderation",
+    "video moderation",
+    "safety scan",
+    "image moderation"
+  ],
+  "key_guide": {
+    "url": "https://safereel.ai/dash",
+    "steps": [
+      "Open https://safereel.ai/dash and sign in with the magic link sent to your email (no password).",
+      "Open API keys in the dashboard and create a new key.",
+      "Copy the key now. It is shown only once. Keys start with sr_live_."
+    ],
+    "key_hint": "sr_live_... (SafeReel API key)"
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect SafeReel to Even: call connect_begin(\"safereel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SAFEREEL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "submit_video",
+      "description": "Submit a video by public URL for safety review. Returns a job id to poll.",
+      "method": "POST",
+      "path": "/v1/videos",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public URL of the video."
+        },
+        "webhook_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional URL to receive the result when the job finishes."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_video",
+      "description": "Get a video review job by id: status, verdict and flagged timestamps.",
+      "method": "GET",
+      "path": "/v1/videos/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id returned by submit_video."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_status",
+      "description": "Get the public SafeReel service status.",
+      "method": "GET",
+      "path": "/v1/status",
+      "params": {}
+    }
+  ]
+}

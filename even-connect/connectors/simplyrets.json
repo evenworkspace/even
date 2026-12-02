@@ -1,0 +1,303 @@
+{
+  "id": "simplyrets",
+  "name": "SimplyRETS",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.simplyrets.com",
+  "docs": "https://docs.simplyrets.com/api/assets",
+  "use_case": "The SimplyRETS API is an exciting step towards making it easier for developers and real estate agents to build something awesome with real estate data!",
+  "domain": "simplyrets.com",
+  "aliases": [
+    "simplyrets",
+    "api"
+  ],
+  "key_guide": {
+    "url": "https://docs.simplyrets.com/api/assets",
+    "steps": [
+      "Sign in to SimplyRETS and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_openhouses"
+  },
+  "connect_prompt": "Connect SimplyRETS to Even: call connect_begin(\"simplyrets\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SIMPLYRETS_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "get_openhouses",
+      "description": "The SimplyRETS OpenHouses API",
+      "method": "GET",
+      "path": "/openhouses",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Request listings by a specific property type. This"
+        },
+        "listingId": {
+          "type": "string",
+          "in": "query",
+          "description": "Request openhouses for a specific listingId."
+        },
+        "cities": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the openhouses returned by a list of valid cities."
+        },
+        "brokers": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the listings returned by brokerage with a Broker ID."
+        },
+        "agent": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the listings returned by an agent ID. Note, the"
+        },
+        "minprice": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a minimum price."
+        },
+        "startdate": {
+          "type": "string",
+          "in": "query",
+          "description": "Scheduled date and time of the open house showing"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Increase the offset parameter by the limit to go to the"
+        },
+        "lastId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Used as a cursor for pagination."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set the number of listings to return in the response."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort the response by a specific field. Values starting"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "Include a extra fields which are not in the default"
+        }
+      }
+    },
+    {
+      "name": "get_properties",
+      "description": "The SimplyRETS Listings API",
+      "method": "GET",
+      "path": "/properties",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "A textual keyword search. This parameter will search the following"
+        },
+        "status": {
+          "type": "array",
+          "in": "query",
+          "description": "Request listings by a specific status. This parameter"
+        },
+        "type": {
+          "type": "array",
+          "in": "query",
+          "description": "Request listings by a specific property type. This"
+        },
+        "subtype": {
+          "type": "array",
+          "in": "query",
+          "description": "Request listings by a specific property sub type."
+        },
+        "agent": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter the listings returned by an agent ID. Note, the"
+        },
+        "brokers": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the listings returned by brokerage with a Broker"
+        },
+        "minprice": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a minimum price."
+        },
+        "maxprice": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a maximum price"
+        },
+        "minarea": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a minimum area size in Sq Ft."
+        },
+        "maxarea": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a maximum area size in Sq Ft."
+        },
+        "minbaths": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a minimum number of bathrooms."
+        },
+        "maxbaths": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a maximum number of bathrooms."
+        },
+        "minbeds": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a minimum number of bedrooms."
+        },
+        "maxbeds": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a maximum number of bedrooms."
+        },
+        "maxdom": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a maximum number of days on market."
+        },
+        "minyear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter listings by a setting a minimum year built."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set the number of listings to return in the response."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Increase the offset parameter by the limit to go to the"
+        },
+        "lastId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Used as a cursor for pagination. When using lastId, the sort parameter"
+        },
+        "vendor": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to specify the vendor (MLS) to search from. This"
+        },
+        "postalCodes": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the listings returned by postal codes / zip"
+        },
+        "features": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the listings by specific interior features. You"
+        },
+        "water": {
+          "type": "string",
+          "in": "query",
+          "description": "Query water/waterfront listings only. Specify true to"
+        },
+        "neighborhoods": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the listings returned by specific neighborhoods and"
+        },
+        "cities": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the listings returned by specific cities. You can"
+        },
+        "counties": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter the listings returned by specific counties. You can"
+        },
+        "points": {
+          "type": "array",
+          "in": "query",
+          "description": "Return listings that are within a set of latitude"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "Include a extra fields which are not in the default"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort the response by a specific field. Values starting"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "When set to false, The X-Total-Count header will not"
+        }
+      }
+    },
+    {
+      "name": "get_openhouses_open_house_key",
+      "description": "Single OpenHouse Endpoint",
+      "method": "GET",
+      "path": "/openhouses/{openHouseKey}",
+      "params": {
+        "openHouseKey": {
+          "type": "integer",
+          "in": "path",
+          "description": "A unique OpenHouse identification key"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "Include a extra fields which are not in the default"
+        }
+      },
+      "required": [
+        "openHouseKey"
+      ]
+    },
+    {
+      "name": "get_properties_mls_id",
+      "description": "Single Listing Endpoint (GET /properties/{mlsId})",
+      "method": "GET",
+      "path": "/properties/{mlsId}",
+      "params": {
+        "mlsId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The mlsId field is a unique identifier which is specific"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "Include a extra fields which are not in the default"
+        }
+      },
+      "required": [
+        "mlsId"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "crime-data",
+  "name": "Crime Data",
+  "version": "0.1.0",
+  "category": "government",
+  "base_url": "https://crimedata.dev",
+  "docs": "https://crimedata.dev/docs",
+  "use_case": "Search police-reported incidents near a location in 12 US cities, list city coverage and check the monthly API quota.",
+  "domain": "crimedata.dev",
+  "aliases": [
+    "crime",
+    "police reports",
+    "incidents",
+    "safety",
+    "neighborhood crime"
+  ],
+  "key_guide": {
+    "url": "https://crimedata.dev/#key",
+    "steps": [
+      "Open https://crimedata.dev/#key and get a free API key.",
+      "Store the key as CRIME_API_KEY.",
+      "Send it in the x-api-key header with each request. Check /v1/usage for your monthly quota."
+    ],
+    "key_hint": "API key"
+  },
+  "verify": {
+    "tool": "list_cities"
+  },
+  "connect_prompt": "Connect Crime Data to Even: call connect_begin(\"crime-data\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRIME_DATA_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_incidents",
+      "description": "Search police-reported incidents within a radius of a latitude and longitude, with cursor paging.",
+      "method": "GET",
+      "path": "/v1/incidents",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude of the search centre."
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude of the search centre."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max incidents to return."
+        },
+        "next_cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from the previous page to fetch the next page."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ]
+    },
+    {
+      "name": "list_cities",
+      "description": "List the cities covered, with dataset and licence information.",
+      "method": "GET",
+      "path": "/v1/cities",
+      "params": {}
+    },
+    {
+      "name": "check_usage",
+      "description": "Check your monthly API quota and how much you have used.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    }
+  ]
+}

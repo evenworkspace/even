@@ -1,0 +1,433 @@
+{
+  "id": "swaggerhub",
+  "name": "SwaggerHub",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.swaggerhub.com",
+  "docs": "https://api.swaggerhub.com/apis/swagger-hub/registry-api/1.0.66",
+  "use_case": "Overview Use SwaggerHub Registry API to access, manage, and update the following resources in SwaggerHub, bypassing the web interface: APIs Domains Integrations Projects Templates SwaggerHub also prov",
+  "domain": "swaggerhub.com",
+  "aliases": [
+    "developer tools",
+    "swaggerhub",
+    "registry"
+  ],
+  "key_guide": {
+    "url": "https://api.swaggerhub.com/apis/swagger-hub/registry-api/1.0.66",
+    "steps": [
+      "Sign in to SwaggerHub and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "search_apis"
+  },
+  "connect_prompt": "Connect SwaggerHub to Even: call connect_begin(\"swaggerhub\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SWAGGERHUB_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_apis",
+      "description": "Search APIs (GET /apis)",
+      "method": "GET",
+      "path": "/apis",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text query to match"
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Matches against published state of the spec:"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to return"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page (1 .. 100)"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort criteria of result set:"
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order"
+        }
+      }
+    },
+    {
+      "name": "get_integrations",
+      "description": "Get all integrations configured for the specified API version",
+      "method": "GET",
+      "path": "/apis/{owner}/{api}/{version}/integrations",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "path",
+          "description": "API owner (organization or user, case-sensitive)"
+        },
+        "api": {
+          "type": "string",
+          "in": "path",
+          "description": "API name (case-sensitive)"
+        },
+        "version": {
+          "type": "string",
+          "in": "path",
+          "description": "Version identifier"
+        }
+      },
+      "required": [
+        "owner",
+        "api",
+        "version"
+      ]
+    },
+    {
+      "name": "search_domains",
+      "description": "Search domains (GET /domains)",
+      "method": "GET",
+      "path": "/domains",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text query to match"
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Matches against published state of the spec:"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to return"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page (1 .. 100)"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort criteria of result set:"
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order"
+        }
+      }
+    },
+    {
+      "name": "get_user_projects",
+      "description": "Get all projects that a user has access to",
+      "method": "GET",
+      "path": "/projects",
+      "params": {
+        "nameOnly": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return the project information excluding APIs and domains"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to return"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page (1 .. 100)"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort criteria or result set:"
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order"
+        }
+      }
+    },
+    {
+      "name": "get_templates",
+      "description": "Retrieve a list of templates for an owner",
+      "method": "GET",
+      "path": "/templates",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "query",
+          "description": "Owner name"
+        }
+      }
+    },
+    {
+      "name": "search_apis_and_domains",
+      "description": "Retrieve a list of currently defined APIs, domains, and templates in APIs.json format",
+      "method": "GET",
+      "path": "/specs",
+      "params": {
+        "specType": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of definitions to search:"
+        },
+        "visibility": {
+          "type": "string",
+          "in": "query",
+          "description": "The visibility of a definition in SwaggerHub:"
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Matches against published state of the spec:"
+        },
+        "owner": {
+          "type": "string",
+          "in": "query",
+          "description": "API or domain owner. Can be username or organization name. Case-sensitive."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text query to match"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to return"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page (1 .. 100)"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort criteria of result set:"
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order"
+        }
+      }
+    },
+    {
+      "name": "get_integration_by_id",
+      "description": "Get integration settings",
+      "method": "GET",
+      "path": "/apis/{owner}/{api}/{version}/integrations/{integrationId}",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "path",
+          "description": "API owner (organization or user, case-sensitive)"
+        },
+        "api": {
+          "type": "string",
+          "in": "path",
+          "description": "API name (case-sensitive)"
+        },
+        "version": {
+          "type": "string",
+          "in": "path",
+          "description": "Version identifier"
+        },
+        "integrationId": {
+          "type": "string",
+          "in": "path",
+          "description": "Integration ID (case-sensitive). To get the available integration IDs, use GET /apis/{owner}/{api}/{version}/integrations"
+        }
+      },
+      "required": [
+        "owner",
+        "api",
+        "version",
+        "integrationId"
+      ]
+    },
+    {
+      "name": "get_owner_domains",
+      "description": "Get a list of domains of the specified owner",
+      "method": "GET",
+      "path": "/domains/{owner}",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain owner (organization or user, case-sensitive)"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to return"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page (1 .. 100)"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort criteria of result set:"
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order"
+        }
+      },
+      "required": [
+        "owner"
+      ]
+    },
+    {
+      "name": "get_org_projects_v2",
+      "description": "Get all projects of an organization",
+      "method": "GET",
+      "path": "/projects/{owner}",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "path",
+          "description": "Organization name (case-sensitive)"
+        },
+        "nameOnly": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return the project information excluding APIs and domains"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to return"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page (1 .. 100)"
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order"
+        }
+      },
+      "required": [
+        "owner"
+      ]
+    },
+    {
+      "name": "get_template_versions",
+      "description": "Retrieve an APIs.json listing for all template versions for an owner and template",
+      "method": "GET",
+      "path": "/templates/{owner}/{templateId}",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "path",
+          "description": "API, domain, or template owner identifier (case-sensitive)"
+        },
+        "templateId": {
+          "type": "string",
+          "in": "path",
+          "description": "Template identifier"
+        }
+      },
+      "required": [
+        "owner",
+        "templateId"
+      ]
+    },
+    {
+      "name": "get_owner_apis",
+      "description": "Get a list of APIs of the specified owner",
+      "method": "GET",
+      "path": "/apis/{owner}",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "path",
+          "description": "API owner (organization or user, case-sensitive)"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to return"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page (1 .. 100)"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort criteria of result set:"
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order"
+        }
+      },
+      "required": [
+        "owner"
+      ]
+    },
+    {
+      "name": "create_integration",
+      "description": "Create an integration for the specified API and version",
+      "method": "POST",
+      "path": "/apis/{owner}/{api}/{version}/integrations",
+      "body": "json",
+      "params": {
+        "owner": {
+          "type": "string",
+          "in": "path",
+          "description": "API owner (organization or user, case-sensitive)"
+        },
+        "api": {
+          "type": "string",
+          "in": "path",
+          "description": "API name (case-sensitive)"
+        },
+        "version": {
+          "type": "string",
+          "in": "path",
+          "description": "Version identifier"
+        }
+      },
+      "required": [
+        "owner",
+        "api",
+        "version"
+      ]
+    }
+  ]
+}

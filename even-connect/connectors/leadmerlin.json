@@ -1,0 +1,189 @@
+{
+  "id": "leadmerlin",
+  "name": "LeadMerlin",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.leadmerlin.com/api/v2",
+  "docs": "https://leadmerlin.com/docs/",
+  "use_case": "Find local business leads from Google Maps enriched with owner names, checked emails and website tech stack.",
+  "domain": "leadmerlin.com",
+  "aliases": [
+    "local leads",
+    "google maps leads",
+    "email finder",
+    "lead generation",
+    "business leads"
+  ],
+  "key_guide": {
+    "url": "https://app.leadmerlin.com/dashboard",
+    "steps": [
+      "Sign in or start a free account at LeadMerlin.",
+      "The API key is created automatically when you sign up.",
+      "Open the dashboard to copy or roll the key, which starts with lm_.",
+      "Send it as the x-api-key header on every request."
+    ],
+    "key_hint": "lm_... (LeadMerlin API key)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect LeadMerlin to Even: call connect_begin(\"leadmerlin\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LEADMERLIN_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "find_locations",
+      "description": "Fuzzy search for cities and regions and return location codes for searches.",
+      "method": "GET",
+      "path": "/locations",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "City or region name to search for, for example denver."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "start_search",
+      "description": "Start an async Google Maps business search by keyword and location codes.",
+      "method": "POST",
+      "path": "/searches",
+      "body": "json",
+      "params": {
+        "keyword": {
+          "type": "string",
+          "in": "body",
+          "description": "Business niche or keyword to search for, for example electrician."
+        },
+        "location_codes": {
+          "type": "array",
+          "in": "body",
+          "description": "One to five location codes from find_locations."
+        },
+        "strictness": {
+          "type": "string",
+          "in": "body",
+          "description": "Filtering level: off, moderate or strict."
+        },
+        "max_leads": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optional cap on businesses charged and enriched for this search."
+        },
+        "exclude_exported": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Skip businesses already exported as CSV in an earlier job."
+        },
+        "webhook_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional HTTPS URL that receives a signed POST when the job ends."
+        }
+      },
+      "required": [
+        "keyword",
+        "location_codes"
+      ]
+    },
+    {
+      "name": "get_job",
+      "description": "Get the status, progress and counts of a search or enrichment job.",
+      "method": "GET",
+      "path": "/jobs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id returned when the search or enrichment started."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_jobs",
+      "description": "List recent search and enrichment jobs, optionally filtered by status.",
+      "method": "GET",
+      "path": "/jobs",
+      "params": {
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter jobs by status such as queued, completed or failed."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of jobs to return, up to 100."
+        }
+      }
+    },
+    {
+      "name": "get_results",
+      "description": "Page through the enriched businesses produced by a completed job.",
+      "method": "GET",
+      "path": "/jobs/{id}/results",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id to fetch enriched results for."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, up to 200."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to no_website to also return listings without a website."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "cancel_job",
+      "description": "Cancel a queued or running job and refund leads not yet enriched.",
+      "method": "POST",
+      "path": "/jobs/{id}/cancel",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id to cancel."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_saved_searches",
+      "description": "List the saved search recipes stored on the account.",
+      "method": "GET",
+      "path": "/saved-searches",
+      "params": {}
+    },
+    {
+      "name": "get_usage",
+      "description": "Show the account balance, monthly credits and phone lookup allowance.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    }
+  ]
+}

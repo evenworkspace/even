@@ -1,0 +1,91 @@
+{
+  "id": "requesty",
+  "name": "Requesty",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://router.requesty.ai",
+  "docs": "https://docs.requesty.ai",
+  "use_case": "Route OpenAI-compatible chat requests to 600+ LLMs through one key, list available and managed models, and send Anthropic-style messages.",
+  "domain": "requesty.ai",
+  "aliases": [
+    "llm router",
+    "openai compatible",
+    "model gateway",
+    "llm"
+  ],
+  "key_guide": {
+    "url": "https://app.requesty.ai/api-keys",
+    "steps": [
+      "Sign up or log in at app.requesty.ai.",
+      "Open the API Keys page at app.requesty.ai/api-keys.",
+      "Create a new API key.",
+      "Paste the key into Even when connecting Requesty. Free models need no credit card."
+    ],
+    "key_hint": "Requesty API key"
+  },
+  "verify": {
+    "tool": "list_models"
+  },
+  "connect_prompt": "Connect Requesty to Even: call connect_begin(\"requesty\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REQUESTY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List the models available through the Requesty router.",
+      "method": "GET",
+      "path": "/v1/models"
+    },
+    {
+      "name": "list_managed_models",
+      "description": "List the current managed-policy model ids available through Requesty.",
+      "method": "GET",
+      "path": "/v1/models/managed"
+    },
+    {
+      "name": "create_chat_completion",
+      "description": "Send an OpenAI-compatible chat completion request to any routed model.",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Model id to route the request to."
+        },
+        "messages": {
+          "type": "array",
+          "in": "body",
+          "description": "Chat messages with role and content."
+        }
+      },
+      "required": [
+        "model",
+        "messages"
+      ]
+    },
+    {
+      "name": "create_anthropic_message",
+      "description": "Send an Anthropic-style messages request through the Requesty Anthropic endpoint.",
+      "method": "POST",
+      "path": "/anthropic/v1/messages",
+      "body": "json",
+      "params": {
+        "body": {
+          "type": "object",
+          "in": "body",
+          "description": "Full Anthropic Messages request body as accepted by the Requesty Anthropic endpoint."
+        }
+      },
+      "required": [
+        "body"
+      ]
+    }
+  ]
+}

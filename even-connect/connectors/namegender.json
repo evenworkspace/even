@@ -1,0 +1,192 @@
+{
+  "id": "namegender",
+  "name": "NameGender",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://namegender.com/api/v1",
+  "docs": "https://namegender.com/docs",
+  "use_case": "Classify gender from a name, email or username with probability, plus age and salutation lookups.",
+  "domain": "namegender.com",
+  "aliases": [
+    "gender",
+    "name",
+    "first name",
+    "demographics",
+    "salutation"
+  ],
+  "key_guide": {
+    "url": "https://namegender.com/register",
+    "steps": [
+      "Sign up free at namegender.com/register.",
+      "Open your dashboard and create an API key.",
+      "Copy the key (it starts with ng_live_).",
+      "Send it as Authorization: Bearer <key>."
+    ],
+    "key_hint": "ng_live_... (NameGender API key)"
+  },
+  "verify": {
+    "tool": "account_status"
+  },
+  "connect_prompt": "Connect NameGender to Even: call connect_begin(\"namegender\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NAMEGENDER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "gender_from_name",
+      "description": "Predict gender from a first name or full name with probability.",
+      "method": "GET",
+      "path": "/gender",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "The name to classify (first or full name)."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "gender_from_email",
+      "description": "Predict gender from the local part of an email address.",
+      "method": "GET",
+      "path": "/gender/email",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "The email address; only the part before @ is used."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "gender_from_username",
+      "description": "Predict gender from a username or handle, ignoring leading @.",
+      "method": "GET",
+      "path": "/gender/username",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "query",
+          "description": "The username or handle to classify."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "gender_bulk",
+      "description": "Classify up to 100 names, emails or usernames in one request.",
+      "method": "POST",
+      "path": "/gender/bulk",
+      "body": "json",
+      "params": {
+        "names": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of names (maximum 100 items)."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "What the items are: name, email or username."
+        }
+      },
+      "required": [
+        "names"
+      ]
+    },
+    {
+      "name": "name_countries",
+      "description": "List the countries where a name is recorded, with shares.",
+      "method": "GET",
+      "path": "/gender/countries",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "The name to look up."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "How many counted countries to list (1-100)."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "salutation",
+      "description": "Turn a name into a formal, informal and neutral greeting in a chosen language.",
+      "method": "POST",
+      "path": "/salutation",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Full name, titles included."
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "Salutation language tag, e.g. de or en-US."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "name_check",
+      "description": "Check whether a name typed into a form looks like a real person's name.",
+      "method": "POST",
+      "path": "/name-check",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "The name as typed into the form."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "account_status",
+      "description": "Read your credit balance and today's remaining free quota. Not charged.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    }
+  ]
+}

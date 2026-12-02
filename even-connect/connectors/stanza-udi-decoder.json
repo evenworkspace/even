@@ -1,0 +1,70 @@
+{
+  "id": "stanza-udi-decoder",
+  "name": "Stanza UDI Decoder",
+  "version": "0.1.0",
+  "category": "Health",
+  "base_url": "https://api.stanzaapi.com/udi-decoder",
+  "docs": "https://stanzaapi.com/tools/udi-decoder",
+  "use_case": "Decode a medical device UDI barcode into its DI and PI elements, and validate the issuing agency syntax and check digits.",
+  "domain": "stanzaapi.com",
+  "aliases": [
+    "udi",
+    "medical device",
+    "barcode",
+    "gudid",
+    "fda"
+  ],
+  "key_guide": {
+    "url": "https://stanzaapi.com/login",
+    "steps": [
+      "Open https://stanzaapi.com/login and sign up for a free API key (no credit card required).",
+      "Copy the key from your dashboard. The free sandbox tier processes synthetic or test data only.",
+      "Paste the key into Even when prompted."
+    ],
+    "key_hint": "API key sent in the x-api-key header"
+  },
+  "connect_prompt": "Connect Stanza UDI Decoder to Even: call connect_begin(\"stanza-udi-decoder\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STANZA_UDI_DECODER_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "decode_udi",
+      "description": "Decode a raw UDI barcode string into its device identifier (DI) and production identifier (PI) elements.",
+      "method": "POST",
+      "path": "/api/v1/udi/decode",
+      "body": "json",
+      "params": {
+        "udi": {
+          "type": "string",
+          "in": "body",
+          "description": "The raw UDI barcode string, e.g. (01)00884838012345(17)260831(10)LOT7788(21)SN991823."
+        }
+      },
+      "required": [
+        "udi"
+      ]
+    },
+    {
+      "name": "validate_udi",
+      "description": "Validate the issuing agency syntax and check digits of a UDI barcode string.",
+      "method": "POST",
+      "path": "/api/v1/udi/validate",
+      "body": "json",
+      "params": {
+        "udi": {
+          "type": "string",
+          "in": "body",
+          "description": "The raw UDI barcode string to validate, in the same form as decode_udi."
+        }
+      },
+      "required": [
+        "udi"
+      ]
+    }
+  ]
+}

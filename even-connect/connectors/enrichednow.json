@@ -1,0 +1,156 @@
+{
+  "id": "enrichednow",
+  "name": "EnrichedNow",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.enrichednow.com",
+  "docs": "https://docs.enrichednow.com",
+  "use_case": "Run 450+ ready-made web scrapers to get structured JSON records from 200+ sites.",
+  "domain": "enrichednow.com",
+  "aliases": [
+    "scraping",
+    "data",
+    "enrichment",
+    "leads",
+    "json"
+  ],
+  "key_guide": {
+    "url": "https://app.enrichednow.com/signup",
+    "steps": [
+      "Sign up for an EnrichedNow account.",
+      "Open the API keys or account settings in the app.",
+      "Copy your API key."
+    ],
+    "key_hint": "EnrichedNow API key"
+  },
+  "verify": {
+    "tool": "health"
+  },
+  "connect_prompt": "Connect EnrichedNow to Even: call connect_begin(\"enrichednow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ENRICHEDNOW_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "health",
+      "description": "Check that the API is reachable and the key is accepted.",
+      "method": "GET",
+      "path": "/v1/health"
+    },
+    {
+      "name": "list_scrapers",
+      "description": "List every scraper available to the account.",
+      "method": "GET",
+      "path": "/v1/scrapers"
+    },
+    {
+      "name": "run_scraper",
+      "description": "Run a scraper and wait for its result records.",
+      "method": "POST",
+      "path": "/v1/scrapers/{scraper_id}/runs",
+      "body": "json",
+      "params": {
+        "scraper_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The scraper id to run."
+        },
+        "wait": {
+          "type": "integer",
+          "in": "query",
+          "description": "Seconds to wait for the run to finish, e.g. 60."
+        },
+        "inputs": {
+          "type": "object",
+          "in": "body",
+          "description": "Scraper-specific input parameters."
+        }
+      },
+      "required": [
+        "scraper_id"
+      ]
+    },
+    {
+      "name": "list_runs",
+      "description": "List scraper runs, filterable by scraper and status.",
+      "method": "GET",
+      "path": "/v1/runs",
+      "params": {
+        "scraper_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter runs by scraper id."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter runs by status."
+        }
+      }
+    },
+    {
+      "name": "get_run",
+      "description": "Get the details and status of a single scraper run.",
+      "method": "GET",
+      "path": "/v1/runs/{run_id}",
+      "params": {
+        "run_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The run id, e.g. run_841742f37553189ff9c27ba1."
+        }
+      },
+      "required": [
+        "run_id"
+      ]
+    },
+    {
+      "name": "get_run_records",
+      "description": "Fetch the result records produced by a scraper run.",
+      "method": "GET",
+      "path": "/v1/runs/{run_id}/records",
+      "params": {
+        "run_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The run id."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max records to return."
+        }
+      },
+      "required": [
+        "run_id"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Return account usage over a date range, optionally grouped by day.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, e.g. 2026-11-01."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date, e.g. 2026-11-30."
+        },
+        "group_by": {
+          "type": "string",
+          "in": "query",
+          "description": "Group results, e.g. day."
+        }
+      }
+    }
+  ]
+}

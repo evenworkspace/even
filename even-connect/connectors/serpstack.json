@@ -1,0 +1,123 @@
+{
+  "id": "serpstack",
+  "name": "serpstack",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.serpstack.com",
+  "docs": "https://serpstack.com/documentation",
+  "use_case": "Run Google search queries to get parsed SERP data, and look up locations supported by the API.",
+  "domain": "serpstack.com",
+  "aliases": [
+    "google search",
+    "serp",
+    "search results",
+    "seo",
+    "scraping"
+  ],
+  "key_guide": {
+    "url": "https://serpstack.com/",
+    "steps": [
+      "Sign up for a free account at serpstack.com.",
+      "Copy your API access key from your account dashboard.",
+      "Pass the key as the access_key query parameter on every request."
+    ],
+    "key_hint": "A long alphanumeric access key shown in the apilayer dashboard."
+  },
+  "connect_prompt": "Connect serpstack to Even: call connect_begin(\"serpstack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SERPSTACK_API_KEY",
+    "in": "query",
+    "query": "access_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Run a Google search query and return parsed SERP results.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query (advanced operators like intext: are supported)."
+        },
+        "engine": {
+          "type": "string",
+          "in": "query",
+          "description": "Search engine to use: google (default)."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Result type: web, images, videos, news or shopping."
+        },
+        "device": {
+          "type": "string",
+          "in": "query",
+          "description": "Device to emulate: mobile, tablet or desktop."
+        },
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "Location to run the search from, e.g. New York or US."
+        },
+        "google_domain": {
+          "type": "string",
+          "in": "query",
+          "description": "Google domain to use, e.g. google.com."
+        },
+        "gl": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code for results, e.g. us."
+        },
+        "hl": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code for results, e.g. en."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results page number."
+        },
+        "num": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page."
+        },
+        "output": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format: json or csv."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "locations",
+      "description": "Search for locations supported by the API.",
+      "method": "GET",
+      "path": "/locations",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Location query, e.g. new york."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results, up to 50."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

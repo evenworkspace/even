@@ -1,0 +1,87 @@
+{
+  "id": "hg-weather",
+  "name": "HG Weather",
+  "version": "0.1.0",
+  "category": "Weather",
+  "base_url": "https://api.hgbrasil.com",
+  "docs": "https://hgbrasil.com/status/weather",
+  "use_case": "Get current and forecast weather for Brazilian cities, and historical weather by city id and date range.",
+  "domain": "hgbrasil.com",
+  "aliases": [
+    "weather brazil",
+    "forecast",
+    "clima",
+    "brazil weather",
+    "historical weather"
+  ],
+  "key_guide": {
+    "url": "https://console.hgbrasil.com/keys/new_key_plan",
+    "steps": [
+      "Click Comece agora on the HG Brasil weather page, or sign in at console.hgbrasil.com.",
+      "Create a key on the new key plan page.",
+      "Copy the key and pass it as the key query parameter."
+    ]
+  },
+  "connect_prompt": "Connect HG Weather to Even: call connect_begin(\"hg-weather\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HG_WEATHER_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get current and forecast weather for a Brazilian city.",
+      "method": "GET",
+      "path": "/weather",
+      "params": {
+        "city_name": {
+          "type": "string",
+          "in": "query",
+          "description": "City and state, for example Sao Paulo,SP."
+        }
+      },
+      "required": [
+        "city_name"
+      ]
+    },
+    {
+      "name": "get_historical_weather",
+      "description": "Get historical weather for a city id over a date range or a single date.",
+      "method": "GET",
+      "path": "/weather/historical",
+      "params": {
+        "woeid": {
+          "type": "integer",
+          "in": "query",
+          "description": "City WOEID, for example 455903."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date as yyyy-mm-dd, used with end_date."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date as yyyy-mm-dd, used with start_date."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "A single date as yyyy-mm-dd."
+        },
+        "mode": {
+          "type": "string",
+          "in": "query",
+          "description": "all, hourly or summary."
+        }
+      },
+      "required": [
+        "woeid"
+      ]
+    }
+  ]
+}

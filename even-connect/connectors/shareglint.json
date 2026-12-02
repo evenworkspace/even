@@ -1,0 +1,111 @@
+{
+  "id": "shareglint",
+  "name": "Shareglint",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://shareglint.com",
+  "docs": "https://shareglint.com/en/docs/api",
+  "use_case": "Generate Open Graph images, social cards, GIF and MP4 from HTML/CSS templates, and take page screenshots.",
+  "domain": "shareglint.com",
+  "aliases": [
+    "og image",
+    "open graph",
+    "social cards",
+    "screenshots",
+    "og-image"
+  ],
+  "key_guide": {
+    "url": "https://shareglint.com/register",
+    "steps": [
+      "Create an account at shareglint.com/register (no card, 100 images a month).",
+      "Your key appears right after signup, formatted sk_live_...",
+      "Issue or revoke more keys in the dashboard panel."
+    ],
+    "key_hint": "sk_live_... (Bearer token in the Authorization header)"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Shareglint to Even: call connect_begin(\"shareglint\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHAREGLINT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_templates",
+      "description": "List the templates created on your account.",
+      "method": "GET",
+      "path": "/v1/templates",
+      "params": {}
+    },
+    {
+      "name": "list_template_library",
+      "description": "List all built-in templates available to render by slug.",
+      "method": "GET",
+      "path": "/v1/templates/library",
+      "params": {}
+    },
+    {
+      "name": "list_images",
+      "description": "List rendered images on your account.",
+      "method": "GET",
+      "path": "/v1/images",
+      "params": {}
+    },
+    {
+      "name": "create_image",
+      "description": "Render an Open Graph image or social card from a template.",
+      "method": "POST",
+      "path": "/v1/images",
+      "body": "json",
+      "params": {
+        "template": {
+          "type": "string",
+          "in": "body",
+          "description": "Template slug to render, e.g. blog-og."
+        },
+        "modifications": {
+          "type": "object",
+          "in": "body",
+          "description": "Field values for the template, keyed by field name."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: png, jpeg, webp, pdf, gif or mp4."
+        },
+        "size": {
+          "type": "string",
+          "in": "body",
+          "description": "Output size: og, square, portrait, story, pinterest or youtube."
+        },
+        "wait": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set true to wait for the render instead of polling."
+        }
+      },
+      "required": [
+        "template"
+      ]
+    },
+    {
+      "name": "get_account",
+      "description": "Get account details including webhook and signing secrets.",
+      "method": "GET",
+      "path": "/v1/account",
+      "params": {}
+    },
+    {
+      "name": "get_usage",
+      "description": "Get your current monthly render quota usage.",
+      "method": "GET",
+      "path": "/v1/account/usage",
+      "params": {}
+    }
+  ]
+}

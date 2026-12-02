@@ -1,0 +1,271 @@
+{
+  "id": "soundcloud",
+  "name": "SoundCloud",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.soundcloud.com",
+  "docs": "https://gist.githubusercontent.com/MikeRalphson/a9eb3040cb611121b568844958564849/raw/d0996b827b9eb2ae4fa946b9aacf02b03dc3d933",
+  "use_case": "Work with SoundCloud through its API.",
+  "domain": "soundcloud.com",
+  "aliases": [
+    "media",
+    "soundcloud"
+  ],
+  "key_guide": {
+    "url": "https://gist.githubusercontent.com/MikeRalphson/a9eb3040cb611121b568844958564849/raw/d0996b827b9eb2ae4fa946b9aacf02b03dc3d933",
+    "steps": [
+      "Sign in to SoundCloud and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect SoundCloud to Even: call connect_begin(\"soundcloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SOUNDCLOUD_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_connect",
+      "description": "The OAuth2 authorization endpoint. Your app redirects a user to this endpoint, allowing them to delegate access to their account.",
+      "method": "GET",
+      "path": "/connect",
+      "params": {
+        "client_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The client id belonging to your application"
+        },
+        "redirect_uri": {
+          "type": "string",
+          "in": "query",
+          "description": "The redirect uri you have configured for your application"
+        },
+        "response_type": {
+          "type": "string",
+          "in": "query",
+          "description": "It's recommended to use \"code\" here"
+        },
+        "scope": {
+          "type": "string",
+          "in": "query",
+          "description": "Scope"
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Any value included here will be appended to the redirect URI. Use this for CSRF protection."
+        }
+      },
+      "required": [
+        "client_id",
+        "redirect_uri",
+        "response_type",
+        "scope"
+      ]
+    },
+    {
+      "name": "post_likes_playlists_playlist_id",
+      "description": "Likes a playlist. (POST /likes/playlists/{playlist_id})",
+      "method": "POST",
+      "path": "/likes/playlists/{playlist_id}",
+      "params": {
+        "playlist_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "SoundCloud playlist id"
+        }
+      },
+      "required": [
+        "playlist_id"
+      ]
+    },
+    {
+      "name": "get_me",
+      "description": "Returns the authenticated user’s information.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "get_playlists",
+      "description": "Performs a playlist search based on a query",
+      "method": "GET",
+      "path": "/playlists",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "search"
+        },
+        "access": {
+          "type": "array",
+          "in": "query",
+          "description": "Filters content by level of access the user (logged in or anonymous) has to the track. The result list will include only tracks with the specified access. Inclu"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return in the collection."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset of first result. Deprecated, use linkedpartitioning instead."
+        },
+        "linked_partitioning": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Returns paginated collection of items (recommended, returning a list without pagination is deprecated and should not be used)"
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_playlists_playlist_id",
+      "description": "Returns a playlist. (GET /playlists/{playlist_id})",
+      "method": "GET",
+      "path": "/playlists/{playlist_id}",
+      "params": {
+        "playlist_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "SoundCloud playlist id"
+        },
+        "secret_token": {
+          "type": "string",
+          "in": "query",
+          "description": "A secret token to fetch private playlists/tracks"
+        },
+        "access": {
+          "type": "array",
+          "in": "query",
+          "description": "Filters content by level of access the user (logged in or anonymous) has to the track. The result list will include only tracks with the specified access. Inclu"
+        }
+      },
+      "required": [
+        "playlist_id"
+      ]
+    },
+    {
+      "name": "post_reposts_playlists_playlist_id",
+      "description": "Reposts a playlist as the authenticated user",
+      "method": "POST",
+      "path": "/reposts/playlists/{playlist_id}",
+      "params": {
+        "playlist_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "SoundCloud playlist id"
+        }
+      },
+      "required": [
+        "playlist_id"
+      ]
+    },
+    {
+      "name": "get_resolve",
+      "description": "Resolves soundcloud.com URLs to Resource URLs to use with the API.",
+      "method": "GET",
+      "path": "/resolve",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "SoundCloud URL"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_tracks_track_id",
+      "description": "Returns a track. (GET /tracks/{track_id})",
+      "method": "GET",
+      "path": "/tracks/{track_id}",
+      "params": {
+        "track_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "SoundCloud Track id"
+        },
+        "secret_token": {
+          "type": "string",
+          "in": "query",
+          "description": "A secret token to fetch private playlists/tracks"
+        }
+      },
+      "required": [
+        "track_id"
+      ]
+    },
+    {
+      "name": "get_users_user_id",
+      "description": "Returns a user. (GET /users/{user_id})",
+      "method": "GET",
+      "path": "/users/{user_id}",
+      "params": {
+        "user_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "SoundCloud User id"
+        }
+      },
+      "required": [
+        "user_id"
+      ]
+    },
+    {
+      "name": "post_oauth2_token",
+      "description": "This endpoint accepts POST requests and is used to provision access tokens once a user has authorized your application.",
+      "method": "POST",
+      "path": "/oauth2/token",
+      "body": "form",
+      "params": {}
+    },
+    {
+      "name": "delete_likes_playlists_playlist_id",
+      "description": "Unlikes a playlist. (DELETE /likes/playlists/{playlist_id})",
+      "method": "DELETE",
+      "path": "/likes/playlists/{playlist_id}",
+      "params": {
+        "playlist_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "SoundCloud playlist id"
+        }
+      },
+      "required": [
+        "playlist_id"
+      ]
+    },
+    {
+      "name": "get_me_activities",
+      "description": "Returns the authenticated user's activities.",
+      "method": "GET",
+      "path": "/me/activities",
+      "params": {
+        "access": {
+          "type": "array",
+          "in": "query",
+          "description": "Filters content by level of access the user (logged in or anonymous) has to the track. The result list will include only tracks with the specified access. Inclu"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return in the collection."
+        }
+      }
+    }
+  ]
+}

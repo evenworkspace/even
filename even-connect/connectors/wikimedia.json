@@ -1,0 +1,444 @@
+{
+  "id": "wikimedia",
+  "name": "Wikimedia",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://wikimedia.org/api/rest_v1",
+  "docs": "https://wikimedia.org/api/rest_v1/?spec",
+  "use_case": "This API provides cacheable and straightforward access to Wikimedia content and data, in machine-readable formats.",
+  "domain": "wikimedia.org",
+  "aliases": [
+    "media",
+    "wikimedia"
+  ],
+  "key_guide": {
+    "url": "https://wikimedia.org/api/rest_v1/?spec",
+    "steps": [
+      "Sign in to Wikimedia and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_feed_availability"
+  },
+  "connect_prompt": "Connect Wikimedia to Even: call connect_begin(\"wikimedia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WIKIMEDIA_API_KEY",
+    "in": "header",
+    "header": "cookie",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_feed_availability",
+      "description": "Gets availability of featured feed content for the apps by wiki domain.",
+      "method": "GET",
+      "path": "/feed/availability",
+      "params": {}
+    },
+    {
+      "name": "get_media_math_formula_hash",
+      "description": "Get a previously-stored formula",
+      "method": "GET",
+      "path": "/media/math/formula/{hash}",
+      "params": {
+        "hash": {
+          "type": "string",
+          "in": "path",
+          "description": "The hash string of the previous POST data"
+        }
+      },
+      "required": [
+        "hash"
+      ]
+    },
+    {
+      "name": "get_metrics_bytes_difference_absolute_aggregate_project_edit",
+      "description": "Get the sum of absolute value of text bytes difference between current edit and",
+      "method": "GET",
+      "path": "/metrics/bytes-difference/absolute/aggregate/{project}/{editor-type}/{page-type}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of any Wikimedia project formatted like {language code}.{project name},"
+        },
+        "editor-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by editor-type, use one of anonymous, group-bot (registered"
+        },
+        "page-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by page-type, use one of content (edits on pages in content"
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "Time unit for the response data. As of today, supported values are daily and monthly"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the first day to include, in YYYYMMDD format"
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the last day to include, in YYYYMMDD format"
+        }
+      },
+      "required": [
+        "project",
+        "editor-type",
+        "page-type",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_metrics_edited_pages_aggregate_project_editor_type_page_",
+      "description": "Get edited-pages counts for a project.",
+      "method": "GET",
+      "path": "/metrics/edited-pages/aggregate/{project}/{editor-type}/{page-type}/{activity-level}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of any Wikimedia project formatted like {language code}.{project name},"
+        },
+        "editor-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by editor-type, use one of anonymous, group-bot (registered"
+        },
+        "page-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by page-type, use one of content (edited-pages in content"
+        },
+        "activity-level": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by activity-level, use one of 1..4-edits, 5..24-edits,"
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "The time unit for the response data. As of today, supported values are"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the first day to include, in YYYYMMDD format"
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the last day to include, in YYYYMMDD format"
+        }
+      },
+      "required": [
+        "project",
+        "editor-type",
+        "page-type",
+        "activity-level",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_metrics_editors_aggregate_project_editor_type_page_type_",
+      "description": "Get editors counts for a project.",
+      "method": "GET",
+      "path": "/metrics/editors/aggregate/{project}/{editor-type}/{page-type}/{activity-level}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of any Wikimedia project formatted like {language code}.{project name},"
+        },
+        "editor-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by editor-type, use one of anonymous, group-bot (registered"
+        },
+        "page-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by page-type, use one of content (edits made in content"
+        },
+        "activity-level": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by activity-level, use one of 1..4-edits, 5..24-edits,"
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "The time unit for the response data. As of today, supported values are"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the first day to include, in YYYYMMDD format"
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the last day to include, in YYYYMMDD format"
+        }
+      },
+      "required": [
+        "project",
+        "editor-type",
+        "page-type",
+        "activity-level",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_metrics_edits_aggregate_project_editor_type_page_type_gr",
+      "description": "Get edits counts for a project.",
+      "method": "GET",
+      "path": "/metrics/edits/aggregate/{project}/{editor-type}/{page-type}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of any Wikimedia project formatted like {language code}.{project name},"
+        },
+        "editor-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by editor-type, use one of anonymous, group-bot (registered"
+        },
+        "page-type": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by page-type, use one of content (edits on pages in content"
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "The time unit for the response data. As of today, supported values are"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the first day to include, in YYYYMMDD format"
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the last day to include, in YYYYMMDD format"
+        }
+      },
+      "required": [
+        "project",
+        "editor-type",
+        "page-type",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_metrics_legacy_pagecounts_aggregate_project_access_site_",
+      "description": "Given a project and a date range, returns a timeseries of pagecounts.",
+      "method": "GET",
+      "path": "/metrics/legacy/pagecounts/aggregate/{project}/{access-site}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of any Wikimedia project formatted like {language code}.{project name},"
+        },
+        "access-site": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by access site, use one of desktop-site or mobile-site. If you are interested in pagecounts regardless of access site use all-sites."
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "The time unit for the response data. As of today, the supported granularities for"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The timestamp of the first hour/day/month to include, in YYYYMMDDHH format."
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The timestamp of the last hour/day/month to include, in YYYYMMDDHH format."
+        }
+      },
+      "required": [
+        "project",
+        "access-site",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_metrics_pageviews_aggregate_project_access_agent_granula",
+      "description": "Get pageview counts for a project.",
+      "method": "GET",
+      "path": "/metrics/pageviews/aggregate/{project}/{access}/{agent}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by project, use the domain of any Wikimedia project,"
+        },
+        "access": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by access method, use one of desktop, mobile-app or mobile-web."
+        },
+        "agent": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by agent type, use one of user or spider. If you are interested"
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "The time unit for the response data. As of today, the supported granularities for this"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The timestamp of the first hour/day/month to include, in YYYYMMDDHH format"
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The timestamp of the last hour/day/month to include, in YYYYMMDDHH format"
+        }
+      },
+      "required": [
+        "project",
+        "access",
+        "agent",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_metrics_registered_users_new_project_granularity_start_e",
+      "description": "Get newly registered users counts for a project.",
+      "method": "GET",
+      "path": "/metrics/registered-users/new/{project}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of any Wikimedia project formatted like {language code}.{project name},"
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "The time unit for the response data. As of today, supported values are"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the first day to include, in YYYYMMDD format"
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the last day to include, in YYYYMMDD format"
+        }
+      },
+      "required": [
+        "project",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_metrics_unique_devices_project_access_site_granularity_s",
+      "description": "Get unique devices count per project",
+      "method": "GET",
+      "path": "/metrics/unique-devices/{project}/{access-site}/{granularity}/{start}/{end}",
+      "params": {
+        "project": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by project, use the domain of any Wikimedia project,"
+        },
+        "access-site": {
+          "type": "string",
+          "in": "path",
+          "description": "If you want to filter by accessed site, use one of desktop-site or mobile-site."
+        },
+        "granularity": {
+          "type": "string",
+          "in": "path",
+          "description": "The time unit for the response data. As of today, the supported granularities"
+        },
+        "start": {
+          "type": "string",
+          "in": "path",
+          "description": "The timestamp of the first day/month to include, in YYYYMMDD format"
+        },
+        "end": {
+          "type": "string",
+          "in": "path",
+          "description": "The timestamp of the last day/month to include, in YYYYMMDD format"
+        }
+      },
+      "required": [
+        "project",
+        "access-site",
+        "granularity",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "name": "get_transform_list_languagepairs",
+      "description": "Lists the language pairs supported by the back-end",
+      "method": "GET",
+      "path": "/transform/list/languagepairs/",
+      "params": {}
+    },
+    {
+      "name": "get_media_math_render_format_hash",
+      "description": "Get rendered formula in the given format.",
+      "method": "GET",
+      "path": "/media/math/render/{format}/{hash}",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "The output format; can be svg or mml"
+        },
+        "hash": {
+          "type": "string",
+          "in": "path",
+          "description": "The hash string of the previous POST data"
+        }
+      },
+      "required": [
+        "format",
+        "hash"
+      ]
+    }
+  ]
+}

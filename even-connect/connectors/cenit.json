@@ -1,0 +1,138 @@
+{
+  "id": "cenit",
+  "name": "Cenit IO",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://cenit.io/api/v1",
+  "docs": "https://github.com/cenit-io/openapi",
+  "use_case": "Cenit IO is an Open Platform for Data and Business Integration (iPaaS)",
+  "domain": "cenit.io",
+  "aliases": [
+    "cenit",
+    "api"
+  ],
+  "key_guide": {
+    "url": "https://github.com/cenit-io/openapi",
+    "steps": [
+      "Sign in to Cenit IO and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_setup_connection"
+  },
+  "connect_prompt": "Connect Cenit IO to Even: call connect_begin(\"cenit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CENIT_API_KEY",
+    "in": "header",
+    "header": "X-User-Access-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_setup_connection",
+      "description": "Returns a list of connections",
+      "method": "GET",
+      "path": "/setup/connection",
+      "params": {}
+    },
+    {
+      "name": "get_setup_connection_role",
+      "description": "Returns a list of connection roles",
+      "method": "GET",
+      "path": "/setup/connection_role",
+      "params": {}
+    },
+    {
+      "name": "get_setup_data_type",
+      "description": "Returns a list of data types",
+      "method": "GET",
+      "path": "/setup/data_type/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_flow",
+      "description": "Returns a list of flows (GET /setup/flow/)",
+      "method": "GET",
+      "path": "/setup/flow/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_namespace",
+      "description": "Returns a list of namespaces",
+      "method": "GET",
+      "path": "/setup/namespace/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_observer",
+      "description": "Returns a list of events",
+      "method": "GET",
+      "path": "/setup/observer/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_scheduler",
+      "description": "Returns a list of schedulers",
+      "method": "GET",
+      "path": "/setup/scheduler/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_schema",
+      "description": "Returns a list of schemas",
+      "method": "GET",
+      "path": "/setup/schema/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_translator",
+      "description": "Returns a list of translators",
+      "method": "GET",
+      "path": "/setup/translator/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_webhook",
+      "description": "Returns a list of webhooks",
+      "method": "GET",
+      "path": "/setup/webhook/",
+      "params": {}
+    },
+    {
+      "name": "get_setup_connection_id",
+      "description": "Retrieve an existing connection",
+      "method": "GET",
+      "path": "/setup/connection/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Connection ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_setup_connection_role_id",
+      "description": "Return a connection role",
+      "method": "GET",
+      "path": "/setup/connection_role/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Connection role ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

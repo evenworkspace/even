@@ -1,0 +1,102 @@
+{
+  "id": "clipcloud",
+  "name": "ClipCloud",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://clipcloud.clipai.pro",
+  "docs": "https://clipcloud.cliplabs.top/docs/",
+  "use_case": "Generate AI images from a text prompt in a named style, check generation status and download links, read the credit balance, and list available styles.",
+  "domain": "clipcloud.clipai.pro",
+  "aliases": [
+    "image generation",
+    "text to image",
+    "ai art",
+    "images",
+    "clipcloud"
+  ],
+  "key_guide": {
+    "url": "https://clipcloud.cliplabs.top/panel/",
+    "steps": [
+      "Open the ClipCloud web panel and sign in or create an account.",
+      "Find your API key in the panel. Keys start with clip-.",
+      "Copy the key. Send it only in the Authorization header (not in the URL)."
+    ],
+    "key_hint": "clip-... (ClipCloud API key)"
+  },
+  "verify": {
+    "tool": "list_styles"
+  },
+  "connect_prompt": "Connect ClipCloud to Even: call connect_begin(\"clipcloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLIPCLOUD_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_image",
+      "description": "Start an image generation in a named style from a text prompt. Returns a creation_id to poll.",
+      "method": "POST",
+      "path": "/api/creation",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Text prompt describing the image."
+        },
+        "styleName": {
+          "type": "string",
+          "in": "body",
+          "description": "Style name, for example HD-HQ. See list_styles."
+        },
+        "negative_prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Things to avoid in the image."
+        },
+        "count": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of images (1-10)."
+        }
+      },
+      "required": [
+        "prompt",
+        "styleName"
+      ]
+    },
+    {
+      "name": "get_creation",
+      "description": "Get the status and WebP result links of an image generation by creation_id.",
+      "method": "GET",
+      "path": "/api/creation/{creation_id}",
+      "params": {
+        "creation_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Creation id returned by create_image."
+        }
+      },
+      "required": [
+        "creation_id"
+      ]
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the paid credit balance and the free images left today.",
+      "method": "GET",
+      "path": "/api/users/mybalance",
+      "params": {}
+    },
+    {
+      "name": "list_styles",
+      "description": "List available image styles with their names and default sizes.",
+      "method": "GET",
+      "path": "/api/styles",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "id": "billbee",
+  "name": "Billbee",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://app.billbee.io",
+  "docs": "https://app.billbee.io/swagger/docs/v1",
+  "use_case": "Documentation of the Billbee REST API to connect a Billbee account to external aplications.",
+  "domain": "billbee.io",
+  "aliases": [
+    "ecommerce",
+    "billbee"
+  ],
+  "key_guide": {
+    "url": "https://app.billbee.io/swagger/docs/v1",
+    "steps": [
+      "Sign in to Billbee and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "automatic_provisioning_terms_info"
+  },
+  "connect_prompt": "Connect Billbee to Even: call connect_begin(\"billbee\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BILLBEE_API_KEY",
+    "in": "header",
+    "header": "X-Billbee-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "automatic_provisioning_terms_info",
+      "description": "Returns infos about Billbee terms and conditions",
+      "method": "GET",
+      "path": "/api/v1/automaticprovision/termsinfo",
+      "params": {}
+    },
+    {
+      "name": "cloud_storage_api_get_list",
+      "description": "Gets a list of all connected cloud storage devices",
+      "method": "GET",
+      "path": "/api/v1/cloudstorages",
+      "params": {}
+    },
+    {
+      "name": "customer_addresses_get_all",
+      "description": "Get a list of all customer addresses",
+      "method": "GET",
+      "path": "/api/v1/customer-addresses",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The current page to request starting with 1 (default is 1)"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page size for the result list. Values between 1 and 250 are allowed. (default is 50)"
+        }
+      }
+    },
+    {
+      "name": "customer_get_all",
+      "description": "Get a list of all customers",
+      "method": "GET",
+      "path": "/api/v1/customers",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The current page to request starting with 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "The pagesize for the result list. Values between 1 and 250 are allowed"
+        }
+      }
+    },
+    {
+      "name": "enum_api_get_order_states",
+      "description": "Returns a list with all defined orderstates",
+      "method": "GET",
+      "path": "/api/v1/enums/orderstates",
+      "params": {}
+    },
+    {
+      "name": "event_api_get_list",
+      "description": "Get a list of all events optionally filtered by date. This request is extra throttled to 2 calls per page per hour.",
+      "method": "GET",
+      "path": "/api/v1/events",
+      "params": {
+        "minDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Specifies the oldest date to include in the response"
+        },
+        "maxDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Specifies the newest date to include in the response"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specifies the page to request"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specifies the pagesize. Defaults to 50, max value is 250"
+        },
+        "typeId": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter for specific event types"
+        },
+        "orderId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter for specific order id"
+        }
+      }
+    },
+    {
+      "name": "order_api_get_list",
+      "description": "Get a list of all orders optionally filtered by date",
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "params": {
+        "minOrderDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Specifies the oldest order date to include in the response"
+        },
+        "maxOrderDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Specifies the newest order date to include in the response"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specifies the page to request"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specifies the pagesize. Defaults to 50, max value is 250"
+        },
+        "shopId": {
+          "type": "array",
+          "in": "query",
+          "description": "Specifies a list of shop ids for which invoices should be included"
+        },
+        "orderStateId": {
+          "type": "array",
+          "in": "query",
+          "description": "Specifies a list of state ids to include in the response"
+        },
+        "tag": {
+          "type": "array",
+          "in": "query",
+          "description": "Specifies a list of tags the order must have attached to be included in the response"
+        },
+        "minimumBillBeeOrderId": {
+          "type": "integer",
+          "in": "query",
+          "description": "If given, all delivered orders have an Id greater than or equal to the given minimumOrderId"
+        },
+        "modifiedAtMin": {
+          "type": "string",
+          "in": "query",
+          "description": "If given, the last modification has to be newer than the given date"
+        },
+        "modifiedAtMax": {
+          "type": "string",
+          "in": "query",
+          "description": "If given, the last modification has to be older or equal than the given date."
+        },
+        "articleTitleSource": {
+          "type": "integer",
+          "in": "query",
+          "description": "The source field for the article title. 0 = Order Position (default), 1 = Article Title, 2 = Article Invoice Text"
+        },
+        "excludeTags": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If true the list of tags passed to the call are used to filter orders to not include these tags"
+        }
+      }
+    },
+    {
+      "name": "article_get_list",
+      "description": "Get a list of all products",
+      "method": "GET",
+      "path": "/api/v1/products",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The current page to request starting with 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "The pagesize for the result list. Values between 1 and 250 are allowed"
+        },
+        "minCreatedAt": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional the oldest create date of the articles to be returned"
+        },
+        "minimumBillBeeArticleId": {
+          "type": "integer",
+          "in": "query"
+        },
+        "maximumBillBeeArticleId": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "shipment_get_list",
+      "description": "Get a list of all shipments optionally filtered by date. All parameters are optional.",
+      "method": "GET",
+      "path": "/api/v1/shipment/shipments",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specifies the page to request."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specifies the pagesize. Defaults to 50, max value is 250"
+        },
+        "createdAtMin": {
+          "type": "string",
+          "in": "query",
+          "description": "Specifies the oldest shipment date to include in the response"
+        },
+        "createdAtMax": {
+          "type": "string",
+          "in": "query",
+          "description": "Specifies the newest shipment date to include in the response"
+        },
+        "orderId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Get shipments for this order only."
+        },
+        "minimumShipmentId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Get Shipments with a shipment greater or equal than this id. New shipments have a greater id than older shipments."
+        },
+        "shippingProviderId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Get Shippings for the specified shipping provider only."
+        }
+      }
+    },
+    {
+      "name": "web_hook_management_get",
+      "description": "Gets all registered WebHooks for a given user.",
+      "method": "GET",
+      "path": "/api/v1/webhooks",
+      "params": {}
+    },
+    {
+      "name": "automatic_provisioning_create_account",
+      "description": "Creates a new Billbee user account with the data passed",
+      "method": "POST",
+      "path": "/api/v1/automaticprovision/createaccount",
+      "body": "json",
+      "params": {
+        "AcceptTerms": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Set to true, if the user has accepted the Billbee terms &amp; conditions"
+        },
+        "Address": {
+          "type": "object",
+          "in": "body",
+          "description": "Represents the invoice address of a Billbee user"
+        },
+        "AffiliateCouponCode": {
+          "type": "string",
+          "in": "body",
+          "description": "Specifies an billbee affiliate code to attach to the user"
+        },
+        "DefaultCurrrency": {
+          "type": "string",
+          "in": "body",
+          "description": "Optionally specify the default currency of the user"
+        },
+        "DefaultVatIndex": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optionally specify the default vat index of the user"
+        },
+        "DefaultVatMode": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optionally specify the default vat mode of the user"
+        },
+        "EMail": {
+          "type": "string",
+          "in": "body",
+          "description": "The Email address of the user to create"
+        },
+        "Password": {
+          "type": "string",
+          "in": "body"
+        },
+        "Vat1Rate": {
+          "type": "number",
+          "in": "body",
+          "description": "Optionally specify the vat1 (normal) rate of the user"
+        },
+        "Vat2Rate": {
+          "type": "number",
+          "in": "body",
+          "description": "Optionally specify the vat2 (reduced) rate of the user"
+        }
+      },
+      "required": [
+        "EMail"
+      ]
+    },
+    {
+      "name": "customer_addresses_get_one",
+      "description": "Queries a single customer address by id",
+      "method": "GET",
+      "path": "/api/v1/customer-addresses/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The id of the address to query"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

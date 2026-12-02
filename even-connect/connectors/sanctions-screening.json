@@ -1,0 +1,149 @@
+{
+  "id": "sanctions-screening",
+  "name": "Sanctions Screening",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api-sanctions.dataandapis.com/v1",
+  "docs": "https://dataandapis.com/apis/sanctions",
+  "use_case": "Fuzzy-screen person and company names against OFAC, UN, EU and UK sanctions lists plus PEPs, search the entity database, and check list versions.",
+  "domain": "dataandapis.com",
+  "aliases": [
+    "sanctions",
+    "ofac",
+    "pep",
+    "kyc",
+    "aml",
+    "name screening"
+  ],
+  "key_guide": {
+    "url": "https://dataandapis.com/sign-up",
+    "steps": [
+      "Sign up for a free account at https://dataandapis.com/sign-up (free plan includes 500 tokens a month).",
+      "Copy your API key from your dashboard.",
+      "Send it only in the X-Api-Key header."
+    ],
+    "key_hint": "API key from the Data and APIs dashboard"
+  },
+  "verify": {
+    "tool": "list_lists"
+  },
+  "connect_prompt": "Connect Sanctions Screening to Even: call connect_begin(\"sanctions-screening\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SANCTIONS_SCREENING_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "screen_name",
+      "description": "Fuzzy-screen one name against sanctions lists and PEPs, returning matches with scores.",
+      "method": "GET",
+      "path": "/screen",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Person or company name to screen."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional country filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of matches."
+        },
+        "list": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional list filter, for example ofac or un."
+        },
+        "min_score": {
+          "type": "number",
+          "in": "query",
+          "description": "Minimum match score to return."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "screen_names_batch",
+      "description": "Screen a batch of names against sanctions lists and PEPs in one call.",
+      "method": "POST",
+      "path": "/screen",
+      "body": "json",
+      "params": {
+        "names": {
+          "type": "array",
+          "in": "body",
+          "description": "List of names to screen."
+        }
+      },
+      "required": [
+        "names"
+      ]
+    },
+    {
+      "name": "search_entities",
+      "description": "Search the sanctioned and PEP entity database by keyword, country, program or list.",
+      "method": "GET",
+      "path": "/entities",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword to search for."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country filter."
+        },
+        "program": {
+          "type": "string",
+          "in": "query",
+          "description": "Sanctions program filter."
+        },
+        "list": {
+          "type": "string",
+          "in": "query",
+          "description": "List filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results."
+        }
+      }
+    },
+    {
+      "name": "get_entity",
+      "description": "Get one sanctioned or PEP entity record by id.",
+      "method": "GET",
+      "path": "/entities/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Entity id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_lists",
+      "description": "List the sanctions lists covered by the service with their versions.",
+      "method": "GET",
+      "path": "/lists",
+      "params": {}
+    }
+  ]
+}

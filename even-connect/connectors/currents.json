@@ -1,0 +1,121 @@
+{
+  "id": "currents",
+  "name": "Currents",
+  "version": "0.1.0",
+  "category": "News",
+  "base_url": "https://api.currentsapi.services/v1",
+  "docs": "https://currentsapi.services/en/docs/",
+  "use_case": "Search real-time and historical global news, fetch the latest headlines, and list supported categories and regions.",
+  "domain": "currentsapi.services",
+  "aliases": [
+    "news",
+    "headlines",
+    "news search",
+    "global news",
+    "currents"
+  ],
+  "key_guide": {
+    "url": "https://currentsapi.services/en/docs/",
+    "steps": [
+      "Open the Currents API docs and sign up for an account.",
+      "Copy the API key from your account dashboard.",
+      "Keep the key private. It is sent as a Bearer token in the Authorization header."
+    ]
+  },
+  "verify": {
+    "tool": "list_categories"
+  },
+  "connect_prompt": "Connect Currents to Even: call connect_begin(\"currents\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURRENTS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_news",
+      "description": "Search global news articles by keywords, with date, language, and country filters.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "keywords": {
+          "type": "string",
+          "in": "query",
+          "description": "Keywords to search for."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code, default en."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code filter."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Category filter."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest publication date-time."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest publication date-time."
+        },
+        "page_number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, 1 to 180."
+        }
+      }
+    },
+    {
+      "name": "get_latest_news",
+      "description": "Get the latest news articles, optionally filtered by language, category, or country.",
+      "method": "GET",
+      "path": "/latest-news",
+      "params": {
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code, default en."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Category filter."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code filter."
+        },
+        "page_number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, 1 to 180."
+        }
+      }
+    },
+    {
+      "name": "list_categories",
+      "description": "List the news categories supported by Currents.",
+      "method": "GET",
+      "path": "/available/categories"
+    },
+    {
+      "name": "list_regions",
+      "description": "List the regions supported by Currents.",
+      "method": "GET",
+      "path": "/available/regions"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "deel",
+  "name": "Deel",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.letsdeel.com/rest",
+  "docs": "https://developer.deel.com/docs/getting-started/authentication",
+  "use_case": "List contracts and people in a Deel organization for global payroll and contractor management.",
+  "domain": "deel.com",
+  "aliases": [
+    "payroll",
+    "contractors",
+    "global hiring",
+    "employees",
+    "hr"
+  ],
+  "key_guide": {
+    "url": "https://developer.deel.com/docs/getting-started/authentication",
+    "steps": [
+      "Keys are issued from the Deel app.",
+      "Create an API key for the organization in the Deel app.",
+      "Copy the key and keep it private."
+    ]
+  },
+  "verify": {
+    "tool": "list_contracts"
+  },
+  "connect_prompt": "Connect Deel to Even: call connect_begin(\"deel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_contracts",
+      "description": "List Deel contracts with optional search, status, and type filters.",
+      "method": "GET",
+      "path": "/contracts",
+      "params": {
+        "limit": {
+          "type": "string",
+          "in": "query",
+          "description": "Number of records per page (default 50)."
+        },
+        "after_cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Return the next page after this cursor."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text search."
+        },
+        "statuses": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by contract status."
+        },
+        "types": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by contract type."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "contract_title, worker_name or termination_date."
+        }
+      }
+    },
+    {
+      "name": "list_people",
+      "description": "List people in the Deel organization with search and sorting.",
+      "method": "GET",
+      "path": "/people",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset into the result list."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text search over people."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to sort by."
+        },
+        "sort_order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order."
+        }
+      }
+    }
+  ]
+}

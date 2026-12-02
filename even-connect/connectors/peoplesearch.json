@@ -1,0 +1,197 @@
+{
+  "id": "peoplesearch",
+  "name": "PeopleSearch",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://peoplesearch.im",
+  "docs": "https://peoplesearch.im/developers",
+  "use_case": "Search professionals and companies in plain English, reveal full profiles, and fetch verified work emails.",
+  "domain": "peoplesearch.im",
+  "aliases": [
+    "people search",
+    "email finder",
+    "contact enrichment",
+    "linkedin profiles"
+  ],
+  "key_guide": {
+    "url": "https://peoplesearch.im/developers",
+    "steps": [
+      "Sign in to PeopleSearch.im and open the developers page.",
+      "Create an API key; keys start with sk_sift_.",
+      "Copy the key and store it as PEOPLESEARCH_API_KEY."
+    ],
+    "key_hint": "sk_sift_... (PeopleSearch API key)"
+  },
+  "verify": {
+    "tool": "get_credits"
+  },
+  "connect_prompt": "Connect PeopleSearch to Even: call connect_begin(\"peoplesearch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PEOPLESEARCH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "search_people",
+      "description": "Search people in plain English and get masked previews plus the true total, free.",
+      "method": "GET",
+      "path": "/api/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Who to search for, in plain words."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 25."
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Next-page token from a prior response."
+        },
+        "entity": {
+          "type": "string",
+          "in": "query",
+          "description": "people or company; defaults to people."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "search_companies",
+      "description": "Search companies by plain-English description and get whole company records, free.",
+      "method": "GET",
+      "path": "/api/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Company description, in plain words."
+        },
+        "entity": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to company to search companies."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, up to 100 with a key."
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Next-page token from a prior response."
+        }
+      },
+      "required": [
+        "q",
+        "entity"
+      ]
+    },
+    {
+      "name": "reveal_profile",
+      "description": "Unlock one full person profile from a search result token, for one credit.",
+      "method": "POST",
+      "path": "/api/v1/reveal",
+      "body": "json",
+      "params": {
+        "token": {
+          "type": "string",
+          "in": "body",
+          "description": "A search result token."
+        },
+        "withEmail": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Also fetch the verified email for one more credit."
+        }
+      },
+      "required": [
+        "token"
+      ]
+    },
+    {
+      "name": "deliver_profiles",
+      "description": "Re-run a search and unlock a batch of full profiles in one atomic charge.",
+      "method": "POST",
+      "path": "/api/v1/deliver",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "The same plain-English query you searched with."
+        },
+        "count": {
+          "type": "integer",
+          "in": "body",
+          "description": "How many people to deliver, 1 to 100."
+        },
+        "page": {
+          "type": "string",
+          "in": "body",
+          "description": "Token from the previous deliver response for the next page."
+        },
+        "withEmail": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Also look up each person's verified email."
+        }
+      }
+    },
+    {
+      "name": "fetch_email",
+      "description": "Fetch the verified work email for a profile id returned by deliver or reveal.",
+      "method": "POST",
+      "path": "/api/v1/email",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "A profile id from a deliver or reveal response."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_contacts",
+      "description": "List the newest people your account unlocked, with their full profiles.",
+      "method": "GET",
+      "path": "/api/v1/contacts",
+      "params": {
+        "withEmail": {
+          "type": "boolean",
+          "in": "query",
+          "description": "true lists only contacts with a verified email."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "How many of the newest contacts to return, 1 to 100."
+        }
+      }
+    },
+    {
+      "name": "get_credits",
+      "description": "Return the current credit balance for the API key.",
+      "method": "GET",
+      "path": "/api/v1/credits",
+      "params": {}
+    }
+  ]
+}

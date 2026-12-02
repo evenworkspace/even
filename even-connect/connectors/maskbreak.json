@@ -1,0 +1,126 @@
+{
+  "id": "maskbreak",
+  "name": "Maskbreak",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://maskbreak.com",
+  "docs": "https://maskbreak.com/api",
+  "use_case": "Score a browser session for VPN, proxy, Tor, bot or antidetect risk at signup, login or checkout, and look up the risk verdict for an IP address.",
+  "domain": "maskbreak.com",
+  "aliases": [
+    "fraud",
+    "vpn detection",
+    "proxy detection",
+    "bot detection",
+    "risk score"
+  ],
+  "key_guide": {
+    "url": "https://maskbreak.com/dashboard",
+    "steps": [
+      "Sign up for a free account at https://maskbreak.com/signup (no card required).",
+      "Open the dashboard and copy your live secret key, which starts with sk_live_.",
+      "Keep the key on your server only. Never put it in client-side code.",
+      "To rotate it, use Settings > API keys. The previous key keeps working for 24 hours."
+    ],
+    "key_hint": "sk_live_... (Maskbreak secret key)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Maskbreak to Even: call connect_begin(\"maskbreak\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MASKBREAK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_usage",
+      "description": "Show the quota position for this API key. Does not consume quota.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "get_setup_status",
+      "description": "Check whether the Maskbreak integration is working and return its status field.",
+      "method": "GET",
+      "path": "/v1/setup",
+      "params": {}
+    },
+    {
+      "name": "lookup_ip",
+      "description": "Get the Maskbreak verdict for an IP address without a browser token.",
+      "method": "GET",
+      "path": "/v1/lookup/{ip}",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "path",
+          "description": "IP address to look up."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    },
+    {
+      "name": "get_sample_evaluation",
+      "description": "Return sample evaluate responses for a test scenario, for checking how to parse results. Needs no key.",
+      "method": "GET",
+      "path": "/v1/evaluate/sample",
+      "params": {
+        "scenario": {
+          "type": "string",
+          "in": "query",
+          "description": "Sample scenario name, for example clean."
+        }
+      }
+    },
+    {
+      "name": "evaluate_session",
+      "description": "Evaluate a signup, login or checkout using the browser SDK token and returns allow, review or block with reasons and a risk score.",
+      "method": "POST",
+      "path": "/v1/evaluate",
+      "body": "json",
+      "params": {
+        "token": {
+          "type": "string",
+          "in": "body",
+          "description": "Network token from the Maskbreak browser SDK."
+        },
+        "fingerprintEventId": {
+          "type": "string",
+          "in": "body",
+          "description": "Device event id from the browser SDK."
+        },
+        "tz": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional visitor IANA time zone, for example Europe/London."
+        },
+        "accountId": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional account identifier in your system."
+        },
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional email address of the visitor."
+        },
+        "phone": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional phone number of the visitor."
+        }
+      },
+      "required": [
+        "token",
+        "fingerprintEventId"
+      ]
+    }
+  ]
+}

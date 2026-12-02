@@ -1,0 +1,169 @@
+{
+  "id": "ipv4-network-tools",
+  "name": "ipv4 Network Tools",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.ipv4.fr",
+  "docs": "https://ipv4.fr/docs.html",
+  "use_case": "Look up DNS records, WHOIS data, SSL certificate status, IP geolocation, email validity and blacklist status from one API.",
+  "domain": "ipv4.fr",
+  "aliases": [
+    "ipv4",
+    "dns lookup",
+    "whois",
+    "ssl check",
+    "ip geolocation",
+    "email validation"
+  ],
+  "key_guide": {
+    "url": "https://ipv4.fr/docs.html",
+    "steps": [
+      "Get a free API key by calling POST /api/v1/register with your email address.",
+      "Or sign up for a plan on the ipv4.fr pricing page.",
+      "Use the returned key in the X-Api-Key header on every request."
+    ],
+    "key_hint": "API key from ipv4.fr registration"
+  },
+  "verify": {
+    "tool": "get_my_ip"
+  },
+  "connect_prompt": "Connect ipv4 Network Tools to Even: call connect_begin(\"ipv4-network-tools\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IPV4_NETWORK_TOOLS_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_my_ip",
+      "description": "Return your current public IP address.",
+      "method": "GET",
+      "path": "/api/v1/my-ip",
+      "params": {}
+    },
+    {
+      "name": "lookup_ip",
+      "description": "Get detailed information about an IPv4 or IPv6 address.",
+      "method": "GET",
+      "path": "/api/v1/ip/{ip}",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "path",
+          "description": "IPv4 or IPv6 address."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    },
+    {
+      "name": "lookup_dns",
+      "description": "Look up DNS records for a domain name.",
+      "method": "GET",
+      "path": "/api/v1/dns/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name."
+        },
+        "types": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated record types: A, AAAA, MX, TXT, CNAME, NS, SOA."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "check_ssl",
+      "description": "Check the SSL/TLS certificate of a hostname or IP.",
+      "method": "GET",
+      "path": "/api/v1/ssl/{host}",
+      "params": {
+        "host": {
+          "type": "string",
+          "in": "path",
+          "description": "Hostname or IP address."
+        },
+        "port": {
+          "type": "integer",
+          "in": "query",
+          "description": "Port number (default 443)."
+        }
+      },
+      "required": [
+        "host"
+      ]
+    },
+    {
+      "name": "lookup_whois",
+      "description": "Look up WHOIS domain registration details for a domain name.",
+      "method": "GET",
+      "path": "/api/v1/whois/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "geo_ip",
+      "description": "Get IP geolocation data: country, city, ISP and coordinates.",
+      "method": "GET",
+      "path": "/api/v1/geo/{ip}",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "path",
+          "description": "IPv4 or IPv6 address."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    },
+    {
+      "name": "validate_email",
+      "description": "Validate an email address with syntax, disposable and MX checks.",
+      "method": "GET",
+      "path": "/api/v1/email/{email}",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "path",
+          "description": "Email address to validate."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "check_blacklist",
+      "description": "Check if an IPv4 address is listed on major email blacklists.",
+      "method": "GET",
+      "path": "/api/v1/blacklist/{ip}",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "path",
+          "description": "IPv4 address to check."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    }
+  ]
+}

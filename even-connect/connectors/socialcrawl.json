@@ -1,0 +1,110 @@
+{
+  "id": "socialcrawl",
+  "name": "SocialCrawl",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://www.socialcrawl.dev",
+  "docs": "https://www.socialcrawl.dev/docs",
+  "use_case": "Fetch public profiles and channel data from TikTok, Instagram, YouTube and X/Twitter in one JSON schema, and check remaining credits.",
+  "domain": "socialcrawl.dev",
+  "aliases": [
+    "social data",
+    "tiktok",
+    "instagram profile",
+    "youtube channel",
+    "social media scraping"
+  ],
+  "key_guide": {
+    "url": "https://www.socialcrawl.dev/docs/authentication",
+    "steps": [
+      "Create a free account at socialcrawl.dev. New accounts get 100 credits and no card is needed.",
+      "Open the authentication page at socialcrawl.dev/docs/authentication to find your API key in the dashboard.",
+      "Copy the key. It is sent as the x-api-key header with no prefix.",
+      "Paste the key into Even when connecting SocialCrawl."
+    ],
+    "key_hint": "SocialCrawl API key"
+  },
+  "verify": {
+    "tool": "get_credits_balance"
+  },
+  "connect_prompt": "Connect SocialCrawl to Even: call connect_begin(\"socialcrawl\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SOCIALCRAWL_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_credits_balance",
+      "description": "Get the remaining SocialCrawl credit balance for this API key. This endpoint is free.",
+      "method": "GET",
+      "path": "/v1/credits/balance"
+    },
+    {
+      "name": "get_tiktok_profile",
+      "description": "Get a public TikTok profile by handle.",
+      "method": "GET",
+      "path": "/v1/tiktok/profile",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "TikTok handle, for example charlidamelio."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "get_instagram_profile",
+      "description": "Get a public Instagram profile by handle.",
+      "method": "GET",
+      "path": "/v1/instagram/profile",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram handle."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "get_youtube_channel",
+      "description": "Get a public YouTube channel by handle.",
+      "method": "GET",
+      "path": "/v1/youtube/channel",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "YouTube channel handle."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "get_twitter_profile",
+      "description": "Get a public X/Twitter profile by handle.",
+      "method": "GET",
+      "path": "/v1/twitter/profile",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "X/Twitter handle."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    }
+  ]
+}

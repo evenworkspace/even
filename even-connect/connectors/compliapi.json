@@ -1,0 +1,130 @@
+{
+  "id": "compliapi",
+  "name": "CompliAPI",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api.compliapi.com/api/v1",
+  "docs": "https://docs.compliapi.com",
+  "use_case": "Screen names, emails, crypto addresses, countries and websites against OFAC, EU and UK sanctions lists, and list the available screening lists.",
+  "domain": "compliapi.com",
+  "aliases": [
+    "sanctions",
+    "ofac",
+    "aml",
+    "compliance",
+    "screening"
+  ],
+  "key_guide": {
+    "url": "https://app.compliapi.com/dashboard/tokens",
+    "steps": [
+      "Log in to the CompliAPI dashboard at app.compliapi.com.",
+      "Open the tokens page at app.compliapi.com/dashboard/tokens.",
+      "Create a new bearer API token.",
+      "Paste the token into Even when connecting CompliAPI."
+    ],
+    "key_hint": "capi_... (CompliAPI bearer token)"
+  },
+  "verify": {
+    "tool": "list_screening_lists"
+  },
+  "connect_prompt": "Connect CompliAPI to Even: call connect_begin(\"compliapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COMPLIAPI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_screening_lists",
+      "description": "List the sanctions and screening lists available for the lists filter.",
+      "method": "GET",
+      "path": "/screen/lists"
+    },
+    {
+      "name": "screen_name",
+      "description": "Screen a person, company, vessel or aircraft name against the sanctions lists with fuzzy scoring.",
+      "method": "GET",
+      "path": "/screen/name",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Name to screen."
+        },
+        "lists": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list slugs from list_screening_lists."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "screen_email",
+      "description": "Screen an email address against the configured sanctions lists.",
+      "method": "GET",
+      "path": "/screen/email/{email}",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "path",
+          "description": "Email address to screen."
+        },
+        "lists": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list slugs."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "screen_crypto_address",
+      "description": "Screen a crypto address on any chain, or an ENS name, against sanctions lists.",
+      "method": "GET",
+      "path": "/screen/crypto/{address}",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "path",
+          "description": "Crypto address or ENS name."
+        },
+        "lists": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list slugs."
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    {
+      "name": "screen_country",
+      "description": "Check country or region sanctions designations for a country.",
+      "method": "GET",
+      "path": "/screen/country/{country}",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "path",
+          "description": "Country or region name or code."
+        },
+        "lists": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list slugs."
+        }
+      },
+      "required": [
+        "country"
+      ]
+    }
+  ]
+}

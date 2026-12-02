@@ -1,0 +1,440 @@
+{
+  "id": "apple",
+  "name": "App Store Connect",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.appstoreconnect.apple.com",
+  "docs": "https://developer.apple.com/documentation/appstoreconnectapi",
+  "use_case": "Work with App Store Connect through its API.",
+  "domain": "apple.com",
+  "aliases": [
+    "developer tools",
+    "app",
+    "store",
+    "connect",
+    "apple"
+  ],
+  "key_guide": {
+    "url": "https://developer.apple.com/documentation/appstoreconnectapi",
+    "steps": [
+      "Sign in to App Store Connect and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "app_categories_get_collection"
+  },
+  "connect_prompt": "Connect App Store Connect to Even: call connect_begin(\"apple\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APPLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "age_rating_declarations_update_instance",
+      "description": "PATCH /v1/ageRatingDeclarations/{id}",
+      "method": "PATCH",
+      "path": "/v1/ageRatingDeclarations/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "data": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "id",
+        "data"
+      ]
+    },
+    {
+      "name": "app_categories_get_collection",
+      "description": "GET /v1/appCategories (GET /v1/appCategories)",
+      "method": "GET",
+      "path": "/v1/appCategories",
+      "params": {
+        "filter[platforms]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by attribute 'platforms'"
+        },
+        "exists[parent]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by existence or non-existence of related 'parent'"
+        },
+        "fields[appCategories]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appCategories"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum resources per page"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        },
+        "limit[subcategories]": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum number of related subcategories returned (when they are included)"
+        }
+      }
+    },
+    {
+      "name": "app_encryption_declarations_get_collection",
+      "description": "GET /v1/appEncryptionDeclarations",
+      "method": "GET",
+      "path": "/v1/appEncryptionDeclarations",
+      "params": {
+        "filter[platform]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by attribute 'platform'"
+        },
+        "filter[app]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by id(s) of related 'app'"
+        },
+        "filter[builds]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by id(s) of related 'builds'"
+        },
+        "fields[appEncryptionDeclarations]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appEncryptionDeclarations"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum resources per page"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        },
+        "fields[apps]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type apps"
+        }
+      }
+    },
+    {
+      "name": "app_info_localizations_get_instance",
+      "description": "GET /v1/appInfoLocalizations/{id}",
+      "method": "GET",
+      "path": "/v1/appInfoLocalizations/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "fields[appInfoLocalizations]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appInfoLocalizations"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "app_infos_get_instance",
+      "description": "GET /v1/appInfos/{id} (GET /v1/appInfos/{id})",
+      "method": "GET",
+      "path": "/v1/appInfos/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "fields[appInfos]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appInfos"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        },
+        "fields[ageRatingDeclarations]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type ageRatingDeclarations"
+        },
+        "fields[appCategories]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appCategories"
+        },
+        "fields[appInfoLocalizations]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appInfoLocalizations"
+        },
+        "limit[appInfoLocalizations]": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum number of related appInfoLocalizations returned (when they are included)"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "app_pre_orders_get_instance",
+      "description": "GET /v1/appPreOrders/{id}",
+      "method": "GET",
+      "path": "/v1/appPreOrders/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "fields[appPreOrders]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPreOrders"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "app_preview_sets_get_instance",
+      "description": "GET /v1/appPreviewSets/{id}",
+      "method": "GET",
+      "path": "/v1/appPreviewSets/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "fields[appPreviewSets]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPreviewSets"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        },
+        "fields[appPreviews]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPreviews"
+        },
+        "limit[appPreviews]": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum number of related appPreviews returned (when they are included)"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "app_previews_get_instance",
+      "description": "GET /v1/appPreviews/{id}",
+      "method": "GET",
+      "path": "/v1/appPreviews/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "fields[appPreviews]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPreviews"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "app_price_points_get_collection",
+      "description": "GET /v1/appPricePoints (GET /v1/appPricePoints)",
+      "method": "GET",
+      "path": "/v1/appPricePoints",
+      "params": {
+        "filter[priceTier]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by id(s) of related 'priceTier'"
+        },
+        "filter[territory]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by id(s) of related 'territory'"
+        },
+        "fields[appPricePoints]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPricePoints"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum resources per page"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        },
+        "fields[territories]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type territories"
+        }
+      }
+    },
+    {
+      "name": "app_price_tiers_get_collection",
+      "description": "GET /v1/appPriceTiers (GET /v1/appPriceTiers)",
+      "method": "GET",
+      "path": "/v1/appPriceTiers",
+      "params": {
+        "filter[id]": {
+          "type": "array",
+          "in": "query",
+          "description": "filter by id(s)"
+        },
+        "fields[appPriceTiers]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPriceTiers"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum resources per page"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        },
+        "fields[appPricePoints]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPricePoints"
+        },
+        "limit[pricePoints]": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum number of related pricePoints returned (when they are included)"
+        }
+      }
+    },
+    {
+      "name": "app_prices_get_instance",
+      "description": "GET /v1/appPrices/{id} (GET /v1/appPrices/{id})",
+      "method": "GET",
+      "path": "/v1/appPrices/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "fields[appPrices]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appPrices"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "app_screenshot_sets_get_instance",
+      "description": "GET /v1/appScreenshotSets/{id}",
+      "method": "GET",
+      "path": "/v1/appScreenshotSets/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "the id of the requested resource"
+        },
+        "fields[appScreenshotSets]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appScreenshotSets"
+        },
+        "include": {
+          "type": "array",
+          "in": "query",
+          "description": "comma-separated list of relationships to include"
+        },
+        "fields[appScreenshots]": {
+          "type": "array",
+          "in": "query",
+          "description": "the fields to include for returned resources of type appScreenshots"
+        },
+        "limit[appScreenshots]": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum number of related appScreenshots returned (when they are included)"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

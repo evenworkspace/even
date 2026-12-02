@@ -1,0 +1,121 @@
+{
+  "id": "deepai",
+  "name": "DeepAI",
+  "version": "0.1.0",
+  "category": "Machine Learning",
+  "base_url": "https://api.deepai.org",
+  "docs": "https://deepai.org/docs",
+  "use_case": "Generate images from text, edit photos, remove backgrounds and colorize black and white pictures through the DeepAI image APIs.",
+  "domain": "deepai.org",
+  "aliases": [
+    "image generation",
+    "text to image",
+    "ai images",
+    "background remover",
+    "colorizer"
+  ],
+  "key_guide": {
+    "url": "https://deepai.org/dashboard/profile",
+    "steps": [
+      "Sign in to DeepAI. API access needs a DeepAI Pro subscription.",
+      "Open your account dashboard profile page.",
+      "Copy your API key.",
+      "Keep the key secret."
+    ]
+  },
+  "connect_prompt": "Connect DeepAI to Even: call connect_begin(\"deepai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEPAI_API_KEY",
+    "in": "header",
+    "header": "api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "text_to_image",
+      "description": "Generate an image from a text prompt with DeepAI text2img.",
+      "method": "POST",
+      "path": "/api/text2img",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "Description of the image to generate."
+        },
+        "width": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optional image width."
+        },
+        "height": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optional image height."
+        },
+        "negative_prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional things to avoid in the image."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "photo_edit",
+      "description": "Edit an image with a text instruction using the DeepAI AI Photo Editor.",
+      "method": "POST",
+      "path": "/api/image-editor",
+      "params": {
+        "image": {
+          "type": "string",
+          "in": "body",
+          "description": "Source image."
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The edit to apply to the image."
+        }
+      },
+      "required": [
+        "image",
+        "text"
+      ]
+    },
+    {
+      "name": "remove_background",
+      "description": "Remove the background from an image with DeepAI Background Remover.",
+      "method": "POST",
+      "path": "/api/background-remover",
+      "params": {
+        "image": {
+          "type": "string",
+          "in": "body",
+          "description": "Source image."
+        }
+      },
+      "required": [
+        "image"
+      ]
+    },
+    {
+      "name": "colorize_image",
+      "description": "Colorize a black and white photo with DeepAI Image Colorizer.",
+      "method": "POST",
+      "path": "/api/colorizer",
+      "params": {
+        "image": {
+          "type": "string",
+          "in": "body",
+          "description": "Source image to colorize."
+        }
+      },
+      "required": [
+        "image"
+      ]
+    }
+  ]
+}

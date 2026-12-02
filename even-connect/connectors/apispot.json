@@ -1,0 +1,170 @@
+{
+  "id": "apispot",
+  "name": "Bulk WHOIS",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://apispot.io/api",
+  "docs": "https://apispot.io/static",
+  "use_case": "Domain API (WHOIS, Check, Batch)",
+  "domain": "apispot.io",
+  "aliases": [
+    "developer tools",
+    "bulk",
+    "whois",
+    "apispot"
+  ],
+  "key_guide": {
+    "url": "https://apispot.io/static",
+    "steps": [
+      "Sign in to Bulk WHOIS and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_batches"
+  },
+  "connect_prompt": "Connect Bulk WHOIS to Even: call connect_begin(\"apispot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APISPOT_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_batches",
+      "description": "Get your batches (GET /batch)",
+      "method": "GET",
+      "path": "/batch",
+      "params": {}
+    },
+    {
+      "name": "query_db",
+      "description": "Query domain database (GET /db)",
+      "method": "GET",
+      "path": "/db",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Query (contact name, dns, domain etc)"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_batch",
+      "description": "Get batch (GET /batch/{id})",
+      "method": "GET",
+      "path": "/batch/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "create_batch",
+      "description": "Create batch. Batch is then being processed until all provided items have been completed. At any time it can be get to provide current status with results optionally.",
+      "method": "POST",
+      "path": "/batch",
+      "body": "json",
+      "params": {
+        "domains": {
+          "type": "array",
+          "in": "body"
+        },
+        "operation": {
+          "type": "string",
+          "in": "body"
+        },
+        "options": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "domains",
+        "operation"
+      ]
+    },
+    {
+      "name": "check_domain",
+      "description": "Check domain availability",
+      "method": "GET",
+      "path": "/domains/{domain}/check",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain"
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "domain_rank",
+      "description": "Check domain rank (authority).",
+      "method": "GET",
+      "path": "/domains/{domain}/rank",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain"
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "whois",
+      "description": "WHOIS query for a domain",
+      "method": "GET",
+      "path": "/domains/{domain}/whois",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain"
+        },
+        "format": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "delete_batch",
+      "description": "Delete batch (DELETE /batch/{id})",
+      "method": "DELETE",
+      "path": "/batch/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "id": "opencorporates",
+  "name": "OpenCorporates",
+  "version": "0.1.0",
+  "category": "Open Data",
+  "base_url": "https://api.opencorporates.com/v0.4",
+  "docs": "https://api.opencorporates.com/documentation/API-Reference",
+  "use_case": "Search companies and officers across many jurisdictions and fetch a company's registry record by jurisdiction and company number.",
+  "domain": "opencorporates.com",
+  "aliases": [
+    "company registry",
+    "corporate data",
+    "business search",
+    "directors",
+    "companies house"
+  ],
+  "key_guide": {
+    "url": "https://opencorporates.com/api_accounts/new",
+    "steps": [
+      "Create an account at opencorporates.com/api_accounts/new. Open data projects are free.",
+      "Find your API token on your account page at opencorporates.com/users/account.",
+      "Keep the token safe.",
+      "Add it to each request as the api_token query parameter."
+    ],
+    "key_hint": "OpenCorporates API token (api_token query parameter)"
+  },
+  "connect_prompt": "Connect OpenCorporates to Even: call connect_begin(\"opencorporates\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENCORPORATES_API_KEY",
+    "in": "query",
+    "query": "api_token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_companies",
+      "description": "Search companies by name across jurisdictions, with optional country, status and type filters.",
+      "method": "GET",
+      "path": "/companies/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name search term. Add * at the end for a prefix match."
+        },
+        "jurisdiction_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Jurisdiction code, for example gb, or us_mi for a US state."
+        },
+        "country_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code."
+        },
+        "current_status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by current company status."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (max 100)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number (max 100)."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_company",
+      "description": "Get the registry record of one company by its jurisdiction code and company number.",
+      "method": "GET",
+      "path": "/companies/{jurisdiction_code}/{company_number}",
+      "params": {
+        "jurisdiction_code": {
+          "type": "string",
+          "in": "path",
+          "description": "Jurisdiction code, for example gb or us_mi."
+        },
+        "company_number": {
+          "type": "string",
+          "in": "path",
+          "description": "The company's registry number in that jurisdiction."
+        },
+        "sparse": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true for a smaller response without filings and other extra data."
+        }
+      },
+      "required": [
+        "jurisdiction_code",
+        "company_number"
+      ]
+    },
+    {
+      "name": "search_officers",
+      "description": "Search company officers and directors by name, optionally within one jurisdiction.",
+      "method": "GET",
+      "path": "/officers/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Officer name search term."
+        },
+        "jurisdiction_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Jurisdiction code, for example gb."
+        },
+        "position": {
+          "type": "string",
+          "in": "query",
+          "description": "Officer position, for example director."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (max 100)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

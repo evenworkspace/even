@@ -1,0 +1,367 @@
+{
+  "id": "storecove",
+  "name": "Storecove",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.storecove.com/api/v2",
+  "docs": "https://www.storecove.com/api/v2",
+  "use_case": "Storecove API",
+  "domain": "storecove.com",
+  "aliases": [
+    "financial",
+    "storecove"
+  ],
+  "key_guide": {
+    "url": "https://www.storecove.com/api/v2",
+    "steps": [
+      "Sign in to Storecove and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "discovery_identifiers"
+  },
+  "connect_prompt": "Connect Storecove to Even: call connect_begin(\"storecove\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STORECOVE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "discovery_identifiers",
+      "description": "Discover Country Identifiers EXPERIMENTAL",
+      "method": "GET",
+      "path": "/discovery/identifiers",
+      "params": {}
+    },
+    {
+      "name": "create_document_submission",
+      "description": "Submit a new document. (POST /document_submissions)",
+      "method": "POST",
+      "path": "/document_submissions",
+      "body": "json",
+      "params": {
+        "attachments": {
+          "type": "array",
+          "in": "body",
+          "description": "DEPRECATED. Use the attachments array inside the 'document' property. An array of attachments. You may provide up to 10 attchments, but the total size must not"
+        },
+        "createPrimaryImage": {
+          "type": "boolean",
+          "in": "body",
+          "description": "DEPRECATED. In the future we will no longer support creating PDF invoices. Whether or not to create a primary image (PDF) if one is not provided. For customers"
+        },
+        "document": {
+          "type": "object",
+          "in": "body",
+          "description": "The document to send."
+        },
+        "idempotencyGuid": {
+          "type": "string",
+          "in": "body",
+          "description": "A guid that you generated for this DocumentSubmission to achieve idempotency. If you submit multiple documents with the same idempotencyGuid, only the first one"
+        },
+        "legalEntityId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The id of the LegalEntity this document should be sent on behalf of. Either legalEntityId or receiveGuid is mandatory."
+        },
+        "receiveGuid": {
+          "type": "string",
+          "in": "body",
+          "description": "The GUID that was in the receiveddocument webhook. Either legalEntityId or receiveGuid is mandatory. This field is used for sending response documents, such as"
+        },
+        "routing": {
+          "type": "object",
+          "in": "body",
+          "description": "The different ways to send the invoice to the recipient. The publicIdentifiers are used to send via the Peppol network, if the recipient is not registered on th"
+        }
+      }
+    },
+    {
+      "name": "create_invoice_submission",
+      "description": "Submit a new invoice (POST /invoice_submissions)",
+      "method": "POST",
+      "path": "/invoice_submissions",
+      "body": "json",
+      "params": {
+        "attachments": {
+          "type": "array",
+          "in": "body",
+          "description": "An array of attachments. You may provide up to 10 attchments, but the total size must not exceed 10MB after Base64 encoding."
+        },
+        "createPrimaryImage": {
+          "type": "boolean",
+          "in": "body",
+          "description": "DEPRECATED. In the future we will no longer support creating PDF invoices. Whether or not to create a primary image (PDF) if one is not provided. For customers"
+        },
+        "document": {
+          "type": "string",
+          "in": "body",
+          "description": "DEPRECATED. Use attachments."
+        },
+        "documentUrl": {
+          "type": "string",
+          "in": "body",
+          "description": "DEPRECATED. Use attachments."
+        },
+        "idempotencyGuid": {
+          "type": "string",
+          "in": "body",
+          "description": "A guid that you generated for this InvoiceSubmission to achieve idempotency. If you submit multiple documents with the same idempotencyGuid, only the first one"
+        },
+        "invoice": {
+          "type": "object",
+          "in": "body",
+          "description": "The invoice to send. Provide either invoice, or invoiceData, but not both."
+        },
+        "invoiceData": {
+          "type": "object",
+          "in": "body",
+          "description": "The invoice to send, in base64 encoded format. Provide either invoice, or invoiceData, but not both."
+        },
+        "invoiceRecipient": {
+          "type": "object",
+          "in": "body",
+          "description": "The different ways to send the invoice to the recipient. The publicIdentifiers are used to send via the Peppol network, if the recipient is not registered on th"
+        },
+        "legalEntityId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The id of the LegalEntity this invoice should be sent for."
+        },
+        "legalSupplierId": {
+          "type": "integer",
+          "in": "body",
+          "description": "DEPRECATED. Use legalEntityId"
+        },
+        "mode": {
+          "type": "string",
+          "in": "body",
+          "description": "DEPRECATED."
+        },
+        "routing": {
+          "type": "object",
+          "in": "body",
+          "description": "The different ways to send the invoice to the recipient. The publicIdentifiers are used to send via the Peppol network, if the recipient is not registered on th"
+        }
+      }
+    },
+    {
+      "name": "get_legal_entity",
+      "description": "Get LegalEntity (GET /legal_entities/{id})",
+      "method": "GET",
+      "path": "/legal_entities/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "legalentity id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_additional_tax_identifier",
+      "description": "Get AdditionalTaxIdentifier",
+      "method": "GET",
+      "path": "/legal_entities/{legal_entity_id}/additional_tax_identifiers/{id}",
+      "params": {
+        "legal_entity_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The id of the LegalEntity the AdditionalTaxIdentifier belongs to"
+        },
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The id of the AdditionalTaxIdentifier"
+        }
+      },
+      "required": [
+        "legal_entity_id",
+        "id"
+      ]
+    },
+    {
+      "name": "get_administration",
+      "description": "Get Administration (GET /legal_entities/{legal_entity_id}/administrations/{id})",
+      "method": "GET",
+      "path": "/legal_entities/{legal_entity_id}/administrations/{id}",
+      "params": {
+        "legal_entity_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The id of the LegalEntity the Administration belongs to"
+        },
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The id of the Administration"
+        }
+      },
+      "required": [
+        "legal_entity_id",
+        "id"
+      ]
+    },
+    {
+      "name": "create_peppol_identifier",
+      "description": "Create a new PeppolIdentifier",
+      "method": "POST",
+      "path": "/legal_entities/{legal_entity_id}/peppol_identifiers",
+      "body": "json",
+      "params": {
+        "legal_entity_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The id of the LegalEntity for which to create the PeppolIdentifier"
+        },
+        "corppass": {
+          "type": "object",
+          "in": "body"
+        },
+        "identifier": {
+          "type": "string",
+          "in": "body",
+          "description": "The identifier."
+        },
+        "scheme": {
+          "type": "string",
+          "in": "body",
+          "description": "The scheme of the identifier. See for a list."
+        },
+        "superscheme": {
+          "type": "string",
+          "in": "body",
+          "description": "The superscheme of the identifier. Should always be \"iso6523-actorid-upis\"."
+        }
+      },
+      "required": [
+        "legal_entity_id",
+        "identifier",
+        "scheme",
+        "superscheme"
+      ]
+    },
+    {
+      "name": "create_received_document",
+      "description": "Create a new received document",
+      "method": "POST",
+      "path": "/received_documents",
+      "body": "json",
+      "params": {
+        "document": {
+          "type": "string",
+          "in": "body",
+          "description": "The Base64 encoded document."
+        },
+        "legal_entity_id": {
+          "type": "integer",
+          "in": "body",
+          "description": "The of the LegalEntity this document was received for."
+        },
+        "parseStrategy": {
+          "type": "string",
+          "in": "body",
+          "description": "The attachment content type (mime type)."
+        }
+      }
+    },
+    {
+      "name": "get_invoice_json",
+      "description": "Get Purchase invoice data as JSON",
+      "method": "GET",
+      "path": "/purchase_invoices/{guid}",
+      "params": {
+        "guid": {
+          "type": "string",
+          "in": "path",
+          "description": "The guid of the purchase invoice, from the webhook."
+        },
+        "pmv": {
+          "type": "string",
+          "in": "query",
+          "description": "The PaymentMeans version. The default (and deprecated) version 1.0 will give BankPaymentMean, DirectDebitPaymentMean, CardPaymentMean, NppPaymentMean, SeBankGir"
+        }
+      },
+      "required": [
+        "guid"
+      ]
+    },
+    {
+      "name": "get_webhook_instances",
+      "description": "GET a WebhookInstance (GET /webhook_instances/)",
+      "method": "GET",
+      "path": "/webhook_instances/",
+      "params": {}
+    },
+    {
+      "name": "discovery_exists",
+      "description": "Discover Network Participant Existence",
+      "method": "POST",
+      "path": "/discovery/exists",
+      "body": "json",
+      "params": {
+        "documentTypes": {
+          "type": "array",
+          "in": "body",
+          "description": "An array of document types to discover. The default is '\"invoice\", \"creditnote\"'. This is ignored when only checking existence."
+        },
+        "identifier": {
+          "type": "string",
+          "in": "body",
+          "description": "The actual identifier."
+        },
+        "metaScheme": {
+          "type": "string",
+          "in": "body",
+          "description": "The meta scheme of the identifier. For Peppol this is always 'iso6523-actorid-upis'."
+        },
+        "network": {
+          "type": "string",
+          "in": "body",
+          "description": "The network to check. Currently only 'peppol' is supported."
+        },
+        "scheme": {
+          "type": "string",
+          "in": "body",
+          "description": "The scheme of the identifier. See for a list."
+        }
+      },
+      "required": [
+        "identifier",
+        "scheme"
+      ]
+    },
+    {
+      "name": "show_document_submission_evidence",
+      "description": "Get DocumentSubmission Evidence",
+      "method": "GET",
+      "path": "/document_submissions/{guid}/evidence/{evidence_type}",
+      "params": {
+        "guid": {
+          "type": "string",
+          "in": "path",
+          "description": "DocumentSubmission GUID"
+        },
+        "evidence_type": {
+          "type": "string",
+          "in": "path",
+          "description": "Type of evidence requested"
+        }
+      },
+      "required": [
+        "guid",
+        "evidence_type"
+      ]
+    }
+  ]
+}

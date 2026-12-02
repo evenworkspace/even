@@ -66,6 +66,16 @@ import {
   EyeIcon,
   EyeOffIcon,
   ColorsIcon,
+  SparklesIcon,
+  AlarmClockIcon,
+  Target02Icon,
+  Building03Icon,
+  ArrowUp02Icon,
+  StopIcon,
+  CheckmarkCircle02Icon,
+  Mail01Icon,
+  BulbIcon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 
 // Register the bundled theme icons (icon-data.ts) with Iconify so non-hugeicons
@@ -141,6 +151,17 @@ export const Icons = {
   play: PlayIcon,
   pause: PauseIcon,
   palette: ColorsIcon,
+  assistant: SparklesIcon,
+  workspace: DashboardSquare01Icon,
+  routine: AlarmClockIcon,
+  mission: Target02Icon,
+  company: Building03Icon,
+  send: ArrowUp02Icon,
+  stop: StopIcon,
+  confirm: CheckmarkCircle02Icon,
+  mail: Mail01Icon,
+  idea: BulbIcon,
+  team: UserGroupIcon,
 } as const;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

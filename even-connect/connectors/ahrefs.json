@@ -1,0 +1,87 @@
+{
+  "id": "ahrefs",
+  "name": "Ahrefs",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.ahrefs.com/v3",
+  "docs": "https://docs.ahrefs.com",
+  "use_case": "Look up a domain rating for a site on a given date and list Rank Tracker projects in the Ahrefs account.",
+  "domain": "ahrefs.com",
+  "aliases": [
+    "seo",
+    "backlinks",
+    "domain rating",
+    "rank tracker",
+    "site explorer"
+  ],
+  "key_guide": {
+    "url": "https://docs.ahrefs.com/docs/api/reference/api-keys-creation-and-management",
+    "steps": [
+      "Open Account settings in your Ahrefs account and go to API keys.",
+      "Create a new key and choose an expiration date (up to 10 years).",
+      "Copy the key and store it. Ahrefs sends it as a Bearer token."
+    ],
+    "key_hint": "API v3 key"
+  },
+  "verify": {
+    "tool": "list_projects"
+  },
+  "connect_prompt": "Connect Ahrefs to Even: call connect_begin(\"ahrefs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AHREFS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "get_domain_rating",
+      "description": "Get the Ahrefs domain rating for a domain or URL on a given date.",
+      "method": "GET",
+      "path": "/site-explorer/domain-rating",
+      "params": {
+        "target": {
+          "type": "string",
+          "in": "query",
+          "description": "Domain or URL to check."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "target",
+        "date"
+      ]
+    },
+    {
+      "name": "list_projects",
+      "description": "List Rank Tracker projects in the Ahrefs account with optional filters.",
+      "method": "GET",
+      "path": "/management/projects",
+      "params": {
+        "access": {
+          "type": "string",
+          "in": "query",
+          "description": "private or shared."
+        },
+        "project_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Project id from the Rank Tracker URL."
+        },
+        "has_keywords": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Filter by whether the project has Rank Tracker keywords."
+        }
+      }
+    }
+  ]
+}

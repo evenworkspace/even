@@ -1,0 +1,85 @@
+{
+  "id": "brieftape",
+  "name": "BriefTape",
+  "version": "0.1.0",
+  "category": "Finance",
+  "base_url": "https://api.brieftape.com",
+  "docs": "https://brieftape.com",
+  "use_case": "Pull real-time AI-summarized SEC filings, Fed, FDA and BLS stories, filtered by ticker or category.",
+  "domain": "brieftape.com",
+  "aliases": [
+    "sec filings",
+    "market news",
+    "ticker news",
+    "fed news",
+    "financial news"
+  ],
+  "key_guide": {
+    "url": "https://brieftape.com",
+    "steps": [
+      "Scroll to the Get Free API Access section.",
+      "Enter your email to get a free key with 10,000 calls per day.",
+      "Open the instructions sent to your inbox and copy the key.",
+      "Send it as a Bearer token in the Authorization header."
+    ]
+  },
+  "verify": {
+    "tool": "list_categories"
+  },
+  "connect_prompt": "Connect BriefTape to Even: call connect_begin(\"brieftape\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BRIEFTAPE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_news",
+      "description": "List the latest AI-summarized market stories with optional filters.",
+      "method": "GET",
+      "path": "/v1/news",
+      "params": {
+        "tickers": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated tickers, for example AAPL."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Category name, for example Earnings."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of stories."
+        }
+      }
+    },
+    {
+      "name": "get_ticker_news",
+      "description": "List all stories tagged with one ticker.",
+      "method": "GET",
+      "path": "/v1/tickers/{ticker}/news",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Ticker symbol."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "list_categories",
+      "description": "List active story categories with their story counts.",
+      "method": "GET",
+      "path": "/v1/categories",
+      "params": {}
+    }
+  ]
+}

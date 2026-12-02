@@ -1,0 +1,142 @@
+{
+  "id": "globalwinescore",
+  "name": "GlobalWineScore",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.globalwinescore.com",
+  "docs": "https://globalwinescore.docs.apiary.io/api-description-document",
+  "use_case": "The GlobalWineScore API is designed as a RESTful API, providing several resources and methods depending on your usage plan.",
+  "domain": "globalwinescore.com",
+  "aliases": [
+    "open data",
+    "globalwinescore"
+  ],
+  "key_guide": {
+    "url": "https://globalwinescore.docs.apiary.io/api-description-document",
+    "steps": [
+      "Sign in to GlobalWineScore and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_historical_gws"
+  },
+  "connect_prompt": "Connect GlobalWineScore to Even: call connect_begin(\"globalwinescore\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GLOBALWINESCORE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_historical_gws",
+      "description": "List all historical GWS (GET /globalwinescores/)",
+      "method": "GET",
+      "path": "/globalwinescores/",
+      "params": {
+        "wine_id": {
+          "type": "array",
+          "in": "query",
+          "description": "The exact id of the wine. Can be used multiple times (e.g ?wineid=114959&wineid=114952) If you need to find the wineid for your wines, use our <a"
+        },
+        "vintage": {
+          "type": "string",
+          "in": "query",
+          "description": "The vintage you want to search against."
+        },
+        "color": {
+          "type": "string",
+          "in": "query",
+          "description": "The lowercase color of the wine."
+        },
+        "is_primeurs": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Only show the en primeur GlobalWineScores"
+        },
+        "lwin": {
+          "type": "string",
+          "in": "query",
+          "description": "L-WIN wine identifier (See definition here )"
+        },
+        "lwin_11": {
+          "type": "string",
+          "in": "query",
+          "description": "L-WIN wine/vintage identifier (See definition here )"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The initial index from which to return the results."
+        },
+        "ordering": {
+          "type": "string",
+          "in": "query",
+          "description": "Which field to use when ordering the results."
+        }
+      }
+    },
+    {
+      "name": "get_globalwinescores_latest",
+      "description": "List all latest GWS (GET /globalwinescores/latest/)",
+      "method": "GET",
+      "path": "/globalwinescores/latest/",
+      "params": {
+        "wine_id": {
+          "type": "array",
+          "in": "query",
+          "description": "The exact id of the wine. Can be used multiple times (e.g ?wineid=114959&wineid=114952) If you need to find the wineid for your wines, use our <a"
+        },
+        "vintage": {
+          "type": "string",
+          "in": "query",
+          "description": "The vintage you want to search against."
+        },
+        "color": {
+          "type": "string",
+          "in": "query",
+          "description": "The lowercase color of the wine."
+        },
+        "is_primeurs": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Only show the en primeur GlobalWineScores"
+        },
+        "lwin": {
+          "type": "string",
+          "in": "query",
+          "description": "L-WIN wine identifier (See definition here )"
+        },
+        "lwin_11": {
+          "type": "string",
+          "in": "query",
+          "description": "L-WIN wine/vintage identifier (See definition here )"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The initial index from which to return the results."
+        },
+        "ordering": {
+          "type": "string",
+          "in": "query",
+          "description": "Which field to use when ordering the results."
+        }
+      }
+    }
+  ]
+}

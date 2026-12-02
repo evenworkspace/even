@@ -832,6 +832,10 @@ pub fn spawn_claude_stream(
     resume_session: Option<&str>,
     // S4 capability-derived permission flags (--permission-mode/--allowedTools/...).
     claude_args: &[String],
+    // Streaming input: the prompt is NOT passed as an argument; the caller
+    // writes it (and any mid-turn follow-ups) to the child's stdin as
+    // stream-json user messages, and closes stdin to end the session.
+    steerable: bool,
 ) -> Result<std::process::Child, String> {
     let path = resolve_bin("claude").ok_or("the `claude` CLI is not installed or not on PATH")?;
     let mut c = cmd(&path);
@@ -852,33 +856,160 @@ pub fn spawn_claude_stream(
     for a in claude_args {
         c.arg(a);
     }
-    c.args([
-        "-p",
-        prompt,
-        "--output-format",
-        "stream-json",
-        "--include-partial-messages",
-        "--verbose",
-    ]);
-    c.stdin(std::process::Stdio::null());
+    if steerable {
+        let _ = prompt;
+        c.args([
+            "-p",
+            "--input-format",
+            "stream-json",
+            "--output-format",
+            "stream-json",
+            "--include-partial-messages",
+            "--verbose",
+        ]);
+        c.stdin(std::process::Stdio::piped());
+    } else {
+        c.args([
+            "-p",
+            prompt,
+            "--output-format",
+            "stream-json",
+            "--include-partial-messages",
+            "--verbose",
+        ]);
+        c.stdin(std::process::Stdio::null());
+    }
     c.stdout(std::process::Stdio::piped());
     c.stderr(std::process::Stdio::null());
     own_process_group(&mut c);
     c.spawn().map_err(|e| format!("spawn claude: {e}"))
 }
 
-/// Spawn Codex in streaming mode (`codex exec --json ...`) — emits JSONL events on stdout.
-/// `policy_args` are capability-derived `-c` overrides (R2): permission profile,
-/// credential read-denies, network and approval policy. Empty means the caller
-/// has no grant snapshot and codex's own defaults apply. `resume_session`
-/// continues a prior thread (`codex exec resume <id>`).
-pub fn spawn_codex_stream(
+/// Even's Claude permission flags in Grok's spelling. Grok takes the same rule
+/// syntax (`Read(path)`, `Bash(cmd:*)`, `mcp__server__tool`) but one rule per
+/// `--allow` / `--deny`, where Claude takes a comma list.
+pub fn grok_permission_args(claude_args: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut it = claude_args.iter();
+    while let Some(a) = it.next() {
+        let flag = match a.as_str() {
+            "--allowedTools" | "--allowed-tools" => "--allow",
+            "--disallowedTools" | "--disallowed-tools" => "--deny",
+            "--permission-mode" => {
+                if let Some(m) = it.next() {
+                    out.push("--permission-mode".to_string());
+                    out.push(m.clone());
+                }
+                continue;
+            }
+            _ => continue, // a flag Grok has no equivalent for
+        };
+        if let Some(list) = it.next() {
+            for rule in list.split(',').map(str::trim).filter(|r| !r.is_empty()) {
+                out.push(flag.to_string());
+                out.push(rule.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// Grok's permission flags for a turn. Unlike Claude Code, a Grok hook's
+/// "allow" only means "not blocked" and never approves a call, so a headless run
+/// with no rule for a tool refuses it. Where Even supervises with its gate hook
+/// (the assistant, legacy records, auto mode: no capability allowlist) the run
+/// uses Grok's always-approve mode, under which deny rules and hooks still
+/// apply, so risky calls still pause for the user in Even. An install with a
+/// capability allowlist keeps Grok's default mode: only its granted tools run.
+pub fn grok_launch_permissions(claude_args: &[String]) -> Vec<String> {
+    let mut out = grok_permission_args(claude_args);
+    let has_allowlist = out.iter().any(|a| a == "--allow");
+    let has_mode = out.iter().any(|a| a == "--permission-mode");
+    if !has_allowlist && !has_mode {
+        out.splice(0..0, ["--permission-mode".to_string(), "bypassPermissions".to_string()]);
+    }
+    out
+}
+
+/// Start Grok's ACP agent mode (`grok agent stdio`) for one chat turn.
+/// `--no-leader` keeps it in its own process (a shared leader would run hooks
+/// with another turn's environment).
+pub fn spawn_grok_acp(cwd: Option<&str>, extra_env: &[(String, String)], model: Option<&str>) -> Result<std::process::Child, String> {
+    let path = resolve_bin("grok").ok_or("the `grok` CLI is not installed or not on PATH")?;
+    let mut c = cmd(&path);
+    if let Some(d) = cwd {
+        if !d.is_empty() {
+            c.current_dir(d);
+        }
+    }
+    for (k, v) in extra_env {
+        c.env(k, v);
+    }
+    c.arg("agent");
+    if let Some(m) = model.filter(|m| !m.is_empty()) {
+        c.args(["--model", m]);
+    }
+    c.args(["--no-leader", "stdio"]);
+    c.stdin(std::process::Stdio::piped());
+    c.stdout(std::process::Stdio::piped());
+    c.stderr(std::process::Stdio::null());
+    own_process_group(&mut c);
+    c.spawn().map_err(|e| format!("spawn grok: {e}"))
+}
+
+/// Spawn xAI's Grok CLI for one streamed turn. Its `streaming-messages-json`
+/// output is Claude Code's stream-json (system/init, stream_event deltas,
+/// assistant, result), so the Claude stream reader parses it unchanged. Grok
+/// also loads the user's Claude MCP servers (~/.claude.json) and hooks
+/// (~/.claude/settings.json), so Even's tools, memory and gate apply.
+pub fn spawn_grok_stream(
     prompt: &str,
     cwd: Option<&str>,
     extra_env: &[(String, String)],
     model: Option<&str>,
-    policy_args: &[String],
     resume_session: Option<&str>,
+    claude_args: &[String],
+) -> Result<std::process::Child, String> {
+    let path = resolve_bin("grok").ok_or("the `grok` CLI is not installed or not on PATH")?;
+    let mut c = cmd(&path);
+    if let Some(d) = cwd {
+        if !d.is_empty() {
+            c.current_dir(d);
+        }
+    }
+    for (k, v) in extra_env {
+        c.env(k, v);
+    }
+    if let Some(m) = model.filter(|m| !m.is_empty()) {
+        c.args(["--model", m]);
+    }
+    if let Some(s) = resume_session.filter(|s| !s.is_empty()) {
+        c.args(["--resume", s]);
+    }
+    for a in grok_launch_permissions(claude_args) {
+        c.arg(a);
+    }
+    c.args([
+        "-p",
+        prompt,
+        "--output-format",
+        "streaming-messages-json",
+        "--include-partial-messages",
+    ]);
+    c.stdin(std::process::Stdio::null());
+    c.stdout(std::process::Stdio::piped());
+    c.stderr(std::process::Stdio::null());
+    own_process_group(&mut c);
+    c.spawn().map_err(|e| format!("spawn grok: {e}"))
+}
+
+/// Start `codex app-server` (JSON-RPC over stdio) for one chat turn, with the
+/// same `-c` permission and MCP overrides `codex exec` gets. Used for chat
+/// because it accepts follow-ups mid-turn (`turn/steer`).
+pub fn spawn_codex_app_server(
+    cwd: Option<&str>,
+    extra_env: &[(String, String)],
+    policy_args: &[String],
 ) -> Result<std::process::Child, String> {
     let path = resolve_bin("codex").ok_or("the `codex` CLI is not installed or not on PATH")?;
     let mut c = cmd(&path);
@@ -890,46 +1021,30 @@ pub fn spawn_codex_stream(
     for (k, v) in extra_env {
         c.env(k, v);
     }
-    c.arg("exec");
-    let resuming = resume_session.map(|s| !s.is_empty()).unwrap_or(false);
-    if let Some(s) = resume_session.filter(|s| !s.is_empty()) {
-        c.args(["resume", s]);
-    }
-    c.arg("--json");
-    if !resuming {
-        c.arg("--skip-git-repo-check");
-    }
-    if let Some(m) = model.filter(|m| !m.is_empty()) {
-        c.args(["--model", m]);
-    }
-    // Capability-derived `-c` overrides (permission profile + credential denies +
-    // network + approval). Placed before the positional prompt.
+    c.arg("app-server");
     for a in policy_args {
         c.arg(a);
     }
-    c.arg(prompt);
-    c.stdin(std::process::Stdio::null());
+    c.stdin(std::process::Stdio::piped());
     c.stdout(std::process::Stdio::piped());
     c.stderr(std::process::Stdio::null());
     own_process_group(&mut c);
     c.spawn().map_err(|e| format!("spawn codex: {e}"))
 }
 
-/// Spawn OpenCode in run mode (`opencode run ...`) with stdout piped so the caller can
-/// stream the response line-by-line. `--model` is `provider/model`; `--session` continues.
-/// `policy` is required (see [`OpencodePolicy`]): an unset one is refused, never run.
-pub fn spawn_opencode_stream(
-    prompt: &str,
+
+/// Start `opencode serve` on a loopback port for one chat turn, with the same
+/// required permission policy env as `opencode run` (refused without one) and
+/// a per-turn password, so nothing else on the machine can drive it.
+pub fn spawn_opencode_server(
     cwd: Option<&str>,
     extra_env: &[(String, String)],
-    model: Option<&str>,
-    resume_session: Option<&str>,
     policy: &OpencodePolicy,
+    port: u16,
+    password: &str,
 ) -> Result<std::process::Child, String> {
     let path = resolve_bin("opencode").ok_or("the `opencode` CLI is not installed or not on PATH")?;
     if policy.is_unset() {
-        // See the opencode arm of `run_agent_chat_turn_outcome`: no permission
-        // block means allow-by-default, so this fails closed.
         return Err("refusing to launch opencode without a permission policy".into());
     }
     let mut c = cmd(&path);
@@ -941,25 +1056,18 @@ pub fn spawn_opencode_stream(
     for (k, v) in extra_env {
         c.env(k, v);
     }
-    // R2: the run's permission policy. Required, and applied after `extra_env` so
-    // the bag can never shadow it. Permissions are never switched off.
     for (k, v) in policy.vars() {
         c.env(k, v);
     }
-    c.arg("run");
-    if let Some(s) = resume_session.filter(|s| !s.is_empty()) {
-        c.args(["--session", s]);
-    }
-    if let Some(m) = model.filter(|m| !m.is_empty()) {
-        c.args(["--model", m]);
-    }
-    c.arg(prompt);
+    c.env("OPENCODE_SERVER_PASSWORD", password);
+    c.args(["serve", "--hostname", "127.0.0.1", "--port", &port.to_string()]);
     c.stdin(std::process::Stdio::null());
-    c.stdout(std::process::Stdio::piped());
-    c.stderr(std::process::Stdio::null());
+    c.stdout(std::process::Stdio::null());
+    c.stderr(std::process::Stdio::piped());
     own_process_group(&mut c);
     c.spawn().map_err(|e| format!("spawn opencode: {e}"))
 }
+
 
 /// Strip a single wrapping ```code fence``` that an agent may add despite being
 /// told not to, so an inline edit applies clean text.
@@ -1757,6 +1865,15 @@ fn json_str_map(v: Option<&serde_json::Value>) -> BTreeMap<String, String> {
                 .filter_map(|(k, val)| val.as_str().map(|s| (k.clone(), s.to_string())))
                 .collect()
         })
+        .unwrap_or_default()
+}
+
+/// The names of the MCP servers in Codex's config (`[mcp_servers.<name>]`).
+pub fn codex_mcp_server_names() -> std::collections::BTreeSet<String> {
+    fs::read_to_string(home().join(".codex/config.toml"))
+        .ok()
+        .and_then(|t| toml::from_str::<toml::Value>(&t).ok())
+        .and_then(|v| v.get("mcp_servers").and_then(|m| m.as_table()).map(|m| m.keys().cloned().collect()))
         .unwrap_or_default()
 }
 
@@ -3233,6 +3350,19 @@ fn any_active_install_has_memory_grant() -> bool {
         })
 }
 
+/// Register the even-memory MCP + skill with every present agent CLI. Called
+/// when the user's assistant is first set up. Safe to repeat.
+pub(crate) fn connect_memory_builtin() {
+    rescan_path();
+    let _ = ensure_even_memory_files();
+    for a in AGENTS {
+        if a.present() {
+            let _ = mcp_connect_blocking(MEMORY_NAME.to_string(), a.key().to_string());
+            let _ = skill_connect(MEMORY_NAME.to_string(), a.key().to_string());
+        }
+    }
+}
+
 /// (Re)connect the built-in even MCP + skill (and termem if present) to every
 /// detected agent. Idempotent: `mcp_connect` clears + re-adds, `skill_connect`
 /// re-links the symlink. Returns the labels of the agents we touched.
@@ -3240,7 +3370,9 @@ fn connect_builtins_to_present_agents() -> Vec<String> {
     // A CLI may have been installed since launch — re-read PATH so we see it.
     rescan_path();
     let termem = termem_present();
-    let memory_granted = any_active_install_has_memory_grant();
+    // The user's assistant always reads and writes Even Memory; the bridge
+    // still refuses any other agent without a grant, call by call.
+    let memory_granted = any_active_install_has_memory_grant() || crate::ea::onboarded();
     let mut connected = Vec::new();
     for a in AGENTS {
         if !a.present() {
@@ -3432,6 +3564,20 @@ pub fn even_bootstrap() -> Bootstrap {
 
 #[cfg(test)]
 mod tests {
+    /// Every risky-by-name tool in Even's own MCP servers is in the list Codex
+    /// refuses (policy::EVEN_RISKY_MCP_TOOLS); a new one must be added there.
+    #[test]
+    fn even_risky_mcp_tools_list_is_complete() {
+        use crate::even_agents::policy::{risky_mcp_name, EVEN_RISKY_MCP_TOOLS};
+        let re = regex::Regex::new(r#"name:\s*["']([a-z][a-z0-9_]+)["']"#).unwrap();
+        for (server, src) in [("even", EVEN_BROWSER_MJS), ("even-memory", EVEN_MEMORY_MJS), ("even-connect", EVEN_CONNECT_MJS)] {
+            let names: std::collections::BTreeSet<&str> = re.captures_iter(src).map(|c| c.get(1).unwrap().as_str()).collect();
+            for n in names.iter().filter(|n| n.contains('_') && risky_mcp_name(n)) {
+                assert!(EVEN_RISKY_MCP_TOOLS.contains(&(server, *n)), "{server}: {n} is risky by name but not in EVEN_RISKY_MCP_TOOLS");
+            }
+        }
+    }
+
     use super::*;
 
     // Point HOME at a throwaway dir so every path helper resolves under it. The
@@ -3557,7 +3703,7 @@ mod tests {
         // The mjs is embedded (non-empty, and carries the tool contract) + a
         // skill is embedded too.
         assert!(!EVEN_MEMORY_MJS.trim().is_empty());
-        for needle in ["memory_facts", "memory_search", "memory_status"] {
+        for needle in ["memory_recall", "memory_search", "memory_remember", "memory_status"] {
             assert!(EVEN_MEMORY_MJS.contains(needle), "mjs must expose {needle}");
         }
         assert!(!EVEN_MEMORY_SKILL.trim().is_empty());

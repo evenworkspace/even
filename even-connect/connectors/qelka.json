@@ -1,0 +1,158 @@
+{
+  "id": "qelka",
+  "name": "Qelka",
+  "version": "0.1.0",
+  "category": "data-validation",
+  "base_url": "https://api.qelka.com/v1",
+  "docs": "https://qelka.com/docs",
+  "use_case": "Verify email addresses, validate phone numbers, analyze IP addresses, check EU VAT numbers and look up LEI records, with a free tier.",
+  "domain": "qelka.com",
+  "aliases": [
+    "email verification",
+    "phone validation",
+    "vat check",
+    "ip lookup",
+    "lei lookup"
+  ],
+  "key_guide": {
+    "url": "https://qelka.com/signup",
+    "steps": [
+      "Sign up for a free account at qelka.com.",
+      "Create an API key from your dashboard. Test keys start with sk_test_ and live keys with sk_live_.",
+      "Paste the key here. It is sent as a Bearer token."
+    ],
+    "key_hint": "sk_live_... or sk_test_..."
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Qelka to Even: call connect_begin(\"qelka\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "QELKA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get the account of the calling key: plan, credit balance, expiring credits and limits.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "verify_email",
+      "description": "Verify an email address, optionally with a full SMTP mailbox check.",
+      "method": "POST",
+      "path": "/email",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Email address to verify."
+        },
+        "mode": {
+          "type": "string",
+          "in": "body",
+          "description": "full (includes SMTP mailbox check) or fast (skips SMTP). Default full."
+        },
+        "fresh": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Bypass the 7-day cache. Default false."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "validate_phone",
+      "description": "Validate a phone number, with optional live network lookup for carrier and portability.",
+      "method": "POST",
+      "path": "/phone",
+      "body": "json",
+      "params": {
+        "phone": {
+          "type": "string",
+          "in": "body",
+          "description": "Phone number, E.164 recommended."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter ISO 3166-1 country code used for numbers without an international prefix."
+        },
+        "level": {
+          "type": "string",
+          "in": "body",
+          "description": "basic (default) or live."
+        }
+      },
+      "required": [
+        "phone"
+      ]
+    },
+    {
+      "name": "lookup_ip",
+      "description": "Analyze an IPv4 or IPv6 address.",
+      "method": "POST",
+      "path": "/ip",
+      "body": "json",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "body",
+          "description": "IPv4 or IPv6 address."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    },
+    {
+      "name": "check_vat",
+      "description": "Check an EU VAT number against VIES.",
+      "method": "POST",
+      "path": "/vat",
+      "body": "json",
+      "params": {
+        "vat": {
+          "type": "string",
+          "in": "body",
+          "description": "VAT number, with country prefix unless country is sent."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter member state code for a VAT number without prefix."
+        }
+      },
+      "required": [
+        "vat"
+      ]
+    },
+    {
+      "name": "lookup_lei",
+      "description": "Look up a Legal Entity Identifier by LEI code or by legal name.",
+      "method": "POST",
+      "path": "/lei",
+      "body": "json",
+      "params": {
+        "lei": {
+          "type": "string",
+          "in": "body",
+          "description": "20-character LEI. Send lei or name, not both."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Legal name to search for."
+        }
+      }
+    }
+  ]
+}

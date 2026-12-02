@@ -126,6 +126,33 @@ const LOGOS: Record<string, Logo> = {
       </>
     ),
   },
+  // Even Bot: the user's executive assistant. The Even mark with a bold "Bot"
+  // subscript in our orange accent, the matching member of the family.
+  bot: {
+    viewBox: "0 0 24 24",
+    colored: true,
+    node: (
+      <>
+        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill="#47ff9c">
+          <rect x="2" y="1.6" width="12" height="3" rx="1.5" />
+          <rect x="2" y="6.4" width="12" height="3" rx="1.5" />
+          <rect x="2" y="11.2" width="12" height="3" rx="1.5" />
+        </g>
+        <text
+          x="12"
+          y="22.4"
+          textAnchor="middle"
+          fontSize="6.6"
+          fontWeight={800}
+          letterSpacing="-0.3"
+          fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
+          fill="#f59e0b"
+        >
+          Bot
+        </text>
+      </>
+    ),
+  },
   // Even Agents: the same Even mark (three skewed green bars) with a bold
   // "Agents" subscript in our orange accent — the matching member of the
   // Stacks / LLMs family for the curated agent-package experience.

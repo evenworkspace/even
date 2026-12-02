@@ -1,0 +1,187 @@
+{
+  "id": "rumble",
+  "name": "Rumble",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://console.rumble.run/api/v1.0",
+  "docs": "https://raw.githubusercontent.com/RumbleDiscovery/rumble-api/main",
+  "use_case": "Rumble Network Discovery is now runZero.",
+  "domain": "rumble.run",
+  "aliases": [
+    "monitoring",
+    "rumble"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/RumbleDiscovery/rumble-api/main",
+    "steps": [
+      "Sign in to Rumble and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_account_agents"
+  },
+  "connect_prompt": "Connect Rumble to Even: call connect_begin(\"rumble\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RUMBLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_agents",
+      "description": "Get all agents across all organizations",
+      "method": "GET",
+      "path": "/account/agents",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional search string for filtering results"
+        }
+      }
+    },
+    {
+      "name": "export_assets_cisco_csv",
+      "description": "Cisco serial number and model name export for Cisco Smart Net Total Care Service.",
+      "method": "GET",
+      "path": "/export/org/assets.cisco.csv",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional search string for filtering results"
+        }
+      }
+    },
+    {
+      "name": "export_assets_csv",
+      "description": "Asset inventory as CSV (GET /export/org/assets.csv)",
+      "method": "GET",
+      "path": "/export/org/assets.csv",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional search string for filtering results"
+        }
+      }
+    },
+    {
+      "name": "snow_export_assets_csv",
+      "description": "Export an asset inventory as CSV for ServiceNow integration",
+      "method": "GET",
+      "path": "/export/org/assets.servicenow.csv",
+      "params": {}
+    },
+    {
+      "name": "splunk_asset_sync_created_json",
+      "description": "Exports the asset inventory in a sync-friendly manner using createdat as a checkpoint. Requires the Splunk entitlement.",
+      "method": "GET",
+      "path": "/export/org/assets/sync/created/assets.json",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional search string for filtering results"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional list of fields to export, comma-separated"
+        },
+        "since": {
+          "type": "integer",
+          "in": "query",
+          "description": "an optional unix timestamp to use as a checkpoint"
+        }
+      }
+    },
+    {
+      "name": "get_organization",
+      "description": "Get organization details",
+      "method": "GET",
+      "path": "/org",
+      "params": {}
+    },
+    {
+      "name": "get_latest_agent_version",
+      "description": "Returns latest agent version",
+      "method": "GET",
+      "path": "/releases/agent/version",
+      "params": {}
+    },
+    {
+      "name": "get_account_credentials",
+      "description": "Get all account credentials",
+      "method": "GET",
+      "path": "/account/credentials",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional search string for filtering results"
+        }
+      }
+    },
+    {
+      "name": "export_assets_json",
+      "description": "Exports the asset inventory",
+      "method": "GET",
+      "path": "/export/org/assets.json",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional search string for filtering results"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional list of fields to export, comma-separated"
+        }
+      }
+    },
+    {
+      "name": "snow_export_assets_json",
+      "description": "Exports the asset inventory as JSON",
+      "method": "GET",
+      "path": "/export/org/assets.servicenow.json",
+      "params": {}
+    },
+    {
+      "name": "splunk_asset_sync_updated_json",
+      "description": "Exports the asset inventory in a sync-friendly manner using updatedat as a checkpoint. Requires the Splunk entitlement.",
+      "method": "GET",
+      "path": "/export/org/assets/sync/updated/assets.json",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional search string for filtering results"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "an optional list of fields to export, comma-separated"
+        },
+        "since": {
+          "type": "integer",
+          "in": "query",
+          "description": "an optional unix timestamp to use as a checkpoint"
+        }
+      }
+    },
+    {
+      "name": "get_agents",
+      "description": "Get all agents (GET /org/agents)",
+      "method": "GET",
+      "path": "/org/agents",
+      "params": {}
+    }
+  ]
+}

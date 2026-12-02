@@ -1,0 +1,228 @@
+{
+  "id": "thebluealliance",
+  "name": "The Blue Alliance",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://www.thebluealliance.com/api/v3",
+  "docs": "https://www.thebluealliance.com/swagger",
+  "use_case": "Overview Information and statistics about FIRST Robotics Competition teams and events.",
+  "domain": "thebluealliance.com",
+  "aliases": [
+    "open data",
+    "the",
+    "blue",
+    "alliance",
+    "thebluealliance"
+  ],
+  "key_guide": {
+    "url": "https://www.thebluealliance.com/swagger",
+    "steps": [
+      "Sign in to The Blue Alliance and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect The Blue Alliance to Even: call connect_begin(\"thebluealliance\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THEBLUEALLIANCE_API_KEY",
+    "in": "header",
+    "header": "X-TBA-Auth-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_districts_by_year",
+      "description": "Gets a list of districts and their corresponding district key, for the given year.",
+      "method": "GET",
+      "path": "/districts/{year}",
+      "params": {
+        "year": {
+          "type": "integer",
+          "in": "path",
+          "description": "Competition Year (or Season). Must be 4 digits."
+        }
+      },
+      "required": [
+        "year"
+      ]
+    },
+    {
+      "name": "get_event",
+      "description": "Gets an Event. (GET /event/{event_key})",
+      "method": "GET",
+      "path": "/event/{event_key}",
+      "params": {
+        "event_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA Event Key, eg 2016nytr"
+        }
+      },
+      "required": [
+        "event_key"
+      ]
+    },
+    {
+      "name": "get_match",
+      "description": "Gets a Match object for the given match key.",
+      "method": "GET",
+      "path": "/match/{match_key}",
+      "params": {
+        "match_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA Match Key, eg 2016nytrqm1"
+        }
+      },
+      "required": [
+        "match_key"
+      ]
+    },
+    {
+      "name": "get_status",
+      "description": "Returns API status, and TBA status information.",
+      "method": "GET",
+      "path": "/status",
+      "params": {}
+    },
+    {
+      "name": "get_team",
+      "description": "Gets a Team object for the team referenced by the given key.",
+      "method": "GET",
+      "path": "/team/{team_key}",
+      "params": {
+        "team_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA Team Key, eg frc254"
+        }
+      },
+      "required": [
+        "team_key"
+      ]
+    },
+    {
+      "name": "get_team_events_statuses_by_year",
+      "description": "Gets a key-value list of the event statuses for events this team has competed at in the given year.",
+      "method": "GET",
+      "path": "/team/{team_key}/events/{year}/statuses",
+      "params": {
+        "team_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA Team Key, eg frc254"
+        },
+        "year": {
+          "type": "integer",
+          "in": "path",
+          "description": "Competition Year (or Season). Must be 4 digits."
+        }
+      },
+      "required": [
+        "team_key",
+        "year"
+      ]
+    },
+    {
+      "name": "get_district_events",
+      "description": "Gets a list of events in the given district.",
+      "method": "GET",
+      "path": "/district/{district_key}/events",
+      "params": {
+        "district_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA District Key, eg 2016fim"
+        }
+      },
+      "required": [
+        "district_key"
+      ]
+    },
+    {
+      "name": "get_events_by_year",
+      "description": "Gets a list of events in the given year.",
+      "method": "GET",
+      "path": "/events/{year}",
+      "params": {
+        "year": {
+          "type": "integer",
+          "in": "path",
+          "description": "Competition Year (or Season). Must be 4 digits."
+        }
+      },
+      "required": [
+        "year"
+      ]
+    },
+    {
+      "name": "get_match_simple",
+      "description": "Gets a short-form Match object for the given match key.",
+      "method": "GET",
+      "path": "/match/{match_key}/simple",
+      "params": {
+        "match_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA Match Key, eg 2016nytrqm1"
+        }
+      },
+      "required": [
+        "match_key"
+      ]
+    },
+    {
+      "name": "get_teams",
+      "description": "Gets a list of Team objects, paginated in groups of 500.",
+      "method": "GET",
+      "path": "/teams/{page_num}",
+      "params": {
+        "page_num": {
+          "type": "integer",
+          "in": "path",
+          "description": "Page number of results to return, zero-indexed"
+        }
+      },
+      "required": [
+        "page_num"
+      ]
+    },
+    {
+      "name": "get_district_events_keys",
+      "description": "Gets a list of event keys for events in the given district.",
+      "method": "GET",
+      "path": "/district/{district_key}/events/keys",
+      "params": {
+        "district_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA District Key, eg 2016fim"
+        }
+      },
+      "required": [
+        "district_key"
+      ]
+    },
+    {
+      "name": "get_event_alliances",
+      "description": "Gets a list of Elimination Alliances for the given Event.",
+      "method": "GET",
+      "path": "/event/{event_key}/alliances",
+      "params": {
+        "event_key": {
+          "type": "string",
+          "in": "path",
+          "description": "TBA Event Key, eg 2016nytr"
+        }
+      },
+      "required": [
+        "event_key"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "id": "twitter",
+  "name": "Twitter",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.twitter.com",
+  "docs": "https://api.twitter.com/2",
+  "use_case": "Twitter API v2 available endpoints",
+  "domain": "twitter.com",
+  "aliases": [
+    "social",
+    "twitter"
+  ],
+  "key_guide": {
+    "url": "https://api.twitter.com/2",
+    "steps": [
+      "Sign in to Twitter and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_dm_events"
+  },
+  "connect_prompt": "Connect Twitter to Even: call connect_begin(\"twitter\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TWITTER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_batch_compliance_jobs",
+      "description": "List Compliance Jobs (GET /2/compliance/jobs)",
+      "method": "GET",
+      "path": "/2/compliance/jobs",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of Compliance Job to list."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Status of Compliance Job to list."
+        },
+        "compliance_job.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of ComplianceJob fields to display."
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    {
+      "name": "get_dm_events",
+      "description": "Get recent DM Events (GET /2/dm_events)",
+      "method": "GET",
+      "path": "/2/dm_events",
+      "params": {
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results."
+        },
+        "pagination_token": {
+          "type": "string",
+          "in": "query",
+          "description": "This parameter is used to get a specified 'page' of results."
+        },
+        "event_types": {
+          "type": "array",
+          "in": "query",
+          "description": "The set of eventtypes to include in the results."
+        },
+        "dm_event.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of DmEvent fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "media.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Media fields to display."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        },
+        "tweet.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Tweet fields to display."
+        }
+      }
+    },
+    {
+      "name": "list_id_get",
+      "description": "List lookup by List ID. (GET /2/lists/{id})",
+      "method": "GET",
+      "path": "/2/lists/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the List."
+        },
+        "list.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of List fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "find_users_by_id",
+      "description": "User lookup by IDs (GET /2/users)",
+      "method": "GET",
+      "path": "/2/users",
+      "params": {
+        "ids": {
+          "type": "array",
+          "in": "query",
+          "description": "A list of User IDs, comma-separated. You can specify up to 100 IDs."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "tweet.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Tweet fields to display."
+        }
+      },
+      "required": [
+        "ids"
+      ]
+    },
+    {
+      "name": "find_tweets_by_id",
+      "description": "Tweet lookup by Tweet IDs",
+      "method": "GET",
+      "path": "/2/tweets",
+      "params": {
+        "ids": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Tweet IDs. Up to 100 are allowed in a single request."
+        },
+        "tweet.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Tweet fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "media.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Media fields to display."
+        },
+        "poll.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Poll fields to display."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        },
+        "place.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Place fields to display."
+        }
+      },
+      "required": [
+        "ids"
+      ]
+    },
+    {
+      "name": "get_open_api_spec",
+      "description": "Returns the OpenAPI Specification document.",
+      "method": "GET",
+      "path": "/2/openapi.json",
+      "params": {}
+    },
+    {
+      "name": "find_spaces_by_ids",
+      "description": "Space lookup up Space IDs",
+      "method": "GET",
+      "path": "/2/spaces",
+      "params": {
+        "ids": {
+          "type": "array",
+          "in": "query",
+          "description": "The list of Space IDs to return."
+        },
+        "space.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Space fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        },
+        "topic.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Topic fields to display."
+        }
+      },
+      "required": [
+        "ids"
+      ]
+    },
+    {
+      "name": "get_users_id_bookmarks",
+      "description": "Bookmarks by User (GET /2/users/{id}/bookmarks)",
+      "method": "GET",
+      "path": "/2/users/{id}/bookmarks",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the authenticated source User for whom to return results."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results."
+        },
+        "pagination_token": {
+          "type": "string",
+          "in": "query",
+          "description": "This parameter is used to get the next 'page' of results."
+        },
+        "tweet.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Tweet fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "media.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Media fields to display."
+        },
+        "poll.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Poll fields to display."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        },
+        "place.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Place fields to display."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_batch_compliance_job",
+      "description": "Get Compliance Job (GET /2/compliance/jobs/{id})",
+      "method": "GET",
+      "path": "/2/compliance/jobs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Compliance Job to retrieve."
+        },
+        "compliance_job.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of ComplianceJob fields to display."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_dm_conversations_with_participant_id_dm_events",
+      "description": "Get DM Events for a DM Conversation",
+      "method": "GET",
+      "path": "/2/dm_conversations/with/{participant_id}/dm_events",
+      "params": {
+        "participant_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the participant user for the One to One DM conversation."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results."
+        },
+        "pagination_token": {
+          "type": "string",
+          "in": "query",
+          "description": "This parameter is used to get a specified 'page' of results."
+        },
+        "event_types": {
+          "type": "array",
+          "in": "query",
+          "description": "The set of eventtypes to include in the results."
+        },
+        "dm_event.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of DmEvent fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "media.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Media fields to display."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        },
+        "tweet.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Tweet fields to display."
+        }
+      },
+      "required": [
+        "participant_id"
+      ]
+    },
+    {
+      "name": "user_followed_lists",
+      "description": "Get User's Followed Lists",
+      "method": "GET",
+      "path": "/2/users/{id}/followed_lists",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the User to lookup."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results."
+        },
+        "pagination_token": {
+          "type": "string",
+          "in": "query",
+          "description": "This parameter is used to get a specified 'page' of results."
+        },
+        "list.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of List fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_get_followers",
+      "description": "Returns User objects that follow a List by the provided List ID",
+      "method": "GET",
+      "path": "/2/lists/{id}/followers",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the List."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results."
+        },
+        "pagination_token": {
+          "type": "string",
+          "in": "query",
+          "description": "This parameter is used to get a specified 'page' of results."
+        },
+        "user.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of User fields to display."
+        },
+        "expansions": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of fields to expand."
+        },
+        "tweet.fields": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma separated list of Tweet fields to display."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

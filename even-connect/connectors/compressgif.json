@@ -1,0 +1,63 @@
+{
+  "id": "compressgif",
+  "name": "CompressGIF",
+  "version": "0.1.0",
+  "category": "Photography",
+  "base_url": "https://compressgif.net",
+  "docs": "https://compressgif.net/docs",
+  "use_case": "Check the job status and download link of a GIF compression job, and see the remaining API usage.",
+  "domain": "compressgif.net",
+  "aliases": [
+    "gif",
+    "gif compression",
+    "image compression",
+    "animated gif",
+    "shrink gif"
+  ],
+  "key_guide": {
+    "url": "https://compressgif.net/settings/apikeys",
+    "steps": [
+      "Sign in to compressgif.net with a Google-verified Gmail account and pass the Turnstile check.",
+      "Activate free API access in the account settings.",
+      "Open the API key settings page at compressgif.net/settings/apikeys and create a key.",
+      "Store the key server-side and send it in an Authorization Bearer header."
+    ],
+    "key_hint": "cg_live_... (Bearer token)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect CompressGIF to Even: call connect_begin(\"compressgif\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COMPRESSGIF_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_usage",
+      "description": "Get the usage object for the account, with its balance and reset fields.",
+      "method": "GET",
+      "path": "/api/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "get_compression",
+      "description": "Get the status of a compression job, and its download link once it has succeeded.",
+      "method": "GET",
+      "path": "/api/v1/compressions/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The job ID returned when the compression was created."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

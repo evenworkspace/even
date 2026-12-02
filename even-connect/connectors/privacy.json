@@ -1,0 +1,162 @@
+{
+  "id": "privacy",
+  "name": "Privacy.com",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api.privacy.com",
+  "docs": "https://developers.privacy.com/docs",
+  "use_case": "Create, list, read and update virtual card numbers (single use, merchant locked or digital wallet), including spend limits and pause or close states.",
+  "domain": "privacy.com",
+  "aliases": [
+    "virtual cards",
+    "virtual card numbers",
+    "disposable cards",
+    "spending limits",
+    "card controls"
+  ],
+  "key_guide": {
+    "url": "https://app.privacy.com/signup",
+    "steps": [
+      "Sign up for a Privacy.com account at https://app.privacy.com/signup.",
+      "Open your developer or API settings in the Privacy.com app to create an API key (see https://developers.privacy.com/docs/getting-started.md).",
+      "Copy the key. It is sent as 'Authorization: api-key <key>'."
+    ],
+    "key_hint": "API key for the Privacy.com developer API"
+  },
+  "verify": {
+    "tool": "list_cards"
+  },
+  "connect_prompt": "Connect Privacy.com to Even: call connect_begin(\"privacy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PRIVACY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "api-key {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_cards",
+      "description": "List virtual cards, optionally filtered by account token and date range, with paging.",
+      "method": "GET",
+      "path": "/v1/cards",
+      "params": {
+        "account_token": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by account token."
+        },
+        "begin": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End date, YYYY-MM-DD (exclusive)."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (1-1000, default 50)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number (default 1)."
+        }
+      }
+    },
+    {
+      "name": "get_card",
+      "description": "Get one virtual card by its card token.",
+      "method": "GET",
+      "path": "/v1/cards/{card_token}",
+      "params": {
+        "card_token": {
+          "type": "string",
+          "in": "path",
+          "description": "Card token."
+        }
+      },
+      "required": [
+        "card_token"
+      ]
+    },
+    {
+      "name": "create_card",
+      "description": "Create a virtual card of type SINGLE_USE, MERCHANT_LOCKED or DIGITAL_WALLET.",
+      "method": "POST",
+      "path": "/v1/cards",
+      "body": "json",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "SINGLE_USE, MERCHANT_LOCKED or DIGITAL_WALLET."
+        },
+        "memo": {
+          "type": "string",
+          "in": "body",
+          "description": "Short memo for the card."
+        },
+        "spend_limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Spend limit in cents."
+        },
+        "spend_limit_duration": {
+          "type": "string",
+          "in": "body",
+          "description": "Spend limit period."
+        },
+        "state": {
+          "type": "string",
+          "in": "body",
+          "description": "OPEN or PAUSED."
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    {
+      "name": "update_card",
+      "description": "Update a virtual card: pause or open it, change memo or spend limit. CLOSED is irreversible.",
+      "method": "PATCH",
+      "path": "/v1/cards/{card_token}",
+      "body": "json",
+      "params": {
+        "card_token": {
+          "type": "string",
+          "in": "path",
+          "description": "Card token."
+        },
+        "state": {
+          "type": "string",
+          "in": "body",
+          "description": "OPEN, PAUSED or CLOSED (CLOSED is irreversible)."
+        },
+        "memo": {
+          "type": "string",
+          "in": "body",
+          "description": "Short memo for the card."
+        },
+        "spend_limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Spend limit in cents."
+        },
+        "spend_limit_duration": {
+          "type": "string",
+          "in": "body",
+          "description": "Spend limit period."
+        }
+      },
+      "required": [
+        "card_token"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "novu",
+  "name": "Novu",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.novu.co",
+  "docs": "https://docs.novu.co/api-reference",
+  "use_case": "Trigger a notification workflow for a subscriber and create or update subscribers in Novu, the multi-channel notification platform.",
+  "domain": "novu.co",
+  "aliases": [
+    "notifications",
+    "notification workflows",
+    "in-app inbox",
+    "push",
+    "messaging"
+  ],
+  "key_guide": {
+    "url": "https://docs.novu.co/api-reference/authentication",
+    "steps": [
+      "Sign in to the Novu dashboard and open your environment settings.",
+      "Copy the secret API key for the environment you want to use (use the EU host eu.api.novu.co if your organization is in the EU region).",
+      "Paste the secret key into Even Connect when prompted; it is stored securely."
+    ]
+  },
+  "connect_prompt": "Connect Novu to Even: call connect_begin(\"novu\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NOVU_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "ApiKey {secret}"
+  },
+  "tools": [
+    {
+      "name": "trigger_event",
+      "description": "Trigger a Novu notification workflow for one or more subscribers, optionally with a custom payload.",
+      "method": "POST",
+      "path": "/v1/events/trigger",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Trigger identifier of the workflow (shown on the workflow page in Novu)."
+        },
+        "to": {
+          "type": "string",
+          "in": "body",
+          "description": "Recipient subscriber ID, or an array of subscriber IDs (up to 100)."
+        },
+        "payload": {
+          "type": "object",
+          "in": "body",
+          "description": "Custom data used to render the workflow and apply routing rules."
+        }
+      },
+      "required": [
+        "name",
+        "to"
+      ]
+    },
+    {
+      "name": "create_subscriber",
+      "description": "Create a subscriber in Novu, or update it if a subscriber with the same subscriberId already exists.",
+      "method": "POST",
+      "path": "/v2/subscribers",
+      "body": "json",
+      "params": {
+        "subscriberId": {
+          "type": "string",
+          "in": "body",
+          "description": "Your unique identifier for the subscriber."
+        },
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Subscriber email address."
+        },
+        "firstName": {
+          "type": "string",
+          "in": "body",
+          "description": "Subscriber first name."
+        },
+        "lastName": {
+          "type": "string",
+          "in": "body",
+          "description": "Subscriber last name."
+        }
+      },
+      "required": [
+        "subscriberId"
+      ]
+    }
+  ]
+}

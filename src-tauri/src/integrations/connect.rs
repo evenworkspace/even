@@ -427,6 +427,7 @@ fn connected_any(m: &Value, file: &AccountsFile, names: &BTreeSet<String>) -> bo
 /// connector that is installed but not yet given credentials does not count.
 /// Domains come from the manifest's `domain` field (a lowercase hostname; null
 /// for a few).
+#[allow(dead_code)]
 pub fn enabled_connector_domains() -> Vec<String> {
     let names = super::connect_vault::names();
     let file = read_accounts();

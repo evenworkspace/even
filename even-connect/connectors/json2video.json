@@ -1,0 +1,94 @@
+{
+  "id": "json2video",
+  "name": "JSON2Video",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://api.json2video.com/v2",
+  "docs": "https://json2video.com/docs/api/",
+  "use_case": "Create video render jobs from a JSON specification, check movie status, and list templates and media in your account.",
+  "domain": "json2video.com",
+  "aliases": [
+    "video generation",
+    "render video",
+    "video api",
+    "slideshow",
+    "video editing"
+  ],
+  "key_guide": {
+    "url": "https://json2video.com/dashboard",
+    "steps": [
+      "Sign up or log in at json2video.com.",
+      "Open the dashboard and find your API key.",
+      "Copy the key. Do not embed it in client-side code."
+    ],
+    "key_hint": "API key from the JSON2Video dashboard"
+  },
+  "verify": {
+    "tool": "list_templates"
+  },
+  "connect_prompt": "Connect JSON2Video to Even: call connect_begin(\"json2video\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JSON2VIDEO_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "create_movie",
+      "description": "Create a video render job by posting a JSON specification with resolution, quality and scenes.",
+      "method": "POST",
+      "path": "/movies",
+      "body": "json",
+      "params": {
+        "resolution": {
+          "type": "string",
+          "in": "body",
+          "description": "Output resolution such as full-hd."
+        },
+        "quality": {
+          "type": "string",
+          "in": "body",
+          "description": "Output quality such as high."
+        },
+        "scenes": {
+          "type": "array",
+          "in": "body",
+          "description": "List of scenes, each with background-color and elements."
+        }
+      },
+      "required": [
+        "scenes"
+      ]
+    },
+    {
+      "name": "get_movie_status",
+      "description": "Get the status of rendered movies in the account.",
+      "method": "GET",
+      "path": "/movies",
+      "params": {}
+    },
+    {
+      "name": "list_templates",
+      "description": "List the video templates saved in your JSON2Video account.",
+      "method": "GET",
+      "path": "/templates",
+      "params": {}
+    },
+    {
+      "name": "list_media",
+      "description": "List media files uploaded to your JSON2Video account.",
+      "method": "GET",
+      "path": "/media",
+      "params": {}
+    },
+    {
+      "name": "get_template_library",
+      "description": "Get the public JSON2Video template library.",
+      "method": "GET",
+      "path": "/templates/library",
+      "params": {}
+    }
+  ]
+}

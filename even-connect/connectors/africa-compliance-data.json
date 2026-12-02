@@ -1,0 +1,139 @@
+{
+  "id": "africa-compliance-data",
+  "name": "Africa Compliance Data",
+  "version": "0.1.0",
+  "category": "calendar",
+  "base_url": "https://api.africacompliancedata.com",
+  "docs": "https://africacompliancedata.com/docs",
+  "use_case": "Look up public holidays, business days, VAT rates and withholding tax for African countries, with sources and coverage per country.",
+  "domain": "africacompliancedata.com",
+  "aliases": [
+    "public holidays",
+    "business days",
+    "african vat",
+    "withholding tax",
+    "working days"
+  ],
+  "key_guide": {
+    "url": "https://africacompliancedata.com/docs",
+    "steps": [
+      "Open the Africa Compliance Data docs at africacompliancedata.com/docs.",
+      "Get an API key for your account.",
+      "Copy the key. Keys look like ACD-XXXX-XXXX-XXXX.",
+      "Send it in the x-api-key header."
+    ]
+  },
+  "verify": {
+    "tool": "list_countries"
+  },
+  "connect_prompt": "Connect Africa Compliance Data to Even: call connect_begin(\"africa-compliance-data\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AFRICA_COMPLIANCE_DATA_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_countries",
+      "description": "List the African countries covered, with their ISO codes and coverage.",
+      "method": "GET",
+      "path": "/v1/countries",
+      "params": {}
+    },
+    {
+      "name": "get_country_holidays",
+      "description": "List public holidays for one African country in a given year.",
+      "method": "GET",
+      "path": "/v1/countries/{cc}/holidays",
+      "params": {
+        "cc": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO 3166-1 alpha-2 country code, for example KE or NG."
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Calendar year, for example 2026."
+        }
+      },
+      "required": [
+        "cc",
+        "year"
+      ]
+    },
+    {
+      "name": "check_business_day",
+      "description": "Check whether a date is a business day in a given African country.",
+      "method": "GET",
+      "path": "/v1/countries/{cc}/is-business-day",
+      "params": {
+        "cc": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date, YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "cc",
+        "date"
+      ]
+    },
+    {
+      "name": "count_business_days",
+      "description": "Count business days between two dates in a given African country.",
+      "method": "GET",
+      "path": "/v1/countries/{cc}/business-days",
+      "params": {
+        "cc": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, inclusive, YYYY-MM-DD."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date, inclusive, YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "cc",
+        "from",
+        "to"
+      ]
+    },
+    {
+      "name": "get_vat_rate",
+      "description": "Get the VAT rate for an African country, optionally as of a given date.",
+      "method": "GET",
+      "path": "/v1/countries/{cc}/vat",
+      "params": {
+        "cc": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date, YYYY-MM-DD. Optional."
+        }
+      },
+      "required": [
+        "cc"
+      ]
+    }
+  ]
+}

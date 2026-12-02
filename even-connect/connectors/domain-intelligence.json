@@ -1,0 +1,140 @@
+{
+  "id": "domain-intelligence",
+  "name": "Domain Intelligence",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://domain-intelligence-api.p.rapidapi.com",
+  "docs": "https://oti-labs.com/domain-intelligence-api",
+  "use_case": "Look up a domain's WHOIS/RDAP, DNS records, live TLS certificate, subdomains and email security (SPF, DMARC, DKIM) in one or several calls.",
+  "domain": "oti-labs.com",
+  "aliases": [
+    "dns lookup",
+    "whois",
+    "ssl check",
+    "subdomains",
+    "email security"
+  ],
+  "key_guide": {
+    "url": "https://oti-labs.com/go/rapidapi",
+    "steps": [
+      "Open https://oti-labs.com/go/rapidapi (the Get free API key link). The BASIC plan includes 1,000 requests a month with no credit card.",
+      "Subscribe on RapidAPI and open the API's Endpoints or Code Snippets tab.",
+      "Copy your X-RapidAPI-Key value. It is sent with the fixed X-RapidAPI-Host header."
+    ],
+    "key_hint": "RapidAPI key (X-RapidAPI-Key)"
+  },
+  "connect_prompt": "Connect Domain Intelligence to Even: call connect_begin(\"domain-intelligence\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DOMAIN_INTELLIGENCE_API_KEY",
+    "in": "header",
+    "header": "X-RapidAPI-Key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "X-RapidAPI-Host": "domain-intelligence-api.p.rapidapi.com"
+  },
+  "tools": [
+    {
+      "name": "lookup_domain",
+      "description": "Get all five signals (WHOIS, DNS, SSL, subdomains, email security) for a domain in one call.",
+      "method": "GET",
+      "path": "/lookup/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name, for example example.com."
+        },
+        "wait": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set to 1 to wait for all subdomain sources."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "get_whois",
+      "description": "Get WHOIS and RDAP registration data for a domain.",
+      "method": "GET",
+      "path": "/domain/{d}/whois",
+      "params": {
+        "d": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name."
+        }
+      },
+      "required": [
+        "d"
+      ]
+    },
+    {
+      "name": "get_dns",
+      "description": "Get DNS records (A, AAAA, MX, TXT, NS, CAA, SOA) for a domain.",
+      "method": "GET",
+      "path": "/domain/{d}/dns",
+      "params": {
+        "d": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name."
+        }
+      },
+      "required": [
+        "d"
+      ]
+    },
+    {
+      "name": "get_ssl",
+      "description": "Get the live TLS certificate details for a domain.",
+      "method": "GET",
+      "path": "/domain/{d}/ssl",
+      "params": {
+        "d": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name."
+        }
+      },
+      "required": [
+        "d"
+      ]
+    },
+    {
+      "name": "get_subdomains",
+      "description": "List live subdomains of a domain with their IP addresses.",
+      "method": "GET",
+      "path": "/domain/{d}/subdomains",
+      "params": {
+        "d": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name."
+        }
+      },
+      "required": [
+        "d"
+      ]
+    },
+    {
+      "name": "get_email_security",
+      "description": "Check a domain's SPF, DMARC and DKIM email security findings.",
+      "method": "GET",
+      "path": "/domain/{d}/email-security",
+      "params": {
+        "d": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name."
+        }
+      },
+      "required": [
+        "d"
+      ]
+    }
+  ]
+}

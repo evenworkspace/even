@@ -1,0 +1,269 @@
+{
+  "id": "kompany",
+  "name": "Kompany KYC",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.kompany.com",
+  "docs": "https://api.brex.io/docs",
+  "use_case": "API Interface to retrieve company data and products from business registers",
+  "domain": "brex.io",
+  "aliases": [
+    "financial",
+    "kyc",
+    "brex"
+  ],
+  "key_guide": {
+    "url": "https://api.brex.io/docs",
+    "steps": [
+      "Sign in to Kompany KYC and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "pep_monitor_list"
+  },
+  "connect_prompt": "Connect Kompany KYC to Even: call connect_begin(\"kompany\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KOMPANY_API_KEY",
+    "in": "header",
+    "header": "user_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "company_announcement",
+      "description": "Retrieves announcement data",
+      "method": "GET",
+      "path": "/api/v1/company/announcement/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "announcement hex ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "ein_verification_basic",
+      "description": "Verifies an EIN number (GET /api/v1/ein-verification/basic-check)",
+      "method": "GET",
+      "path": "/api/v1/ein-verification/basic-check",
+      "params": {
+        "ein": {
+          "type": "string",
+          "in": "query",
+          "description": "Nine letter EIN number with or without hyphens"
+        }
+      },
+      "required": [
+        "ein"
+      ]
+    },
+    {
+      "name": "iban_basic",
+      "description": "Checks validity of an IBAN number",
+      "method": "POST",
+      "path": "/api/v1/iban-verification/check-iban",
+      "body": "form",
+      "params": {
+        "ibanNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "IBAN number to validate"
+        }
+      },
+      "required": [
+        "ibanNumber"
+      ]
+    },
+    {
+      "name": "nif_basic",
+      "description": "Verifies a NIF number (POST /api/v1/nif-verification/basic-check/{country})",
+      "method": "POST",
+      "path": "/api/v1/nif-verification/basic-check/{country}",
+      "body": "form",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO3166-1alpha-2 representation of a country name - 2 chars"
+        },
+        "companyAddress": {
+          "type": "string",
+          "in": "body",
+          "description": "company address lines"
+        },
+        "companyName": {
+          "type": "string",
+          "in": "body",
+          "description": "Company name"
+        },
+        "nifNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "NIF number to validate"
+        }
+      },
+      "required": [
+        "country",
+        "nifNumber"
+      ]
+    },
+    {
+      "name": "pep_monitor_list",
+      "description": "Retrieves a list of monitor entries",
+      "method": "GET",
+      "path": "/api/v1/pepsanction/monitor/list",
+      "params": {}
+    },
+    {
+      "name": "product_availability",
+      "description": "Retrieves a document availability result",
+      "method": "GET",
+      "path": "/api/v1/product/availability/{sku}/{subjectId}",
+      "params": {
+        "sku": {
+          "type": "string",
+          "in": "path",
+          "description": "SKU - 9 character value from a Product object"
+        },
+        "subjectId": {
+          "type": "string",
+          "in": "path",
+          "description": "Subject (e.g. Company) ID - 32 character hex value"
+        }
+      },
+      "required": [
+        "sku",
+        "subjectId"
+      ]
+    },
+    {
+      "name": "system_countries",
+      "description": "Returns a list of countries",
+      "method": "GET",
+      "path": "/api/v1/system/countries",
+      "params": {}
+    },
+    {
+      "name": "tin_verification_basic_check",
+      "description": "Verifies a TIN number (GET /api/v1/tin-verification/basic-check)",
+      "method": "GET",
+      "path": "/api/v1/tin-verification/basic-check",
+      "params": {
+        "tin": {
+          "type": "string",
+          "in": "query",
+          "description": "Nine letter TIN number with or without hyphens"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Company Name"
+        }
+      },
+      "required": [
+        "tin",
+        "name"
+      ]
+    },
+    {
+      "name": "vat_basic",
+      "description": "Returns a verification result",
+      "method": "POST",
+      "path": "/api/v1/vat-verification/basic-check/{country}",
+      "body": "form",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO3166-1alpha-2 representation of a country name - 2 chars"
+        },
+        "companyAddress": {
+          "type": "string",
+          "in": "body",
+          "description": "company address lines"
+        },
+        "companyName": {
+          "type": "string",
+          "in": "body",
+          "description": "Company name"
+        },
+        "companyNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "official company number"
+        },
+        "vatNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "VAT number to validate"
+        }
+      },
+      "required": [
+        "country",
+        "vatNumber"
+      ]
+    },
+    {
+      "name": "company_deepsearch_lei",
+      "description": "Retrieves a list of companies",
+      "method": "GET",
+      "path": "/api/v1/company/deepsearch/lei/{number}",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "lei number"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pagination for the ISIN number results (1000 numbers per page)"
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "ein_verification_comprehensive",
+      "description": "Verifies EIN number and retrieves company data",
+      "method": "GET",
+      "path": "/api/v1/ein-verification/comprehensive-check",
+      "params": {
+        "ein": {
+          "type": "string",
+          "in": "query",
+          "description": "Nine letter EIN number with or without hyphens"
+        }
+      },
+      "required": [
+        "ein"
+      ]
+    },
+    {
+      "name": "iban_comprehensive",
+      "description": "Checks validity of an IBAN number",
+      "method": "POST",
+      "path": "/api/v1/iban-verification/comprehensive-check-iban",
+      "body": "form",
+      "params": {
+        "ibanNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "IBAN number to validate"
+        }
+      },
+      "required": [
+        "ibanNumber"
+      ]
+    }
+  ]
+}

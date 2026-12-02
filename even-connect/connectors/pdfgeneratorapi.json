@@ -1,0 +1,291 @@
+{
+  "id": "pdfgeneratorapi",
+  "name": "PDF Generator",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://us1.pdfgeneratorapi.com/api/v3",
+  "docs": "https://support.pdfgeneratorapi.com",
+  "use_case": "Introduction PDF Generator API allows you easily generate transactional PDF documents and reduce the development and support costs by enabling your users to create and manage their document templates",
+  "domain": "pdfgeneratorapi.com",
+  "aliases": [
+    "text",
+    "pdf",
+    "generator",
+    "pdfgeneratorapi"
+  ],
+  "key_guide": {
+    "url": "https://support.pdfgeneratorapi.com",
+    "steps": [
+      "Sign in to PDF Generator and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_templates"
+  },
+  "connect_prompt": "Connect PDF Generator to Even: call connect_begin(\"pdfgeneratorapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PDFGENERATORAPI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_templates",
+      "description": "Get templates (GET /templates)",
+      "method": "GET",
+      "path": "/templates",
+      "params": {}
+    },
+    {
+      "name": "merge_templates",
+      "description": "Generate document (multiple templates)",
+      "method": "POST",
+      "path": "/templates/output",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Document name, returned in the meta data."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Document format. The zip option will return a ZIP file with PDF files."
+        },
+        "output": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format. With the url option, the document is stored for 30 days and automatically deleted."
+        }
+      }
+    },
+    {
+      "name": "get_workspace",
+      "description": "Get workspace (GET /workspaces/workspaceId)",
+      "method": "GET",
+      "path": "/workspaces/workspaceId",
+      "params": {
+        "workspaceId": {
+          "type": "string",
+          "in": "query",
+          "description": "Workspace identifier"
+        }
+      },
+      "required": [
+        "workspaceId"
+      ]
+    },
+    {
+      "name": "get_template",
+      "description": "Get template (GET /templates/templateId)",
+      "method": "GET",
+      "path": "/templates/templateId",
+      "params": {
+        "templateId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Template unique identifier"
+        }
+      },
+      "required": [
+        "templateId"
+      ]
+    },
+    {
+      "name": "merge_template",
+      "description": "Generate document (POST /templates/templateId/output)",
+      "method": "POST",
+      "path": "/templates/templateId/output",
+      "body": "json",
+      "params": {
+        "templateId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Template unique identifier"
+        },
+        "name": {
+          "type": "string",
+          "in": "body"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Document format. The zip option will return a ZIP file with PDF files."
+        },
+        "output": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format. With the url option, the document is stored for 30 days and automatically deleted."
+        },
+        "id": {
+          "type": "integer",
+          "in": "body"
+        }
+      },
+      "required": [
+        "templateId"
+      ]
+    },
+    {
+      "name": "delete_workspace",
+      "description": "Delete workspace (DELETE /workspaces/workspaceId)",
+      "method": "DELETE",
+      "path": "/workspaces/workspaceId",
+      "params": {
+        "workspaceId": {
+          "type": "string",
+          "in": "query",
+          "description": "Workspace identifier"
+        }
+      },
+      "required": [
+        "workspaceId"
+      ]
+    },
+    {
+      "name": "create_template",
+      "description": "Create template (POST /templates)",
+      "method": "POST",
+      "path": "/templates",
+      "body": "json",
+      "params": {
+        "isDraft": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Indicates if the template is a draft or published."
+        },
+        "layout": {
+          "type": "object",
+          "in": "body",
+          "description": "Defines template layout (e.g page format, margins)."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Template name"
+        },
+        "pages": {
+          "type": "array",
+          "in": "body",
+          "description": "Defines page or label size, margins and components on page or label"
+        },
+        "tags": {
+          "type": "array",
+          "in": "body",
+          "description": "A list of tags assigned to a template"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "update_template",
+      "description": "Update template (PUT /templates/templateId)",
+      "method": "PUT",
+      "path": "/templates/templateId",
+      "body": "json",
+      "params": {
+        "templateId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Template unique identifier"
+        },
+        "isDraft": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Indicates if the template is a draft or published."
+        },
+        "layout": {
+          "type": "object",
+          "in": "body",
+          "description": "Defines template layout (e.g page format, margins)."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Template name"
+        },
+        "pages": {
+          "type": "array",
+          "in": "body",
+          "description": "Defines page or label size, margins and components on page or label"
+        },
+        "tags": {
+          "type": "array",
+          "in": "body",
+          "description": "A list of tags assigned to a template"
+        }
+      },
+      "required": [
+        "templateId",
+        "name"
+      ]
+    },
+    {
+      "name": "delete_template",
+      "description": "Delete template (DELETE /templates/templateId)",
+      "method": "DELETE",
+      "path": "/templates/templateId",
+      "params": {
+        "templateId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Template unique identifier"
+        }
+      },
+      "required": [
+        "templateId"
+      ]
+    },
+    {
+      "name": "copy_template",
+      "description": "Copy template (POST /templates/templateId/copy)",
+      "method": "POST",
+      "path": "/templates/templateId/copy",
+      "params": {
+        "templateId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Template unique identifier"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Name for the copied template. If name is not specified then the original name is used."
+        }
+      },
+      "required": [
+        "templateId"
+      ]
+    },
+    {
+      "name": "get_editor_url",
+      "description": "Open editor (POST /templates/templateId/editor)",
+      "method": "POST",
+      "path": "/templates/templateId/editor",
+      "body": "json",
+      "params": {
+        "templateId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Template unique identifier"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify the editor UI language. Defaults to organization editor language."
+        }
+      },
+      "required": [
+        "templateId"
+      ]
+    }
+  ]
+}

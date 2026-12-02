@@ -1,0 +1,177 @@
+{
+  "id": "tvmaze",
+  "name": "TVmaze",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.tvmaze.com/v1",
+  "docs": "https://tvmaze.com",
+  "use_case": "Access to the user API is only possible for users with a premium account.",
+  "domain": "tvmaze.com",
+  "aliases": [
+    "media",
+    "tvmaze",
+    "user"
+  ],
+  "key_guide": {
+    "url": "https://tvmaze.com",
+    "steps": [
+      "Sign in to TVmaze and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_auth_validate"
+  },
+  "connect_prompt": "Connect TVmaze to Even: call connect_begin(\"tvmaze\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "TVMAZE_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "get_auth_validate",
+      "description": "Validate your authentication credentials",
+      "method": "GET",
+      "path": "/auth/validate",
+      "params": {}
+    },
+    {
+      "name": "get_scrobble_shows_show_id",
+      "description": "List watched and acquired episodes for a show",
+      "method": "GET",
+      "path": "/scrobble/shows/{show_id}",
+      "params": {
+        "show_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "ID of the target show"
+        },
+        "embed": {
+          "type": "string",
+          "in": "query",
+          "description": "Embed full episode info"
+        }
+      },
+      "required": [
+        "show_id"
+      ]
+    },
+    {
+      "name": "get_user_episodes",
+      "description": "List the marked episodes",
+      "method": "GET",
+      "path": "/user/episodes",
+      "params": {
+        "show_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only return episodes from this specific show"
+        }
+      }
+    },
+    {
+      "name": "get_user_follows_networks",
+      "description": "List the followed networks",
+      "method": "GET",
+      "path": "/user/follows/networks",
+      "params": {
+        "embed": {
+          "type": "string",
+          "in": "query",
+          "description": "Embed full network info"
+        }
+      }
+    },
+    {
+      "name": "get_user_follows_people",
+      "description": "List the followed people",
+      "method": "GET",
+      "path": "/user/follows/people",
+      "params": {
+        "embed": {
+          "type": "string",
+          "in": "query",
+          "description": "Embed full person info"
+        }
+      }
+    },
+    {
+      "name": "get_user_follows_shows",
+      "description": "List the followed shows (GET /user/follows/shows)",
+      "method": "GET",
+      "path": "/user/follows/shows",
+      "params": {
+        "embed": {
+          "type": "string",
+          "in": "query",
+          "description": "Embed full show info"
+        }
+      }
+    },
+    {
+      "name": "get_user_follows_webchannels",
+      "description": "List the followed webchannels",
+      "method": "GET",
+      "path": "/user/follows/webchannels",
+      "params": {
+        "embed": {
+          "type": "string",
+          "in": "query",
+          "description": "Embed full webchannel info"
+        }
+      }
+    },
+    {
+      "name": "get_user_tags",
+      "description": "List all tags (GET /user/tags)",
+      "method": "GET",
+      "path": "/user/tags",
+      "params": {}
+    },
+    {
+      "name": "get_user_votes_episodes",
+      "description": "List the episodes voted for",
+      "method": "GET",
+      "path": "/user/votes/episodes",
+      "params": {}
+    },
+    {
+      "name": "get_user_votes_shows",
+      "description": "List the shows voted for",
+      "method": "GET",
+      "path": "/user/votes/shows",
+      "params": {
+        "embed": {
+          "type": "string",
+          "in": "query",
+          "description": "Embed full show info"
+        }
+      }
+    },
+    {
+      "name": "post_auth_poll",
+      "description": "Poll whether an authentication request was confirmed",
+      "method": "POST",
+      "path": "/auth/poll",
+      "body": "json",
+      "params": {
+        "token": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "post_scrobble_episodes",
+      "description": "Mark episodes as acquired or watched based on their IDs",
+      "method": "POST",
+      "path": "/scrobble/episodes",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

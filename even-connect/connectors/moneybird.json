@@ -1,0 +1,83 @@
+{
+  "id": "moneybird",
+  "name": "Moneybird",
+  "version": "0.1.0",
+  "category": "accounting",
+  "base_url": "https://moneybird.com/api/v2",
+  "docs": "https://developer.moneybird.com/authentication.md",
+  "use_case": "Look up contacts in a Moneybird administration (bookkeeping, invoicing) and find a contact by your own customer id.",
+  "domain": "moneybird.com",
+  "aliases": [
+    "bookkeeping",
+    "invoicing",
+    "accounting",
+    "contacts",
+    "invoices"
+  ],
+  "key_guide": {
+    "url": "https://moneybird.com/user/applications/new",
+    "steps": [
+      "Log in to your Moneybird account.",
+      "Go to moneybird.com/user/applications/new and choose to create a personal API token (not an external OAuth application).",
+      "Select the scopes you need, such as contacts or sales_invoices, then register.",
+      "Copy the Bearer token that is issued and store it safely. It grants access to your whole administration."
+    ],
+    "key_hint": "Personal API token (Bearer)"
+  },
+  "verify": {
+    "tool": "list_contacts"
+  },
+  "connect_prompt": "Connect Moneybird to Even: call connect_begin(\"moneybird\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MONEYBIRD_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_contacts",
+      "description": "List contacts in a Moneybird administration.",
+      "method": "GET",
+      "path": "/{administration_id}/contacts.json",
+      "params": {
+        "administration_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Your Moneybird administration id (it appears in the Moneybird URL)."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of contacts to return per page."
+        }
+      },
+      "required": [
+        "administration_id"
+      ]
+    },
+    {
+      "name": "find_contact_by_customer_id",
+      "description": "Find a Moneybird contact by the customer id that your own system stored on it.",
+      "method": "GET",
+      "path": "/{administration_id}/contacts/customer_id/{external_id}.json",
+      "params": {
+        "administration_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Your Moneybird administration id."
+        },
+        "external_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The external customer id stored on the contact."
+        }
+      },
+      "required": [
+        "administration_id",
+        "external_id"
+      ]
+    }
+  ]
+}

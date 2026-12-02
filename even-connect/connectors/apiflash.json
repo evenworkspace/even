@@ -1,0 +1,153 @@
+{
+  "id": "apiflash",
+  "name": "ApiFlash",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.apiflash.com",
+  "docs": "https://apiflash.com/documentation",
+  "use_case": "Capture website screenshots as PNG, JPEG or WebP images and check account quota.",
+  "domain": "apiflash.com",
+  "aliases": [
+    "screenshots",
+    "url to image",
+    "web capture",
+    "chrome screenshot",
+    "thumbnails"
+  ],
+  "key_guide": {
+    "url": "https://apiflash.com/dashboard/access_keys",
+    "steps": [
+      "Sign up for a free ApiFlash account at apiflash.com/register.",
+      "Open the Access Keys page in the dashboard.",
+      "Copy your access key; it is shown in the dashboard."
+    ],
+    "key_hint": "Access key from the ApiFlash dashboard"
+  },
+  "verify": {
+    "tool": "get_quota"
+  },
+  "connect_prompt": "Connect ApiFlash to Even: call connect_begin(\"apiflash\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APIFLASH_API_KEY",
+    "in": "query",
+    "query": "access_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "capture_screenshot",
+      "description": "Capture a screenshot of a URL as an image.",
+      "method": "GET",
+      "path": "/v1/urltoimage",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The full URL to capture, including http or https protocol."
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport width in pixels (default 1920)."
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport height in pixels (default 1080)."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Image format: jpeg, png or webp."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set true to capture the entire page."
+        },
+        "quality": {
+          "type": "integer",
+          "in": "query",
+          "description": "Image quality from 0 to 100 (default 90)."
+        },
+        "delay": {
+          "type": "integer",
+          "in": "query",
+          "description": "Seconds to wait after load before capture."
+        },
+        "scroll_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Scroll the page before capture to trigger lazy content."
+        },
+        "no_ads": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Block ads and hide ad spaces."
+        },
+        "no_cookie_banners": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Hide cookie banners and popups."
+        },
+        "user_agent": {
+          "type": "string",
+          "in": "query",
+          "description": "Custom User-Agent header to emulate a device."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "capture_screenshot_json",
+      "description": "Capture a screenshot and return JSON with image and text URLs.",
+      "method": "GET",
+      "path": "/v1/urltoimage",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The full URL to capture, including http or https protocol."
+        },
+        "response_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to json to return URLs instead of image data."
+        },
+        "extract_html": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Also extract the page HTML (needs json response)."
+        },
+        "extract_text": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Also extract the page text (needs json response)."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Image format: jpeg, png or webp."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set true to capture the entire page."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_quota",
+      "description": "Get the current screenshot quota for your account.",
+      "method": "GET",
+      "path": "/v1/urltoimage/quota",
+      "params": {}
+    }
+  ]
+}

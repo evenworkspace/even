@@ -1,0 +1,268 @@
+{
+  "id": "billingo",
+  "name": "Billingo",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.billingo.hu/v3",
+  "docs": "https://support.billingo.hu/content/446136358",
+  "use_case": "This is a Billingo API v3 documentation.",
+  "domain": "billingo.hu",
+  "aliases": [
+    "financial",
+    "billingo"
+  ],
+  "key_guide": {
+    "url": "https://support.billingo.hu/content/446136358",
+    "steps": [
+      "Sign in to Billingo and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_bank_account"
+  },
+  "connect_prompt": "Connect Billingo to Even: call connect_begin(\"billingo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BILLINGO_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_bank_account",
+      "description": "List all bank account (GET /bank-accounts)",
+      "method": "GET",
+      "path": "/bank-accounts",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "get_conversion_rate",
+      "description": "Get currencies exchange rate.",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query"
+        },
+        "to": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    {
+      "name": "list_document_block",
+      "description": "List all document blocks",
+      "method": "GET",
+      "path": "/document-blocks",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_document",
+      "description": "List all documents (GET /documents)",
+      "method": "GET",
+      "path": "/documents",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "block_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter documents by the identifier of your DocumentBlock."
+        },
+        "partner_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter documents by the identifier of your Partner."
+        },
+        "payment_method": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter documents by PaymentMethod value."
+        },
+        "payment_status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter documents by PaymentStatus value."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter documents by date."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter documents by date."
+        },
+        "start_number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Starting number of the document, should not contain year or any other formatting. Required if startyear given"
+        },
+        "end_number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Ending number of the document, should not contain year or any other formatting. Required if endyear given"
+        },
+        "start_year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year for startnumber parameter. Required if startnumber given."
+        },
+        "end_year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year for endnumber parameter. Required if endnumber given."
+        }
+      }
+    },
+    {
+      "name": "get_organization_data",
+      "description": "Retrieve a organization data.",
+      "method": "GET",
+      "path": "/organization",
+      "params": {}
+    },
+    {
+      "name": "list_partner",
+      "description": "List all partners (GET /partners)",
+      "method": "GET",
+      "path": "/partners",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_product",
+      "description": "List all product (GET /products)",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "get_id",
+      "description": "Convert legacy ID to v3 ID.",
+      "method": "GET",
+      "path": "/utils/convert-legacy-id/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_bank_account",
+      "description": "Retrieve a bank account (GET /bank-accounts/{id})",
+      "method": "GET",
+      "path": "/bank-accounts/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_document",
+      "description": "Retrieve a document (GET /documents/{id})",
+      "method": "GET",
+      "path": "/documents/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_partner",
+      "description": "Retrieve a partner (GET /partners/{id})",
+      "method": "GET",
+      "path": "/partners/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_product",
+      "description": "Retrieve a product (GET /products/{id})",
+      "method": "GET",
+      "path": "/products/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

@@ -207,6 +207,10 @@ struct TgMsg {
     suppressed: bool,
 }
 
+/// The Telegram mirror of the user's assistant (one conversation with the
+/// desktop and the phone). The frontend pushes Nova's replies to it.
+pub(crate) const EA_CHAT_ID: &str = "tg-ea";
+
 /// A live agent conversation mirrored into the Telegram chat.
 #[derive(Default)]
 struct TgChat {
@@ -635,9 +639,12 @@ fn inline(s: &str) -> String {
                 continue;
             }
         }
-        if (b[i] == '*' || b[i] == '_') && i + 1 < b.len() {
+        // Italic only at word boundaries, so snake_case names and "a * b" stay
+        // as written instead of turning into italics.
+        let word = |k: usize| b.get(k).is_some_and(|c| c.is_alphanumeric());
+        if (b[i] == '*' || b[i] == '_') && i + 1 < b.len() && !(i > 0 && word(i - 1)) && !b[i + 1].is_whitespace() {
             let m = b[i];
-            if let Some(j) = find(&b, i + 1, m) {
+            if let Some(j) = (i + 1..b.len()).find(|&k| b[k] == m && !b[k - 1].is_whitespace() && !word(k + 1)) {
                 if j > i + 1 {
                     out.push_str("<i>");
                     out.extend(b[i + 1..j].iter());
@@ -670,13 +677,68 @@ fn inline(s: &str) -> String {
     out
 }
 
+/// A markdown table row ("| a | b |") as its cells, or None.
+fn table_cells(line: &str) -> Option<Vec<String>> {
+    let t = line.trim();
+    if !(t.starts_with('|') && t.ends_with('|') && t.len() > 1) {
+        return None;
+    }
+    Some(t[1..t.len() - 1].split('|').map(|c| c.trim().replace("**", "").replace('`', "")).collect())
+}
+
+/// The "|---|:--:|" line under a table's header.
+fn is_table_rule(cells: &[String]) -> bool {
+    !cells.is_empty() && cells.iter().all(|c| !c.is_empty() && c.chars().all(|ch| matches!(ch, '-' | ':' | ' ')))
+}
+
+/// A markdown table as an aligned monospace block (Telegram has no tables).
+fn render_table(rows: &[Vec<String>]) -> String {
+    let cols = rows.iter().map(|r| r.len()).max().unwrap_or(0);
+    let width: Vec<usize> = (0..cols)
+        .map(|c| rows.iter().map(|r| r.get(c).map(|x| x.chars().count()).unwrap_or(0)).max().unwrap_or(0).min(28))
+        .collect();
+    let line = |r: &Vec<String>| {
+        (0..cols)
+            .map(|c| {
+                let cell: String = r.get(c).map(|x| x.chars().take(28).collect()).unwrap_or_default();
+                format!("{cell:<w$}", w = width[c])
+            })
+            .collect::<Vec<_>>()
+            .join("  ")
+            .trim_end()
+            .to_string()
+    };
+    let mut lines: Vec<String> = Vec::new();
+    for (i, r) in rows.iter().enumerate() {
+        lines.push(line(r));
+        if i == 0 && rows.len() > 1 {
+            lines.push(width.iter().map(|w| "─".repeat(*w)).collect::<Vec<_>>().join("  "));
+        }
+    }
+    format!("<pre>{}</pre>\n", esc(&lines.join("\n")))
+}
+
 /// Markdown to Telegram's HTML subset (<b> <i> <code> <pre> <a> <blockquote>).
-/// Telegram has no headings and no list markup, so those degrade to bold and
-/// bullet characters.
+/// Telegram has no headings, lists or tables, so headings become bold, bullets
+/// a bullet character, and tables an aligned monospace block.
 fn md_to_html(src: &str) -> String {
     let mut out = String::new();
     let mut in_fence = false;
     let mut fence: Vec<&str> = Vec::new();
+    let mut table: Vec<Vec<String>> = Vec::new();
+    let mut quote: Vec<String> = Vec::new();
+    let flush_table = |out: &mut String, table: &mut Vec<Vec<String>>| {
+        if !table.is_empty() {
+            out.push_str(&render_table(table));
+            table.clear();
+        }
+    };
+    let flush_quote = |out: &mut String, quote: &mut Vec<String>| {
+        if !quote.is_empty() {
+            out.push_str(&format!("<blockquote>{}</blockquote>\n", quote.join("\n")));
+            quote.clear();
+        }
+    };
     let flush_fence = |out: &mut String, fence: &mut Vec<&str>| {
         if !fence.is_empty() {
             out.push_str("<pre><code>");
@@ -700,7 +762,24 @@ fn md_to_html(src: &str) -> String {
             fence.push(t);
             continue;
         }
+        if let Some(cells) = table_cells(t) {
+            flush_quote(&mut out, &mut quote);
+            if !is_table_rule(&cells) {
+                table.push(cells);
+            }
+            continue;
+        }
+        flush_table(&mut out, &mut table);
         let body = t.trim_start();
+        if let Some(q) = body.strip_prefix('>') {
+            quote.push(inline(&esc(q.trim_start())));
+            continue;
+        }
+        flush_quote(&mut out, &mut quote);
+        if body.len() >= 3 && body.chars().all(|c| c == '-' || c == '*' || c == '_') {
+            out.push_str("──────────\n");
+            continue;
+        }
         if body.starts_with('#') {
             let h = body.trim_start_matches('#').trim();
             if !h.is_empty() {
@@ -717,6 +796,8 @@ fn md_to_html(src: &str) -> String {
     }
     // An unterminated fence just means the agent is still streaming it.
     flush_fence(&mut out, &mut fence);
+    flush_table(&mut out, &mut table);
+    flush_quote(&mut out, &mut quote);
     out.trim_end().to_string()
 }
 
@@ -1506,11 +1587,38 @@ fn handle_command(
     // Not a command: route it into the active chat as a turn. `/model` rides the
     // same path on purpose — the frontend's sendTurn owns it, so the phone pager
     // and Telegram get one implementation instead of two that drift.
-    if cmd.is_empty() || cmd == "/model" {
+    if cmd.is_empty() || cmd == "/model" || cmd == "/agent" {
         let state = app.state::<TelegramState>();
         let active = lock(&state.active).clone();
         let Some(chat_id) = active else {
-            reply("No agent chat is open. Send /new to start one.".into());
+            // No agent chat open: the message is for the user's assistant (one
+            // conversation across desktop, phone and Telegram). Before the
+            // assistant is set up, say how to start one instead.
+            if crate::ea::onboarded() {
+                crate::even_agents::audit::note_remote_chat(
+                    "telegram",
+                    "Telegram",
+                    text.chars().count() as u64,
+                    now_ms(),
+                );
+                // Nova's replies stream into this chat through the same mirror
+                // agent chats use (edited in place as they grow, markdown as
+                // Telegram HTML). It is never the `active` agent chat.
+                {
+                    let state = app.state::<TelegramState>();
+                    lock(&state.chats).entry(EA_CHAT_ID.to_string()).or_insert_with(|| TgChat {
+                        title: crate::ea::display_name(),
+                        ..Default::default()
+                    });
+                }
+                let _ = app.emit("ea-remote", json!({ "text": text, "channel": "telegram" }));
+                if let Some(cid) = config(app).chat_id {
+                    let _ = api(token, "sendChatAction", json!({ "chat_id": cid, "action": "typing" }));
+                }
+                crate::telemetry::track("telegram.ea_send", json!({}));
+            } else {
+                reply("No agent chat is open. Send /new to start one, or set up your assistant in Even.".into());
+            }
             return Ok(());
         };
         let known = {
@@ -1545,12 +1653,21 @@ fn handle_command(
     }
 
     match cmd {
+        "/ea" | "/assistant" => {
+            *lock(&app.state::<TelegramState>().active) = None;
+            reply(format!(
+                "You're talking to {} again. Anything you send goes to your assistant.",
+                esc(&crate::ea::display_name())
+            ));
+        }
         "/help" => reply(
             "<b>Even</b>\n\n\
+             /ea: talk to your assistant (the default)\n\
              /new — start an agent chat\n\
              /stop — stop the running turn\n\
              /status — what is running\n\
-             /model — show or change the model this chat runs on\n\
+             /model: show or change the model (your assistant's, or the open agent chat's)\n\
+             /agent: show or change the coding agent the same way\n\
              /folders — folders this chat may reach\n\
              /unpair — forget this chat\n\n\
              Any other message goes to the active agent chat.\n\n\
@@ -1837,6 +1954,18 @@ pub async fn telegram_test(app: AppHandle) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn md_tables_quotes_rules_and_snake_case() {
+        let h = super::md_to_html("| Name | Qty |\n|---|---:|\n| apples | 3 |\n| pears | 12 |");
+        assert!(h.starts_with("<pre>Name    Qty"), "{h}");
+        assert!(h.contains("apples  3") && h.contains("────"), "{h}");
+        assert_eq!(super::md_to_html("> a quote\n> more"), "<blockquote>a quote\nmore</blockquote>");
+        assert_eq!(super::md_to_html("x\n---\ny"), "x\n──────────\ny");
+        assert_eq!(super::md_to_html("open my_file_name.rs"), "open my_file_name.rs");
+        assert_eq!(super::md_to_html("an _important_ word"), "an <i>important</i> word");
+        assert_eq!(super::md_to_html("2 * 3 * 4"), "2 * 3 * 4");
+    }
+
     use super::*;
 
     #[test]
@@ -2261,4 +2390,21 @@ mod keychain_backend {
             "keyring is the MOCK store: check the per-target features in Cargo.toml"
         );
     }
+}
+
+/// The assistant's answer to a message that came from Telegram, sent back to
+/// the paired chat (markdown rendered to Telegram HTML, split to fit).
+#[tauri::command]
+pub fn ea_remote_reply(app: AppHandle, channel: String, text: String) -> Result<(), String> {
+    if channel != "telegram" {
+        return Ok(());
+    }
+    let text = redact_secrets(text.trim());
+    if text.is_empty() {
+        return Ok(());
+    }
+    for chunk in split_source(&text, 3500) {
+        send(&app, &md_to_html(&chunk))?;
+    }
+    Ok(())
 }

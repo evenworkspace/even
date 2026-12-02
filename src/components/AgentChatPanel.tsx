@@ -6,9 +6,10 @@ import {
   ConversationContent,
   ConversationEmptyState,
   ConversationScrollButton,
+  useChatScroll,
 } from "@/components/ai-elements/conversation";
-import { useStickToBottom } from "use-stick-to-bottom";
-import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import { SmoothResponse } from "@/components/ai-elements/smooth-response";
+import { Message, MessageContent } from "@/components/ai-elements/message";
 import { Reasoning, ReasoningContent, ReasoningTrigger } from "@/components/ai-elements/reasoning";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import type { ToolUIPart } from "ai";
@@ -120,7 +121,7 @@ type TabId = (typeof TABS)[number]["id"];
 
 // Display names for the coding-agent runtimes (the ids stay lowercase for the
 // backend; only what the user reads is cased).
-const AGENT_LABELS: Record<string, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode" };
+const AGENT_LABELS: Record<string, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode", grok: "Grok" };
 const agentLabel = (a: string) => AGENT_LABELS[a] ?? a;
 
 function kindLabel(kind: InstalledComponentRecord["kind"]): string {
@@ -496,7 +497,7 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
   // immediately and delivers it as the next turn when the current one ends.
   // Sending re-engages stick-to-bottom: if the user had scrolled up into
   // history, the view snaps back down so the streaming response is visible.
-  const stick = useStickToBottom({ initial: "instant", resize: "instant" });
+  const stick = useChatScroll();
 
   const handleSubmit = (msg: PromptInputMessage) => {
     const text0 = (msg.text ?? "").trim();
@@ -524,7 +525,7 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ThreadBar installId={record.install_id} threadKey={threadKey} />
-      <Conversation className="min-h-0 flex-1" initial="instant" resize="instant" instance={stick}>
+      <Conversation className="min-h-0 flex-1" instance={stick}>
         <ConversationContent className="gap-4 p-3">
           {hiddenCount > 0 && (
             <button
@@ -572,7 +573,9 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
                         running={!!m.pending && i === lastToolIndex}
                       />
                     ) : (
-                      <MessageResponse key={`${m.id}-text-${i}`}>{part.text}</MessageResponse>
+                      <SmoothResponse key={`${m.id}-text-${i}`} live={!!m.pending}>
+                        {part.text}
+                      </SmoothResponse>
                     )
                   )}
                   {m.pending && !hasOutput && (
@@ -1712,7 +1715,7 @@ function RemoteChatTab({
   const { messages } = chat;
 
   // Same behavior as the local chat: sending snaps back to the stream.
-  const stick = useStickToBottom({ initial: "instant", resize: "instant" });
+  const stick = useChatScroll();
 
   const submit = (msg: PromptInputMessage) => {
     const text = (msg.text ?? "").trim();
@@ -1724,7 +1727,7 @@ function RemoteChatTab({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Conversation className="min-h-0 flex-1" initial="instant" resize="instant" instance={stick}>
+      <Conversation className="min-h-0 flex-1" instance={stick}>
         <ConversationContent className="gap-4 p-3">
           {messages.map((m) => {
             if (m.role === "user") {
@@ -1759,7 +1762,9 @@ function RemoteChatTab({
                         running={!!m.pending && i === lastToolIndex}
                       />
                     ) : (
-                      <MessageResponse key={`${m.id}-text-${i}`}>{part.text}</MessageResponse>
+                      <SmoothResponse key={`${m.id}-text-${i}`} live={!!m.pending}>
+                        {part.text}
+                      </SmoothResponse>
                     )
                   )}
                   {m.pending && !hasOutput && (

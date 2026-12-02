@@ -1,0 +1,84 @@
+{
+  "id": "coinmico",
+  "name": "Coinmico",
+  "version": "0.1.0",
+  "category": "Cryptocurrency",
+  "base_url": "https://api.coinmico.com",
+  "docs": "https://docs.coinmico.com",
+  "use_case": "Get crypto prices, volume and liquidity measured from real trades on 50+ exchanges and DEXs, plus coin lists, OHLC candles and global market data.",
+  "domain": "coinmico.com",
+  "aliases": [
+    "crypto prices",
+    "coins",
+    "market data",
+    "ohlc",
+    "liquidity"
+  ],
+  "key_guide": {
+    "url": "https://docs.coinmico.com",
+    "steps": [
+      "Open https://docs.coinmico.com and find the API key or getting started section.",
+      "Create an API key for your Coinmico account.",
+      "Copy the key.",
+      "Paste it into Even. It is sent in the x-api-key header (rate limit 600 requests per hour)."
+    ],
+    "key_hint": "API key sent as x-api-key"
+  },
+  "verify": {
+    "tool": "list_coins"
+  },
+  "connect_prompt": "Connect Coinmico to Even: call connect_begin(\"coinmico\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COINMICO_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_coins",
+      "description": "List the coins Coinmico tracks.",
+      "method": "GET",
+      "path": "/v1/coins",
+      "params": {}
+    },
+    {
+      "name": "get_prices",
+      "description": "Get current crypto prices with volume and liquidity measured from real trades.",
+      "method": "GET",
+      "path": "/v1/prices",
+      "params": {}
+    },
+    {
+      "name": "get_coin_ohlc",
+      "description": "Get OHLC candle history for a single coin by its id.",
+      "method": "GET",
+      "path": "/v1/coins/{id}/ohlc",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The coin id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_global_market",
+      "description": "Get global crypto market data and history.",
+      "method": "GET",
+      "path": "/v1/global",
+      "params": {}
+    },
+    {
+      "name": "get_fear_greed",
+      "description": "Get the crypto fear and greed indicator.",
+      "method": "GET",
+      "path": "/v1/fear-greed",
+      "params": {}
+    }
+  ]
+}

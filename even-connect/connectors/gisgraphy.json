@@ -1,0 +1,394 @@
+{
+  "id": "gisgraphy",
+  "name": "Gisgraphy webservices",
+  "version": "0.1.0",
+  "category": "location",
+  "base_url": "https://free.gisgraphy.com",
+  "docs": "https://gisgraphy.com",
+  "use_case": "Since 2006, Gisgraphy is a free, open source framework that offers the possibility to do geolocalisation and geocoding via Java APIs or REST webservices.",
+  "domain": "gisgraphy.com",
+  "aliases": [
+    "location",
+    "gisgraphy",
+    "webservices"
+  ],
+  "key_guide": {
+    "url": "https://gisgraphy.com",
+    "steps": [
+      "Sign in to Gisgraphy webservices and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Gisgraphy webservices to Even: call connect_begin(\"gisgraphy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GISGRAPHY_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "addressparsing",
+      "description": "split a raw address into several parts",
+      "method": "GET",
+      "path": "/addressparser/parse",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "query",
+          "description": "A postal address."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "The ISO 3166 Alpha 2 code of the country."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "The output format."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback method name (optional), use to wrap the content into a (alphanumeric) Javascript method. Works only for script output formats (JSON, PHP, Ruby, Pyt"
+        },
+        "indent": {
+          "type": "boolean",
+          "in": "query",
+          "description": "indents the results.Default to false. Possible values are true or false (or on when used with the rest service. If you use a checkbox in a web form, to indent t"
+        },
+        "standardize": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether the address should be standardized after parsing, the value will be 'on' or 'off', so for a simple use : the value of indent can be 'true' or 'on'"
+        },
+        "geocode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "UNUSED YET. Whether the address should be geocoded after parsing, the value will be 'on' or 'off', so for a simple use : the value of indent can be 'true' or 'o"
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    {
+      "name": "fulltxtsearch",
+      "description": "search for places by text around a GPS point",
+      "method": "GET",
+      "path": "/fulltext/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "The searched text : The text for the query can be a zip code, a string or one or more strings"
+        },
+        "allwordsrequired": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether the fulltext engine should considers all the words specified as required. Defaults to false (since v 4.0). possible values are true|false (or 'on' when"
+        },
+        "spellchecking": {
+          "type": "string",
+          "in": "query",
+          "description": "The spellchecking (optional) : whether some suggestions should be provided if no results are found"
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "The latitude (north-south) for the location point to search around. The value is a floating number, between -90 and +90. It uses GPS coordinates"
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "TThe longitude (east-West) for the location point to search around. The value is a floating number between -180 and +180. It uses GPS coordinates."
+        },
+        "radius": {
+          "type": "number",
+          "in": "query",
+          "description": "distance from the location point in meters we'd like to search around. The value is a number 0 if it is not specify or incorrect."
+        },
+        "suggest": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If this parameter is set then it will search in part of the names of the street, place,.... It allow you to do auto completion auto suggestion. See the Gisgraph"
+        },
+        "style": {
+          "type": "string",
+          "in": "query",
+          "description": "The output style verbosity (optional) : Determines the output verbosity. 4 styles are available"
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "limit the search to the specified ISO 3166 country code. Default : search in all countries"
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "The language code (optional) : The iso 639 Alpha2 or alpha3 Language Code. Some properties such as the AlternateName AdmNames and countryname belong to a certai"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "The output format."
+        },
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "The first pagination index. Numbered from 1. If the number is < 1 or not specified, it will be set to the default value : 1"
+        },
+        "to": {
+          "type": "integer",
+          "in": "query",
+          "description": "The last pagination index. if < 1 or not specified, it will be set to startindex + 10. Max = 10 (can be changed)"
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback method name (optional), use to wrap the content into a (alphanumeric) Javascript method. Works only for script output formats (JSON, PHP, Ruby, Pyt"
+        },
+        "indent": {
+          "type": "boolean",
+          "in": "query",
+          "description": "indents the results.Default to false. Possible values are true or false (or on when used with the rest service. If you use a checkbox in a web form, to indent t"
+        }
+      },
+      "required": [
+        "q",
+        "allwordsrequired"
+      ]
+    },
+    {
+      "name": "geocode",
+      "description": "Geocode an address (GET /geocoding/geocode)",
+      "method": "GET",
+      "path": "/geocoding/geocode",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "query",
+          "description": "A postal address, structured or not, a street, a city, a postal code, a country, or a combination."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "The country where the place/address is. It is used to determine the postal address format and to improve performance. It will probably be optional in next versi"
+        },
+        "postal": {
+          "type": "string",
+          "in": "query",
+          "description": "Whether the given address is a postal address. default to false. In other words, if the address follow the specification or if it is a well-formed address as it"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "The output format."
+        },
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "The first pagination index. Numbered from 1. If the number is < 1 or not specified, it will be set to the default value : 1"
+        },
+        "to": {
+          "type": "integer",
+          "in": "query",
+          "description": "The last pagination index. if < 1 or not specified, it will be set to startindex + 10. Max = 10 (can be changed)"
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback method name (optional), use to wrap the content into a (alphanumeric) Javascript method. Works only for script output formats (JSON, PHP, Ruby, Pyt"
+        },
+        "indent": {
+          "type": "boolean",
+          "in": "query",
+          "description": "indents the results. Possible values are true or false (or on when used with the rest service. If you use a checkbox in a web form, to indent the results, the v"
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    {
+      "name": "geoloc",
+      "description": "Geocode an address (GET /geoloc/search)",
+      "method": "GET",
+      "path": "/geoloc/search",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "The latitude (north-south) for the location point to search around. The value is a floating number, between -90 and +90. It uses GPS coordinates"
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "TThe longitude (east-West) for the location point to search around. The value is a floating number between -180 and +180. It uses GPS coordinates."
+        },
+        "radius": {
+          "type": "number",
+          "in": "query",
+          "description": "distance from the location point in meters we'd like to search around. The value is a number 0 if it is not specify or incorrect."
+        },
+        "distance": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether (or not) we want the distance field to be output. This option is useful to improve the performance if we don't care about the distance (e.g : we search"
+        },
+        "placetype": {
+          "type": "string",
+          "in": "query",
+          "description": "filter search for a given placetype"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "The output format."
+        },
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "The first pagination index. Numbered from 1. If the number is < 1 or not specified, it will be set to the default value : 1"
+        },
+        "to": {
+          "type": "integer",
+          "in": "query",
+          "description": "The last pagination index. if < 1 or not specified, it will be set to startindex + 10. Max = 10 (can be changed)"
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback method name (optional), use to wrap the content into a (alphanumeric) Javascript method. Works only for script output formats (JSON, PHP, Ruby, Pyt"
+        },
+        "indent": {
+          "type": "boolean",
+          "in": "query",
+          "description": "indents the results.Default to false. Possible values are true or false (or on when used with the rest service. If you use a checkbox in a web form, to indent t"
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "reversegeocode",
+      "description": "Reverse geocode an address",
+      "method": "GET",
+      "path": "/reversegeocoding/reversegeocode",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "The latitude (north-south) for the location point to search around. The value is a floating number, between -90 and +90. It uses GPS coordinates"
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "TThe longitude (east-West) for the location point to search around. The value is a floating number between -180 and +180. It uses GPS coordinates."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "The output format."
+        },
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "The first pagination index. Numbered from 1. If the number is < 1 or not specified, it will be set to the default value : 1"
+        },
+        "to": {
+          "type": "integer",
+          "in": "query",
+          "description": "The last pagination index. if < 1 or not specified, it will be set to startindex + 10. Max = 10 (can be changed)"
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback method name (optional), use to wrap the content into a (alphanumeric) Javascript method. Works only for script output formats (JSON, PHP, Ruby, Pyt"
+        },
+        "indent": {
+          "type": "boolean",
+          "in": "query",
+          "description": "indents the results. Possible values are true or false (or on when used with the rest service. If you use a checkbox in a web form, to indent the results, the v"
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "streetsearch",
+      "description": "Geocode an address (GET /street/find)",
+      "method": "GET",
+      "path": "/street/find",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "The latitude (north-south) for the location point to search around. The value is a floating number, between -90 and +90. It uses GPS coordinates"
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "TThe longitude (east-West) for the location point to search around. The value is a floating number between -180 and +180. It uses GPS coordinates."
+        },
+        "radius": {
+          "type": "number",
+          "in": "query",
+          "description": "distance from the location point in meters we'd like to search around. The value is a number 0 if it is not specify or incorrect."
+        },
+        "oneway": {
+          "type": "boolean",
+          "in": "query",
+          "description": "whether the street should be a oneWay street (optional) : limit the search to the street that are one way street. If you use a checkbox in a form to indent the"
+        },
+        "distance": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether (or not) we want the distance field to be output. This option is useful to improve the performance if we don't care about the distance (e.g : we search"
+        },
+        "streettype": {
+          "type": "string",
+          "in": "query",
+          "description": "filter search with a stret type"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "The output format."
+        },
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "The first pagination index. Numbered from 1. If the number is < 1 or not specified, it will be set to the default value : 1"
+        },
+        "to": {
+          "type": "integer",
+          "in": "query",
+          "description": "The last pagination index. if < 1 or not specified, it will be set to startindex + 10. Max = 10 (can be changed)"
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback method name (optional), use to wrap the content into a (alphanumeric) Javascript method. Works only for script output formats (JSON, PHP, Ruby, Pyt"
+        },
+        "indent": {
+          "type": "boolean",
+          "in": "query",
+          "description": "indents the results. Possible values are true or false (or on when used with the rest service. If you use a checkbox in a web form, to indent the results, the v"
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    }
+  ]
+}

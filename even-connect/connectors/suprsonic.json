@@ -1,0 +1,254 @@
+{
+  "id": "suprsonic",
+  "name": "Suprsonic",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://suprsonic.ai/v1",
+  "docs": "https://suprsonic.ai/docs/api",
+  "use_case": "Give an agent web search, scraping, contact enrichment, image generation, speech and screenshots through one unified API key.",
+  "domain": "suprsonic.ai",
+  "aliases": [
+    "agent-api",
+    "search",
+    "scrape",
+    "enrichment",
+    "unified-api"
+  ],
+  "key_guide": {
+    "url": "https://suprsonic.ai/app/api",
+    "steps": [
+      "Open the Suprsonic dashboard and go to the API Keys tab.",
+      "Create a new key; keys start with omk_.",
+      "Copy the key and send it as Authorization: Bearer <key>."
+    ],
+    "key_hint": "omk_... (Suprsonic API key)"
+  },
+  "connect_prompt": "Connect Suprsonic to Even: call connect_begin(\"suprsonic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SUPRSONIC_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "search_web",
+      "description": "Search the web with raw SERP results, AI answers, or both combined.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "The search query."
+        },
+        "num_results": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum number of organic results, default 10."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "ISO country code for Google results, default us."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "scrape_url",
+      "description": "Extract content from any URL as Markdown or HTML.",
+      "method": "POST",
+      "path": "/scrape",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL to scrape."
+        },
+        "output": {
+          "type": "string",
+          "in": "body",
+          "description": "Content format: markdown or html."
+        },
+        "wait_for": {
+          "type": "string",
+          "in": "body",
+          "description": "CSS selector to wait for before extracting."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "find_email",
+      "description": "Find a verified professional email address by name and company domain.",
+      "method": "POST",
+      "path": "/emails/find",
+      "body": "json",
+      "params": {
+        "first_name": {
+          "type": "string",
+          "in": "body",
+          "description": "First name of the person."
+        },
+        "last_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Last name of the person."
+        },
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "Company domain such as stripe.com."
+        }
+      },
+      "required": [
+        "first_name",
+        "last_name",
+        "domain"
+      ]
+    },
+    {
+      "name": "find_phone",
+      "description": "Find a named professional's direct phone numbers.",
+      "method": "POST",
+      "path": "/phones/find",
+      "body": "json",
+      "params": {
+        "linkedin_url": {
+          "type": "string",
+          "in": "body",
+          "description": "LinkedIn profile URL."
+        },
+        "first_name": {
+          "type": "string",
+          "in": "body",
+          "description": "First name of the person."
+        },
+        "last_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Last name of the person."
+        },
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "Company domain."
+        }
+      }
+    },
+    {
+      "name": "generate_image",
+      "description": "Generate an image from a text prompt at a chosen size.",
+      "method": "POST",
+      "path": "/images/generate",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Image description."
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "in": "body",
+          "description": "Aspect ratio such as 1:1, 16:9 or 9:16."
+        },
+        "image_size": {
+          "type": "string",
+          "in": "body",
+          "description": "Image size such as 512px, 1K, 2K or 4K."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "synthesize_speech",
+      "description": "Convert text to natural speech audio.",
+      "method": "POST",
+      "path": "/speech/synthesize",
+      "body": "json",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "Text to convert, up to 2000 characters."
+        },
+        "voice_model": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional Deepgram voice model id."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "capture_screenshot",
+      "description": "Capture a rendered screenshot of any webpage.",
+      "method": "POST",
+      "path": "/screenshots/capture",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL to capture."
+        },
+        "width": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport width, default 1280."
+        },
+        "height": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport height, default 720."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture the full scrollable page."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "enrich_company",
+      "description": "Enrich company data by domain with firmographics and brand details.",
+      "method": "POST",
+      "path": "/companies/find",
+      "body": "json",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "Company domain such as stripe.com."
+        },
+        "company_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional company name hint."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    }
+  ]
+}

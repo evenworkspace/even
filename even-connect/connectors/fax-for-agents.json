@@ -1,0 +1,108 @@
+{
+  "id": "fax-for-agents",
+  "name": "Fax for Agents",
+  "version": "0.1.0",
+  "category": "phone",
+  "base_url": "https://api.faxforagents.com/v1",
+  "docs": "https://faxforagents.com/docs/",
+  "use_case": "Check account capabilities and wallet balance, list and inspect fax jobs and quotes, read received faxes, and follow the event log.",
+  "domain": "faxforagents.com",
+  "aliases": [
+    "fax",
+    "send fax",
+    "faxing",
+    "documents",
+    "phone"
+  ],
+  "key_guide": {
+    "url": "https://app.faxforagents.com/sign-in",
+    "steps": [
+      "Sign in at https://app.faxforagents.com/sign-in.",
+      "Create an API key from the account settings.",
+      "Use a test key (ffa_test_...) first. Test mode is free and does not send real faxes.",
+      "Live keys send real faxes and spend your prepaid wallet, so keep them private.",
+      "Paste the key here when Even asks for it."
+    ],
+    "key_hint": "ffa_test_... (test) or ffa_live_... (live)"
+  },
+  "verify": {
+    "tool": "get_capabilities"
+  },
+  "connect_prompt": "Connect Fax for Agents to Even: call connect_begin(\"fax-for-agents\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FAX_FOR_AGENTS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_capabilities",
+      "description": "Get the limits and features in force for the current API credential.",
+      "method": "GET",
+      "path": "/capabilities",
+      "params": {}
+    },
+    {
+      "name": "get_balance",
+      "description": "Get the prepaid wallet balance used to pay for live faxes.",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "list_documents",
+      "description": "List documents uploaded to the account that can be faxed.",
+      "method": "GET",
+      "path": "/documents",
+      "params": {}
+    },
+    {
+      "name": "get_fax_quote",
+      "description": "Get a fax quote by its id, including the price for sending.",
+      "method": "GET",
+      "path": "/fax-quotes/{quote_id}",
+      "params": {
+        "quote_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Quote id returned when a quote was requested."
+        }
+      },
+      "required": [
+        "quote_id"
+      ]
+    },
+    {
+      "name": "list_faxes",
+      "description": "List outgoing fax jobs on the account.",
+      "method": "GET",
+      "path": "/faxes",
+      "params": {}
+    },
+    {
+      "name": "get_fax",
+      "description": "Get one fax job by id, including its current delivery status.",
+      "method": "GET",
+      "path": "/faxes/{fax_id}",
+      "params": {
+        "fax_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Fax job id."
+        }
+      },
+      "required": [
+        "fax_id"
+      ]
+    },
+    {
+      "name": "list_inbox",
+      "description": "List faxes received on the account.",
+      "method": "GET",
+      "path": "/inbox",
+      "params": {}
+    }
+  ]
+}

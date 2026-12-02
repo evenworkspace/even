@@ -1,0 +1,127 @@
+{
+  "id": "rundossier",
+  "name": "RunDossier",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://rundossier.com/api/v1",
+  "docs": "https://rundossier.com/docs/api",
+  "use_case": "Generate pre-meeting dossiers on a person from public sources and poll until the briefing is ready.",
+  "domain": "rundossier.com",
+  "aliases": [
+    "dossier",
+    "meeting prep",
+    "people research",
+    "briefing"
+  ],
+  "key_guide": {
+    "url": "https://rundossier.com/docs/api",
+    "steps": [
+      "Sign in to RunDossier and open Settings then API Keys.",
+      "Create a key; the full key starting with dsk_live_ is shown once.",
+      "Copy it immediately and store it as RUNDOSSIER_API_KEY."
+    ],
+    "key_hint": "dsk_live_... (RunDossier API key)"
+  },
+  "verify": {
+    "tool": "get_credit_balance"
+  },
+  "connect_prompt": "Connect RunDossier to Even: call connect_begin(\"rundossier\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RUNDOSSIER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "get_credit_balance",
+      "description": "Return the monthly, top-up and total credit balance for the account.",
+      "method": "GET",
+      "path": "/credits",
+      "params": {}
+    },
+    {
+      "name": "list_dossiers",
+      "description": "List your dossiers newest first, with cursor pagination.",
+      "method": "GET",
+      "path": "/dossiers",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum results to return, capped at 50."
+        },
+        "before": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 timestamp; returns dossiers created strictly before it."
+        }
+      }
+    },
+    {
+      "name": "get_dossier",
+      "description": "Retrieve one dossier and poll its status until complete or error.",
+      "method": "GET",
+      "path": "/dossiers/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dossier id returned when it was created."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "create_dossier",
+      "description": "Create a dossier for a person, spending one credit and returning its id.",
+      "method": "POST",
+      "path": "/dossiers",
+      "body": "json",
+      "params": {
+        "subject_name": {
+          "type": "string",
+          "in": "body",
+          "description": "The person to research, 1 to 200 characters."
+        },
+        "context": {
+          "type": "string",
+          "in": "body",
+          "description": "Extra context such as role or company, up to 1000 characters."
+        }
+      },
+      "required": [
+        "subject_name"
+      ]
+    },
+    {
+      "name": "select_dossier_profile",
+      "description": "Resolve a candidate profile when a dossier is awaiting selection, or cancel it.",
+      "method": "POST",
+      "path": "/dossiers/{id}/select",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dossier id in the awaiting_selection state."
+        },
+        "selected_url": {
+          "type": "string",
+          "in": "body",
+          "description": "A candidate profile url to continue, or null to cancel and refund."
+        }
+      },
+      "required": [
+        "id",
+        "selected_url"
+      ]
+    }
+  ]
+}

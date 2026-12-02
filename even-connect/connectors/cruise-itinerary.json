@@ -1,0 +1,157 @@
+{
+  "id": "cruise-itinerary",
+  "name": "Cruise Itinerary",
+  "version": "0.1.0",
+  "category": "transportation",
+  "base_url": "https://cruise-itinerary.com/v1",
+  "docs": "https://cruise-itinerary.com/docs",
+  "use_case": "Search cruise sailings and ports, read day-by-day itineraries, and check the weekly cruise price index.",
+  "domain": "cruise-itinerary.com",
+  "aliases": [
+    "cruise",
+    "sailings",
+    "cruise prices",
+    "ports of call",
+    "cruise lines"
+  ],
+  "key_guide": {
+    "url": "https://cruise-itinerary.com/docs",
+    "steps": [
+      "Open the Cruise Itinerary docs at cruise-itinerary.com/docs.",
+      "Get an API key from the Cruise Itinerary site. Keys start with ci_live_.",
+      "Some endpoints need a higher plan. Lower plans return 403 plan_required.",
+      "Copy the key. It is sent as a Bearer token."
+    ]
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect Cruise Itinerary to Even: call connect_begin(\"cruise-itinerary\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRUISE_ITINERARY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_status",
+      "description": "Get data freshness and record counts for the cruise dataset.",
+      "method": "GET",
+      "path": "/status",
+      "params": {}
+    },
+    {
+      "name": "list_lines",
+      "description": "List cruise lines with pagination.",
+      "method": "GET",
+      "path": "/lines",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 200 (default 50)."
+        }
+      }
+    },
+    {
+      "name": "list_ports",
+      "description": "Search ports by name, destination, region or kind.",
+      "method": "GET",
+      "path": "/ports",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Port name or alias contains this text."
+        },
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Region slug."
+        },
+        "kind": {
+          "type": "string",
+          "in": "query",
+          "description": "One of port, scenic, transit."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 200 (default 50)."
+        }
+      }
+    },
+    {
+      "name": "search_sailings",
+      "description": "Search upcoming cruise sailings by ship, line, port, date range, nights and cabin type. Requires the Hobby plan.",
+      "method": "GET",
+      "path": "/sailings",
+      "params": {
+        "line": {
+          "type": "string",
+          "in": "query",
+          "description": "Line slug."
+        },
+        "ship": {
+          "type": "string",
+          "in": "query",
+          "description": "Ship slug."
+        },
+        "port": {
+          "type": "string",
+          "in": "query",
+          "description": "Port slug."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest departure date, YYYY-MM-DD."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest departure date, YYYY-MM-DD."
+        },
+        "cabin": {
+          "type": "string",
+          "in": "query",
+          "description": "One of inside, outside, balcony, suite."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "One of departure or fare."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 200 (default 50)."
+        }
+      }
+    },
+    {
+      "name": "get_price_index_latest",
+      "description": "Get the latest cruise price index for all lines and the eight largest lines.",
+      "method": "GET",
+      "path": "/price-index/latest",
+      "params": {}
+    }
+  ]
+}

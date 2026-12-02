@@ -1,0 +1,291 @@
+{
+  "id": "pa-tv",
+  "name": "PA Media TV",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://tv.api.pressassociation.io/v2",
+  "docs": "https://raw.githubusercontent.com/PressAssociation/tv-api-v2-development-kit/master",
+  "use_case": "Welcome to the API Reference Docs page for the Press Association TV API (v2).",
+  "domain": "pressassociation.io",
+  "aliases": [
+    "media",
+    "pressassociation"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/PressAssociation/tv-api-v2-development-kit/master",
+    "steps": [
+      "Sign in to PA Media TV and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_assets"
+  },
+  "connect_prompt": "Connect PA Media TV to Even: call connect_begin(\"pa-tv\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PA_TV_API_KEY",
+    "in": "header",
+    "header": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_assets",
+      "description": "Asset Collection (GET /asset)",
+      "method": "GET",
+      "path": "/asset",
+      "params": {
+        "updatedAfter": {
+          "type": "string",
+          "in": "query",
+          "description": "Updated After"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Limit the the number of items to be returned per page. For example: 5."
+        },
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        }
+      }
+    },
+    {
+      "name": "list_catalogues",
+      "description": "Catalogue Collection (GET /catalogue)",
+      "method": "GET",
+      "path": "/catalogue",
+      "params": {}
+    },
+    {
+      "name": "list_channels",
+      "description": "Channel Collection (GET /channel)",
+      "method": "GET",
+      "path": "/channel",
+      "params": {
+        "platformId": {
+          "type": "string",
+          "in": "query",
+          "description": "The identifier for the selected platform. Multiple platforms can be passed to the API without a region Id. Passing multiple platforms without a region will not"
+        },
+        "regionId": {
+          "type": "string",
+          "in": "query",
+          "description": "The platform region ID for the channel selection."
+        },
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date of the Channel State to select, this will display channel names and attributes in the future or past."
+        },
+        "scheduleStart": {
+          "type": "string",
+          "in": "query",
+          "description": "The Start Date for the schedule."
+        },
+        "scheduleEnd": {
+          "type": "string",
+          "in": "query",
+          "description": "The End Date for the schedule."
+        },
+        "scheduleUpdatedSince": {
+          "type": "string",
+          "in": "query",
+          "description": "Schedule Updated Since"
+        }
+      }
+    },
+    {
+      "name": "list_contributor",
+      "description": "Contributor Collection (GET /contributor)",
+      "method": "GET",
+      "path": "/contributor",
+      "params": {
+        "updatedAfter": {
+          "type": "string",
+          "in": "query",
+          "description": "Updated After"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Limit the the number of items to be returned per page. For example: 5."
+        },
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        }
+      }
+    },
+    {
+      "name": "list_features",
+      "description": "Feature Collection (GET /feature)",
+      "method": "GET",
+      "path": "/feature",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "The namespace of the feature type."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date of the collection of feature items."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date for a range of features."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End date for a range of features."
+        }
+      }
+    },
+    {
+      "name": "list_platforms",
+      "description": "Platform Collection (GET /platform)",
+      "method": "GET",
+      "path": "/platform",
+      "params": {
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        }
+      }
+    },
+    {
+      "name": "list_schedule",
+      "description": "Schedule Collection (GET /schedule)",
+      "method": "GET",
+      "path": "/schedule",
+      "params": {
+        "channelId": {
+          "type": "string",
+          "in": "query",
+          "description": "The identifier for the selected channel."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "The Start Date for the schedule."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "The End Date for the schedule."
+        },
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        }
+      },
+      "required": [
+        "channelId",
+        "start"
+      ]
+    },
+    {
+      "name": "get_asset",
+      "description": "Asset Detail (GET /asset/{assetId})",
+      "method": "GET",
+      "path": "/asset/{assetId}",
+      "params": {
+        "assetId": {
+          "type": "string",
+          "in": "path",
+          "description": "A asset ID filter for the schedule collection. This can be a reference to any type of asset i.e. movie, season, series or episode."
+        },
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        }
+      },
+      "required": [
+        "assetId"
+      ]
+    },
+    {
+      "name": "get_catalogue",
+      "description": "Catalogue Detail (GET /catalogue/{catalogueId})",
+      "method": "GET",
+      "path": "/catalogue/{catalogueId}",
+      "params": {
+        "catalogueId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier for the selected catalogue."
+        }
+      },
+      "required": [
+        "catalogueId"
+      ]
+    },
+    {
+      "name": "get_channel",
+      "description": "Channel Detail (GET /channel/{channelId})",
+      "method": "GET",
+      "path": "/channel/{channelId}",
+      "params": {
+        "channelId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier for the selected channel."
+        },
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        }
+      },
+      "required": [
+        "channelId"
+      ]
+    },
+    {
+      "name": "get_contributor",
+      "description": "Contributor Detail (GET /contributor/{contributorId})",
+      "method": "GET",
+      "path": "/contributor/{contributorId}",
+      "params": {
+        "contributorId": {
+          "type": "string",
+          "in": "path",
+          "description": "Filter the schedule items by contributor ID"
+        },
+        "aliases": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Flag to display Legacy and Provider Ids."
+        }
+      },
+      "required": [
+        "contributorId"
+      ]
+    },
+    {
+      "name": "list_feature_types",
+      "description": "Feature Type Collection (GET /feature-type)",
+      "method": "GET",
+      "path": "/feature-type",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "id": "gaduin",
+  "name": "GADUIN",
+  "version": "0.1.0",
+  "category": "transportation",
+  "base_url": "https://gaduin-flights-and-airports.p.rapidapi.com",
+  "docs": "https://gaduin.com/docs/api",
+  "use_case": "Check flight status and history, search flights, read airport departure and arrival boards, and list flight disruptions and airline stats.",
+  "domain": "gaduin.com",
+  "aliases": [
+    "flights",
+    "flight status",
+    "airport departures",
+    "airport arrivals",
+    "airlines"
+  ],
+  "key_guide": {
+    "url": "https://rapidapi.com",
+    "steps": [
+      "Open the GADUIN flights and airports listing on RapidAPI and subscribe to a plan.",
+      "Sign in to your RapidAPI account and copy your X-RapidAPI-Key.",
+      "Send the key in the X-RapidAPI-Key header with the listing host in X-RapidAPI-Host."
+    ],
+    "key_hint": "RapidAPI key for the GADUIN listing"
+  },
+  "connect_prompt": "Connect GADUIN to Even: call connect_begin(\"gaduin\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GADUIN_API_KEY",
+    "in": "header",
+    "header": "X-RapidAPI-Key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "X-RapidAPI-Host": "gaduin-flights-and-airports.p.rapidapi.com"
+  },
+  "tools": [
+    {
+      "name": "get_flight_status",
+      "description": "Get the status of a flight by flight number, optionally for a date.",
+      "method": "GET",
+      "path": "/flights/{number}/status",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "Flight number, for example BA123."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "get_flight_history",
+      "description": "Get the history of a flight by flight number over the last few days.",
+      "method": "GET",
+      "path": "/flights/{number}/history",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "Flight number."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Days of history, 1 to 400. Default 30."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "search_flights",
+      "description": "Search flights from an airport, optionally filtered by destination, airline or date.",
+      "method": "GET",
+      "path": "/flights/search",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Departure airport code."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Arrival airport code."
+        },
+        "airline": {
+          "type": "string",
+          "in": "query",
+          "description": "Airline code filter."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results. Default 20."
+        }
+      },
+      "required": [
+        "from"
+      ]
+    },
+    {
+      "name": "get_airport_departures",
+      "description": "Get the departures board for an airport.",
+      "method": "GET",
+      "path": "/airports/{airport}/departures",
+      "params": {
+        "airport": {
+          "type": "string",
+          "in": "path",
+          "description": "Airport code, for example AMS."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results. Default 100."
+        }
+      },
+      "required": [
+        "airport"
+      ]
+    },
+    {
+      "name": "get_airport_arrivals",
+      "description": "Get the arrivals board for an airport.",
+      "method": "GET",
+      "path": "/airports/{airport}/arrivals",
+      "params": {
+        "airport": {
+          "type": "string",
+          "in": "path",
+          "description": "Airport code, for example AMS."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results. Default 100."
+        }
+      },
+      "required": [
+        "airport"
+      ]
+    },
+    {
+      "name": "list_flight_disruptions",
+      "description": "List current flight disruptions.",
+      "method": "GET",
+      "path": "/flights/disruptions",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results. Default 100."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "list_flight_disruptions"
+  }
+}

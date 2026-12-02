@@ -1,0 +1,70 @@
+{
+  "id": "shumi",
+  "name": "Shumi",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://api.shumi.ai",
+  "docs": "https://docs.shumi.ai/api-reference/introduction",
+  "use_case": "Get the Shumi signal for a crypto symbol, list the priced routes and their refresh intervals, and check which plan tier the key is billed under.",
+  "domain": "shumi.ai",
+  "aliases": [
+    "crypto signals",
+    "market signals",
+    "crypto",
+    "funding",
+    "sentiment"
+  ],
+  "key_guide": {
+    "url": "https://docs.shumi.ai/api-reference/introduction",
+    "steps": [
+      "Install the Shumi CLI and run shumi login to sign in.",
+      "Run shumi keys create to create an API key.",
+      "Copy the key, which starts with shumi_sk_. It is shown once.",
+      "Paste the key here when Even asks for it."
+    ],
+    "key_hint": "shumi_sk_... (Shumi API key)"
+  },
+  "verify": {
+    "tool": "get_billing_tier"
+  },
+  "connect_prompt": "Connect Shumi to Even: call connect_begin(\"shumi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHUMI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_manifest",
+      "description": "List the priced Shumi routes with their price and refresh interval.",
+      "method": "GET",
+      "path": "/api/cli/manifest",
+      "params": {}
+    },
+    {
+      "name": "get_signal",
+      "description": "Get the current Shumi signal for a crypto symbol such as BTC.",
+      "method": "GET",
+      "path": "/api/cli/signal/{symbol}",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Crypto symbol, for example BTC."
+        }
+      },
+      "required": [
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_billing_tier",
+      "description": "Show the plan tier the API applies to this key. Does not count against quota.",
+      "method": "GET",
+      "path": "/api/cli/billing/tier",
+      "params": {}
+    }
+  ]
+}

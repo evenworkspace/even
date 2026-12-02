@@ -1,0 +1,101 @@
+{
+  "id": "peak",
+  "name": "Peak",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.peak.fo",
+  "docs": "https://docs.peak.fo/docs",
+  "use_case": "Solve Cloudflare Turnstile and 5-second challenges, returning tokens and clearance cookies for your automation.",
+  "domain": "peak.fo",
+  "aliases": [
+    "captcha",
+    "turnstile",
+    "cloudflare",
+    "solver",
+    "anti-bot"
+  ],
+  "key_guide": {
+    "url": "https://peak.fo/dashboard/keys",
+    "steps": [
+      "Sign in to your Peak account at https://peak.fo.",
+      "Open the dashboard and go to API keys.",
+      "Create a new API key.",
+      "Copy the key; it starts with pk_."
+    ],
+    "key_hint": "pk_... (Peak API key)"
+  },
+  "verify": {
+    "tool": "get_balance"
+  },
+  "connect_prompt": "Connect Peak to Even: call connect_begin(\"peak\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PEAK_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Return your account balance or remaining package solves.",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "solve",
+      "description": "Solve a bot challenge and return the token or clearance cookies.",
+      "method": "POST",
+      "path": "/solve",
+      "body": "json",
+      "params": {
+        "task_type": {
+          "type": "string",
+          "in": "body",
+          "description": "Challenge type: turnstiletask or cloudflare5stask."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The page URL the challenge appears on."
+        },
+        "proxy": {
+          "type": "string",
+          "in": "body",
+          "description": "Your proxy as protocol://user:pass@host:port."
+        },
+        "sitekey": {
+          "type": "string",
+          "in": "body",
+          "description": "The Turnstile widget sitekey, required for turnstiletask."
+        },
+        "action": {
+          "type": "string",
+          "in": "body",
+          "description": "The widget data-action value, if the page sets one."
+        },
+        "cdata": {
+          "type": "string",
+          "in": "body",
+          "description": "The widget data-cdata value, if the page sets one."
+        },
+        "user_agent": {
+          "type": "string",
+          "in": "body",
+          "description": "A Windows Chrome user-agent, required for cloudflare5stask."
+        },
+        "html": {
+          "type": "string",
+          "in": "body",
+          "description": "The challenge page HTML already loaded, to speed up the solve."
+        }
+      },
+      "required": [
+        "task_type",
+        "url",
+        "proxy"
+      ]
+    }
+  ]
+}

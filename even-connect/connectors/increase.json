@@ -1,0 +1,432 @@
+{
+  "id": "increase",
+  "name": "Increase",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.increase.com",
+  "docs": "https://increase.com",
+  "use_case": "Work with Increase through its API.",
+  "domain": "increase.com",
+  "aliases": [
+    "increase",
+    "api"
+  ],
+  "key_guide": {
+    "url": "https://increase.com",
+    "steps": [
+      "Sign in to Increase and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_account_numbers"
+  },
+  "connect_prompt": "Connect Increase to Even: call connect_begin(\"increase\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INCREASE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_account_numbers",
+      "description": "List Account Numbers (GET /account_numbers)",
+      "method": "GET",
+      "path": "/account_numbers",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "status": {
+          "type": "string",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_account_statements",
+      "description": "List Account Statements (GET /account_statements)",
+      "method": "GET",
+      "path": "/account_statements",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "statement_period_start.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "statement_period_start.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "statement_period_start.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "statement_period_start.on_or_before": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_account_transfers",
+      "description": "List Account Transfers (GET /account_transfers)",
+      "method": "GET",
+      "path": "/account_transfers",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_accounts",
+      "description": "List Accounts (GET /accounts)",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "entity_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "status": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_ach_prenotifications",
+      "description": "List ACH Prenotifications",
+      "method": "GET",
+      "path": "/ach_prenotifications",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_ach_transfers",
+      "description": "List ACH Transfers (GET /ach_transfers)",
+      "method": "GET",
+      "path": "/ach_transfers",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "external_account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_card_disputes",
+      "description": "List Card Disputes (GET /card_disputes)",
+      "method": "GET",
+      "path": "/card_disputes",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        },
+        "status.in": {
+          "type": "array",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_card_profiles",
+      "description": "List Card Profiles (GET /card_profiles)",
+      "method": "GET",
+      "path": "/card_profiles",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "status.in": {
+          "type": "array",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_cards",
+      "description": "List Cards (GET /cards)",
+      "method": "GET",
+      "path": "/cards",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_check_deposits",
+      "description": "List Check Deposits (GET /check_deposits)",
+      "method": "GET",
+      "path": "/check_deposits",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_check_transfers",
+      "description": "List Check Transfers (GET /check_transfers)",
+      "method": "GET",
+      "path": "/check_transfers",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_declined_transactions",
+      "description": "List Declined Transactions",
+      "method": "GET",
+      "path": "/declined_transactions",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.before": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_at.on_or_before": {
+          "type": "string",
+          "in": "query"
+        },
+        "route_id": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    }
+  ]
+}

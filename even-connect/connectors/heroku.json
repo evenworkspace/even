@@ -1,0 +1,91 @@
+{
+  "id": "heroku",
+  "name": "Heroku",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.heroku.com",
+  "docs": "https://devcenter.heroku.com/articles/platform-api-reference",
+  "use_case": "Read the Heroku account, list add-ons and account features, and inspect add-ons attached to apps.",
+  "domain": "heroku.com",
+  "aliases": [
+    "heroku",
+    "paas",
+    "apps",
+    "deploy",
+    "add-ons"
+  ],
+  "key_guide": {
+    "url": "https://devcenter.heroku.com/articles/platform-api-reference",
+    "steps": [
+      "Open the authentication section of the Heroku Platform API reference.",
+      "Create an API token for your account with the Heroku CLI or dashboard.",
+      "Copy the token and keep it private."
+    ]
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Heroku to Even: call connect_begin(\"heroku\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HEROKU_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/vnd.heroku+json; version=3"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Return info for the current Heroku account.",
+      "method": "GET",
+      "path": "/account"
+    },
+    {
+      "name": "get_user",
+      "description": "Return info for a Heroku account by email, ID, or self.",
+      "method": "GET",
+      "path": "/users/{account_email_or_id_or_self}",
+      "params": {
+        "account_email_or_id_or_self": {
+          "type": "string",
+          "in": "path",
+          "description": "Account email, account ID, or the word self."
+        }
+      },
+      "required": [
+        "account_email_or_id_or_self"
+      ]
+    },
+    {
+      "name": "list_account_features",
+      "description": "List feature flags available on the current Heroku account.",
+      "method": "GET",
+      "path": "/account/features"
+    },
+    {
+      "name": "list_addons",
+      "description": "List all Heroku add-ons across the platform.",
+      "method": "GET",
+      "path": "/addons"
+    },
+    {
+      "name": "list_app_addons",
+      "description": "List the add-ons attached to a Heroku app.",
+      "method": "GET",
+      "path": "/apps/{app_id_or_name}/addons",
+      "params": {
+        "app_id_or_name": {
+          "type": "string",
+          "in": "path",
+          "description": "App ID or app name."
+        }
+      },
+      "required": [
+        "app_id_or_name"
+      ]
+    }
+  ]
+}

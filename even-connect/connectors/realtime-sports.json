@@ -1,0 +1,237 @@
+{
+  "id": "realtime-sports",
+  "name": "Realtime Sports",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://www.realtimesportsapi.com/api/v1",
+  "docs": "https://www.realtimesportsapi.com/docs",
+  "use_case": "Pull live scores, play-by-play, schedules, injury reports and odds for NFL, NBA, MLB, NHL, NCAA and soccer.",
+  "domain": "realtimesportsapi.com",
+  "aliases": [
+    "live scores",
+    "sports scores",
+    "play by play",
+    "schedules",
+    "odds"
+  ],
+  "key_guide": {
+    "url": "https://www.realtimesportsapi.com/signup?plan=free",
+    "steps": [
+      "Sign up for the free plan at realtimesportsapi.com/signup (no credit card needed).",
+      "Open your dashboard at realtimesportsapi.com/dashboard.",
+      "Copy your API key. It is an opaque string, not a JWT."
+    ],
+    "key_hint": "Opaque API key string from the dashboard"
+  },
+  "verify": {
+    "tool": "list_sports"
+  },
+  "connect_prompt": "Connect Realtime Sports to Even: call connect_begin(\"realtime-sports\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REALTIME_SPORTS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_sports",
+      "description": "List the sports available in Realtime Sports, with their slugs.",
+      "method": "GET",
+      "path": "/sports",
+      "params": {}
+    },
+    {
+      "name": "list_leagues",
+      "description": "List the leagues for one sport, such as NFL or NBA.",
+      "method": "GET",
+      "path": "/sports/{sport}/leagues",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport slug as returned by list_sports."
+        }
+      },
+      "required": [
+        "sport"
+      ]
+    },
+    {
+      "name": "get_events",
+      "description": "List games (events) for a league, optionally for one date, with scores and status.",
+      "method": "GET",
+      "path": "/sports/{sport}/leagues/{league}/events",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport slug as returned by list_sports."
+        },
+        "league": {
+          "type": "string",
+          "in": "path",
+          "description": "League slug as returned by list_leagues."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date to filter games by."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of events to return."
+        }
+      },
+      "required": [
+        "sport",
+        "league"
+      ]
+    },
+    {
+      "name": "get_live_events",
+      "description": "List games in progress right now for a league.",
+      "method": "GET",
+      "path": "/sports/{sport}/leagues/{league}/events/live",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport slug as returned by list_sports."
+        },
+        "league": {
+          "type": "string",
+          "in": "path",
+          "description": "League slug as returned by list_leagues."
+        }
+      },
+      "required": [
+        "sport",
+        "league"
+      ]
+    },
+    {
+      "name": "get_event",
+      "description": "Get one game by id with its score, status and teams.",
+      "method": "GET",
+      "path": "/sports/{sport}/leagues/{league}/events/{eventId}",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport slug as returned by list_sports."
+        },
+        "league": {
+          "type": "string",
+          "in": "path",
+          "description": "League slug as returned by list_leagues."
+        },
+        "eventId": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id from get_events."
+        }
+      },
+      "required": [
+        "sport",
+        "league",
+        "eventId"
+      ]
+    },
+    {
+      "name": "get_play_by_play",
+      "description": "Get the play-by-play feed for one game, paginated.",
+      "method": "GET",
+      "path": "/sports/{sport}/leagues/{league}/events/{eventId}/plays",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport slug as returned by list_sports."
+        },
+        "league": {
+          "type": "string",
+          "in": "path",
+          "description": "League slug as returned by list_leagues."
+        },
+        "eventId": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id from get_events."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Plays per page."
+        }
+      },
+      "required": [
+        "sport",
+        "league",
+        "eventId"
+      ]
+    },
+    {
+      "name": "get_event_odds",
+      "description": "Get the current betting odds for one game.",
+      "method": "GET",
+      "path": "/sports/{sport}/leagues/{league}/events/{eventId}/odds",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport slug as returned by list_sports."
+        },
+        "league": {
+          "type": "string",
+          "in": "path",
+          "description": "League slug as returned by list_leagues."
+        },
+        "eventId": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id from get_events."
+        }
+      },
+      "required": [
+        "sport",
+        "league",
+        "eventId"
+      ]
+    },
+    {
+      "name": "get_injuries",
+      "description": "List current injuries for a league, optionally for one team.",
+      "method": "GET",
+      "path": "/sports/{sport}/leagues/{league}/injuries",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "path",
+          "description": "Sport slug as returned by list_sports."
+        },
+        "league": {
+          "type": "string",
+          "in": "path",
+          "description": "League slug as returned by list_leagues."
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team identifier to filter by."
+        }
+      },
+      "required": [
+        "sport",
+        "league"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "id": "d7networks",
+  "name": "D7 Networks SMS",
+  "version": "0.1.0",
+  "category": "messaging",
+  "base_url": "https://rest-api.d7networks.com/secure",
+  "docs": "https://api.swaggerhub.com/apis/Direct7Networks/D7SMS/1.0.2",
+  "use_case": "D7 SMS allows you to reach your customers via SMS over D7's own connectivity to global mobile networks.",
+  "domain": "d7networks.com",
+  "aliases": [
+    "messaging",
+    "d7sms",
+    "d7networks"
+  ],
+  "key_guide": {
+    "url": "https://api.swaggerhub.com/apis/Direct7Networks/D7SMS/1.0.2",
+    "steps": [
+      "Sign in to D7 Networks SMS and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "balance_get"
+  },
+  "connect_prompt": "Connect D7 Networks SMS to Even: call connect_begin(\"d7networks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "D7NETWORKS_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "balance_get",
+      "description": "Balance (GET /balance)",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "send_post",
+      "description": "SendSMS (POST /send)",
+      "method": "POST",
+      "path": "/send",
+      "body": "json",
+      "params": {
+        "content": {
+          "type": "string",
+          "in": "body",
+          "description": "Message Content"
+        },
+        "from": {
+          "type": "string",
+          "in": "body",
+          "description": "Sender ID / Number"
+        },
+        "to": {
+          "type": "integer",
+          "in": "body",
+          "description": "Destination Mobile Number"
+        }
+      },
+      "required": [
+        "content",
+        "from",
+        "to"
+      ]
+    },
+    {
+      "name": "sendbatch_post",
+      "description": "Bulk SMS (POST /sendbatch)",
+      "method": "POST",
+      "path": "/sendbatch",
+      "body": "json",
+      "params": {
+        "messages": {
+          "type": "array",
+          "in": "body",
+          "description": "Sendbatch message body"
+        }
+      },
+      "required": [
+        "messages"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "id": "callcontrol",
+  "name": "Call Control",
+  "version": "0.1.0",
+  "category": "telecom",
+  "base_url": "https://api.callcontrol.com",
+  "docs": "https://www.callcontrol.com/js/swagger",
+  "use_case": "API for blocking phone calls with Call Control.",
+  "domain": "callcontrol.com",
+  "aliases": [
+    "telecom",
+    "call",
+    "control",
+    "callcontrol"
+  ],
+  "key_guide": {
+    "url": "https://www.callcontrol.com/js/swagger",
+    "steps": [
+      "Sign in to Call Control and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Call Control to Even: call connect_begin(\"callcontrol\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CALLCONTROL_API_KEY",
+    "in": "header",
+    "header": "apiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "complaints_complaints",
+      "description": "Complaints: Free service (with registration), providing community and government complaint lookup by phone number for up to 2,000 queries per month. Details include number complaint rates from (FTC,",
+      "method": "GET",
+      "path": "/api/2015-11-01/Complaints/{phoneNumber}",
+      "params": {
+        "phoneNumber": {
+          "type": "string",
+          "in": "path",
+          "description": "phone number to search"
+        }
+      },
+      "required": [
+        "phoneNumber"
+      ]
+    },
+    {
+      "name": "enterprise_api_get_user",
+      "description": "Enterprise GET: GetUser (GET /api/2015-11-01/Enterprise/GetUser/{phoneNumber})",
+      "method": "GET",
+      "path": "/api/2015-11-01/Enterprise/GetUser/{phoneNumber}",
+      "params": {
+        "phoneNumber": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "phoneNumber"
+      ]
+    },
+    {
+      "name": "reputation_reputation",
+      "description": "Reputation: (GET /api/2015-11-01/Reputation/{phoneNumber})",
+      "method": "GET",
+      "path": "/api/2015-11-01/Reputation/{phoneNumber}",
+      "params": {
+        "phoneNumber": {
+          "type": "string",
+          "in": "path",
+          "description": "phone number to search"
+        }
+      },
+      "required": [
+        "phoneNumber"
+      ]
+    },
+    {
+      "name": "enterprise_api_should_block",
+      "description": "Enterprise GET: ShouldBlock",
+      "method": "GET",
+      "path": "/api/2015-11-01/Enterprise/ShouldBlock/{phoneNumber}/{userPhoneNumber}",
+      "params": {
+        "phoneNumber": {
+          "type": "string",
+          "in": "path",
+          "description": "phone number to search"
+        },
+        "userPhoneNumber": {
+          "type": "string",
+          "in": "path",
+          "description": "(OPTIONAL) phone number of user to look up block rules"
+        }
+      },
+      "required": [
+        "phoneNumber",
+        "userPhoneNumber"
+      ]
+    },
+    {
+      "name": "reputation_report",
+      "description": "Report: report spam calls received to better tune our algorithms based upon spam calls you receive",
+      "method": "POST",
+      "path": "/api/2015-11-01/Report",
+      "body": "json",
+      "params": {
+        "CallTime": {
+          "type": "string",
+          "in": "body"
+        },
+        "CallerType": {
+          "type": "string",
+          "in": "body"
+        },
+        "Comment": {
+          "type": "string",
+          "in": "body"
+        },
+        "IpAddress": {
+          "type": "string",
+          "in": "body"
+        },
+        "Latitude": {
+          "type": "number",
+          "in": "body"
+        },
+        "Longitude": {
+          "type": "number",
+          "in": "body"
+        },
+        "PhoneNumber": {
+          "type": "string",
+          "in": "body"
+        },
+        "ReportedCallerId": {
+          "type": "string",
+          "in": "body"
+        },
+        "ReportedCallerName": {
+          "type": "string",
+          "in": "body"
+        },
+        "Reporter": {
+          "type": "string",
+          "in": "body"
+        },
+        "UnwantedCall": {
+          "type": "boolean",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "enterprise_api_upsert_user",
+      "description": "UpsertUser: insert or update all properties from a user",
+      "method": "POST",
+      "path": "/api/2015-11-01/Enterprise/UpsertUser",
+      "body": "json",
+      "params": {
+        "Age": {
+          "type": "integer",
+          "in": "body"
+        },
+        "BlackList": {
+          "type": "array",
+          "in": "body"
+        },
+        "BlockBehavior": {
+          "type": "string",
+          "in": "body"
+        },
+        "BreakThroughQhWithMultipleCalls": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "Email": {
+          "type": "string",
+          "in": "body"
+        },
+        "FirstName": {
+          "type": "string",
+          "in": "body"
+        },
+        "Gender": {
+          "type": "string",
+          "in": "body"
+        },
+        "LastName": {
+          "type": "string",
+          "in": "body"
+        },
+        "MiddleName": {
+          "type": "string",
+          "in": "body"
+        },
+        "PhoneNumbeRegion": {
+          "type": "string",
+          "in": "body"
+        },
+        "PhoneNumber": {
+          "type": "string",
+          "in": "body"
+        },
+        "QuietHourList": {
+          "type": "array",
+          "in": "body"
+        }
+      }
+    }
+  ]
+}

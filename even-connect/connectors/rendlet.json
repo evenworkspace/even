@@ -1,0 +1,140 @@
+{
+  "id": "rendlet",
+  "name": "Rendlet",
+  "version": "0.1.0",
+  "category": "Development",
+  "base_url": "https://rendlet.com",
+  "docs": "https://rendlet.com/docs.md",
+  "use_case": "Render HTML or JSON template data into PDF documents such as invoices and itineraries with one HTTP call.",
+  "domain": "rendlet.com",
+  "aliases": [
+    "pdf",
+    "html to pdf",
+    "document generation",
+    "invoice pdf",
+    "pdf api"
+  ],
+  "key_guide": {
+    "url": "https://rendlet.com/#signup",
+    "steps": [
+      "Go to the signup form at rendlet.com/#signup.",
+      "Enter your email, plan, use case, and expected volume.",
+      "Receive your API key, returned only once.",
+      "Send the key as a Bearer token; the public sandbox key is 'sandbox'."
+    ],
+    "key_hint": "Bearer token from signup (or 'sandbox' for limited free renders)"
+  },
+  "verify": {
+    "tool": "list_templates"
+  },
+  "connect_prompt": "Connect Rendlet to Even: call connect_begin(\"rendlet\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RENDLET_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "render_pdf",
+      "description": "Render HTML or a template with data into a PDF document.",
+      "method": "POST",
+      "path": "/v1/pdf",
+      "body": "json",
+      "params": {
+        "html": {
+          "type": "string",
+          "in": "body",
+          "description": "HTML string to render as the PDF."
+        },
+        "template": {
+          "type": "string",
+          "in": "body",
+          "description": "Built-in template id: invoice or itinerary."
+        },
+        "data": {
+          "type": "object",
+          "in": "body",
+          "description": "JSON data that fills the chosen template."
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "Render options: format, landscape, margin, printBackground."
+        },
+        "filename": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional filename for the output document."
+        },
+        "response": {
+          "type": "string",
+          "in": "body",
+          "description": "binary or base64 output encoding."
+        }
+      }
+    },
+    {
+      "name": "list_templates",
+      "description": "List the built-in templates with example requests.",
+      "method": "GET",
+      "path": "/v1/templates"
+    },
+    {
+      "name": "get_usage",
+      "description": "Return your plan and month-to-date document count.",
+      "method": "GET",
+      "path": "/v1/usage"
+    },
+    {
+      "name": "signup",
+      "description": "Request a free API key with email and plan details.",
+      "method": "POST",
+      "path": "/v1/signup",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Email address for the new key."
+        },
+        "plan": {
+          "type": "string",
+          "in": "body",
+          "description": "Desired plan, e.g. free."
+        },
+        "use_case": {
+          "type": "string",
+          "in": "body",
+          "description": "What you will use the API for."
+        },
+        "volume": {
+          "type": "string",
+          "in": "body",
+          "description": "Expected documents per month."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "checkout",
+      "description": "Start a paid subscription for an existing key.",
+      "method": "POST",
+      "path": "/v1/checkout",
+      "body": "json",
+      "params": {
+        "plan": {
+          "type": "string",
+          "in": "body",
+          "description": "Plan id: starter, pro, or scale."
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    }
+  ]
+}

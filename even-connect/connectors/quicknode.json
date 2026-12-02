@@ -1,0 +1,91 @@
+{
+  "id": "quicknode",
+  "name": "QuickNode",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.quicknode.com",
+  "docs": "https://www.quicknode.com/docs/admin-api",
+  "use_case": "Check account info, RPC usage and metrics, list billing invoices and payments, and inspect endpoint metrics on QuickNode.",
+  "domain": "quicknode.com",
+  "aliases": [
+    "blockchain",
+    "rpc",
+    "web3",
+    "endpoints",
+    "billing"
+  ],
+  "key_guide": {
+    "url": "https://dashboard.quicknode.com/api-keys",
+    "steps": [
+      "Sign in to the QuickNode dashboard and open the API Keys page.",
+      "Generate a new API key for the Admin API.",
+      "Optionally assign the key to teams to limit which endpoints it can reach.",
+      "Copy the key and keep it safe; it is used in the x-api-key header."
+    ]
+  },
+  "verify": {
+    "tool": "get_account_info"
+  },
+  "connect_prompt": "Connect QuickNode to Even: call connect_begin(\"quicknode\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "QUICKNODE_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_info",
+      "description": "Get the QuickNode account information for the API key.",
+      "method": "GET",
+      "path": "/v0/account/info"
+    },
+    {
+      "name": "get_rpc_usage",
+      "description": "Get RPC API credit usage for the account.",
+      "method": "GET",
+      "path": "/v0/usage/rpc"
+    },
+    {
+      "name": "list_chains",
+      "description": "List the blockchains supported by QuickNode.",
+      "method": "GET",
+      "path": "/v0/chains"
+    },
+    {
+      "name": "get_metrics",
+      "description": "Get account-level request metrics across endpoints.",
+      "method": "GET",
+      "path": "/v0/metrics"
+    },
+    {
+      "name": "get_endpoint_metrics",
+      "description": "Get request metrics for a single QuickNode endpoint by id.",
+      "method": "GET",
+      "path": "/v0/endpoints/{id}/metrics",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "QuickNode endpoint id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_invoices",
+      "description": "List billing invoices for the account.",
+      "method": "GET",
+      "path": "/v0/billing/invoices"
+    },
+    {
+      "name": "list_payments",
+      "description": "List billing payments made on the account.",
+      "method": "GET",
+      "path": "/v0/billing/payments"
+    }
+  ]
+}

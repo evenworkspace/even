@@ -1,0 +1,234 @@
+{
+  "id": "shotlane",
+  "name": "Shotlane",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://shotlane.dev",
+  "docs": "https://shotlane.dev/docs",
+  "use_case": "Take screenshots, render PDFs and extract clean Markdown from any web page in Chrome.",
+  "domain": "shotlane.dev",
+  "aliases": [
+    "screenshot",
+    "pdf",
+    "markdown",
+    "scrape",
+    "screenshot api"
+  ],
+  "key_guide": {
+    "url": "https://shotlane.dev/#signup",
+    "steps": [
+      "Go to shotlane.dev and sign up with email, GitHub or Google.",
+      "Your free API key is on the dashboard and starts with sl_.",
+      "Send it in the X-API-Key header on every request."
+    ],
+    "key_hint": "sl_... (secret key, shown once; sent in the X-API-Key header)"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Shotlane to Even: call connect_begin(\"shotlane\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHOTLANE_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "screenshot",
+      "description": "Capture a screenshot of a page, an element or HTML.",
+      "method": "GET",
+      "path": "/v1/screenshot",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The page to capture; https is assumed if omitted."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "png, jpeg, webp, avif, gif, pdf, html or mhtml."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Capture the whole scrollable page."
+        },
+        "selector": {
+          "type": "string",
+          "in": "query",
+          "description": "Capture only the first element this CSS selector matches."
+        },
+        "quality": {
+          "type": "integer",
+          "in": "query",
+          "description": "JPEG, WebP and AVIF quality, 1 to 100."
+        },
+        "device": {
+          "type": "string",
+          "in": "query",
+          "description": "Device preset, e.g. desktop or iphone."
+        },
+        "hide_cookie_banners": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Remove cookie banners."
+        },
+        "hide_popups": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Remove pop-ups."
+        },
+        "block_ads": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Block ads."
+        },
+        "response_type": {
+          "type": "string",
+          "in": "query",
+          "description": "by_format, json or empty."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "render_pdf",
+      "description": "Turn HTML, Markdown or a URL into a print-ready PDF.",
+      "method": "GET",
+      "path": "/v1/pdf",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The page to print; or send html or markdown."
+        },
+        "html": {
+          "type": "string",
+          "in": "query",
+          "description": "HTML to print, up to 2 MB."
+        },
+        "markdown": {
+          "type": "string",
+          "in": "query",
+          "description": "Markdown to print, up to 1 MB."
+        },
+        "paper": {
+          "type": "string",
+          "in": "query",
+          "description": "A0 to A6, Letter, Legal, Tabloid or Ledger."
+        },
+        "landscape": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Landscape orientation."
+        },
+        "margin": {
+          "type": "string",
+          "in": "query",
+          "description": "All four margins, e.g. 15mm or 1cm."
+        },
+        "page_numbers": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Add a 1 / N footer on every page."
+        },
+        "print_background": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Print background colors and images."
+        }
+      }
+    },
+    {
+      "name": "to_markdown",
+      "description": "Return a page's main content as clean Markdown.",
+      "method": "GET",
+      "path": "/v1/markdown",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The page to read; or send html instead."
+        },
+        "html": {
+          "type": "string",
+          "in": "query",
+          "description": "HTML to convert instead of a URL, up to 2 MB."
+        },
+        "main_content": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Keep only the main content; false converts the whole page."
+        },
+        "selector": {
+          "type": "string",
+          "in": "query",
+          "description": "Convert only the first element this CSS selector matches."
+        },
+        "max_chars": {
+          "type": "integer",
+          "in": "query",
+          "description": "Cut the Markdown after this many characters."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "extract_content",
+      "description": "Extract a page's content and metadata as JSON.",
+      "method": "GET",
+      "path": "/v1/extract",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The page to extract."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json or markdown."
+        },
+        "link_list": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Add every link on the page."
+        },
+        "include_html": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Add the rendered HTML."
+        },
+        "include_text": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Add the plain text."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_account",
+      "description": "Return your credits and public key.",
+      "method": "GET",
+      "path": "/v1/account",
+      "params": {}
+    },
+    {
+      "name": "get_usage",
+      "description": "Return what you used and your rate limits.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    }
+  ]
+}

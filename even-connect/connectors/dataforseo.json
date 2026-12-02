@@ -1,0 +1,66 @@
+{
+  "id": "dataforseo",
+  "name": "DataForSEO",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.dataforseo.com",
+  "docs": "https://docs.dataforseo.com/v3/",
+  "use_case": "Check API account usage and balance, and look up Google SERP locations for search data queries.",
+  "domain": "dataforseo.com",
+  "aliases": [
+    "seo",
+    "serp",
+    "keywords",
+    "search data",
+    "rank tracking"
+  ],
+  "key_guide": {
+    "url": "https://app.dataforseo.com/api-access",
+    "steps": [
+      "Create a free DataForSEO account and sign in.",
+      "Open the API Access tab in the dashboard.",
+      "Copy your API login (the username) and the API password, which is generated separately from your account password.",
+      "Paste the API password here. The API login is used as the basic-auth username."
+    ],
+    "key_hint": "API password from the API Access tab"
+  },
+  "verify": {
+    "tool": "get_user_data"
+  },
+  "connect_prompt": "Connect DataForSEO to Even: call connect_begin(\"dataforseo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "DATAFORSEO_API_KEY",
+    "username_label": "Your DataForSEO API login (shown on the API Access tab)"
+  },
+  "tools": [
+    {
+      "name": "get_user_data",
+      "description": "Get API account usage, prices, spending and account details. Calling it is not charged.",
+      "method": "GET",
+      "path": "/v3/appendix/user_data"
+    },
+    {
+      "name": "list_serp_locations",
+      "description": "List the Google SERP locations that can be used when setting a search task.",
+      "method": "GET",
+      "path": "/v3/serp/google/locations"
+    },
+    {
+      "name": "list_serp_locations_by_country",
+      "description": "List Google SERP locations filtered to one country by its ISO code.",
+      "method": "GET",
+      "path": "/v3/serp/google/locations/{country}",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "path",
+          "description": "Country ISO code, such as us or de."
+        }
+      },
+      "required": [
+        "country"
+      ]
+    }
+  ]
+}

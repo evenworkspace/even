@@ -271,6 +271,9 @@ export function usePagerChat() {
   const openChat = useCallback(async (e: OpenEvent) => {
     const chatId = e.chatId;
     const installId = e.installId || undefined;
+    // The user's assistant is not an agent chat: useEaRemote mirrors its one
+    // thread to the phone, and it never opens in the Even Agents panel.
+    if (installId === "ea") return;
     const agent = e.agent || undefined;
     // Re-opening a chat this hook already runs is an agent switch; its install,
     // folder and messages stay as they are.
@@ -498,6 +501,8 @@ export function usePagerChat() {
           agent: c.agent,
           model: modelRefs.current[chatId] || undefined,
           resumeSession: sessionRefs.current[chatId]?.[resolved] || undefined,
+          // The assistant knows which surface you're on (and logs it in memory).
+          channel: c.installId === "ea" ? (chatId.startsWith("tg-") ? "telegram" : "phone") : undefined,
         });
       } catch (err) {
         patchChat(chatId, (x) => ({

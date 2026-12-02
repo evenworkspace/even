@@ -1,0 +1,99 @@
+{
+  "id": "playscan",
+  "name": "PlayScan",
+  "version": "0.1.0",
+  "category": "music",
+  "base_url": "https://api.playscan.app",
+  "docs": "https://developer.playscan.app/docs",
+  "use_case": "Check the status of sheet music scans, fetch their MusicXML, MXL or MIDI results, cancel queued scans, and read the remaining API balance.",
+  "domain": "playscan.app",
+  "aliases": [
+    "sheet music",
+    "omr",
+    "musicxml",
+    "midi",
+    "music scan"
+  ],
+  "key_guide": {
+    "url": "https://developer.playscan.app/dashboard",
+    "steps": [
+      "Open the PlayScan Developers dashboard and choose the API key option.",
+      "Create a key, or regenerate an existing one.",
+      "Copy the key right away. It is shown only once. Keys start with ps_live_."
+    ],
+    "key_hint": "ps_live_... (bearer token)"
+  },
+  "verify": {
+    "tool": "get_balance"
+  },
+  "connect_prompt": "Connect PlayScan to Even: call connect_begin(\"playscan\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PLAYSCAN_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Get the remaining scan balance on the PlayScan account.",
+      "method": "GET",
+      "path": "/v1/balance",
+      "params": {}
+    },
+    {
+      "name": "get_scan",
+      "description": "Get the status of a sheet music scan by its scan id.",
+      "method": "GET",
+      "path": "/v1/scans/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Scan id returned when the scan was created."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_scan_result",
+      "description": "Get the finished result of a sheet music scan as MusicXML, MXL, MIDI or a zip.",
+      "method": "GET",
+      "path": "/v1/scans/{id}/result",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Scan id."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "musicxml (default), mxl, midi or zip."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "cancel_scan",
+      "description": "Cancel a sheet music scan, but only while it is still queued.",
+      "method": "DELETE",
+      "path": "/v1/scans/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Scan id of a queued scan."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

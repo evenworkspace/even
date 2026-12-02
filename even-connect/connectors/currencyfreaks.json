@@ -1,0 +1,101 @@
+{
+  "id": "currencyfreaks",
+  "name": "CurrencyFreaks",
+  "version": "0.1.0",
+  "category": "Currency Exchange",
+  "base_url": "https://api.currencyfreaks.com/v2.0",
+  "docs": "https://currencyfreaks.com/",
+  "use_case": "Get the latest and historical currency exchange rates, and convert an amount between two currencies.",
+  "domain": "currencyfreaks.com",
+  "aliases": [
+    "exchange rates",
+    "forex",
+    "currency",
+    "conversion",
+    "fx"
+  ],
+  "key_guide": {
+    "url": "https://currencyfreaks.com/",
+    "steps": [
+      "Sign up on https://currencyfreaks.com/ (a free plan includes 1K requests a month).",
+      "Copy your API key from your account.",
+      "Paste the key into Even. It is sent as the apikey query parameter."
+    ],
+    "key_hint": "apikey query parameter"
+  },
+  "verify": {
+    "tool": "get_latest_rates"
+  },
+  "connect_prompt": "Connect CurrencyFreaks to Even: call connect_begin(\"currencyfreaks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURRENCYFREAKS_API_KEY",
+    "in": "query",
+    "query": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_latest_rates",
+      "description": "Get the latest exchange rates, optionally limited to some currencies.",
+      "method": "GET",
+      "path": "/rates/latest",
+      "params": {
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes to return, e.g. EUR,GBP,JPY."
+        },
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code (paid plans)."
+        }
+      }
+    },
+    {
+      "name": "get_historical_rates",
+      "description": "Get the exchange rates for a past date.",
+      "method": "GET",
+      "path": "/rates/historical",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "convert_latest",
+      "description": "Convert an amount from one currency to another using the latest rates.",
+      "method": "GET",
+      "path": "/convert/latest",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code, e.g. USD."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Target currency code, e.g. EUR."
+        },
+        "amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount to convert."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "amount"
+      ]
+    }
+  ]
+}

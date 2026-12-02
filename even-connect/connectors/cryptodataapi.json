@@ -1,0 +1,101 @@
+{
+  "id": "cryptodataapi",
+  "name": "CryptoDataAPI",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://cryptodataapi.com",
+  "docs": "https://cryptodataapi.com/api/docs",
+  "use_case": "Read the whole crypto market in one call, market health and regime, Hyperliquid candles and funding rates across exchanges.",
+  "domain": "cryptodataapi.com",
+  "aliases": [
+    "crypto data",
+    "funding rates",
+    "liquidations",
+    "hyperliquid",
+    "market regime"
+  ],
+  "key_guide": {
+    "url": "https://cryptodataapi.com/api/docs",
+    "steps": [
+      "Create a free-tier key with POST /api/v1/auth/keys, sending your email in the JSON body, or from the docs page.",
+      "Copy the key, which starts with cdk_live_.",
+      "Store it as CRYPTODATAAPI_API_KEY and send it in the X-API-Key header."
+    ],
+    "key_hint": "cdk_live_... key"
+  },
+  "verify": {
+    "tool": "get_daily_market"
+  },
+  "connect_prompt": "Connect CryptoDataAPI to Even: call connect_begin(\"cryptodataapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRYPTODATAAPI_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_daily_market",
+      "description": "Get the whole crypto market in one cached call. Use format=markdown for LLM-friendly output.",
+      "method": "GET",
+      "path": "/api/v1/daily",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to markdown for LLM-friendly output."
+        }
+      }
+    },
+    {
+      "name": "get_market_health",
+      "description": "Get the dual-score market health result with its 11 components.",
+      "method": "GET",
+      "path": "/api/v1/market-health",
+      "params": {}
+    },
+    {
+      "name": "get_hyperliquid_candles",
+      "description": "Get OHLCV candles for a Hyperliquid coin at a chosen interval.",
+      "method": "GET",
+      "path": "/api/v1/hyperliquid/candles",
+      "params": {
+        "coin": {
+          "type": "string",
+          "in": "query",
+          "description": "Coin symbol, for example BTC."
+        },
+        "interval": {
+          "type": "string",
+          "in": "query",
+          "description": "Candle interval."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of candles to return."
+        }
+      },
+      "required": [
+        "coin"
+      ]
+    },
+    {
+      "name": "get_funding_rates",
+      "description": "Get funding rates for one coin across Binance and Hyperliquid.",
+      "method": "GET",
+      "path": "/api/v1/derivatives/funding-rates",
+      "params": {
+        "coin": {
+          "type": "string",
+          "in": "query",
+          "description": "Coin symbol, for example BTC."
+        }
+      },
+      "required": [
+        "coin"
+      ]
+    }
+  ]
+}

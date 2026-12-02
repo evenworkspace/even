@@ -1,0 +1,92 @@
+{
+  "id": "wallhaven",
+  "name": "Wallhaven",
+  "version": "0.1.0",
+  "category": "Photography",
+  "base_url": "https://wallhaven.cc/api/v1",
+  "docs": "https://wallhaven.cc/help/api",
+  "use_case": "Search wallpapers, fetch wallpaper and tag details, and browse a user's public wallpaper collections.",
+  "domain": "wallhaven.cc",
+  "aliases": [
+    "wallpapers",
+    "wallpaper search",
+    "backgrounds",
+    "images",
+    "wallhaven"
+  ],
+  "key_guide": {
+    "url": "https://wallhaven.cc/help/api",
+    "steps": [
+      "Sign in to your Wallhaven account.",
+      "Open account settings and find the API key section.",
+      "Copy the key. It is appended as the apikey query parameter."
+    ]
+  },
+  "verify": {
+    "tool": "search_wallpapers"
+  },
+  "connect_prompt": "Connect Wallhaven to Even: call connect_begin(\"wallhaven\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WALLHAVEN_API_KEY",
+    "in": "query",
+    "query": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_wallpapers",
+      "description": "Search Wallhaven wallpapers by query, category, purity, and sort order.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query text."
+        },
+        "categories": {
+          "type": "string",
+          "in": "query",
+          "description": "Category filter bitmask."
+        },
+        "purity": {
+          "type": "string",
+          "in": "query",
+          "description": "Purity filter bitmask."
+        },
+        "sorting": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort field, for example toplist (topRange applies only to toplist)."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order: desc or asc."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result page number."
+        }
+      }
+    },
+    {
+      "name": "list_user_collections",
+      "description": "List the public wallpaper collections of a Wallhaven user.",
+      "method": "GET",
+      "path": "/collections/{username}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "Wallhaven username."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    }
+  ]
+}

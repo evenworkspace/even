@@ -21,4 +21,7 @@ paths = [
 regexes = [
   # Supabase publishable keys are public by design (RLS enforces access)
   '''sb_publishable_[A-Za-z0-9_-]+''',
+  # Even Connect connector manifests name the env var that holds the key
+  # (e.g. ROAD511_API_KEY), never the key itself
+  '''^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*_(API_KEY|KEY|SECRET|CLIENT_SECRET|TOKEN|ACCESS_TOKEN|PASSWORD)$''',
 ]

@@ -1,0 +1,199 @@
+{
+  "id": "stream-chat",
+  "name": "Stream Chat",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://chat.stream-io-api.com",
+  "docs": "https://getstream.io/chat/docs/",
+  "use_case": "Work with Stream Chat through its API.",
+  "domain": "stream-io-api.com",
+  "aliases": [
+    "stream",
+    "chat",
+    "stream-io-api"
+  ],
+  "key_guide": {
+    "url": "https://getstream.io/chat/docs/",
+    "steps": [
+      "Sign in to Stream Chat and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_app"
+  },
+  "connect_prompt": "Connect Stream Chat to Even: call connect_begin(\"stream-chat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STREAM_CHAT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_app",
+      "description": "Get App Settings (GET /app)",
+      "method": "GET",
+      "path": "/app",
+      "params": {}
+    },
+    {
+      "name": "get_call_token_1",
+      "description": "Get Call Token () (POST /calls/)",
+      "method": "POST",
+      "path": "/calls/",
+      "body": "json",
+      "params": {
+        "user": {
+          "type": "object",
+          "in": "body",
+          "description": "Represents chat user"
+        },
+        "user_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Server-side only. User ID which server acts upon"
+        }
+      }
+    },
+    {
+      "name": "query_campaigns",
+      "description": "Query campaigns (GET /campaigns)",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {
+        "payload": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "query_members",
+      "description": "Query members (GET /members)",
+      "method": "GET",
+      "path": "/members",
+      "params": {
+        "payload": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "send_event",
+      "description": "Send event (POST /channels/{type}/{id}/event)",
+      "method": "POST",
+      "path": "/channels/{type}/{id}/event",
+      "body": "json",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "path"
+        },
+        "id": {
+          "type": "string",
+          "in": "path"
+        },
+        "event": {
+          "type": "object",
+          "in": "body",
+          "description": "Represents an BaseEvent that happened in Stream Chat"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "event"
+      ]
+    },
+    {
+      "name": "get_og",
+      "description": "Get OG (GET /og)",
+      "method": "GET",
+      "path": "/og",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_commands",
+      "description": "List commands (GET /commands)",
+      "method": "GET",
+      "path": "/commands",
+      "params": {}
+    },
+    {
+      "name": "connect",
+      "description": "Connect (WebSocket) (GET /connect)",
+      "method": "GET",
+      "path": "/connect",
+      "params": {
+        "json": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_devices",
+      "description": "List devices (GET /devices)",
+      "method": "GET",
+      "path": "/devices",
+      "params": {
+        "user_id": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_imports",
+      "description": "Get import (GET /imports)",
+      "method": "GET",
+      "path": "/imports",
+      "params": {}
+    },
+    {
+      "name": "flag",
+      "description": "Flag (POST /moderation/flag)",
+      "method": "POST",
+      "path": "/moderation/flag",
+      "body": "json",
+      "params": {
+        "target_message_id": {
+          "type": "string",
+          "in": "body",
+          "description": "ID of the message when reporting a message"
+        },
+        "target_user_id": {
+          "type": "string",
+          "in": "body",
+          "description": "ID of the user when reporting a user"
+        },
+        "user": {
+          "type": "object",
+          "in": "body",
+          "description": "Represents chat user"
+        },
+        "user_id": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "list_permissions",
+      "description": "List permissions (GET /permissions)",
+      "method": "GET",
+      "path": "/permissions",
+      "params": {}
+    }
+  ]
+}

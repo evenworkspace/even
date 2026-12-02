@@ -1,0 +1,202 @@
+{
+  "id": "winsms",
+  "name": "WINSMS",
+  "version": "0.1.0",
+  "category": "messaging",
+  "base_url": "https://www.winsms.co.za/api/rest/v1",
+  "docs": "https://www.winsms.co.za/api/restdocs",
+  "use_case": "WinSMS RESTful API",
+  "domain": "winsms.co.za",
+  "aliases": [
+    "messaging",
+    "winsms"
+  ],
+  "key_guide": {
+    "url": "https://www.winsms.co.za/api/restdocs",
+    "steps": [
+      "Sign in to WINSMS and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_credit_balance"
+  },
+  "connect_prompt": "Connect WINSMS to Even: call connect_begin(\"winsms\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WINSMS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_credit_balance",
+      "description": "Get your current WinSMS credit balance",
+      "method": "GET",
+      "path": "/credits/balance",
+      "params": {}
+    },
+    {
+      "name": "get_short_code_messages",
+      "description": "Get a list of incoming short/long code messages",
+      "method": "GET",
+      "path": "/shortcode/incoming",
+      "params": {
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional - The number of items to skip before starting to return results. Default 0. Minimum 0."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional - The number of items to return. Default 100. Minimum 1. Maximum 1000."
+        }
+      }
+    },
+    {
+      "name": "get_incoming_messages",
+      "description": "Get a list of incoming SMS messages",
+      "method": "GET",
+      "path": "/sms/incoming",
+      "params": {
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional - The number of items to skip before starting to return results. Default 0. Minimum 0."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional - The number of items to return. Default 100. Minimum 1. Maximum 1000."
+        }
+      }
+    },
+    {
+      "name": "get_sub_accounts",
+      "description": "Get a list of all Sub Accounts.",
+      "method": "GET",
+      "path": "/subaccounts",
+      "params": {}
+    },
+    {
+      "name": "transfer_credits",
+      "description": "Transfer credits between main and sub accounts.",
+      "method": "POST",
+      "path": "/credits/transfer",
+      "body": "json",
+      "params": {
+        "receivingAccountNumber": {
+          "type": "integer",
+          "in": "body",
+          "description": "The WinSMS account number of the account to which credits will be added."
+        },
+        "sendingAccountNumber": {
+          "type": "integer",
+          "in": "body",
+          "description": "The WinSMS account number of the account from which credits will be deducted."
+        },
+        "transferQuantity": {
+          "type": "integer",
+          "in": "body",
+          "description": "The number of credits to transfer from the sending account to the receiving account."
+        }
+      },
+      "required": [
+        "receivingAccountNumber",
+        "sendingAccountNumber",
+        "transferQuantity"
+      ]
+    },
+    {
+      "name": "get_scheduled_messages",
+      "description": "Get a list of scheduled SMS messages",
+      "method": "GET",
+      "path": "/sms/scheduled",
+      "params": {
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional - The number of items to skip before starting to return results. Default 0. Minimum 0."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional - The number of items to return. Default 100. Minimum 1. Maximum 1000."
+        }
+      }
+    },
+    {
+      "name": "get_optout_messages",
+      "description": "Get a list of incoming opt-out SMS messages",
+      "method": "GET",
+      "path": "/sms/incoming/optout",
+      "params": {}
+    },
+    {
+      "name": "sms_send",
+      "description": "Send SMS messages (POST /sms/outgoing/send)",
+      "method": "POST",
+      "path": "/sms/outgoing/send",
+      "body": "json",
+      "params": {
+        "maxSegments": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optional - The maximum GSM Encoded segment count(\"https://support.winsms.co.za/rest/GSM\") that the message is allowed to utilise."
+        },
+        "message": {
+          "type": "string",
+          "in": "body",
+          "description": "The SMS text to be sent."
+        },
+        "recipients": {
+          "type": "array",
+          "in": "body",
+          "description": "An array of messageRecipientDetails objects."
+        },
+        "scheduledTime": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional - The date and time that an SMS should be delivered. If not specified, or is set for a date/time prior to the current date/time, the SMS message"
+        }
+      },
+      "required": [
+        "message",
+        "recipients"
+      ]
+    },
+    {
+      "name": "sms_send_batch",
+      "description": "Send multiple different SMS messages",
+      "method": "POST",
+      "path": "/sms/outgoing/sendmulti",
+      "body": "json",
+      "params": {
+        "messages": {
+          "type": "array",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "sms_status",
+      "description": "Get SMS delivery statuses",
+      "method": "POST",
+      "path": "/sms/outgoing/status",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "delete_scheduled_messages",
+      "description": "Delete scheduled SMS messages and refund credits",
+      "method": "POST",
+      "path": "/sms/scheduled/delete",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

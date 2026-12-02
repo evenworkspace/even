@@ -1,0 +1,361 @@
+{
+  "id": "shipengine",
+  "name": "ShipEngine",
+  "version": "0.1.0",
+  "category": "transport",
+  "base_url": "https://api.shipengine.com",
+  "docs": "https://www.shipengine.com/docs/",
+  "use_case": "ShipEngine's easy-to-use REST API lets you manage all of your shipping needs without worrying about the complexities of different carrier APIs and protocols.",
+  "domain": "shipengine.com",
+  "aliases": [
+    "transport",
+    "shipengine"
+  ],
+  "key_guide": {
+    "url": "https://www.shipengine.com/docs/",
+    "steps": [
+      "Sign in to ShipEngine and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_batches"
+  },
+  "connect_prompt": "Connect ShipEngine to Even: call connect_begin(\"shipengine\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHIPENGINE_API_KEY",
+    "in": "header",
+    "header": "API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "parse_address",
+      "description": "Parse an address (PUT /v1/addresses/recognize)",
+      "method": "PUT",
+      "path": "/v1/addresses/recognize",
+      "body": "json",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "body",
+          "description": "You can optionally provide any already-known address values. For example, you may already know the recipient's name, city, and country, and only want to parse t"
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The unstructured text that contains address-related entities"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "list_batches",
+      "description": "List Batches (GET /v1/batches)",
+      "method": "GET",
+      "path": "/v1/batches",
+      "params": {
+        "status": {
+          "type": "string",
+          "in": "query"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Return a specific page of results. Defaults to the first page. If set to a number that's greater than the number of pages of results, an empty page is returned."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to return per response."
+        },
+        "sort_dir": {
+          "type": "string",
+          "in": "query",
+          "description": "Controls the sort order of the query."
+        },
+        "batch_number": {
+          "type": "string",
+          "in": "query",
+          "description": "Batch Number"
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_carriers",
+      "description": "List Carriers (GET /v1/carriers)",
+      "method": "GET",
+      "path": "/v1/carriers",
+      "params": {}
+    },
+    {
+      "name": "get_carrier_settings",
+      "description": "Get carrier settings (GET /v1/connections/carriers/{carrier_name}/{carrier_id}/settings)",
+      "method": "GET",
+      "path": "/v1/connections/carriers/{carrier_name}/{carrier_id}/settings",
+      "params": {
+        "carrier_name": {
+          "type": "string",
+          "in": "path",
+          "description": "The carrier name, such as ups, fedex, or dhlexpress."
+        },
+        "carrier_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Carrier ID"
+        }
+      },
+      "required": [
+        "carrier_name",
+        "carrier_id"
+      ]
+    },
+    {
+      "name": "get_insurance_balance",
+      "description": "Get Insurance Funds Balance",
+      "method": "GET",
+      "path": "/v1/insurance/shipsurance/balance",
+      "params": {}
+    },
+    {
+      "name": "download_file",
+      "description": "Download File (GET /v1/downloads/{dir}/{subdir}/{filename})",
+      "method": "GET",
+      "path": "/v1/downloads/{dir}/{subdir}/{filename}",
+      "params": {
+        "subdir": {
+          "type": "string",
+          "in": "path"
+        },
+        "filename": {
+          "type": "string",
+          "in": "path"
+        },
+        "dir": {
+          "type": "string",
+          "in": "path"
+        },
+        "download": {
+          "type": "string",
+          "in": "query"
+        },
+        "rotation": {
+          "type": "integer",
+          "in": "query"
+        }
+      },
+      "required": [
+        "subdir",
+        "filename",
+        "dir"
+      ]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List Webhooks (GET /v1/environment/webhooks)",
+      "method": "GET",
+      "path": "/v1/environment/webhooks",
+      "params": {}
+    },
+    {
+      "name": "list_labels",
+      "description": "List labels (GET /v1/labels)",
+      "method": "GET",
+      "path": "/v1/labels",
+      "params": {
+        "label_status": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels that are currently in the specified status"
+        },
+        "service_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels for a specific carrier service"
+        },
+        "carrier_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels for a specific carrier account"
+        },
+        "tracking_number": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels with a specific tracking number"
+        },
+        "batch_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels that were created in a specific batch"
+        },
+        "rate_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Rate ID"
+        },
+        "shipment_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Shipment ID"
+        },
+        "warehouse_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels that originate from a specific warehouse"
+        },
+        "created_at_start": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels that were created on or after a specific date/time"
+        },
+        "created_at_end": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return labels that were created on or before a specific date/time"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Return a specific page of results. Defaults to the first page. If set to a number that's greater than the number of pages of results, an empty page is returned."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to return per response."
+        },
+        "sort_dir": {
+          "type": "string",
+          "in": "query",
+          "description": "Controls the sort order of the query."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "Controls which field the query is sorted by."
+        }
+      }
+    },
+    {
+      "name": "list_manifests",
+      "description": "List Manifests (GET /v1/manifests)",
+      "method": "GET",
+      "path": "/v1/manifests",
+      "params": {
+        "warehouse_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Warehouse ID"
+        },
+        "ship_date_start": {
+          "type": "string",
+          "in": "query",
+          "description": "ship date start range"
+        },
+        "ship_date_end": {
+          "type": "string",
+          "in": "query",
+          "description": "ship date end range"
+        },
+        "created_at_start": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to create a filter for when a resource was created (ex. A shipment that was created after a certain time)"
+        },
+        "created_at_end": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to create a filter for when a resource was created, (ex. A shipment that was created before a certain time)"
+        },
+        "carrier_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Carrier ID"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Return a specific page of results. Defaults to the first page. If set to a number that's greater than the number of pages of results, an empty page is returned."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to return per response."
+        },
+        "label_ids": {
+          "type": "array",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_package_types",
+      "description": "List Custom Package Types",
+      "method": "GET",
+      "path": "/v1/packages",
+      "params": {}
+    },
+    {
+      "name": "list_scheduled_pickups",
+      "description": "List Scheduled Pickups (GET /v1/pickups)",
+      "method": "GET",
+      "path": "/v1/pickups",
+      "params": {
+        "carrier_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Carrier ID"
+        },
+        "warehouse_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Warehouse ID"
+        },
+        "created_at_start": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return scheduled pickups that were created on or after a specific date/time"
+        },
+        "created_at_end": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return scheduled pickups that were created on or before a specific date/time"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Return a specific page of results. Defaults to the first page. If set to a number that's greater than the number of pages of results, an empty page is returned."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to return per response."
+        }
+      }
+    },
+    {
+      "name": "get_rate_by_id",
+      "description": "Get Rate By ID (GET /v1/rates/{rate_id})",
+      "method": "GET",
+      "path": "/v1/rates/{rate_id}",
+      "params": {
+        "rate_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Rate ID"
+        }
+      },
+      "required": [
+        "rate_id"
+      ]
+    }
+  ]
+}

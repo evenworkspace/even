@@ -14,9 +14,12 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 const chatStartMock = vi.fn((..._args: unknown[]) => Promise.resolve());
+// Default: the agent cannot be steered (codex/opencode), so follow-ups queue.
+const chatSteerMock = vi.fn((..._args: unknown[]) => Promise.resolve(false));
 const chatResetMock = vi.fn((..._args: unknown[]) => Promise.resolve());
 vi.mock("./agentPackages", () => ({
   chatStart: (...args: unknown[]) => chatStartMock(...args),
+  chatSteer: (...args: unknown[]) => chatSteerMock(...args),
   chatReset: (...args: unknown[]) => chatResetMock(...args),
 }));
 
@@ -122,7 +125,8 @@ describe("agentChatStore streaming", () => {
     const rid1 = lastRequestId();
     const callsBefore = chatStartMock.mock.calls.length;
 
-    sendMessage("inst-d", "follow-up"); // mid-run: must queue, not start
+    sendMessage("inst-d", "follow-up"); // mid-run, not steerable: must queue, not start
+    await flush();
     expect(chatStartMock.mock.calls.length).toBe(callsBefore);
     expect(queuedCount("inst-d")).toBe(1);
     // The follow-up is visible in the thread immediately.
@@ -143,6 +147,75 @@ describe("agentChatStore streaming", () => {
     ).length;
     expect(userCount).toBe(1);
     expect(isStreaming("inst-d")).toBe(true); // the follow-up turn is now running
+  });
+
+  it("steers a running turn: no new turn, follow-up in order, reply continues below it", async () => {
+    sendMessage("inst-s", "first");
+    await flush();
+    const rid1 = lastRequestId();
+    fireEvent({ request_id: rid1, kind: "delta", text: "working on it" } as ChatStreamMsg);
+    const callsBefore = chatStartMock.mock.calls.length;
+    chatSteerMock.mockImplementationOnce(() => Promise.resolve(true));
+
+    sendMessage("inst-s", "change of plan");
+    await flush();
+    expect(chatStartMock.mock.calls.length).toBe(callsBefore); // no second turn
+    expect(queuedCount("inst-s")).toBe(0);
+    expect(chatSteerMock).toHaveBeenLastCalledWith("inst-s", "change of plan", undefined);
+
+    fireEvent({ request_id: rid1, kind: "delta", text: "done, as you asked" } as ChatStreamMsg);
+    fireEvent({ request_id: rid1, kind: "done" } as ChatStreamMsg);
+    await flush();
+    const roles = getSnapshot("inst-s").messages.map((m) => `${m.role}:${partsText(m.parts)}`);
+    expect(roles).toEqual([
+      "user:first",
+      "assistant:working on it",
+      "user:change of plan",
+      "assistant:done, as you asked",
+    ]);
+    expect(isStreaming("inst-s")).toBe(false);
+  });
+
+  it("a tool started before a follow-up gets its result in the earlier reply, not a nameless block below", async () => {
+    sendMessage("inst-tr", "first");
+    await flush();
+    const rid1 = lastRequestId();
+    fireEvent({ request_id: rid1, kind: "tool", toolId: "t3", name: "Bash", toolInput: "echo three" } as ChatStreamMsg);
+    chatSteerMock.mockImplementationOnce(() => Promise.resolve(true));
+    sendMessage("inst-tr", "change of plan");
+    await flush();
+    fireEvent({ request_id: rid1, kind: "tool_result", toolId: "t3", toolOutput: "three" } as ChatStreamMsg);
+    fireEvent({ request_id: rid1, kind: "delta", text: "ok" } as ChatStreamMsg);
+    fireEvent({ request_id: rid1, kind: "done" } as ChatStreamMsg);
+    await flush();
+    const msgs = getSnapshot("inst-tr").messages;
+    const tools = msgs.flatMap((m, i) => m.parts.filter((p) => p.type === "tool").map((p) => ({ i, p })));
+    expect(tools.length).toBe(1); // no nameless duplicate
+    expect(msgs[tools[0].i].role).toBe("assistant");
+    expect(msgs[tools[0].i + 1].role).toBe("user"); // it sits in the reply above the follow-up
+    expect(JSON.stringify(tools[0].p)).toContain("three");
+    expect(msgs.every((m) => !m.pending)).toBe(true);
+  });
+
+  it("after a mid-task switch of agent or model, a follow-up waits for the next turn on the new choice", async () => {
+    sendMessage("inst-sw", "first", { agent: "codex", model: "gpt-6.2-sol" });
+    await flush();
+    const rid1 = lastRequestId();
+    fireEvent({ request_id: rid1, kind: "delta", text: "working" } as ChatStreamMsg);
+    chatSteerMock.mockClear();
+    const callsBefore = chatStartMock.mock.calls.length;
+
+    sendMessage("inst-sw", "now on grok", { agent: "grok", model: "grok-4.7" });
+    await flush();
+    expect(chatSteerMock).not.toHaveBeenCalled(); // not steered into the codex turn
+    expect(queuedCount("inst-sw")).toBe(1);
+
+    fireEvent({ request_id: rid1, kind: "done" } as ChatStreamMsg);
+    await flush();
+    expect(chatStartMock.mock.calls.length).toBe(callsBefore + 1); // ran as its own turn
+    const opts = lastCall()[2] as { agent?: string; model?: string };
+    expect(opts.agent).toBe("grok");
+    expect(opts.model).toBe("grok-4.7");
   });
 
   it("keeps the session id and resumes queued follow-ups with it", async () => {

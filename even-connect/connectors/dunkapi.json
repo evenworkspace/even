@@ -1,0 +1,138 @@
+{
+  "id": "dunkapi",
+  "name": "DunkAPI",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://mcp.dunkapi.com",
+  "docs": "https://dunkapi.com/docs",
+  "use_case": "Look up basketball games, season standings and game box scores across NBA, WNBA and college leagues.",
+  "domain": "dunkapi.com",
+  "aliases": [
+    "basketball",
+    "nba",
+    "wnba",
+    "sports stats",
+    "standings",
+    "box score"
+  ],
+  "key_guide": {
+    "url": "https://dunkapi.com/dashboard/keys",
+    "steps": [
+      "Sign up at https://dunkapi.com/signup and verify your email.",
+      "Open the dashboard Keys page at https://dunkapi.com/dashboard/keys.",
+      "Create a new API key and copy it.",
+      "Paste the key into Even Connect when prompted."
+    ],
+    "key_hint": "API key from the DunkAPI dashboard"
+  },
+  "connect_prompt": "Connect DunkAPI to Even: call connect_begin(\"dunkapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DUNKAPI_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_games",
+      "description": "List basketball games by season, team, date or date range, with status filter.",
+      "method": "POST",
+      "path": "/v1/list_games",
+      "body": "json",
+      "params": {
+        "season": {
+          "type": "number",
+          "in": "body",
+          "description": "Season by the year it ends (2025 means 2024-25)."
+        },
+        "season_type": {
+          "type": "string",
+          "in": "body",
+          "description": "One of regular, postseason, play_in, preseason."
+        },
+        "team": {
+          "type": "string",
+          "in": "body",
+          "description": "Team id or abbreviation, for example BOS."
+        },
+        "date": {
+          "type": "string",
+          "in": "body",
+          "description": "One date in US Eastern, YYYY-MM-DD."
+        },
+        "from": {
+          "type": "string",
+          "in": "body",
+          "description": "Start of a date range, YYYY-MM-DD."
+        },
+        "to": {
+          "type": "string",
+          "in": "body",
+          "description": "End of a date range, YYYY-MM-DD."
+        },
+        "status": {
+          "type": "string",
+          "in": "body",
+          "description": "Game status: scheduled or final."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum number of games (default 50)."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "body",
+          "description": "Page offset, use next_offset from the response."
+        },
+        "league": {
+          "type": "string",
+          "in": "body",
+          "description": "One of nba, wnba, ncaam, ncaaw, nbl. Defaults to nba."
+        }
+      }
+    },
+    {
+      "name": "get_game",
+      "description": "Get one basketball game with box scores and line details by game id.",
+      "method": "POST",
+      "path": "/v1/get_game",
+      "body": "json",
+      "params": {
+        "game_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Game id from list_games or get_schedule."
+        },
+        "league": {
+          "type": "string",
+          "in": "body",
+          "description": "One of nba, wnba, ncaam, ncaaw, nbl. Defaults to nba."
+        }
+      },
+      "required": [
+        "game_id"
+      ]
+    },
+    {
+      "name": "get_standings",
+      "description": "Get league standings for a season, defaulting to the latest season.",
+      "method": "POST",
+      "path": "/v1/get_standings",
+      "body": "json",
+      "params": {
+        "season": {
+          "type": "number",
+          "in": "body",
+          "description": "Season by the year it ends (default: the latest)."
+        },
+        "league": {
+          "type": "string",
+          "in": "body",
+          "description": "One of nba, wnba, ncaam, ncaaw, nbl. Defaults to nba."
+        }
+      }
+    }
+  ]
+}

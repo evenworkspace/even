@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.0.35-beta"
+version = "0.0.36-beta"
 description = "Even — terminal-first desktop workspace"
 authors = ["Even"]
 edition = "2021"
@@ -160,6 +160,8 @@ getrandom = "0.2"
 # so every secret is accepted and then lost, with no error anywhere. The
 # per-target declarations are below; do not add a plain `keyring = "3"` here.
 zeroize = "1"
+# Even Passkeys (src/passkeys.rs): ES256 keys for WebAuthn.
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
 # Even LLMs integration: detect host RAM/CPU (cross-OS) to recommend which local
 # models will run. GPU/VRAM is probed via nvidia-smi / sysfs / CIM (no heavy FFI).
 sysinfo = "0.33"

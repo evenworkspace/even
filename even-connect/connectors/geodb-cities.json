@@ -1,0 +1,638 @@
+{
+  "id": "geodb-cities",
+  "name": "GeoDB Cities",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://wft-geo-db.p.rapidapi.com/v1",
+  "docs": "https://wirefreethought.github.io/geodb-cities-api-docs",
+  "use_case": "The GeoDB API focuses on getting global city and region data.",
+  "domain": "mashape.com",
+  "aliases": [
+    "developer tools",
+    "location",
+    "geodb",
+    "cities",
+    "mashape"
+  ],
+  "key_guide": {
+    "url": "https://wirefreethought.github.io/geodb-cities-api-docs",
+    "steps": [
+      "Sign in to GeoDB Cities and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "find_admin_divisions_using_get"
+  },
+  "connect_prompt": "Connect GeoDB Cities to Even: call connect_begin(\"geodb-cities\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GEODB_CITIES_API_KEY",
+    "in": "header",
+    "header": "x-rapidapi-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "find_admin_divisions_using_get",
+      "description": "Find administrative divisions",
+      "method": "GET",
+      "path": "/geo/adminDivisions",
+      "params": {
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places near this location. Latitude/longitude in ISO-6709 format: \u00b1DD.DDDD\u00b1DDD.DDDD"
+        },
+        "radius": {
+          "type": "integer",
+          "in": "query",
+          "description": "The location radius within which to find places"
+        },
+        "distanceUnit": {
+          "type": "string",
+          "in": "query",
+          "description": "The unit of distance: MI | KM"
+        },
+        "countryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "excludedCountryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places NOT in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "minPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having at least this population"
+        },
+        "maxPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having no more than this population"
+        },
+        "namePrefix": {
+          "type": "string",
+          "in": "query",
+          "description": "Only entities whose names start with this prefix. If languageCode is set, the prefix will be matched on the name"
+        },
+        "namePrefixDefaultLangResults": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When name-prefix matching, whether or not to match on names in the default language if a non-default languageCode is set."
+        },
+        "timeZoneIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these time-zones (comma-delimited)"
+        },
+        "asciiMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Display results using ASCII characters"
+        },
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "languageCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Display results in this language"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort places."
+        },
+        "includeDeleted": {
+          "type": "string",
+          "in": "query",
+          "description": "Whether to include any divisions marked deleted: ALL | SINCEYESTERDAY | SINCELASTWEEK | NONE"
+        }
+      }
+    },
+    {
+      "name": "get_currencies_using_get",
+      "description": "Find currencies (GET /locale/currencies)",
+      "method": "GET",
+      "path": "/locale/currencies",
+      "params": {
+        "countryId": {
+          "type": "string",
+          "in": "query",
+          "description": "Currencies for this country id"
+        },
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        }
+      },
+      "required": [
+        "countryId"
+      ]
+    },
+    {
+      "name": "find_cities_using_get",
+      "description": "Find cities (GET /geo/cities)",
+      "method": "GET",
+      "path": "/geo/cities",
+      "params": {
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places near this location. Latitude/longitude in ISO-6709 format: \u00b1DD.DDDD\u00b1DDD.DDDD"
+        },
+        "radius": {
+          "type": "integer",
+          "in": "query",
+          "description": "The location radius within which to find places"
+        },
+        "distanceUnit": {
+          "type": "string",
+          "in": "query",
+          "description": "The unit of distance: MI | KM"
+        },
+        "countryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "excludedCountryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places NOT in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "minPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having at least this population"
+        },
+        "maxPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having no more than this population"
+        },
+        "namePrefix": {
+          "type": "string",
+          "in": "query",
+          "description": "Only entities whose names start with this prefix. If languageCode is set, the prefix will be matched on the name"
+        },
+        "namePrefixDefaultLangResults": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When name-prefix matching, whether or not to match on names in the default language if a non-default languageCode is set."
+        },
+        "timeZoneIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these time-zones (comma-delimited)"
+        },
+        "types": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places for these types (comma-delimited): CITY | ADM2"
+        },
+        "asciiMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Display results using ASCII characters"
+        },
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "languageCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Display results in this language"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort places."
+        },
+        "includeDeleted": {
+          "type": "string",
+          "in": "query",
+          "description": "Whether to include any divisions marked deleted: ALL | SINCEYESTERDAY | SINCELASTWEEK | NONE"
+        }
+      }
+    },
+    {
+      "name": "get_languages_using_get",
+      "description": "Get languages (GET /locale/languages)",
+      "method": "GET",
+      "path": "/locale/languages",
+      "params": {
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        }
+      }
+    },
+    {
+      "name": "get_countries_using_get",
+      "description": "Find countries (GET /geo/countries)",
+      "method": "GET",
+      "path": "/geo/countries",
+      "params": {
+        "currencyCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Only countries supporting this currency"
+        },
+        "namePrefix": {
+          "type": "string",
+          "in": "query",
+          "description": "Only entities whose names start with this prefix. If languageCode is set, the prefix will be matched on the name"
+        },
+        "namePrefixDefaultLangResults": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When name-prefix matching, whether or not to match on names in the default language if a non-default languageCode is set."
+        },
+        "asciiMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Display results using ASCII characters"
+        },
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "languageCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Display results in this language"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort countries."
+        }
+      }
+    },
+    {
+      "name": "get_locales_using_get",
+      "description": "Get locales (GET /locale/locales)",
+      "method": "GET",
+      "path": "/locale/locales",
+      "params": {
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        }
+      }
+    },
+    {
+      "name": "get_admin_division_using_get",
+      "description": "Get administrative division details",
+      "method": "GET",
+      "path": "/geo/adminDivisions/{divisionId}",
+      "params": {
+        "divisionId": {
+          "type": "string",
+          "in": "path",
+          "description": "An admin-division id (either native 'id' or 'wikiDataId')"
+        },
+        "asciiMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Display results using ASCII characters"
+        },
+        "languageCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Display results in this language"
+        }
+      },
+      "required": [
+        "divisionId"
+      ]
+    },
+    {
+      "name": "get_timezones_using_get",
+      "description": "Get time-zones (GET /locale/timezones)",
+      "method": "GET",
+      "path": "/locale/timezones",
+      "params": {
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        }
+      }
+    },
+    {
+      "name": "find_cities_near_admin_division_using_get",
+      "description": "Find cities near division",
+      "method": "GET",
+      "path": "/geo/adminDivisions/{divisionId}/nearbyCities",
+      "params": {
+        "divisionId": {
+          "type": "string",
+          "in": "path",
+          "description": "An admin-division id (either native 'id' or 'wikiDataId')"
+        },
+        "radius": {
+          "type": "integer",
+          "in": "query",
+          "description": "The location radius within which to find places"
+        },
+        "distanceUnit": {
+          "type": "string",
+          "in": "query",
+          "description": "The unit of distance: MI | KM"
+        },
+        "countryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "excludedCountryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places NOT in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "minPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having at least this population"
+        },
+        "maxPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having no more than this population"
+        },
+        "namePrefix": {
+          "type": "string",
+          "in": "query",
+          "description": "Only entities whose names start with this prefix. If languageCode is set, the prefix will be matched on the name"
+        },
+        "namePrefixDefaultLangResults": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When name-prefix matching, whether or not to match on names in the default language if a non-default languageCode is set."
+        },
+        "timeZoneIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these time-zones (comma-delimited)"
+        },
+        "types": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places for these types (comma-delimited): CITY | ADM2"
+        },
+        "asciiMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Display results using ASCII characters"
+        },
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "languageCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Display results in this language"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort places."
+        },
+        "includeDeleted": {
+          "type": "string",
+          "in": "query",
+          "description": "Whether to include any divisions marked deleted: ALL | SINCEYESTERDAY | SINCELASTWEEK | NONE"
+        }
+      },
+      "required": [
+        "divisionId"
+      ]
+    },
+    {
+      "name": "get_time_zone_using_get",
+      "description": "Get time-zone (GET /locale/timezones/{zoneId})",
+      "method": "GET",
+      "path": "/locale/timezones/{zoneId}",
+      "params": {
+        "zoneId": {
+          "type": "string",
+          "in": "path",
+          "description": "A time-zone id"
+        }
+      },
+      "required": [
+        "zoneId"
+      ]
+    },
+    {
+      "name": "find_divisions_near_admin_division_using_get",
+      "description": "Find divisions near division",
+      "method": "GET",
+      "path": "/geo/adminDivisions/{divisionId}/nearbyDivisions",
+      "params": {
+        "divisionId": {
+          "type": "string",
+          "in": "path",
+          "description": "An admin-division id (either native 'id' or 'wikiDataId')"
+        },
+        "radius": {
+          "type": "integer",
+          "in": "query",
+          "description": "The location radius within which to find places"
+        },
+        "distanceUnit": {
+          "type": "string",
+          "in": "query",
+          "description": "The unit of distance: MI | KM"
+        },
+        "countryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "excludedCountryIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places NOT in these countries (comma-delimited country codes or WikiData ids)"
+        },
+        "minPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having at least this population"
+        },
+        "maxPopulation": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only places having no more than this population"
+        },
+        "namePrefix": {
+          "type": "string",
+          "in": "query",
+          "description": "Only entities whose names start with this prefix. If languageCode is set, the prefix will be matched on the name"
+        },
+        "namePrefixDefaultLangResults": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When name-prefix matching, whether or not to match on names in the default language if a non-default languageCode is set."
+        },
+        "timeZoneIds": {
+          "type": "string",
+          "in": "query",
+          "description": "Only places in these time-zones (comma-delimited)"
+        },
+        "asciiMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Display results using ASCII characters"
+        },
+        "hateoasMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include HATEOAS-style links in results"
+        },
+        "languageCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Display results in this language"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of results to retrieve"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The zero-ary offset index into the results"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort places."
+        },
+        "includeDeleted": {
+          "type": "string",
+          "in": "query",
+          "description": "Whether to include any divisions marked deleted: ALL | SINCEYESTERDAY | SINCELASTWEEK | NONE"
+        }
+      },
+      "required": [
+        "divisionId"
+      ]
+    },
+    {
+      "name": "get_time_zone_date_time_using_get",
+      "description": "Get time-zone date-time (GET /locale/timezones/{zoneId}/dateTime)",
+      "method": "GET",
+      "path": "/locale/timezones/{zoneId}/dateTime",
+      "params": {
+        "zoneId": {
+          "type": "string",
+          "in": "path",
+          "description": "A time-zone id"
+        }
+      },
+      "required": [
+        "zoneId"
+      ]
+    }
+  ]
+}

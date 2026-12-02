@@ -1,0 +1,194 @@
+{
+  "id": "zeno",
+  "name": "Zeno.fm",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.zeno.fm",
+  "docs": "https://api.zeno.fm/v3/api-docs",
+  "use_case": "Aggregators API",
+  "domain": "zeno.fm",
+  "aliases": [
+    "media",
+    "aggregators",
+    "zeno"
+  ],
+  "key_guide": {
+    "url": "https://api.zeno.fm/v3/api-docs",
+    "steps": [
+      "Sign in to Zeno.fm and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_podcast_categories"
+  },
+  "connect_prompt": "Connect Zeno.fm to Even: call connect_begin(\"zeno\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ZENO_API_KEY",
+    "in": "header",
+    "header": "x-zeno-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_podcast_categories",
+      "description": "Get the list of Categories that can be used to filter podcasts in the search podcasts request",
+      "method": "GET",
+      "path": "/api/v2/podcasts/categories",
+      "params": {}
+    },
+    {
+      "name": "get_podcast_countries",
+      "description": "Get the list of Countries that can be used to filter podcasts in the search podcasts request",
+      "method": "GET",
+      "path": "/api/v2/podcasts/countries",
+      "params": {}
+    },
+    {
+      "name": "get_podcast_languages",
+      "description": "Get the list of Languages that can be used to filter podcasts in the search podcasts request",
+      "method": "GET",
+      "path": "/api/v2/podcasts/languages",
+      "params": {}
+    },
+    {
+      "name": "get_podcast",
+      "description": "Get podcast (GET /api/v2/podcasts/{podcastKey})",
+      "method": "GET",
+      "path": "/api/v2/podcasts/{podcastKey}",
+      "params": {
+        "podcastKey": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "podcastKey"
+      ]
+    },
+    {
+      "name": "get_podcast_episodes",
+      "description": "Get podcast episodes (GET /api/v2/podcasts/{podcastKey}/episodes)",
+      "method": "GET",
+      "path": "/api/v2/podcasts/{podcastKey}/episodes",
+      "params": {
+        "podcastKey": {
+          "type": "string",
+          "in": "path"
+        },
+        "limit": {
+          "type": "string",
+          "in": "query"
+        },
+        "offset": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "podcastKey"
+      ]
+    },
+    {
+      "name": "get_podcast_episode",
+      "description": "Get podcast episode (GET /api/v2/podcasts/{podcastKey}/episodes/{episodeKey})",
+      "method": "GET",
+      "path": "/api/v2/podcasts/{podcastKey}/episodes/{episodeKey}",
+      "params": {
+        "podcastKey": {
+          "type": "string",
+          "in": "path"
+        },
+        "episodeKey": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "podcastKey",
+        "episodeKey"
+      ]
+    },
+    {
+      "name": "get_station_countries",
+      "description": "Get the list of Countries that can be used to filter stations in the search stations request",
+      "method": "GET",
+      "path": "/api/v2/stations/countries",
+      "params": {}
+    },
+    {
+      "name": "get_station_genres",
+      "description": "Get the list of Genres that can be used to filter stations in the search stations request",
+      "method": "GET",
+      "path": "/api/v2/stations/genres",
+      "params": {}
+    },
+    {
+      "name": "get_station_languages",
+      "description": "Get the list of Languages that can be used to filter stations in the search stations request",
+      "method": "GET",
+      "path": "/api/v2/stations/languages",
+      "params": {}
+    },
+    {
+      "name": "get_partner_aggregator_stations",
+      "description": "List stations (GET /api/v2/stations/list)",
+      "method": "GET",
+      "path": "/api/v2/stations/list",
+      "params": {
+        "page": {
+          "type": "string",
+          "in": "query"
+        },
+        "hitsPerPage": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "search_podcasts",
+      "description": "Search podcasts (POST /api/v2/podcasts/search)",
+      "method": "POST",
+      "path": "/api/v2/podcasts/search",
+      "body": "json",
+      "params": {
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Filters for podcast search"
+        },
+        "hitsPerPage": {
+          "type": "integer",
+          "in": "body"
+        },
+        "page": {
+          "type": "integer",
+          "in": "body"
+        },
+        "query": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "delete_podcast",
+      "description": "Delete podcast (DELETE /api/v2/podcasts/{podcastKey})",
+      "method": "DELETE",
+      "path": "/api/v2/podcasts/{podcastKey}",
+      "params": {
+        "podcastKey": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "podcastKey"
+      ]
+    }
+  ]
+}

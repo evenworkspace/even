@@ -32,11 +32,13 @@ mod input;
 mod integrations;
 mod market;
 mod memory;
-mod memory_capture;
-mod memory_sessions;
+mod ea;
+mod serve;
 mod menu;
 mod napp;
 mod nbrowser;
+mod passkeys;
+mod pwsave;
 #[cfg(target_os = "linux")]
 mod linux_overlay;
 mod offmain;
@@ -197,6 +199,8 @@ fn pty_connect(
         cmd.cwd(dir);
     }
     cmd.env("TERM", "xterm-256color");
+    // Which pane this is, so an agent here can say where to answer it.
+    cmd.env("EVEN_PANE_ID", &id);
     // `npm` launches the app and sets `npm_config_prefix`, which leaks into the
     // shell, breaks nvm, and trips Powerlevel10k's instant prompt. Strip it.
     cmd.env_remove("npm_config_prefix");
@@ -955,6 +959,8 @@ pub fn run() {
         .manage(dirsearch::DirIndex::default())
         .manage(download::DownloadState::load())
         .setup(|app| {
+            let _ = passkeys::APP.set(app.handle().clone());
+            let _ = pwsave::APP.set(app.handle().clone());
             // even:// deep links. The handler NEVER installs: it parses, validates the
             // source host, and hands the URL to the UI so the user sees what arrived.
             // A link that launched Even is buffered, because the frontend is not
@@ -1018,10 +1024,12 @@ pub fn run() {
             // Hang recorder: main-thread stall watchdog. Stalls and stack
             // samples land in ~/.even/logs/hangs/ (see hangs.rs).
             hangs::start(app.handle().clone());
+            // The executive assistant's heartbeat (routines scheduler).
+            ea::start(app.handle().clone());
+            // `even serve` / Always on: start hidden, keep running when closed.
+            serve::start(app.handle());
             // Start the browser-control bridge (localhost HTTP, token-gated).
             bridge::start(app.handle().clone());
-            // Even Memory: background spool ingester + retention sweeps (WP1).
-            memory::start(app.handle().clone());
             // Anonymous, opt-out usage telemetry (no-op until a PostHog key is
             // baked in). Records install + launch and starts the flusher.
             telemetry::init();
@@ -1037,13 +1045,6 @@ pub fn run() {
             gates::install_gate_hook();
             // Monitor agents: flip live <-> idle from PTY activity, emit changes.
             agent_run::spawn_watchdog(app.handle().clone());
-            // Even Memory WP3 capture: terminal screen snapshots on a 5s cadence
-            // (settings-gated, all sources default off).
-            memory_capture::start(app.handle().clone());
-            // Even Memory WP13a: import other coding agents' session
-            // transcripts (Claude Code, Codex, opencode) every 10 minutes.
-            // Gated on the "sessions" source toggle, default off.
-            memory_sessions::start(app.handle().clone());
             // Session survival: continuously capture what runs in each pane so
             // a restart (app or machine) can resume every session in place.
             resume_panes::start(app.handle().clone());
@@ -1253,6 +1254,7 @@ pub fn run() {
             even_agents::chat::even_agent_mentions,
             even_agents::chat::even_agent_workspace,
             even_agents::chat::even_agent_workspace_create,
+            even_agents::chat::even_agent_chat_steer,
             even_agents::secrets::even_secret_set,
             even_agents::secrets::even_secret_set_ref,
             even_agents::secrets::even_secret_status,
@@ -1274,30 +1276,40 @@ pub fn run() {
             even_agents::identity::even_agent_identity_verify,
             even_agents::identity::even_agent_roster_import,
             even_agents::identity::even_agent_roster_list,
-            memory::memory_status,
-            memory::memory_reprocess,
-            memory::pipeline::memory_tier2_support,
-            memory::cleanup::memory_cleanup,
-            memory::cleanup::memory_cleanup_apply,
-            memory::memory_settings_get,
-            memory::memory_settings_set,
+            ea::ea_config_get,
+            serve::ea_always_on_get,
+            serve::ea_always_on_set,
+            telegram::ea_remote_reply,
+            ea::ea_config_set,
+            ea::ea_routines,
+            ea::ea_tasks,
+            ea::ea_task_dismiss,
+            ea::ea_routine_create,
+            ea::ea_company_create,
+            ea::ea_mission_delete,
+            ea::ea_routine_set,
+            ea::ea_routine_delete,
+            ea::ea_routine_run,
+            ea::ea_routine_result,
+            ea::ea_companies,
+            ea::ea_company_set,
+            ea::ea_company_delete,
+            ea::ea_missions,
+            ea::ea_mission_set,
+            memory::memory_list,
+            passkeys::passkeys_list,
+            pwsave::password_save_answer,
+            passkeys::passkeys_delete,
+            memory::memory_add,
+            memory::memory_update,
+            memory::memory_confirm,
+            memory::memory_forget,
+            memory::memory_recall,
+            memory::memory_journal_get,
+            memory::memory_journal_set,
+            memory::memory_episodes,
+            memory::memory_stats,
             memory::memory_wipe,
-            memory::memory_encrypt_existing,
-            memory::export::memory_export,
-            memory::sync::memory_sync_status,
-            memory::sync::memory_sync_endpoint_set,
-            memory::sync::memory_sync_push,
-            memory::sync::memory_sync_pull,
-            memory::sync::memory_sync_forget,
-            memory::query::memory_query,
-            memory::query::memory_fact_update,
-            memory::query::memory_fact_delete,
-            memory::query::memory_staged_list,
-            memory::query::memory_staged_decide,
-            memory_capture::memory_capture_browser_text,
-            memory_capture::memory_capture_browser_nav,
-            memory_capture::memory_capture_browser_attention,
-            memory_sessions::memory_import_sessions,
             idle::idle_status
         ]);
 
@@ -1321,13 +1333,31 @@ pub fn run() {
     builder
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|_app, event| {
+        .run(|app, event| match event {
             // Tor routing: kill the tor daemon on exit. (It would also exit on
             // its own once our owning control connection closes; this makes it
             // immediate and covers a tor that never finished starting.)
-            if let tauri::RunEvent::Exit = event {
+            tauri::RunEvent::Exit => {
                 tor::shutdown();
+                serve::shutdown();
             }
+            // Always on: closing the main window hides it; the assistant's
+            // routines, Telegram and the pager keep running. Quit from the
+            // menu (Cmd+Q) still quits.
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::CloseRequested { api, .. },
+                ..
+            } if label == "main" && serve::keep_running() => {
+                api.prevent_close();
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.hide();
+                }
+            }
+            // Dock click (macOS) brings a hidden window back.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => serve::show_main(app),
+            _ => {}
         });
 }
 

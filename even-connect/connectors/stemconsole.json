@@ -1,0 +1,107 @@
+{
+  "id": "stemconsole",
+  "name": "StemConsole",
+  "version": "0.1.0",
+  "category": "music",
+  "base_url": "https://stemconsole.ai/api/v1",
+  "docs": "https://stemconsole.ai/developers/",
+  "use_case": "Split songs into vocals, drums, bass and other stems with AI, track split jobs, and check your plan and remaining splits.",
+  "domain": "stemconsole.ai",
+  "aliases": [
+    "stem separation",
+    "vocal remover",
+    "stems",
+    "source separation",
+    "music splitter"
+  ],
+  "key_guide": {
+    "url": "https://stemconsole.ai/developers/",
+    "steps": [
+      "Sign in at stemconsole.ai/developers.",
+      "Create a key in the Your API keys section.",
+      "Copy the key when it is shown, since it is displayed only once."
+    ],
+    "key_hint": "API key sent as a Bearer token"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect StemConsole to Even: call connect_begin(\"stemconsole\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STEMCONSOLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get your plan, splits left, credits and API limits.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "create_split",
+      "description": "Start a stem split for a song from a public audio URL with a chosen model.",
+      "method": "POST",
+      "path": "/splits",
+      "body": "json",
+      "params": {
+        "audio_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public URL of the audio file to split."
+        },
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Split model: vocals, fast or full."
+        }
+      },
+      "required": [
+        "audio_url"
+      ]
+    },
+    {
+      "name": "list_splits",
+      "description": "List your split songs, newest first.",
+      "method": "GET",
+      "path": "/splits",
+      "params": {}
+    },
+    {
+      "name": "get_split",
+      "description": "Get one split song by id, including its stems when ready.",
+      "method": "GET",
+      "path": "/splits/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Split id returned by create_split."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_batch",
+      "description": "Get the status of a batch of split jobs.",
+      "method": "GET",
+      "path": "/batches/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

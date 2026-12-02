@@ -1,0 +1,431 @@
+{
+  "id": "musixmatch",
+  "name": "Musixmatch",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.musixmatch.com/ws/1.1",
+  "docs": "https://developer.musixmatch.com/",
+  "use_case": "Musixmatch lyrics API is a robust service that permits you to search and retrieve lyrics in the simplest possible way.",
+  "domain": "musixmatch.com",
+  "aliases": [
+    "media",
+    "musixmatch"
+  ],
+  "key_guide": {
+    "url": "https://developer.musixmatch.com/",
+    "steps": [
+      "Sign in to Musixmatch and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_matcher_lyrics_get"
+  },
+  "connect_prompt": "Connect Musixmatch to Even: call connect_begin(\"musixmatch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MUSIXMATCH_API_KEY",
+    "in": "query",
+    "query": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_album_get",
+      "description": "GET /album.get (GET /album.get)",
+      "method": "GET",
+      "path": "/album.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "album_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch album id"
+        }
+      },
+      "required": [
+        "album_id"
+      ]
+    },
+    {
+      "name": "get_album_tracks_get",
+      "description": "GET /album.tracks.get (GET /album.tracks.get)",
+      "method": "GET",
+      "path": "/album.tracks.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "album_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch album id"
+        },
+        "f_has_lyrics": {
+          "type": "string",
+          "in": "query",
+          "description": "When set, filter only contents with lyrics"
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page number for paginated results"
+        },
+        "page_size": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page size for paginated results.Range is 1 to 100."
+        }
+      },
+      "required": [
+        "album_id"
+      ]
+    },
+    {
+      "name": "get_artist_get",
+      "description": "GET /artist.get (GET /artist.get)",
+      "method": "GET",
+      "path": "/artist.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "artist_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch artist id"
+        }
+      },
+      "required": [
+        "artist_id"
+      ]
+    },
+    {
+      "name": "get_matcher_lyrics_get",
+      "description": "GET /matcher.lyrics.get (GET /matcher.lyrics.get)",
+      "method": "GET",
+      "path": "/matcher.lyrics.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "q_track": {
+          "type": "string",
+          "in": "query",
+          "description": "The song title"
+        },
+        "q_artist": {
+          "type": "string",
+          "in": "query",
+          "description": "The song artist"
+        }
+      }
+    },
+    {
+      "name": "get_matcher_subtitle_get",
+      "description": "GET /matcher.subtitle.get",
+      "method": "GET",
+      "path": "/matcher.subtitle.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "q_track": {
+          "type": "string",
+          "in": "query",
+          "description": "The song title"
+        },
+        "q_artist": {
+          "type": "string",
+          "in": "query",
+          "description": "The song artist"
+        },
+        "f_subtitle_length": {
+          "type": "number",
+          "in": "query",
+          "description": "Filter by subtitle length in seconds"
+        },
+        "f_subtitle_length_max_deviation": {
+          "type": "number",
+          "in": "query",
+          "description": "Max deviation for a subtitle length in seconds"
+        }
+      }
+    },
+    {
+      "name": "get_track_snippet_get",
+      "description": "GET /track.snippet.get (GET /track.snippet.get)",
+      "method": "GET",
+      "path": "/track.snippet.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "track_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch track id"
+        }
+      },
+      "required": [
+        "track_id"
+      ]
+    },
+    {
+      "name": "get_artist_albums_get",
+      "description": "GET /artist.albums.get (GET /artist.albums.get)",
+      "method": "GET",
+      "path": "/artist.albums.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "artist_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch artist id"
+        },
+        "s_release_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort by release date (asc|desc)"
+        },
+        "g_album_name": {
+          "type": "string",
+          "in": "query",
+          "description": "Group by Album Name"
+        },
+        "page_size": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page size for paginated results.Range is 1 to 100."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page number for paginated results"
+        }
+      },
+      "required": [
+        "artist_id"
+      ]
+    },
+    {
+      "name": "get_chart_tracks_get",
+      "description": "GET /chart.tracks.get (GET /chart.tracks.get)",
+      "method": "GET",
+      "path": "/chart.tracks.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page number for paginated results"
+        },
+        "page_size": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page size for paginated results.Range is 1 to 100."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "A valid ISO 3166 country code"
+        },
+        "f_has_lyrics": {
+          "type": "string",
+          "in": "query",
+          "description": "When set, filter only contents with lyrics"
+        }
+      }
+    },
+    {
+      "name": "get_artist_related_get",
+      "description": "GET /artist.related.get (GET /artist.related.get)",
+      "method": "GET",
+      "path": "/artist.related.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "artist_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch artist id"
+        },
+        "page_size": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page size for paginated results.Range is 1 to 100."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "Define the page number for paginated results"
+        }
+      },
+      "required": [
+        "artist_id"
+      ]
+    },
+    {
+      "name": "get_track_lyrics_get",
+      "description": "GET /track.lyrics.get (GET /track.lyrics.get)",
+      "method": "GET",
+      "path": "/track.lyrics.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "track_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch track id"
+        }
+      },
+      "required": [
+        "track_id"
+      ]
+    },
+    {
+      "name": "get_track_subtitle_get",
+      "description": "GET /track.subtitle.get (GET /track.subtitle.get)",
+      "method": "GET",
+      "path": "/track.subtitle.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "track_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The musiXmatch track id"
+        }
+      },
+      "required": [
+        "track_id"
+      ]
+    },
+    {
+      "name": "get_matcher_track_get",
+      "description": "GET /matcher.track.get (GET /matcher.track.get)",
+      "method": "GET",
+      "path": "/matcher.track.get",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "output format: json, jsonp, xml."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "jsonp callback"
+        },
+        "q_artist": {
+          "type": "string",
+          "in": "query",
+          "description": "The song artist"
+        },
+        "q_track": {
+          "type": "string",
+          "in": "query",
+          "description": "The song title"
+        },
+        "f_has_lyrics": {
+          "type": "number",
+          "in": "query",
+          "description": "When set, filter only contents with lyrics"
+        },
+        "f_has_subtitle": {
+          "type": "number",
+          "in": "query",
+          "description": "When set, filter only contents with subtitles"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "id": "thenews",
+  "name": "TheNews",
+  "version": "0.1.0",
+  "category": "news",
+  "base_url": "https://api.thenewsapi.com",
+  "docs": "https://www.thenewsapi.com/documentation",
+  "use_case": "Get top stories, all news and headlines by locale, category or keyword, plus the list of news sources.",
+  "domain": "thenewsapi.com",
+  "aliases": [
+    "news",
+    "headlines",
+    "top stories",
+    "articles",
+    "journalism"
+  ],
+  "key_guide": {
+    "url": "https://www.thenewsapi.com/register",
+    "steps": [
+      "Register for a free account at thenewsapi.com (no payment details needed on the free plan).",
+      "Copy your API token from the dashboard.",
+      "Paste it here. It is sent as the api_token query parameter."
+    ],
+    "key_hint": "API token from TheNewsAPI"
+  },
+  "verify": {
+    "tool": "list_sources"
+  },
+  "connect_prompt": "Connect TheNews to Even: call connect_begin(\"thenews\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THENEWS_API_KEY",
+    "in": "query",
+    "query": "api_token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_top_stories",
+      "description": "Get top news stories, with search, locale, category, domain and date filters.",
+      "method": "GET",
+      "path": "/v1/news/top",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query. Supports + (AND), | (OR), - (negate), quoted phrases, * (prefix) and parentheses."
+        },
+        "locale": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated country codes to include."
+        },
+        "categories": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated categories to include, such as general, tech or politics."
+        },
+        "domains": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated domains to include."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated language codes to include."
+        },
+        "published_on": {
+          "type": "string",
+          "in": "query",
+          "description": "Only articles published on this date (Y-m-d)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Articles per request. Maximum depends on your plan."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number for paging through results."
+        }
+      }
+    },
+    {
+      "name": "get_all_news",
+      "description": "Search all news articles with the same filters as top stories, without the locale filter.",
+      "method": "GET",
+      "path": "/v1/news/all",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query. Supports + (AND), | (OR), - (negate), quoted phrases, * (prefix) and parentheses."
+        },
+        "categories": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated categories to include."
+        },
+        "domains": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated domains to include."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated language codes to include."
+        },
+        "published_after": {
+          "type": "string",
+          "in": "query",
+          "description": "Only articles published after this date or time."
+        },
+        "published_before": {
+          "type": "string",
+          "in": "query",
+          "description": "Only articles published before this date or time."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Articles per request. Maximum depends on your plan."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number for paging through results."
+        }
+      }
+    },
+    {
+      "name": "get_headlines",
+      "description": "Get headlines grouped by category, by locale, language or publication date (Standard plan and above).",
+      "method": "GET",
+      "path": "/v1/news/headlines",
+      "params": {
+        "locale": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated country codes to include. Default is all countries."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated language codes to include."
+        },
+        "published_on": {
+          "type": "string",
+          "in": "query",
+          "description": "Headlines for articles published on this date (Y-m-d)."
+        },
+        "headlines_per_category": {
+          "type": "integer",
+          "in": "query",
+          "description": "Articles per category, maximum 10, default 6."
+        }
+      }
+    },
+    {
+      "name": "list_sources",
+      "description": "List the news sources available in TheNewsAPI, filtered by category or language.",
+      "method": "GET",
+      "path": "/v1/news/sources",
+      "params": {
+        "categories": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated categories to include."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated language codes to include."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number. The page size is fixed at 50."
+        }
+      }
+    }
+  ]
+}

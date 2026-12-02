@@ -1,0 +1,247 @@
+{
+  "id": "digitallinguistics",
+  "name": "Digital Linguistics",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.digitallinguistics.io/v0",
+  "docs": "https://raw.githubusercontent.com/digitallinguistics/api/master/public/swagger",
+  "use_case": "The Digital Linguistics (DLx) REST API",
+  "domain": "digitallinguistics.io",
+  "aliases": [
+    "text",
+    "dlx",
+    "digitallinguistics"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/digitallinguistics/api/master/public/swagger",
+    "steps": [
+      "Sign in to Digital Linguistics and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_languages"
+  },
+  "connect_prompt": "Connect Digital Linguistics to Even: call connect_begin(\"digitallinguistics\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DIGITALLINGUISTICS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_languages",
+      "description": "Get all Languages (GET /languages)",
+      "method": "GET",
+      "path": "/languages",
+      "params": {
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Setting the deleted option to true will return results that have been marked for deletion, but not yet deleted from the database. Otherwise requests for a r"
+        },
+        "public": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter to true to include all publicly-accessible resources, not just those that the user is listed as an Owner, Contributor, or Viewer for."
+        }
+      }
+    },
+    {
+      "name": "get_lexemes",
+      "description": "Get all Lexemes (GET /lexemes)",
+      "method": "GET",
+      "path": "/lexemes",
+      "params": {
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Setting the deleted option to true will return results that have been marked for deletion, but not yet deleted from the database. Otherwise requests for a r"
+        },
+        "languageID": {
+          "type": "string",
+          "in": "query",
+          "description": "The ID of the Language to perform the operation on"
+        },
+        "public": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter to true to include all publicly-accessible resources, not just those that the user is listed as an Owner, Contributor, or Viewer for."
+        }
+      }
+    },
+    {
+      "name": "get_language",
+      "description": "Retrieve a Language by ID",
+      "method": "GET",
+      "path": "/languages/{languageID}",
+      "params": {
+        "languageID": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Language to perform the operation on"
+        },
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Setting the deleted option to true will return results that have been marked for deletion, but not yet deleted from the database. Otherwise requests for a r"
+        }
+      },
+      "required": [
+        "languageID"
+      ]
+    },
+    {
+      "name": "get_lexeme",
+      "description": "Get a Lexeme by ID (GET /lexemes/{lexemeID})",
+      "method": "GET",
+      "path": "/lexemes/{lexemeID}",
+      "params": {
+        "lexemeID": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Lexeme to perform the operation on"
+        },
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Setting the deleted option to true will return results that have been marked for deletion, but not yet deleted from the database. Otherwise requests for a r"
+        }
+      },
+      "required": [
+        "lexemeID"
+      ]
+    },
+    {
+      "name": "add_language",
+      "description": "Add a new Language (POST /languages)",
+      "method": "POST",
+      "path": "/languages",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "add_lexeme",
+      "description": "Add a new Lexeme (POST /lexemes)",
+      "method": "POST",
+      "path": "/lexemes",
+      "params": {
+        "languageID": {
+          "type": "string",
+          "in": "query",
+          "description": "The ID of the Language to perform the operation on"
+        }
+      }
+    },
+    {
+      "name": "upsert_language",
+      "description": "Upsert (create or replace) a Language",
+      "method": "PUT",
+      "path": "/languages",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "upsert_lexeme",
+      "description": "Upsert (add or replace) a Lexeme",
+      "method": "PUT",
+      "path": "/lexemes",
+      "params": {
+        "languageID": {
+          "type": "string",
+          "in": "query",
+          "description": "The ID of the Language to perform the operation on"
+        }
+      }
+    },
+    {
+      "name": "get_lexemes_by_language",
+      "description": "Get all Lexemes for a Language",
+      "method": "GET",
+      "path": "/languages/{languageID}/lexemes",
+      "params": {
+        "languageID": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Language to perform the operation on"
+        },
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Setting the deleted option to true will return results that have been marked for deletion, but not yet deleted from the database. Otherwise requests for a r"
+        },
+        "public": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter to true to include all publicly-accessible resources, not just those that the user is listed as an Owner, Contributor, or Viewer for."
+        }
+      },
+      "required": [
+        "languageID"
+      ]
+    },
+    {
+      "name": "update_lexeme",
+      "description": "Perform a partial update on a Lexeme",
+      "method": "PATCH",
+      "path": "/lexemes/{lexemeID}",
+      "params": {
+        "lexemeID": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Lexeme to perform the operation on"
+        }
+      },
+      "required": [
+        "lexemeID"
+      ]
+    },
+    {
+      "name": "get_lexeme_by_language",
+      "description": "Get a Lexeme by ID (GET /languages/{languageID}/lexemes/{lexemeID})",
+      "method": "GET",
+      "path": "/languages/{languageID}/lexemes/{lexemeID}",
+      "params": {
+        "languageID": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Language to perform the operation on"
+        },
+        "lexemeID": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Lexeme to perform the operation on"
+        },
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Setting the deleted option to true will return results that have been marked for deletion, but not yet deleted from the database. Otherwise requests for a r"
+        }
+      },
+      "required": [
+        "languageID",
+        "lexemeID"
+      ]
+    },
+    {
+      "name": "delete_lexeme",
+      "description": "Delete a Lexeme by ID (DELETE /lexemes/{lexemeID})",
+      "method": "DELETE",
+      "path": "/lexemes/{lexemeID}",
+      "params": {
+        "lexemeID": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the Lexeme to perform the operation on"
+        }
+      },
+      "required": [
+        "lexemeID"
+      ]
+    }
+  ]
+}

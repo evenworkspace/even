@@ -1,0 +1,64 @@
+{
+  "id": "paypi-emailverify",
+  "name": "EmailVerify",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://ev.apis.paypi.dev",
+  "docs": "https://paypi-default-images.s3.eu-west-1.amazonaws.com",
+  "use_case": "OTP email verification API by PayPI.",
+  "domain": "paypi.dev",
+  "aliases": [
+    "email",
+    "emailverify",
+    "paypi"
+  ],
+  "key_guide": {
+    "url": "https://paypi-default-images.s3.eu-west-1.amazonaws.com",
+    "steps": [
+      "Sign in to EmailVerify and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect EmailVerify to Even: call connect_begin(\"paypi-emailverify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PAYPI_EMAILVERIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "post_check_code",
+      "description": "Check verification code (POST /checkCode)",
+      "method": "POST",
+      "path": "/checkCode",
+      "body": "json",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "body"
+        },
+        "email": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "post_send_code",
+      "description": "Send verification code (POST /sendCode)",
+      "method": "POST",
+      "path": "/sendCode",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    }
+  ]
+}

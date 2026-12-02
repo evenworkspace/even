@@ -1,0 +1,559 @@
+{
+  "id": "wordnik",
+  "name": "Wordnik",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.wordnik.com/v4",
+  "docs": "https://developer.wordnik.com/api-docs",
+  "use_case": "Wordnik is the worlds biggest online English dictionary, by number of words",
+  "domain": "wordnik.com",
+  "aliases": [
+    "text",
+    "wordnik"
+  ],
+  "key_guide": {
+    "url": "https://developer.wordnik.com/api-docs",
+    "steps": [
+      "Sign in to Wordnik and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_random_word"
+  },
+  "connect_prompt": "Connect Wordnik to Even: call connect_begin(\"wordnik\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WORDNIK_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_audio",
+      "description": "Fetches audio metadata for a word.",
+      "method": "GET",
+      "path": "/word.json/{word}/audio",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "Word to get audio for."
+        },
+        "useCanonical": {
+          "type": "string",
+          "in": "query",
+          "description": "If true will try to return the correct word root ('cats' - 'cat'). If false returns exactly what was requested."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        }
+      },
+      "required": [
+        "word"
+      ]
+    },
+    {
+      "name": "get_random_word",
+      "description": "Returns a single random WordObject",
+      "method": "GET",
+      "path": "/words.json/randomWord",
+      "params": {
+        "hasDictionaryDef": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return words with dictionary definitions"
+        },
+        "includePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "CSV part-of-speech values to include (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix, article, auxi"
+        },
+        "excludePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "CSV part-of-speech values to exclude (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix, article, auxi"
+        },
+        "minCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum corpus frequency for terms"
+        },
+        "maxCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum corpus frequency for terms"
+        },
+        "minDictionaryCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum dictionary count"
+        },
+        "maxDictionaryCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum dictionary count"
+        },
+        "minLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum word length"
+        },
+        "maxLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum word length"
+        }
+      }
+    },
+    {
+      "name": "get_definitions",
+      "description": "Return definitions for a word",
+      "method": "GET",
+      "path": "/word.json/{word}/definitions",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "Word to return definitions for"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        },
+        "partOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "CSV list of part-of-speech types"
+        },
+        "includeRelated": {
+          "type": "string",
+          "in": "query",
+          "description": "Return related words with definitions"
+        },
+        "sourceDictionaries": {
+          "type": "array",
+          "in": "query",
+          "description": "Source dictionary to return definitions from. If 'all' is received, results are returned from all sources. If multiple values are received (e.g. 'century,wikti"
+        },
+        "useCanonical": {
+          "type": "string",
+          "in": "query",
+          "description": "If true will try to return the correct word root ('cats' - 'cat'). If false returns exactly what was requested."
+        },
+        "includeTags": {
+          "type": "string",
+          "in": "query",
+          "description": "Return a closed set of XML tags in response"
+        }
+      },
+      "required": [
+        "word"
+      ]
+    },
+    {
+      "name": "get_random_words",
+      "description": "Returns an array of random WordObjects",
+      "method": "GET",
+      "path": "/words.json/randomWords",
+      "params": {
+        "hasDictionaryDef": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return words with dictionary definitions"
+        },
+        "includePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "CSV part-of-speech values to include (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix, article, auxi"
+        },
+        "excludePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "CSV part-of-speech values to exclude (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix, article, auxi"
+        },
+        "minCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum corpus frequency for terms"
+        },
+        "maxCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum corpus frequency for terms"
+        },
+        "minDictionaryCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum dictionary count"
+        },
+        "maxDictionaryCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum dictionary count"
+        },
+        "minLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum word length"
+        },
+        "maxLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum word length"
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Attribute to sort by"
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        }
+      }
+    },
+    {
+      "name": "get_etymologies",
+      "description": "Fetches etymology data (GET /word.json/{word}/etymologies)",
+      "method": "GET",
+      "path": "/word.json/{word}/etymologies",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "Word to return"
+        },
+        "useCanonical": {
+          "type": "string",
+          "in": "query",
+          "description": "If true will try to return the correct word root ('cats' - 'cat'). If false returns exactly what was requested."
+        }
+      },
+      "required": [
+        "word"
+      ]
+    },
+    {
+      "name": "reverse_dictionary",
+      "description": "Reverse dictionary search",
+      "method": "GET",
+      "path": "/words.json/reverseDictionary",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term"
+        },
+        "findSenseForWord": {
+          "type": "string",
+          "in": "query",
+          "description": "Restricts words and finds closest sense"
+        },
+        "includeSourceDictionaries": {
+          "type": "string",
+          "in": "query",
+          "description": "Only include these comma-delimited source dictionaries"
+        },
+        "excludeSourceDictionaries": {
+          "type": "string",
+          "in": "query",
+          "description": "Exclude these comma-delimited source dictionaries"
+        },
+        "includePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "Only include these comma-delimited parts of speech (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix,"
+        },
+        "excludePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "Exclude these comma-delimited parts of speech (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix, arti"
+        },
+        "minCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum corpus frequency for terms"
+        },
+        "maxCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum corpus frequency for terms"
+        },
+        "minLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum word length"
+        },
+        "maxLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum word length"
+        },
+        "expandTerms": {
+          "type": "string",
+          "in": "query",
+          "description": "Expand terms"
+        },
+        "includeTags": {
+          "type": "string",
+          "in": "query",
+          "description": "Return a closed set of XML tags in response"
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Attribute to sort by"
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction"
+        },
+        "skip": {
+          "type": "string",
+          "in": "query",
+          "description": "Results to skip"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_examples",
+      "description": "Returns examples for a word",
+      "method": "GET",
+      "path": "/word.json/{word}/examples",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "Word to return examples for"
+        },
+        "includeDuplicates": {
+          "type": "string",
+          "in": "query",
+          "description": "Show duplicate examples from different sources"
+        },
+        "useCanonical": {
+          "type": "string",
+          "in": "query",
+          "description": "If true will try to return the correct word root ('cats' - 'cat'). If false returns exactly what was requested."
+        },
+        "skip": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to skip"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        }
+      },
+      "required": [
+        "word"
+      ]
+    },
+    {
+      "name": "get_word_of_the_day",
+      "description": "Returns a specific WordOfTheDay",
+      "method": "GET",
+      "path": "/words.json/wordOfTheDay",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Fetches by date in yyyy-MM-dd"
+        }
+      }
+    },
+    {
+      "name": "get_word_frequency",
+      "description": "Returns word usage over time",
+      "method": "GET",
+      "path": "/word.json/{word}/frequency",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "Word to return"
+        },
+        "useCanonical": {
+          "type": "string",
+          "in": "query",
+          "description": "If true will try to return the correct word root ('cats' - 'cat'). If false returns exactly what was requested."
+        },
+        "startYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Starting Year"
+        },
+        "endYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Ending Year"
+        }
+      },
+      "required": [
+        "word"
+      ]
+    },
+    {
+      "name": "search_words",
+      "description": "Searches words (GET /words.json/search/{query})",
+      "method": "GET",
+      "path": "/words.json/search/{query}",
+      "params": {
+        "allowRegex": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term is a Regular Expression"
+        },
+        "query": {
+          "type": "string",
+          "in": "path",
+          "description": "Search query"
+        },
+        "caseSensitive": {
+          "type": "string",
+          "in": "query",
+          "description": "Search case sensitive"
+        },
+        "includePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "Only include these comma-delimited parts of speech (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix,"
+        },
+        "excludePartOfSpeech": {
+          "type": "string",
+          "in": "query",
+          "description": "Exclude these comma-delimited parts of speech (allowable values are noun, adjective, verb, adverb, interjection, pronoun, preposition, abbreviation, affix, arti"
+        },
+        "minCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum corpus frequency for terms"
+        },
+        "maxCorpusCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum corpus frequency for terms"
+        },
+        "minDictionaryCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum number of dictionary entries for words returned"
+        },
+        "maxDictionaryCount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum dictionary definition count"
+        },
+        "minLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum word length"
+        },
+        "maxLength": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum word length"
+        },
+        "skip": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to skip"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_hyphenation",
+      "description": "Returns syllable information for a word",
+      "method": "GET",
+      "path": "/word.json/{word}/hyphenation",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "Word to get syllables for"
+        },
+        "useCanonical": {
+          "type": "string",
+          "in": "query",
+          "description": "If true will try to return a correct word root ('cats' - 'cat'). If false returns exactly what was requested."
+        },
+        "sourceDictionary": {
+          "type": "string",
+          "in": "query",
+          "description": "Get from a single dictionary. Valid options: ahd-5, century, wiktionary, webster, and wordnet."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        }
+      },
+      "required": [
+        "word"
+      ]
+    },
+    {
+      "name": "get_phrases",
+      "description": "Fetches bi-gram phrases for a word",
+      "method": "GET",
+      "path": "/word.json/{word}/phrases",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "Word to fetch phrases for"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return"
+        },
+        "wlmi": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum WLMI for the phrase"
+        },
+        "useCanonical": {
+          "type": "string",
+          "in": "query",
+          "description": "If true will try to return the correct word root ('cats' - 'cat'). If false returns exactly what was requested."
+        }
+      },
+      "required": [
+        "word"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "compsapi",
+  "name": "CompsAPI",
+  "version": "0.1.0",
+  "category": "shopping",
+  "base_url": "https://api.compsapi.com",
+  "docs": "https://compsapi.com/docs",
+  "use_case": "Look up sold eBay listings with three years of price history, active eBay listings, and comparable sale price stats, plus check the daily usage.",
+  "domain": "compsapi.com",
+  "aliases": [
+    "ebay sold",
+    "comps",
+    "resale prices",
+    "price history",
+    "card prices"
+  ],
+  "key_guide": {
+    "url": "https://app.compsapi.com",
+    "steps": [
+      "Sign up in the console at app.compsapi.com. The free plan gives 100 requests a month with no card.",
+      "Create an API key from the console.",
+      "Copy the key. It is sent in the X-API-Key header.",
+      "Paste the key into Even when connecting CompsAPI. Keep it server side only."
+    ],
+    "key_hint": "CompsAPI API key"
+  },
+  "headers": {
+    "User-Agent": "even-connect/0.1.0"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect CompsAPI to Even: call connect_begin(\"compsapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COMPSAPI_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_usage",
+      "description": "Show searches used today, the daily cap and key expiry. This call does not count toward the limit.",
+      "method": "GET",
+      "path": "/v1/usage"
+    },
+    {
+      "name": "get_comps",
+      "description": "Get price stats and the 10 newest matching sold eBay listings for a search query.",
+      "method": "GET",
+      "path": "/v1/comps",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query, for example a card name and set."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Lookback window in days, default 90."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_sold_listings",
+      "description": "List sold eBay listings for a search query, newest first, with up to three years of history.",
+      "method": "GET",
+      "path": "/v1/sold",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query, max 300 characters."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Lookback window in days, from 1 to 1095."
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, from 10 to 240."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_active_listings",
+      "description": "List eBay US listings currently for sale matching a search query.",
+      "method": "GET",
+      "path": "/v1/active",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query, max 300 characters."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "best_match, newly_listed, ending_soonest, price_asc or price_desc."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, from 10 to 200."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_health",
+      "description": "Check CompsAPI service status. This endpoint needs no key.",
+      "method": "GET",
+      "path": "/v1/health"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "id": "smartlead",
+  "name": "Smartlead",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://server.smartlead.ai/api/v1",
+  "docs": "https://api.smartlead.ai",
+  "use_case": "List cold-email campaigns, look up one campaign with its tags, and pull per-campaign engagement statistics such as opens, clicks and replies.",
+  "domain": "smartlead.ai",
+  "aliases": [
+    "cold email",
+    "outreach",
+    "campaigns",
+    "email sequences",
+    "lead outreach"
+  ],
+  "key_guide": {
+    "url": "https://api.smartlead.ai",
+    "steps": [
+      "Log in to your Smartlead dashboard.",
+      "Open Settings and find the API key section.",
+      "Copy your API key.",
+      "Paste it into Even when prompted."
+    ],
+    "key_hint": "Smartlead API key (sent as api_key query parameter)"
+  },
+  "verify": {
+    "tool": "list_campaigns"
+  },
+  "connect_prompt": "Connect Smartlead to Even: call connect_begin(\"smartlead\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SMARTLEAD_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_campaigns",
+      "description": "List all email campaigns in the Smartlead account.",
+      "method": "GET",
+      "path": "/campaigns/",
+      "params": {}
+    },
+    {
+      "name": "get_campaign",
+      "description": "Get a single Smartlead campaign by its numeric id.",
+      "method": "GET",
+      "path": "/campaigns/{campaign_id}",
+      "params": {
+        "campaign_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The campaign id."
+        },
+        "include_tags": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include campaign tags in the response (default false)."
+        }
+      },
+      "required": [
+        "campaign_id"
+      ]
+    },
+    {
+      "name": "get_campaign_statistics",
+      "description": "Get per-lead statistics for a campaign, filterable by sequence step, email status and date range.",
+      "method": "GET",
+      "path": "/campaigns/{campaign_id}/statistics",
+      "params": {
+        "campaign_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The campaign id."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pagination offset (default 0)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Records to return (default 100, max 1000)."
+        },
+        "email_sequence_number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter by sequence step, 1 to 20."
+        },
+        "email_status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by status: opened, clicked, replied, unsubscribed or bounced."
+        },
+        "sent_time_start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start of the sent-time range, ISO format."
+        },
+        "sent_time_end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End of the sent-time range, ISO format."
+        }
+      },
+      "required": [
+        "campaign_id"
+      ]
+    }
+  ]
+}

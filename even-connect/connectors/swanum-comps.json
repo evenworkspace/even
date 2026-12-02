@@ -1,0 +1,148 @@
+{
+  "id": "swanum-comps",
+  "name": "Swanum Comps",
+  "version": "0.1.0",
+  "category": "shopping",
+  "base_url": "https://swanum.com/comps/api/v1",
+  "docs": "https://swanum.com/comps/docs",
+  "use_case": "Look up sold resale prices on Vinted across seven European countries and eBay US, compare markets, and set up sold-price alerts or watches.",
+  "domain": "swanum.com",
+  "aliases": [
+    "vinted",
+    "resale prices",
+    "sold prices",
+    "comps",
+    "ebay"
+  ],
+  "key_guide": {
+    "url": "https://swanum.com/comps/signup",
+    "steps": [
+      "Enter your email on the signup page. No password or card is needed.",
+      "Copy the first key shown on the dashboard. It is shown once.",
+      "Keys start with sc_live_.",
+      "If you lose a key, revoke it and create a new one in the dashboard."
+    ],
+    "key_hint": "sc_live_... (Swanum API key)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Swanum Comps to Even: call connect_begin(\"swanum-comps\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SWANUM_COMPS_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_sold_items",
+      "description": "Get sold-item statistics and individual Vinted sales for a search, with median and price range.",
+      "method": "GET",
+      "path": "/vinted/sold",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search words, 2 to 200 characters."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Market: FR, DE, UK, IT, ES, NL or PL. Default FR."
+        },
+        "brand": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional exact brand filter."
+        },
+        "size": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional exact size filter."
+        },
+        "condition": {
+          "type": "string",
+          "in": "query",
+          "description": "new, used or any. Default any."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Look-back window in days, 1 to 365. Default 90."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max sales returned, 1 to 240. Default 50."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "compare_markets",
+      "description": "Run one search across all seven Vinted countries and compare the results.",
+      "method": "GET",
+      "path": "/vinted/compare",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search words."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Your home market, listed first."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Look-back window in days, 1 to 365. Default 90."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Show your plan, quota and remaining requests. Does not count against quota.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    },
+    {
+      "name": "list_alerts",
+      "description": "List the sold-price alerts on this account.",
+      "method": "GET",
+      "path": "/alerts",
+      "params": {}
+    },
+    {
+      "name": "create_watch",
+      "description": "Watch a search and get at most one email per day when new sales appear.",
+      "method": "POST",
+      "path": "/watches",
+      "body": "json",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "body",
+          "description": "Search words to watch."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Market code, for example FR or DE."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

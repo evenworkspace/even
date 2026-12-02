@@ -1,0 +1,120 @@
+{
+  "id": "opper",
+  "name": "Opper",
+  "version": "0.1.0",
+  "category": "Machine Learning",
+  "base_url": "https://api.opper.ai/v3/compat",
+  "docs": "https://docs.opper.ai/build/gateway/drop-in-sdks",
+  "use_case": "Send chat, embedding and classification requests through an EU-hosted gateway to 700+ models from 50+ providers.",
+  "domain": "opper.ai",
+  "aliases": [
+    "llm gateway",
+    "ai models",
+    "openai compatible",
+    "embeddings",
+    "classification"
+  ],
+  "key_guide": {
+    "url": "https://docs.opper.ai/build/gateway/drop-in-sdks",
+    "steps": [
+      "Sign in to the Opper dashboard.",
+      "Create an API key for the project.",
+      "Copy the key; it is sent as a Bearer token."
+    ]
+  },
+  "verify": {
+    "tool": "list_models"
+  },
+  "connect_prompt": "Connect Opper to Even: call connect_begin(\"opper\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPPER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List the models available through the Anthropic Models list-compatible endpoint.",
+      "method": "GET",
+      "path": "/v1/models",
+      "params": {}
+    },
+    {
+      "name": "chat_completion",
+      "description": "Send an OpenAI Chat Completions-compatible request to a provider-prefixed model.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Provider-prefixed model, for example openai/gpt-5-mini."
+        },
+        "messages": {
+          "type": "array",
+          "in": "body",
+          "description": "Chat messages as objects with role and content."
+        }
+      },
+      "required": [
+        "model",
+        "messages"
+      ]
+    },
+    {
+      "name": "create_embedding",
+      "description": "Create embeddings for text through the OpenAI Embeddings-compatible endpoint.",
+      "method": "POST",
+      "path": "/embeddings",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Provider-prefixed embedding model."
+        },
+        "input": {
+          "type": "string",
+          "in": "body",
+          "description": "Text or list of texts to embed."
+        }
+      },
+      "required": [
+        "model",
+        "input"
+      ]
+    },
+    {
+      "name": "classify_decision",
+      "description": "Classify or score an input against a set of questions using the OpenAI Decisions-format endpoint.",
+      "method": "POST",
+      "path": "/decisions",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Provider-prefixed model."
+        },
+        "input": {
+          "type": "string",
+          "in": "body",
+          "description": "The text or item to evaluate."
+        },
+        "questions": {
+          "type": "array",
+          "in": "body",
+          "description": "Questions to answer about the input."
+        }
+      },
+      "required": [
+        "model",
+        "input",
+        "questions"
+      ]
+    }
+  ]
+}

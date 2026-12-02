@@ -1,0 +1,166 @@
+{
+  "id": "keirolabs",
+  "name": "Keirolabs",
+  "version": "0.1.0",
+  "category": "search",
+  "base_url": "https://api.keirolabs.cloud",
+  "docs": "https://docs.keirolabs.cloud",
+  "use_case": "Run web searches, extract clean page content to markdown, and get cited answers for AI agents.",
+  "domain": "keirolabs.cloud",
+  "aliases": [
+    "keiro",
+    "web search",
+    "citations",
+    "extraction",
+    "ai search"
+  ],
+  "key_guide": {
+    "url": "https://platform.keirolabs.cloud/dashboard/keys",
+    "steps": [
+      "Sign up at platform.keirolabs.cloud.",
+      "Open Dashboard then API Keys.",
+      "Create a key and copy it; it is shown once."
+    ],
+    "key_hint": "keiro_... (Keiro API key)"
+  },
+  "connect_prompt": "Connect Keirolabs to Even: call connect_begin(\"keirolabs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KEIROLABS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Web search that reads pages and returns ranked results with highlights.",
+      "method": "POST",
+      "path": "/api/v2/search",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "The search query, 1-400 characters."
+        },
+        "count": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of results, 1-10."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_lite",
+      "description": "The cheapest raw web search: title, URL and snippet per result.",
+      "method": "POST",
+      "path": "/api/v2/search/lite",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "The search query, 1-500 characters."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "Search tab: web, images or videos."
+        },
+        "count": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results to return, 1-20."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "extract",
+      "description": "Extract clean markdown or text content from a specific URL.",
+      "method": "POST",
+      "path": "/api/v2/extract",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Fully-qualified http(s) URL to extract."
+        },
+        "mode": {
+          "type": "string",
+          "in": "body",
+          "description": "Extraction mode: medium (default), deep or heavy."
+        },
+        "objective": {
+          "type": "string",
+          "in": "body",
+          "description": "Keep only text relevant to this goal."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "answer",
+      "description": "Return an LLM-synthesized answer to a question with cited sources.",
+      "method": "POST",
+      "path": "/api/v2/answer",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "The question to answer."
+        },
+        "stream": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Stream via Server-Sent Events. Default true."
+        },
+        "noCache": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Bypass the search cache. Default false."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "sitemap",
+      "description": "List every URL a site publishes from its robots.txt and sitemaps.",
+      "method": "POST",
+      "path": "/api/v2/sitemap",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Domain or site URL, e.g. stripe.com."
+        },
+        "path_prefix": {
+          "type": "string",
+          "in": "body",
+          "description": "Only return URLs whose path starts with this."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max URLs returned. Default and max 50000."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

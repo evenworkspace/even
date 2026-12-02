@@ -1,0 +1,87 @@
+{
+  "id": "lix-li",
+  "name": "Lix.li",
+  "version": "0.1.0",
+  "category": "url-shorteners",
+  "base_url": "https://lix.li/api/1.0",
+  "docs": "https://lix.li/api",
+  "use_case": "Create short links, list and inspect links and their groups, and check account profile and plan limits on Lix.li.",
+  "domain": "lix.li",
+  "aliases": [
+    "url shortener",
+    "short links",
+    "qr codes",
+    "link tracking",
+    "utm"
+  ],
+  "key_guide": {
+    "url": "https://lix.li/registration",
+    "steps": [
+      "Create an account at Lix.li (Create Account).",
+      "Open the Lix.li dashboard and create an API key (keys are created, rotated and revoked there).",
+      "Copy the key; it starts with lix_live_."
+    ],
+    "key_hint": "lix_live_... (Lix.li API key)"
+  },
+  "verify": {
+    "tool": "get_profile"
+  },
+  "connect_prompt": "Connect Lix.li to Even: call connect_begin(\"lix-li\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LIX_LI_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "create_short_link",
+      "description": "Create a short link for a destination URL, with optional alias and tags.",
+      "method": "POST",
+      "path": "/links",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination URL to shorten."
+        },
+        "alias": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional custom alias for the short link."
+        },
+        "tags": {
+          "type": "array",
+          "in": "body",
+          "description": "Optional tags to attach to the link."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "list_links",
+      "description": "List the short links on the account.",
+      "method": "GET",
+      "path": "/links",
+      "params": {}
+    },
+    {
+      "name": "list_groups",
+      "description": "List the link groups on the account.",
+      "method": "GET",
+      "path": "/groups",
+      "params": {}
+    },
+    {
+      "name": "get_profile",
+      "description": "Get the account profile with plan limits and usage.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    }
+  ]
+}

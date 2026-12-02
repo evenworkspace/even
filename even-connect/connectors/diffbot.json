@@ -1,0 +1,99 @@
+{
+  "id": "diffbot",
+  "name": "Diffbot",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.diffbot.com",
+  "docs": "https://www.diffbot.com/docs/",
+  "use_case": "Extract clean article text, metadata and tags from any web page, or auto-classify a page and extract its structured content.",
+  "domain": "diffbot.com",
+  "aliases": [
+    "web extraction",
+    "article extraction",
+    "scraping",
+    "web data",
+    "page parser"
+  ],
+  "key_guide": {
+    "url": "https://app.diffbot.com/get-started",
+    "steps": [
+      "Register for a free account at app.diffbot.com/get-started.",
+      "Open the Diffbot dashboard at app.diffbot.com.",
+      "Copy your token from the link in the top-right corner.",
+      "Paste the token into Even when prompted."
+    ],
+    "key_hint": "Diffbot API token (sent as token query parameter)"
+  },
+  "connect_prompt": "Connect Diffbot to Even: call connect_begin(\"diffbot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DIFFBOT_API_KEY",
+    "in": "query",
+    "query": "token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "extract_article",
+      "description": "Extract the main article text, title, author and metadata from a web page URL.",
+      "method": "GET",
+      "path": "/v3/article",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL of the page to extract."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Extra comma-separated fields: links, extlinks, meta, querystring, breadcrumb, quotes."
+        },
+        "paging": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Join multi-page articles into one result (default false)."
+        },
+        "maxTags": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of auto-generated tags (default 10)."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "analyze_page",
+      "description": "Automatically classify a web page (article, product, discussion, image, video, list or event) and extract its structured data.",
+      "method": "GET",
+      "path": "/v3/analyze",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "URL-encoded web page to analyze."
+        },
+        "mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit extraction to one page type: article, product, discussion, image, video, list or event."
+        },
+        "fallback": {
+          "type": "string",
+          "in": "query",
+          "description": "API to use when the page is classified as other. Same values as mode."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Extra comma-separated fields: links, extlinks, meta, querystring, breadcrumb."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

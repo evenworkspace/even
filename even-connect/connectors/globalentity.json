@@ -1,0 +1,248 @@
+{
+  "id": "globalentity",
+  "name": "GlobalEntity",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://www.globalentityapi.com",
+  "docs": "https://www.globalentityapi.com/docs",
+  "use_case": "Search official company registers across Europe, verify VAT, EORI and LEI numbers, and read ownership and insolvency data.",
+  "domain": "globalentityapi.com",
+  "aliases": [
+    "company registry",
+    "lei",
+    "vat validation",
+    "kyb",
+    "ownership"
+  ],
+  "key_guide": {
+    "url": "https://www.globalentityapi.com",
+    "steps": [
+      "Subscribe to the Enterprise or Partner plan to get REST API access.",
+      "Open the console and go to Account, then Developers.",
+      "Copy your API key; it starts with gea_live_ and is also sent in your welcome email.",
+      "Send it in the x-api-key header on every request."
+    ],
+    "key_hint": "gea_live_... (GlobalEntity API key)"
+  },
+  "verify": {
+    "tool": "list_vat_rates"
+  },
+  "connect_prompt": "Connect GlobalEntity to Even: call connect_begin(\"globalentity\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GLOBALENTITY_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_companies",
+      "description": "Search a national company register by name, registration number or industry.",
+      "method": "GET",
+      "path": "/api/registry/search",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country label, e.g. Norway or Danmark."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name or registration number."
+        },
+        "active": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to 1 to return only active companies."
+        },
+        "nace": {
+          "type": "string",
+          "in": "query",
+          "description": "NACE code to browse by."
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "City or place filter where supported."
+        }
+      },
+      "required": [
+        "country"
+      ]
+    },
+    {
+      "name": "verify_identifier",
+      "description": "Validate an EU VAT number, EORI number or LEI against its official source.",
+      "method": "GET",
+      "path": "/api/verify",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "One of vat, eori or lei."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code, e.g. IE."
+        },
+        "number": {
+          "type": "string",
+          "in": "query",
+          "description": "The VAT, EORI or LEI value to check."
+        }
+      },
+      "required": [
+        "type",
+        "number"
+      ]
+    },
+    {
+      "name": "resolve_company",
+      "description": "Resolve a company into a golden record with an identity Trust Score.",
+      "method": "POST",
+      "path": "/api/company/resolve",
+      "body": "json",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Country name or ISO code."
+        },
+        "orgNr": {
+          "type": "string",
+          "in": "body",
+          "description": "National registration number."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Company name."
+        },
+        "lei": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional known LEI to anchor the record."
+        }
+      },
+      "required": [
+        "country"
+      ]
+    },
+    {
+      "name": "get_ownership",
+      "description": "Get the control chain, shareholders and UBO candidates for a company.",
+      "method": "GET",
+      "path": "/api/company/ownership",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country name or ISO code."
+        },
+        "orgNr": {
+          "type": "string",
+          "in": "query",
+          "description": "National registration number."
+        },
+        "lei": {
+          "type": "string",
+          "in": "query",
+          "description": "LEI code, if known."
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name to resolve the LEI."
+        }
+      }
+    },
+    {
+      "name": "get_corporate_relationships",
+      "description": "Get the parent, ultimate parent and subsidiaries of a company.",
+      "method": "POST",
+      "path": "/api/company/relationships",
+      "body": "json",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Country name or ISO code."
+        },
+        "orgNr": {
+          "type": "string",
+          "in": "body",
+          "description": "National registration number."
+        },
+        "lei": {
+          "type": "string",
+          "in": "body",
+          "description": "LEI code, if known."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Company name to help resolve the LEI."
+        }
+      }
+    },
+    {
+      "name": "check_insolvency",
+      "description": "Get the official bankruptcy and liquidation state of a company.",
+      "method": "GET",
+      "path": "/api/company/insolvency",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code, e.g. NO."
+        },
+        "orgNr": {
+          "type": "string",
+          "in": "query",
+          "description": "National registration number."
+        }
+      },
+      "required": [
+        "country",
+        "orgNr"
+      ]
+    },
+    {
+      "name": "verify_iban",
+      "description": "Validate an IBAN and resolve its bank name and BIC.",
+      "method": "GET",
+      "path": "/api/company/iban",
+      "params": {
+        "iban": {
+          "type": "string",
+          "in": "query",
+          "description": "The IBAN to verify; spaces are ignored."
+        }
+      },
+      "required": [
+        "iban"
+      ]
+    },
+    {
+      "name": "list_vat_rates",
+      "description": "List statutory VAT rates per country, optionally for a given date.",
+      "method": "GET",
+      "path": "/api/vat-rates",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code or English country name."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD for rates in force then."
+        }
+      }
+    }
+  ]
+}

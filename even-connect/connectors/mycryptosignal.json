@@ -1,0 +1,117 @@
+{
+  "id": "mycryptosignal",
+  "name": "MyCryptoSignal",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://api.mycryptosignal.workers.dev",
+  "docs": "https://mycryptosignal.com/api/",
+  "use_case": "Read daily crypto direction signals, signal history, market and on-chain snapshots, prices and crypto news.",
+  "domain": "mycryptosignal.com",
+  "aliases": [
+    "crypto signals",
+    "direction signals",
+    "on-chain data",
+    "crypto news",
+    "crypto prices"
+  ],
+  "key_guide": {
+    "url": "https://mycryptosignal.com/api/",
+    "steps": [
+      "Open the API page at mycryptosignal.com/api and get an API key.",
+      "Copy the key, which starts with mcs_.",
+      "Store it as MYCRYPTOSIGNAL_API_KEY and send it in the X-API-Key header."
+    ],
+    "key_hint": "mcs_... key"
+  },
+  "verify": {
+    "tool": "list_news"
+  },
+  "connect_prompt": "Connect MyCryptoSignal to Even: call connect_begin(\"mycryptosignal\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MYCRYPTOSIGNAL_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_signals",
+      "description": "Get the latest daily direction signals, optionally filtered by action.",
+      "method": "GET",
+      "path": "/api/signals",
+      "params": {
+        "action": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by signal action."
+        }
+      }
+    },
+    {
+      "name": "get_signal_history",
+      "description": "Get the direction signal history for one coin over a number of days.",
+      "method": "GET",
+      "path": "/api/signals/history",
+      "params": {
+        "coin_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Coin id, for example bitcoin."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of days, default 30."
+        }
+      },
+      "required": [
+        "coin_id"
+      ]
+    },
+    {
+      "name": "get_market_snapshot",
+      "description": "Get the latest market snapshots, optionally for one symbol.",
+      "method": "GET",
+      "path": "/api/market",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "query",
+          "description": "Symbol to filter by, for example BTC."
+        }
+      }
+    },
+    {
+      "name": "get_onchain_snapshot",
+      "description": "Get the latest on-chain snapshots, optionally for one symbol.",
+      "method": "GET",
+      "path": "/api/onchain",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "query",
+          "description": "Symbol to filter by, for example BTC."
+        }
+      }
+    },
+    {
+      "name": "list_news",
+      "description": "List published crypto news items, optionally by category.",
+      "method": "GET",
+      "path": "/api/news",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "News category."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max items to return."
+        }
+      }
+    }
+  ]
+}

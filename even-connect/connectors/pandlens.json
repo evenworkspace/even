@@ -1,0 +1,153 @@
+{
+  "id": "pandlens",
+  "name": "Pandlens",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.pandlens.com",
+  "docs": "https://pandlens.nl/docs",
+  "use_case": "Look up Dutch addresses by postal code and house number, find the nearest address to a coordinate, and read area statistics for neighbourhoods, districts and municipalities.",
+  "domain": "pandlens.nl",
+  "aliases": [
+    "dutch addresses",
+    "postcode lookup",
+    "bag",
+    "energy label",
+    "neighbourhood data"
+  ],
+  "key_guide": {
+    "url": "https://pandlens.nl/signup",
+    "steps": [
+      "Open the free API key page at pandlens.nl/signup (self-serve, 100 lookups per month on the free plan).",
+      "Create the account and copy the API key shown.",
+      "Paste the key here. It is sent in the X-Api-Key header."
+    ],
+    "key_hint": "API key sent as X-Api-Key"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Pandlens to Even: call connect_begin(\"pandlens\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PANDLENS_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_usage",
+      "description": "Get the Pandlens usage and quota for your API key.",
+      "method": "GET",
+      "path": "/v2/usage",
+      "params": {}
+    },
+    {
+      "name": "lookup_address",
+      "description": "Look up Dutch addresses by postal code and house number.",
+      "method": "GET",
+      "path": "/v2/addresses",
+      "params": {
+        "postcode": {
+          "type": "string",
+          "in": "query",
+          "description": "Dutch postal code, for example 1011AB."
+        },
+        "houseNumber": {
+          "type": "integer",
+          "in": "query",
+          "description": "House number."
+        },
+        "houseLetter": {
+          "type": "string",
+          "in": "query",
+          "description": "House letter, optional."
+        },
+        "addition": {
+          "type": "string",
+          "in": "query",
+          "description": "House number addition, optional."
+        }
+      },
+      "required": [
+        "postcode",
+        "houseNumber"
+      ]
+    },
+    {
+      "name": "get_address",
+      "description": "Get one Dutch address and its building data by its 16-digit BAG id.",
+      "method": "GET",
+      "path": "/v2/addresses/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "BAG id of the address, 16 digits."
+        },
+        "geometry": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include geometry in the response."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "find_nearest_address",
+      "description": "Find the nearest Dutch addresses to a longitude and latitude.",
+      "method": "GET",
+      "path": "/v2/addresses/nearest",
+      "params": {
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "maxDistance": {
+          "type": "number",
+          "in": "query",
+          "description": "Maximum distance in meters."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results."
+        }
+      },
+      "required": [
+        "lon",
+        "lat"
+      ]
+    },
+    {
+      "name": "get_area",
+      "description": "Get statistics for a neighbourhood, district, municipality, province or country.",
+      "method": "GET",
+      "path": "/v2/areas/{level}/{code}",
+      "params": {
+        "level": {
+          "type": "string",
+          "in": "path",
+          "description": "One of buurt, wijk, gemeente, provincie or land."
+        },
+        "code": {
+          "type": "string",
+          "in": "path",
+          "description": "Area code for the chosen level."
+        }
+      },
+      "required": [
+        "level",
+        "code"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "id": "network-data-labs",
+  "name": "Network Data Labs",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.networkdatalabs.com",
+  "docs": "https://www.networkdatalabs.com/docs",
+  "use_case": "Look up IP geolocation with accuracy radius, ASN, and flags for Tor exits, VPN networks and hosting, plus ASN details and bulk IP lookups.",
+  "domain": "networkdatalabs.com",
+  "aliases": [
+    "ip geolocation",
+    "vpn detection",
+    "asn lookup",
+    "ip intelligence",
+    "tor exit"
+  ],
+  "key_guide": {
+    "url": "https://www.networkdatalabs.com/docs",
+    "steps": [
+      "Open the Network Data Labs docs and follow the Sign up link to the dashboard.",
+      "Confirm your email. The key is issued after confirmation.",
+      "Copy the API key from the dashboard. It is sent as a Bearer token.",
+      "Paste the key into Even when connecting Network Data Labs."
+    ],
+    "key_hint": "Network Data Labs API key"
+  },
+  "verify": {
+    "tool": "get_my_account"
+  },
+  "connect_prompt": "Connect Network Data Labs to Even: call connect_begin(\"network-data-labs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NETWORK_DATA_LABS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_ip",
+      "description": "Get the full location, network and trait lookup for one IPv4 or IPv6 address.",
+      "method": "GET",
+      "path": "/v0/ip/{ip}",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "path",
+          "description": "IPv4 or IPv6 address to look up."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    },
+    {
+      "name": "lookup_own_ip",
+      "description": "Get the full lookup for the caller's own public IP address. Counts toward quota.",
+      "method": "GET",
+      "path": "/v0/ip"
+    },
+    {
+      "name": "lookup_asn",
+      "description": "Get Autonomous System details for an ASN such as 15169 or AS15169.",
+      "method": "GET",
+      "path": "/v0/asn/{asn}",
+      "params": {
+        "asn": {
+          "type": "string",
+          "in": "path",
+          "description": "ASN number, with or without the AS prefix."
+        }
+      },
+      "required": [
+        "asn"
+      ]
+    },
+    {
+      "name": "bulk_lookup_ips",
+      "description": "Look up up to 100 IP addresses in one request. Requires a paid plan.",
+      "method": "POST",
+      "path": "/v0/bulk",
+      "body": "json",
+      "params": {
+        "ips": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of up to 100 IP addresses."
+        }
+      },
+      "required": [
+        "ips"
+      ]
+    },
+    {
+      "name": "get_my_account",
+      "description": "Get the apparent IP, plan, usage and limits for this API key. Useful for validating a key.",
+      "method": "GET",
+      "path": "/v0/me"
+    }
+  ]
+}

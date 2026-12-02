@@ -1,0 +1,132 @@
+{
+  "id": "road511",
+  "name": "Road511",
+  "version": "0.1.0",
+  "category": "transportation",
+  "base_url": "https://api.road511.com/api/v1",
+  "docs": "https://road511.com/docs.html",
+  "use_case": "Query unified US and Canadian traffic data: road events, camera and sign features, bridge clearances and truck routes, filtered by jurisdiction or location.",
+  "domain": "road511.com",
+  "aliases": [
+    "traffic",
+    "road events",
+    "road closures",
+    "traffic cameras",
+    "truck routes"
+  ],
+  "key_guide": {
+    "url": "https://portal.road511.com/signup",
+    "steps": [
+      "Sign up at portal.road511.com/signup. The docs describe a free 14-day trial with 1,000 requests a day.",
+      "Open the portal and create an API key.",
+      "Copy the key. It is sent in the X-API-Key header.",
+      "Paste the key into Even when connecting Road511."
+    ],
+    "key_hint": "Road511 API key"
+  },
+  "verify": {
+    "tool": "list_events"
+  },
+  "connect_prompt": "Connect Road511 to Even: call connect_begin(\"road511\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ROAD511_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "List current road events such as closures and incidents, filtered by jurisdiction, type, severity or location.",
+      "method": "GET",
+      "path": "/events",
+      "params": {
+        "jurisdiction": {
+          "type": "string",
+          "in": "query",
+          "description": "Jurisdiction code, for example WA."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Event type filter."
+        },
+        "severity": {
+          "type": "string",
+          "in": "query",
+          "description": "Event severity filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results."
+        }
+      }
+    },
+    {
+      "name": "get_event",
+      "description": "Get one road event by its id.",
+      "method": "GET",
+      "path": "/events/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_features",
+      "description": "List map features such as cameras, signs, bridge clearances or truck routes, by type or group.",
+      "method": "GET",
+      "path": "/features",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Feature type, for example cameras, signs, bridge_clearances or truck_routes."
+        },
+        "jurisdiction": {
+          "type": "string",
+          "in": "query",
+          "description": "Jurisdiction code, for example WA."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results, capped at 10000."
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    {
+      "name": "get_feature_details",
+      "description": "Get full details for one feature, including image and stream links for cameras.",
+      "method": "GET",
+      "path": "/features/{id}/details",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Feature id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search_truck_corridor",
+      "description": "Search truck routes along a buffered corridor. Requires the Pro plan or above.",
+      "method": "GET",
+      "path": "/truck/corridor"
+    }
+  ]
+}

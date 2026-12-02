@@ -1,0 +1,175 @@
+{
+  "id": "pushbullet",
+  "name": "Pushbullet",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.pushbullet.com",
+  "docs": "https://docs.pushbullet.com",
+  "use_case": "Read your Pushbullet account, devices, recent pushes and chats, and list channel subscriptions.",
+  "domain": "pushbullet.com",
+  "aliases": [
+    "push notifications",
+    "notifications",
+    "pushes",
+    "devices",
+    "sms"
+  ],
+  "key_guide": {
+    "url": "https://www.pushbullet.com/#settings/account",
+    "steps": [
+      "Sign in to your Pushbullet account.",
+      "Open Account Settings.",
+      "Copy the access token shown on that page.",
+      "Keep the token secret, because it has full access to your account."
+    ],
+    "key_hint": "Pushbullet access token (sent in the Access-Token header)"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect Pushbullet to Even: call connect_begin(\"pushbullet\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PUSHBULLET_API_KEY",
+    "in": "header",
+    "header": "Access-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Get the account details of the user who owns the access token.",
+      "method": "GET",
+      "path": "/v2/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_devices",
+      "description": "List the devices linked to the Pushbullet account.",
+      "method": "GET",
+      "path": "/v2/devices",
+      "params": {
+        "active": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to return only active devices."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of devices to return."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from the previous page of results."
+        },
+        "modified_after": {
+          "type": "number",
+          "in": "query",
+          "description": "Only return devices modified after this Unix timestamp."
+        }
+      }
+    },
+    {
+      "name": "list_pushes",
+      "description": "List recent pushes (notifications, links and notes) sent to or from the account.",
+      "method": "GET",
+      "path": "/v2/pushes",
+      "params": {
+        "active": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to exclude dismissed pushes."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of pushes to return."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from the previous page of results."
+        },
+        "modified_after": {
+          "type": "number",
+          "in": "query",
+          "description": "Only return pushes modified after this Unix timestamp."
+        }
+      }
+    },
+    {
+      "name": "list_chats",
+      "description": "List the chats (one-to-one conversations) on the account.",
+      "method": "GET",
+      "path": "/v2/chats",
+      "params": {
+        "active": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to return only active chats."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of chats to return."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from the previous page of results."
+        },
+        "modified_after": {
+          "type": "number",
+          "in": "query",
+          "description": "Only return chats modified after this Unix timestamp."
+        }
+      }
+    },
+    {
+      "name": "list_subscriptions",
+      "description": "List the channel subscriptions of the account.",
+      "method": "GET",
+      "path": "/v2/subscriptions",
+      "params": {
+        "active": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to return only active subscriptions."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of subscriptions to return."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from the previous page of results."
+        }
+      }
+    },
+    {
+      "name": "get_channel_info",
+      "description": "Get public information about a Pushbullet channel by its tag.",
+      "method": "GET",
+      "path": "/v2/channel-info",
+      "params": {
+        "tag": {
+          "type": "string",
+          "in": "query",
+          "description": "The channel tag to look up."
+        },
+        "no_recent_pushes": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to leave out the channel's recent pushes."
+        }
+      },
+      "required": [
+        "tag"
+      ]
+    }
+  ]
+}

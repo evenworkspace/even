@@ -1,0 +1,88 @@
+{
+  "id": "wolframalpha",
+  "name": "WolframAlpha",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://api.wolframalpha.com",
+  "docs": "https://products.wolframalpha.com/api/",
+  "use_case": "Ask WolframAlpha a question in natural language and get a short text answer or a spoken-style answer computed from curated data.",
+  "domain": "wolframalpha.com",
+  "aliases": [
+    "wolfram",
+    "computation",
+    "math",
+    "knowledge engine",
+    "facts"
+  ],
+  "key_guide": {
+    "url": "https://developer.wolframalpha.com",
+    "steps": [
+      "Sign in or create a free account at https://developer.wolframalpha.com.",
+      "Create a new app to get an AppID (free for up to 2,000 non-commercial calls a month).",
+      "Copy the AppID. It is sent as the appid query parameter."
+    ],
+    "key_hint": "AppID (XXXXXX-XXXXXXXXXX)"
+  },
+  "connect_prompt": "Connect WolframAlpha to Even: call connect_begin(\"wolframalpha\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WOLFRAMALPHA_API_KEY",
+    "in": "query",
+    "query": "appid",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "short_answer",
+      "description": "Get a short text answer from WolframAlpha for a natural language or math query.",
+      "method": "GET",
+      "path": "/v1/result",
+      "params": {
+        "i": {
+          "type": "string",
+          "in": "query",
+          "description": "The query, for example 'distance from Los Angeles to New York'."
+        },
+        "units": {
+          "type": "string",
+          "in": "query",
+          "description": "metric or imperial. Omit to use the default for the location."
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum processing time in seconds (default 5)."
+        }
+      },
+      "required": [
+        "i"
+      ]
+    },
+    {
+      "name": "spoken_answer",
+      "description": "Get a spoken-style answer from WolframAlpha for a query, suited to read-aloud responses.",
+      "method": "GET",
+      "path": "/v1/spoken",
+      "params": {
+        "i": {
+          "type": "string",
+          "in": "query",
+          "description": "The query text."
+        },
+        "units": {
+          "type": "string",
+          "in": "query",
+          "description": "metric or imperial."
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum processing time in seconds (default 5)."
+        }
+      },
+      "required": [
+        "i"
+      ]
+    }
+  ]
+}

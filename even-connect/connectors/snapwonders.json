@@ -1,0 +1,69 @@
+{
+  "id": "snapwonders",
+  "name": "snapWONDERS",
+  "version": "0.1.0",
+  "category": "photography",
+  "base_url": "https://snapwonders.com",
+  "docs": "https://snapwonders.com/developers",
+  "use_case": "Start media analysis sessions and jobs, check job status, and fetch analysis results as JSON for uploaded images and files.",
+  "domain": "snapwonders.com",
+  "aliases": [
+    "photos",
+    "image analysis",
+    "media analysis",
+    "snapwonders",
+    "uploads"
+  ],
+  "key_guide": {
+    "url": "https://snapwonders.com/profile/api-keys",
+    "steps": [
+      "Create a free account; no credit card is needed.",
+      "Verify the account through the activation link sent by email, since unverified keys are rejected.",
+      "Open the API keys page in your profile.",
+      "Create a key and copy it; keys start with sw_ and the whole key must be sent."
+    ],
+    "key_hint": "sw_..."
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect snapWONDERS to Even: call connect_begin(\"snapwonders\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SNAPWONDERS_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_status",
+      "description": "Health check for the snapWONDERS API; returns a status of UP when available.",
+      "method": "GET",
+      "path": "/api/status"
+    },
+    {
+      "name": "create_analyse_session",
+      "description": "Create a media analysis session to which files can be uploaded.",
+      "method": "POST",
+      "path": "/api/analyse/session"
+    },
+    {
+      "name": "start_analyse_job",
+      "description": "Start a media analysis job on an uploaded file.",
+      "method": "POST",
+      "path": "/api/analyse/job",
+      "body": "json",
+      "params": {
+        "upload_uid": {
+          "type": "string",
+          "in": "body",
+          "description": "UUID of the uploaded file to analyse."
+        }
+      },
+      "required": [
+        "upload_uid"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "id": "spinitron",
+  "name": "Spinitron",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://spinitron.com/api",
+  "docs": "https://raw.githubusercontent.com/spinitron/v2api/master",
+  "use_case": "Notes Tutorial demo using this API is at https://spinitron.com/v2-api-demo/.",
+  "domain": "spinitron.com",
+  "aliases": [
+    "media",
+    "spinitron"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/spinitron/v2api/master",
+    "steps": [
+      "Sign in to Spinitron and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_personas"
+  },
+  "connect_prompt": "Connect Spinitron to Even: call connect_begin(\"spinitron\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPINITRON_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_personas",
+      "description": "Get Personas (GET /personas)",
+      "method": "GET",
+      "path": "/personas",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by Persona name"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "Amount of items to return"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset, used together with count"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      }
+    },
+    {
+      "name": "get_playlists",
+      "description": "Returns playlists optionally filtered by {start} and/or {end} datetimes",
+      "method": "GET",
+      "path": "/playlists",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "The datetime starting from items must be returned. Maximum 1 hour in future."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "The ending datetime. Maximum 1 hour in future."
+        },
+        "show_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter by show"
+        },
+        "persona_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter by persona"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "Amount of items to return"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset, used together with count"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      }
+    },
+    {
+      "name": "get_shows",
+      "description": "Returns scheduled shows optionally filtered by {start} and/or {end} datetimes",
+      "method": "GET",
+      "path": "/shows",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "The datetime starting from items must be returned. Maximum 1 hour in past."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "The ending datetime. Maximum 1 hour in past."
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "Amount of items to return"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset, used together with count"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      }
+    },
+    {
+      "name": "get_spins",
+      "description": "Returns spins optionally filtered by {start} and/or {end} datetimes",
+      "method": "GET",
+      "path": "/spins",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "The datetime starting from items must be returned."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "The ending datetime."
+        },
+        "playlist_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter by playlist"
+        },
+        "show_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter by show"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "Amount of items to return"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset, used together with count"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      }
+    },
+    {
+      "name": "get_personas_id",
+      "description": "Get Persona by id (GET /personas/{id})",
+      "method": "GET",
+      "path": "/personas/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_playlists_id",
+      "description": "Get a Playlist by id (GET /playlists/{id})",
+      "method": "GET",
+      "path": "/playlists/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_shows_id",
+      "description": "Get a Show by id (GET /shows/{id})",
+      "method": "GET",
+      "path": "/shows/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_spins_id",
+      "description": "Get a Spin by id (GET /spins/{id})",
+      "method": "GET",
+      "path": "/spins/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path"
+        },
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select only needed fields"
+        },
+        "expand": {
+          "type": "array",
+          "in": "query",
+          "description": "Allows to select extra fields"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "post_spins",
+      "description": "Log a Spin (POST /spins)",
+      "method": "POST",
+      "path": "/spins",
+      "body": "form",
+      "params": {
+        "artist": {
+          "type": "string",
+          "in": "body"
+        },
+        "composer": {
+          "type": "string",
+          "in": "body"
+        },
+        "duration": {
+          "type": "integer",
+          "in": "body"
+        },
+        "genre": {
+          "type": "string",
+          "in": "body"
+        },
+        "isrc": {
+          "type": "string",
+          "in": "body"
+        },
+        "label": {
+          "type": "string",
+          "in": "body"
+        },
+        "live": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Only when automation params are configured with the \"Pass through\" mode."
+        },
+        "release": {
+          "type": "string",
+          "in": "body"
+        },
+        "song": {
+          "type": "string",
+          "in": "body"
+        },
+        "start": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "artist",
+        "song"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "id": "thunderbit",
+  "name": "Thunderbit",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://openapi.thunderbit.com/openapi/v1",
+  "docs": "https://thunderbit.com/docs/api-reference/overview",
+  "use_case": "Turn web pages into clean Markdown or schema-shaped JSON for LLM and RAG pipelines, including async batch jobs.",
+  "domain": "thunderbit.com",
+  "aliases": [
+    "scraping",
+    "markdown",
+    "extraction",
+    "web-scraper",
+    "rag"
+  ],
+  "key_guide": {
+    "url": "https://app.thunderbit.com/console",
+    "steps": [
+      "Open the Thunderbit dashboard console.",
+      "Create an API key; keys start with tb_.",
+      "Copy the key and send it as Authorization: Bearer <key>."
+    ],
+    "key_hint": "tb_... (Thunderbit API key)"
+  },
+  "connect_prompt": "Connect Thunderbit to Even: call connect_begin(\"thunderbit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THUNDERBIT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "distill_page",
+      "description": "Convert a web page into clean LLM-ready Markdown.",
+      "method": "POST",
+      "path": "/distill",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of the page to distill."
+        },
+        "renderMode": {
+          "type": "string",
+          "in": "body",
+          "description": "Render mode such as fast, standard or full."
+        },
+        "countryCode": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter country code for geo-routing such as DE."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "extract_data",
+      "description": "Extract structured fields from a page using a JSON Schema or prompt.",
+      "method": "POST",
+      "path": "/extract",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of the page to extract from."
+        },
+        "schema": {
+          "type": "object",
+          "in": "body",
+          "description": "JSON Schema describing the fields to extract."
+        },
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Natural-language extraction instruction, alternative to schema."
+        },
+        "renderMode": {
+          "type": "string",
+          "in": "body",
+          "description": "Render mode such as fast, standard or full."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "batch_distill",
+      "description": "Submit up to 100 URLs for asynchronous Markdown distillation.",
+      "method": "POST",
+      "path": "/batch/distill",
+      "body": "json",
+      "params": {
+        "urls": {
+          "type": "array",
+          "in": "body",
+          "description": "List of URLs to distill, up to 100."
+        },
+        "webhook": {
+          "type": "object",
+          "in": "body",
+          "description": "Optional webhook settings with url and secret."
+        }
+      },
+      "required": [
+        "urls"
+      ]
+    },
+    {
+      "name": "batch_extract",
+      "description": "Submit up to 100 URLs for asynchronous structured extraction.",
+      "method": "POST",
+      "path": "/batch/extract",
+      "body": "json",
+      "params": {
+        "urls": {
+          "type": "array",
+          "in": "body",
+          "description": "List of URLs to extract from, up to 100."
+        },
+        "schema": {
+          "type": "object",
+          "in": "body",
+          "description": "JSON Schema describing the fields to extract."
+        },
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Natural-language extraction instruction."
+        }
+      },
+      "required": [
+        "urls"
+      ]
+    },
+    {
+      "name": "get_batch_distill",
+      "description": "Fetch the status and partial results of a batch distill job.",
+      "method": "GET",
+      "path": "/batch/distill/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch job id returned at submission."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_batch_extract",
+      "description": "Fetch the status and partial results of a batch extract job.",
+      "method": "GET",
+      "path": "/batch/extract/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch job id returned at submission."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "cancel_batch_distill",
+      "description": "Cancel a pending or processing batch distill job.",
+      "method": "DELETE",
+      "path": "/batch/distill/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch job id to cancel."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

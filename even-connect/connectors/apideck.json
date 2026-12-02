@@ -1,0 +1,428 @@
+{
+  "id": "apideck",
+  "name": "Apideck Accounting",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://unify.apideck.com",
+  "docs": "https://developers.apideck.com",
+  "use_case": "Welcome to the Accounting API.",
+  "domain": "apideck.com",
+  "aliases": [
+    "developer tools",
+    "accounting",
+    "apideck"
+  ],
+  "key_guide": {
+    "url": "https://developers.apideck.com",
+    "steps": [
+      "Sign in to Apideck Accounting and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "balance_sheet_one"
+  },
+  "connect_prompt": "Connect Apideck Accounting to Even: call connect_begin(\"apideck\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APIDECK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "balance_sheet_one",
+      "description": "Get BalanceSheet (GET /accounting/balance-sheet)",
+      "method": "GET",
+      "path": "/accounting/balance-sheet",
+      "params": {
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Apply filters"
+        },
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        }
+      }
+    },
+    {
+      "name": "bills_all",
+      "description": "List Bills (GET /accounting/bills)",
+      "method": "GET",
+      "path": "/accounting/bills",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "sort": {
+          "type": "object",
+          "in": "query",
+          "description": "Apply sorting"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "company_info_one",
+      "description": "Get company info (GET /accounting/company-info)",
+      "method": "GET",
+      "path": "/accounting/company-info",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "credit_notes_all",
+      "description": "List Credit Notes (GET /accounting/credit-notes)",
+      "method": "GET",
+      "path": "/accounting/credit-notes",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "customers_all",
+      "description": "List Customers (GET /accounting/customers)",
+      "method": "GET",
+      "path": "/accounting/customers",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Apply filters"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "invoice_items_all",
+      "description": "List Invoice Items (GET /accounting/invoice-items)",
+      "method": "GET",
+      "path": "/accounting/invoice-items",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Apply filters"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "invoices_all",
+      "description": "List Invoices (GET /accounting/invoices)",
+      "method": "GET",
+      "path": "/accounting/invoices",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "sort": {
+          "type": "object",
+          "in": "query",
+          "description": "Apply sorting"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "journal_entries_all",
+      "description": "List Journal Entries (GET /accounting/journal-entries)",
+      "method": "GET",
+      "path": "/accounting/journal-entries",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "ledger_accounts_all",
+      "description": "List Ledger Accounts (GET /accounting/ledger-accounts)",
+      "method": "GET",
+      "path": "/accounting/ledger-accounts",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "payments_all",
+      "description": "List Payments (GET /accounting/payments)",
+      "method": "GET",
+      "path": "/accounting/payments",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "profit_and_loss_one",
+      "description": "Get Profit and Loss (GET /accounting/profit-and-loss)",
+      "method": "GET",
+      "path": "/accounting/profit-and-loss",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Apply filters"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    },
+    {
+      "name": "suppliers_all",
+      "description": "List Suppliers (GET /accounting/suppliers)",
+      "method": "GET",
+      "path": "/accounting/suppliers",
+      "params": {
+        "raw": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include raw response. Mostly used for debugging purposes"
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to start from. You can find cursors for next/previous pages in the meta.cursors property of the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return. Minimum 1, Maximum 200, Default 20"
+        },
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Apply filters"
+        },
+        "pass_through": {
+          "type": "object",
+          "in": "query",
+          "description": "Optional unmapped key/values that will be passed through to downstream as query parameters"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'fields' parameter allows API users to specify the fields they want to include in the API response. If this parameter is not present, the API will return al"
+        }
+      }
+    }
+  ]
+}

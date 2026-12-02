@@ -1,0 +1,81 @@
+{
+  "id": "congressinvests",
+  "name": "CongressInvests",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://congressinfor-production.up.railway.app",
+  "docs": "https://congressinvests.com",
+  "use_case": "Look up real-time U.S. congressional stock trade disclosures by ticker, list recent trades and check the data cache status.",
+  "domain": "congressinvests.com",
+  "aliases": [
+    "congress trades",
+    "senate stock trades",
+    "insider trades",
+    "politician stocks",
+    "stock disclosures"
+  ],
+  "key_guide": {
+    "url": "https://congressinvests.com",
+    "steps": [
+      "Open congressinvests.com and find the API section.",
+      "Get an API key. The free tier works without a key at a low daily limit, and higher limits need a key.",
+      "Copy the key. It is sent in the X-Api-Key header."
+    ]
+  },
+  "verify": {
+    "tool": "get_health"
+  },
+  "connect_prompt": "Connect CongressInvests to Even: call connect_begin(\"congressinvests\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CONGRESSINVESTS_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_health",
+      "description": "Check API liveness, cache readiness, ticker count and data age.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    },
+    {
+      "name": "list_trades",
+      "description": "List cached congressional stock trades across all tickers, newest first.",
+      "method": "GET",
+      "path": "/trades",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of trades to return (default 200)."
+        }
+      }
+    },
+    {
+      "name": "get_trades_for_ticker",
+      "description": "Get congressional stock trades for one ticker symbol, newest first, up to 50 results.",
+      "method": "GET",
+      "path": "/trades/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Stock ticker symbol, case-insensitive."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_cache_status",
+      "description": "Get cache metadata: readiness, reload status, ticker count and last load time.",
+      "method": "GET",
+      "path": "/cache/status",
+      "params": {}
+    }
+  ]
+}

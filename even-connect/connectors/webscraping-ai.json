@@ -1,0 +1,236 @@
+{
+  "id": "webscraping-ai",
+  "name": "WebScraping.AI",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.webscraping.ai",
+  "docs": "https://webscraping.ai",
+  "use_case": "A client for https://webscraping.ai API.",
+  "domain": "webscraping.ai",
+  "aliases": [
+    "developer tools",
+    "webscraping"
+  ],
+  "key_guide": {
+    "url": "https://webscraping.ai",
+    "steps": [
+      "Sign in to WebScraping.AI and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "account"
+  },
+  "connect_prompt": "Connect WebScraping.AI to Even: call connect_begin(\"webscraping-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WEBSCRAPING_AI_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "account",
+      "description": "Information about your account calls quota",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "get_html",
+      "description": "Page HTML by URL (GET /html)",
+      "method": "GET",
+      "path": "/html",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "URL of the target page"
+        },
+        "headers": {
+          "type": "object",
+          "in": "query",
+          "description": "HTTP headers to pass to the target page. Can be specified either via a nested query parameter (...&headersOne=value1&headers=Another=value2) or as a JSON en"
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum processing time in ms. Increase it in case of timeout errors (10000 by default, maximum is 30000)"
+        },
+        "js": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Execute on-page JavaScript using a headless browser (true by default)"
+        },
+        "js_timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum JavaScript rendering time in ms. Increase it in case if you see a loading indicator instead of data on the target page."
+        },
+        "proxy": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of proxy, use residential proxies if your site restricts traffic from datacenters (datacenter by default). Note that residential proxy requests are more ex"
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country of the proxy to use (US by default). Only available on Startup and Custom plans."
+        },
+        "device": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of device emulation."
+        },
+        "error_on_404": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return error on 404 HTTP status on the target page (false by default)."
+        },
+        "error_on_redirect": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return error on redirect on the target page (false by default)."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_selected",
+      "description": "HTML of a selected page area by URL and CSS selector",
+      "method": "GET",
+      "path": "/selected",
+      "params": {
+        "selector": {
+          "type": "string",
+          "in": "query",
+          "description": "CSS selector (null by default, returns whole page HTML)"
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "URL of the target page"
+        },
+        "headers": {
+          "type": "object",
+          "in": "query",
+          "description": "HTTP headers to pass to the target page. Can be specified either via a nested query parameter (...&headersOne=value1&headers=Another=value2) or as a JSON en"
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum processing time in ms. Increase it in case of timeout errors (10000 by default, maximum is 30000)"
+        },
+        "js": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Execute on-page JavaScript using a headless browser (true by default)"
+        },
+        "js_timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum JavaScript rendering time in ms. Increase it in case if you see a loading indicator instead of data on the target page."
+        },
+        "proxy": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of proxy, use residential proxies if your site restricts traffic from datacenters (datacenter by default). Note that residential proxy requests are more ex"
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country of the proxy to use (US by default). Only available on Startup and Custom plans."
+        },
+        "device": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of device emulation."
+        },
+        "error_on_404": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return error on 404 HTTP status on the target page (false by default)."
+        },
+        "error_on_redirect": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return error on redirect on the target page (false by default)."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_selected_multiple",
+      "description": "HTML of multiple page areas by URL and CSS selectors",
+      "method": "GET",
+      "path": "/selected-multiple",
+      "params": {
+        "selectors": {
+          "type": "array",
+          "in": "query",
+          "description": "Multiple CSS selectors (null by default, returns whole page HTML)"
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "URL of the target page"
+        },
+        "headers": {
+          "type": "object",
+          "in": "query",
+          "description": "HTTP headers to pass to the target page. Can be specified either via a nested query parameter (...&headersOne=value1&headers=Another=value2) or as a JSON en"
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum processing time in ms. Increase it in case of timeout errors (10000 by default, maximum is 30000)"
+        },
+        "js": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Execute on-page JavaScript using a headless browser (true by default)"
+        },
+        "js_timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum JavaScript rendering time in ms. Increase it in case if you see a loading indicator instead of data on the target page."
+        },
+        "proxy": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of proxy, use residential proxies if your site restricts traffic from datacenters (datacenter by default). Note that residential proxy requests are more ex"
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country of the proxy to use (US by default). Only available on Startup and Custom plans."
+        },
+        "device": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of device emulation."
+        },
+        "error_on_404": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return error on 404 HTTP status on the target page (false by default)."
+        },
+        "error_on_redirect": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return error on redirect on the target page (false by default)."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

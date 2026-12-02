@@ -1,0 +1,84 @@
+{
+  "id": "schoolapi",
+  "name": "SchoolAPI",
+  "version": "0.1.0",
+  "category": "government",
+  "base_url": "https://schoolapi.org/v1",
+  "docs": "https://schoolapi.org/docs",
+  "use_case": "Search every US public, charter and private school and district, and look up a school or district by its NCES id.",
+  "domain": "schoolapi.org",
+  "aliases": [
+    "schools",
+    "school search",
+    "districts",
+    "nces",
+    "education"
+  ],
+  "key_guide": {
+    "url": "https://schoolapi.org/keys",
+    "steps": [
+      "Sign in at https://schoolapi.org/sign-in.",
+      "Open the API keys page at https://schoolapi.org/keys and create a key. The free plan allows 1 key.",
+      "Store it as SCHOOLAPI_API_KEY and send it in the X-Api-Key header. Keep it on your server, not in a browser."
+    ],
+    "key_hint": "sk_live_... key"
+  },
+  "connect_prompt": "Connect SchoolAPI to Even: call connect_begin(\"schoolapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCHOOLAPI_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_schools",
+      "description": "Search US schools by name or city and return matching schools.",
+      "method": "GET",
+      "path": "/schools/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, school name or city."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_school",
+      "description": "Get one school by its NCES id.",
+      "method": "GET",
+      "path": "/schools/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "NCES id of the school."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_district",
+      "description": "Get one school district by its 7-digit NCES id.",
+      "method": "GET",
+      "path": "/districts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "7-digit NCES id of the district."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

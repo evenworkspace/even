@@ -1,0 +1,147 @@
+{
+  "id": "tiny-plates",
+  "name": "Tiny Plates",
+  "version": "0.1.0",
+  "category": "food-drink",
+  "base_url": "https://api.tinyplates.dev",
+  "docs": "https://www.tinyplates.dev/docs",
+  "use_case": "Search recipes by name, ingredients and description, fetch a recipe scaled to a serving count, list popular recipes, and resolve ingredient names to canonical IDs.",
+  "domain": "tinyplates.dev",
+  "aliases": [
+    "recipes",
+    "cooking",
+    "food",
+    "ingredients",
+    "meal ideas"
+  ],
+  "key_guide": {
+    "url": "https://www.tinyplates.dev/docs/authentication",
+    "steps": [
+      "Open the authentication page of the Tiny Plates docs.",
+      "Click 'Create a key'; it takes a minute.",
+      "Copy the key; keys start with rd_. The free key includes 50 requests a day.",
+      "Paste it into Even; it is sent as a Bearer token."
+    ],
+    "key_hint": "rd_..."
+  },
+  "verify": {
+    "tool": "list_vocabularies"
+  },
+  "connect_prompt": "Connect Tiny Plates to Even: call connect_begin(\"tiny-plates\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TINY_PLATES_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_recipes",
+      "description": "Search recipes by meaning and wording across names, ingredients and descriptions.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Fields to return."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Recipe language."
+        },
+        "limit": {
+          "type": "string",
+          "in": "query",
+          "description": "Maximum number of results."
+        },
+        "without": {
+          "type": "string",
+          "in": "query",
+          "description": "Ingredients or features to exclude."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_recipe",
+      "description": "Fetch one recipe by its ID, optionally scaled to a number of servings.",
+      "method": "GET",
+      "path": "/recipes/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Recipe ID."
+        },
+        "servings": {
+          "type": "string",
+          "in": "query",
+          "description": "Number of servings to scale the recipe to."
+        },
+        "units": {
+          "type": "string",
+          "in": "query",
+          "description": "Unit system for quantities."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "popular_recipes",
+      "description": "List the most popular recipes, ranked by rating and rating count.",
+      "method": "GET",
+      "path": "/popular",
+      "params": {
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Recipe language."
+        },
+        "limit": {
+          "type": "string",
+          "in": "query",
+          "description": "Maximum number of results."
+        },
+        "offset": {
+          "type": "string",
+          "in": "query",
+          "description": "Offset for paging."
+        }
+      }
+    },
+    {
+      "name": "resolve_ingredients",
+      "description": "Turn ingredient names in any language into canonical ingredient IDs.",
+      "method": "GET",
+      "path": "/ingredients/resolve",
+      "params": {
+        "names": {
+          "type": "string",
+          "in": "query",
+          "description": "Ingredient names to resolve."
+        }
+      },
+      "required": [
+        "names"
+      ]
+    },
+    {
+      "name": "list_vocabularies",
+      "description": "List the closed vocabularies for cuisines, courses, diets, allergens and units.",
+      "method": "GET",
+      "path": "/vocabularies"
+    }
+  ]
+}

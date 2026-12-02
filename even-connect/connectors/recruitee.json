@@ -1,0 +1,106 @@
+{
+  "id": "recruitee",
+  "name": "Recruitee",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.recruitee.com",
+  "docs": "https://docs.recruitee.com",
+  "use_case": "List job offers and departments, read a single offer, and check company admin details in Recruitee's applicant tracking system.",
+  "domain": "recruitee.com",
+  "aliases": [
+    "recruiting",
+    "hiring",
+    "ats",
+    "jobs",
+    "applicants"
+  ],
+  "key_guide": {
+    "url": "https://app.recruitee.com/#/settings/api_tokens",
+    "steps": [
+      "Sign in to Recruitee and go to Settings > Apps and plugins.",
+      "Open the API Tokens page and click Add new token.",
+      "Enter a label and click Save; you may be asked for your account password.",
+      "Copy the token and note your company ID, shown on the same page."
+    ]
+  },
+  "connect_prompt": "Connect Recruitee to Even: call connect_begin(\"recruitee\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RECRUITEE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_company_admin",
+      "description": "Get the admin details for the Recruitee company.",
+      "method": "GET",
+      "path": "/c/{company_id}/admin",
+      "params": {
+        "company_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Recruitee company ID, the number after /c/ in API URLs and shown on the API Tokens page."
+        }
+      },
+      "required": [
+        "company_id"
+      ]
+    },
+    {
+      "name": "list_offers",
+      "description": "List the company's job offers and talent pools.",
+      "method": "GET",
+      "path": "/c/{company_id}/offers",
+      "params": {
+        "company_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Recruitee company ID, the number after /c/ in API URLs and shown on the API Tokens page."
+        }
+      },
+      "required": [
+        "company_id"
+      ]
+    },
+    {
+      "name": "get_offer",
+      "description": "Get a single company offer (job or talent pool) by id.",
+      "method": "GET",
+      "path": "/c/{company_id}/offers/{id}",
+      "params": {
+        "company_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Recruitee company ID, the number after /c/ in API URLs and shown on the API Tokens page."
+        },
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Offer id."
+        }
+      },
+      "required": [
+        "company_id",
+        "id"
+      ]
+    },
+    {
+      "name": "list_departments",
+      "description": "List the departments defined in the company.",
+      "method": "GET",
+      "path": "/c/{company_id}/departments",
+      "params": {
+        "company_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Recruitee company ID, the number after /c/ in API URLs and shown on the API Tokens page."
+        }
+      },
+      "required": [
+        "company_id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "id": "air-stock-discovery",
+  "name": "AIR Stock Discovery",
+  "version": "0.1.0",
+  "category": "Finance",
+  "base_url": "https://beta.aistockradars.com/api/v1",
+  "docs": "https://www.aistockradars.com/developers",
+  "use_case": "List AI-scored SEC filing events and company evidence for small and mid-cap US stocks, and discover companies by score.",
+  "domain": "aistockradars.com",
+  "aliases": [
+    "sec filings",
+    "stock events",
+    "small cap",
+    "insider filings",
+    "equity signals"
+  ],
+  "key_guide": {
+    "url": "https://www.aistockradars.com/developers",
+    "steps": [
+      "Sign in to AIR Stock Discovery.",
+      "Open Account, then API.",
+      "Create a key and copy it right away.",
+      "The key is shown only once."
+    ]
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect AIR Stock Discovery to Even: call connect_begin(\"air-stock-discovery\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AIR_STOCK_DISCOVERY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_companies",
+      "description": "List covered companies with paging.",
+      "method": "GET",
+      "path": "/companies",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        }
+      }
+    },
+    {
+      "name": "get_company",
+      "description": "Get the AI-scored summary for one company by ticker.",
+      "method": "GET",
+      "path": "/companies/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "US stock ticker."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_company_evidence",
+      "description": "Get the SEC filing evidence behind a company's AI scores.",
+      "method": "GET",
+      "path": "/companies/{ticker}/evidence",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "US stock ticker."
+        },
+        "all": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include all evidence, not only the latest."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "discover_companies",
+      "description": "Discover companies ranked by AI score gap or AIR score for a month.",
+      "method": "GET",
+      "path": "/discover",
+      "params": {
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort by gap or air."
+        },
+        "sector": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by sector."
+        },
+        "month": {
+          "type": "string",
+          "in": "query",
+          "description": "Month as YYYY-MM (Pro plans only)."
+        }
+      }
+    },
+    {
+      "name": "get_me",
+      "description": "Get the account and plan details for the current API key.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    }
+  ]
+}

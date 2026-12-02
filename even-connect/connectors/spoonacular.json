@@ -1,0 +1,964 @@
+{
+  "id": "spoonacular",
+  "name": "Spoonacular",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.spoonacular.com",
+  "docs": "https://spoonacular.com/food-api/docs",
+  "use_case": "The spoonacular Nutrition, Recipe, and Food API allows you to access over thousands of recipes, thousands of ingredients, 800,000 food products, over 100,000 menu items, and restaurants.",
+  "domain": "spoonacular.com",
+  "aliases": [
+    "social",
+    "spoonacular"
+  ],
+  "key_guide": {
+    "url": "https://spoonacular.com/food-api/docs",
+    "steps": [
+      "Sign in to Spoonacular and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "autocomplete_ingredient_search"
+  },
+  "connect_prompt": "Connect Spoonacular to Even: call connect_begin(\"spoonacular\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPOONACULAR_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "talk_to_chatbot",
+      "description": "Talk to Chatbot (GET /food/converse)",
+      "method": "GET",
+      "path": "/food/converse",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "The request / question / answer from the user to the chatbot."
+        },
+        "contextId": {
+          "type": "string",
+          "in": "query",
+          "description": "An arbitrary globally unique id for your conversation. The conversation can contain states so you should pass your context id if you want the bot to be able to"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "autocomplete_ingredient_search",
+      "description": "Autocomplete Ingredient Search",
+      "method": "GET",
+      "path": "/food/ingredients/autocomplete",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The (natural language) search query."
+        },
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (between 1 and 100). Defaults to 10."
+        },
+        "metaInformation": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether to return more meta information about the ingredients."
+        },
+        "intolerances": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma-separated list of intolerances. All recipes returned must not contain ingredients that are not suitable for people with the intolerances entered. See a"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "The language of the input. Either 'en' or 'de'."
+        }
+      }
+    },
+    {
+      "name": "autocomplete_recipe_search",
+      "description": "Autocomplete Recipe Search",
+      "method": "GET",
+      "path": "/recipes/autocomplete",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The (natural language) search query."
+        },
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (between 1 and 100). Defaults to 10."
+        }
+      }
+    },
+    {
+      "name": "search_menu_items",
+      "description": "Search Menu Items (GET /food/menuItems/search)",
+      "method": "GET",
+      "path": "/food/menuItems/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The (natural language) search query."
+        },
+        "minCalories": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of calories the menu item must have."
+        },
+        "maxCalories": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of calories the menu item can have."
+        },
+        "minCarbs": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of carbohydrates in grams the menu item must have."
+        },
+        "maxCarbs": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of carbohydrates in grams the menu item can have."
+        },
+        "minProtein": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of protein in grams the menu item must have."
+        },
+        "maxProtein": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of protein in grams the menu item can have."
+        },
+        "minFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of fat in grams the menu item must have."
+        },
+        "maxFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of fat in grams the menu item can have."
+        },
+        "addMenuItemInformation": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If set to true, you get more information about the menu items returned."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to skip (between 0 and 900)."
+        },
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (between 1 and 100). Defaults to 10."
+        }
+      }
+    },
+    {
+      "name": "search_grocery_products",
+      "description": "Search Grocery Products (GET /food/products/search)",
+      "method": "GET",
+      "path": "/food/products/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The (natural language) search query."
+        },
+        "minCalories": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of calories the product must have."
+        },
+        "maxCalories": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of calories the product can have."
+        },
+        "minCarbs": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of carbohydrates in grams the product must have."
+        },
+        "maxCarbs": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of carbohydrates in grams the product can have."
+        },
+        "minProtein": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of protein in grams the product must have."
+        },
+        "maxProtein": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of protein in grams the product can have."
+        },
+        "minFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of fat in grams the product must have."
+        },
+        "maxFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of fat in grams the product can have."
+        },
+        "addProductInformation": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If set to true, you get more information about the products returned."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to skip (between 0 and 900)."
+        },
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (between 1 and 100). Defaults to 10."
+        }
+      }
+    },
+    {
+      "name": "search_restaurants",
+      "description": "Search Restaurants (GET /food/restaurants/search)",
+      "method": "GET",
+      "path": "/food/restaurants/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query."
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "The latitude of the user's location."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "The longitude of the user's location.\"."
+        },
+        "distance": {
+          "type": "number",
+          "in": "query",
+          "description": "The distance around the location in miles."
+        },
+        "budget": {
+          "type": "number",
+          "in": "query",
+          "description": "The user's budget for a meal in USD."
+        },
+        "cuisine": {
+          "type": "string",
+          "in": "query",
+          "description": "The cuisine of the restaurant."
+        },
+        "min-rating": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum rating of the restaurant between 0 and 5."
+        },
+        "is-open": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether the restaurant must be open at the time of search."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort the results, one of the following 'cheapest', 'fastest', 'rating', 'distance' or the default 'relevance'."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of results."
+        }
+      }
+    },
+    {
+      "name": "get_wine_description",
+      "description": "Wine Description (GET /food/wine/description)",
+      "method": "GET",
+      "path": "/food/wine/description",
+      "params": {
+        "wine": {
+          "type": "string",
+          "in": "query",
+          "description": "The name of the wine that should be paired, e.g. \"merlot\", \"riesling\", or \"malbec\"."
+        }
+      },
+      "required": [
+        "wine"
+      ]
+    },
+    {
+      "name": "generate_meal_plan",
+      "description": "Generate Meal Plan (GET /mealplanner/generate)",
+      "method": "GET",
+      "path": "/mealplanner/generate",
+      "params": {
+        "timeFrame": {
+          "type": "string",
+          "in": "query",
+          "description": "Either for one \"day\" or an entire \"week\"."
+        },
+        "targetCalories": {
+          "type": "number",
+          "in": "query",
+          "description": "What is the caloric target for one day? The meal plan generator will try to get as close as possible to that goal."
+        },
+        "diet": {
+          "type": "string",
+          "in": "query",
+          "description": "Enter a diet that the meal plan has to adhere to. See a full list of supported diets."
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma-separated list of allergens or ingredients that must be excluded."
+        }
+      }
+    },
+    {
+      "name": "search_all_food",
+      "description": "Search All Food (GET /food/search)",
+      "method": "GET",
+      "path": "/food/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to skip (between 0 and 900)."
+        },
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (between 1 and 100). Defaults to 10."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "ingredient_search",
+      "description": "Ingredient Search (GET /food/ingredients/search)",
+      "method": "GET",
+      "path": "/food/ingredients/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The (natural language) search query."
+        },
+        "addChildren": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether to add children of found foods."
+        },
+        "minProteinPercent": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum percentage of protein the food must have (between 0 and 100)."
+        },
+        "maxProteinPercent": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum percentage of protein the food can have (between 0 and 100)."
+        },
+        "minFatPercent": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum percentage of fat the food must have (between 0 and 100)."
+        },
+        "maxFatPercent": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum percentage of fat the food can have (between 0 and 100)."
+        },
+        "minCarbsPercent": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum percentage of carbs the food must have (between 0 and 100)."
+        },
+        "maxCarbsPercent": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum percentage of carbs the food can have (between 0 and 100)."
+        },
+        "metaInformation": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether to return more meta information about the ingredients."
+        },
+        "intolerances": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma-separated list of intolerances. All recipes returned must not contain ingredients that are not suitable for people with the intolerances entered. See a"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The strategy to sort recipes by. See a full list of supported sorting options."
+        },
+        "sortDirection": {
+          "type": "string",
+          "in": "query",
+          "description": "The direction in which to sort. Must be either 'asc' (ascending) or 'desc' (descending)."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to skip (between 0 and 900)."
+        },
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (between 1 and 100). Defaults to 10."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "The language of the input. Either 'en' or 'de'."
+        }
+      }
+    },
+    {
+      "name": "search_recipes",
+      "description": "Search Recipes (GET /recipes/complexSearch)",
+      "method": "GET",
+      "path": "/recipes/complexSearch",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The (natural language) search query."
+        },
+        "cuisine": {
+          "type": "string",
+          "in": "query",
+          "description": "The cuisine(s) of the recipes. One or more, comma separated (will be interpreted as 'OR'). See a full list of supported cuisines."
+        },
+        "excludeCuisine": {
+          "type": "string",
+          "in": "query",
+          "description": "The cuisine(s) the recipes must not match. One or more, comma separated (will be interpreted as 'AND'). See a full list of supported cuisines."
+        },
+        "diet": {
+          "type": "string",
+          "in": "query",
+          "description": "The diet for which the recipes must be suitable. See a full list of supported diets."
+        },
+        "intolerances": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma-separated list of intolerances. All recipes returned must not contain ingredients that are not suitable for people with the intolerances entered. See a"
+        },
+        "equipment": {
+          "type": "string",
+          "in": "query",
+          "description": "The equipment required. Multiple values will be interpreted as 'or'. For example, value could be \"blender, frying pan, bowl\"."
+        },
+        "includeIngredients": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma-separated list of ingredients that should/must be used in the recipes."
+        },
+        "excludeIngredients": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma-separated list of ingredients or ingredient types that the recipes must not contain."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "The type of recipe. See a full list of supported meal types."
+        },
+        "instructionsRequired": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether the recipes must have instructions."
+        },
+        "fillIngredients": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Add information about the ingredients and whether they are used or missing in relation to the query."
+        },
+        "addRecipeInformation": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If set to true, you get more information about the recipes returned."
+        },
+        "addRecipeNutrition": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If set to true, you get nutritional information about each recipes returned."
+        },
+        "author": {
+          "type": "string",
+          "in": "query",
+          "description": "The username of the recipe author."
+        },
+        "tags": {
+          "type": "string",
+          "in": "query",
+          "description": "The tags (can be diets, meal types, cuisines, or intolerances) that the recipe must have."
+        },
+        "recipeBoxId": {
+          "type": "number",
+          "in": "query",
+          "description": "The id of the recipe box to which the search should be limited to."
+        },
+        "titleMatch": {
+          "type": "string",
+          "in": "query",
+          "description": "Enter text that must be found in the title of the recipes."
+        },
+        "maxReadyTime": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum time in minutes it should take to prepare and cook the recipe."
+        },
+        "ignorePantry": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether to ignore typical pantry items, such as water, salt, flour, etc."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The strategy to sort recipes by. See a full list of supported sorting options."
+        },
+        "sortDirection": {
+          "type": "string",
+          "in": "query",
+          "description": "The direction in which to sort. Must be either 'asc' (ascending) or 'desc' (descending)."
+        },
+        "minCarbs": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of carbohydrates in grams the recipe must have."
+        },
+        "maxCarbs": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of carbohydrates in grams the recipe can have."
+        },
+        "minProtein": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of protein in grams the recipe must have."
+        },
+        "maxProtein": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of protein in grams the recipe can have."
+        },
+        "minCalories": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of calories the recipe must have."
+        },
+        "maxCalories": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of calories the recipe can have."
+        },
+        "minFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of fat in grams the recipe must have."
+        },
+        "maxFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of fat in grams the recipe can have."
+        },
+        "minAlcohol": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of alcohol in grams the recipe must have."
+        },
+        "maxAlcohol": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of alcohol in grams the recipe can have."
+        },
+        "minCaffeine": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of caffeine in milligrams the recipe must have."
+        },
+        "maxCaffeine": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of caffeine in milligrams the recipe can have."
+        },
+        "minCopper": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of copper in milligrams the recipe must have."
+        },
+        "maxCopper": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of copper in milligrams the recipe can have."
+        },
+        "minCalcium": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of calcium in milligrams the recipe must have."
+        },
+        "maxCalcium": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of calcium in milligrams the recipe can have."
+        },
+        "minCholine": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of choline in milligrams the recipe must have."
+        },
+        "maxCholine": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of choline in milligrams the recipe can have."
+        },
+        "minCholesterol": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of cholesterol in milligrams the recipe must have."
+        },
+        "maxCholesterol": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of cholesterol in milligrams the recipe can have."
+        },
+        "minFluoride": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of fluoride in milligrams the recipe must have."
+        },
+        "maxFluoride": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of fluoride in milligrams the recipe can have."
+        },
+        "minSaturatedFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of saturated fat in grams the recipe must have."
+        },
+        "maxSaturatedFat": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of saturated fat in grams the recipe can have."
+        },
+        "minVitaminA": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin A in IU the recipe must have."
+        },
+        "maxVitaminA": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin A in IU the recipe can have."
+        },
+        "minVitaminC": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin C milligrams the recipe must have."
+        },
+        "maxVitaminC": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin C in milligrams the recipe can have."
+        },
+        "minVitaminD": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin D in micrograms the recipe must have."
+        },
+        "maxVitaminD": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin D in micrograms the recipe can have."
+        },
+        "minVitaminE": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin E in milligrams the recipe must have."
+        },
+        "maxVitaminE": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin E in milligrams the recipe can have."
+        },
+        "minVitaminK": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin K in micrograms the recipe must have."
+        },
+        "maxVitaminK": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin K in micrograms the recipe can have."
+        },
+        "minVitaminB1": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin B1 in milligrams the recipe must have."
+        },
+        "maxVitaminB1": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin B1 in milligrams the recipe can have."
+        },
+        "minVitaminB2": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin B2 in milligrams the recipe must have."
+        },
+        "maxVitaminB2": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin B2 in milligrams the recipe can have."
+        },
+        "minVitaminB5": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin B5 in milligrams the recipe must have."
+        },
+        "maxVitaminB5": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin B5 in milligrams the recipe can have."
+        },
+        "minVitaminB3": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin B3 in milligrams the recipe must have."
+        },
+        "maxVitaminB3": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin B3 in milligrams the recipe can have."
+        },
+        "minVitaminB6": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin B6 in milligrams the recipe must have."
+        },
+        "maxVitaminB6": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin B6 in milligrams the recipe can have."
+        },
+        "minVitaminB12": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of Vitamin B12 in micrograms the recipe must have."
+        },
+        "maxVitaminB12": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of Vitamin B12 in micrograms the recipe can have."
+        },
+        "minFiber": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of fiber in grams the recipe must have."
+        },
+        "maxFiber": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of fiber in grams the recipe can have."
+        },
+        "minFolate": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of folate in micrograms the recipe must have."
+        },
+        "maxFolate": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of folate in micrograms the recipe can have."
+        },
+        "minFolicAcid": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of folic acid in micrograms the recipe must have."
+        },
+        "maxFolicAcid": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of folic acid in micrograms the recipe can have."
+        },
+        "minIodine": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of iodine in micrograms the recipe must have."
+        },
+        "maxIodine": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of iodine in micrograms the recipe can have."
+        },
+        "minIron": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of iron in milligrams the recipe must have."
+        },
+        "maxIron": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of iron in milligrams the recipe can have."
+        },
+        "minMagnesium": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of magnesium in milligrams the recipe must have."
+        },
+        "maxMagnesium": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of magnesium in milligrams the recipe can have."
+        },
+        "minManganese": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of manganese in milligrams the recipe must have."
+        },
+        "maxManganese": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of manganese in milligrams the recipe can have."
+        },
+        "minPhosphorus": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of phosphorus in milligrams the recipe must have."
+        },
+        "maxPhosphorus": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of phosphorus in milligrams the recipe can have."
+        },
+        "minPotassium": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of potassium in milligrams the recipe must have."
+        },
+        "maxPotassium": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of potassium in milligrams the recipe can have."
+        },
+        "minSelenium": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of selenium in micrograms the recipe must have."
+        },
+        "maxSelenium": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of selenium in micrograms the recipe can have."
+        },
+        "minSodium": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of sodium in milligrams the recipe must have."
+        },
+        "maxSodium": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of sodium in milligrams the recipe can have."
+        },
+        "minSugar": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of sugar in grams the recipe must have."
+        },
+        "maxSugar": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of sugar in grams the recipe can have."
+        },
+        "minZinc": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum amount of zinc in milligrams the recipe must have."
+        },
+        "maxZinc": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum amount of zinc in milligrams the recipe can have."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of results to skip (between 0 and 900)."
+        },
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (between 1 and 100). Defaults to 10."
+        },
+        "limitLicense": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether the recipes should have an open license that allows display with proper attribution."
+        }
+      }
+    },
+    {
+      "name": "autocomplete_menu_item_search",
+      "description": "Autocomplete Menu Item Search",
+      "method": "GET",
+      "path": "/food/menuItems/suggest",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The (partial) search query."
+        },
+        "number": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of results to return (between 1 and 25)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

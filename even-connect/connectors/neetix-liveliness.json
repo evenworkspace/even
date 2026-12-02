@@ -1,0 +1,105 @@
+{
+  "id": "neetix-liveliness",
+  "name": "Neetix Liveliness",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://liveliness.neetix.in",
+  "docs": "https://liveliness.neetix.in/api-reference",
+  "use_case": "Manage identity verification workflows and reviews, read account settings and billing balance, and list AML monitors.",
+  "domain": "liveliness.neetix.in",
+  "aliases": [
+    "face liveness",
+    "identity verification",
+    "kyc",
+    "aml screening",
+    "face match"
+  ],
+  "key_guide": {
+    "url": "https://liveliness.neetix.in/developers/",
+    "steps": [
+      "Open the Neetix Liveliness developer guide at liveliness.neetix.in/developers.",
+      "Sign in or sign up, then create a tenant API key (the API also offers POST /v1/keys).",
+      "Copy the key when it is shown.",
+      "Send it as a Bearer token. Keys are revocable from the dashboard."
+    ]
+  },
+  "verify": {
+    "tool": "get_billing_balance"
+  },
+  "connect_prompt": "Connect Neetix Liveliness to Even: call connect_begin(\"neetix-liveliness\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NEETIX_LIVELINESS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_billing_balance",
+      "description": "Get the current credit balance for the Neetix account.",
+      "method": "GET",
+      "path": "/v1/billing/balance",
+      "params": {}
+    },
+    {
+      "name": "list_workflows",
+      "description": "List saved verification workflows for the account.",
+      "method": "GET",
+      "path": "/v1/workflows",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of workflows to return."
+        }
+      }
+    },
+    {
+      "name": "list_verification_links",
+      "description": "List hosted verification links created for the account.",
+      "method": "GET",
+      "path": "/v1/links",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of links to return."
+        }
+      }
+    },
+    {
+      "name": "list_reviews",
+      "description": "List verification requests waiting for manual review.",
+      "method": "GET",
+      "path": "/v1/reviews",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of reviews to return."
+        }
+      }
+    },
+    {
+      "name": "list_aml_monitors",
+      "description": "List AML monitoring subjects being watched for sanctions or watchlist hits.",
+      "method": "GET",
+      "path": "/v1/aml/monitor",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of monitors to return."
+        }
+      }
+    },
+    {
+      "name": "get_settings",
+      "description": "Get the account settings, including the webhook URL and image retention.",
+      "method": "GET",
+      "path": "/v1/settings",
+      "params": {}
+    }
+  ]
+}

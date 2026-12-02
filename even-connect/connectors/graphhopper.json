@@ -1,0 +1,565 @@
+{
+  "id": "graphhopper",
+  "name": "GraphHopper Directions",
+  "version": "0.1.0",
+  "category": "location",
+  "base_url": "https://graphhopper.com/api/1",
+  "docs": "https://docs.graphhopper.com",
+  "use_case": "With the GraphHopper Directions API you can integrate A-to-B route planning, turn-by-turn navigation, route optimization, isochrone calculations and other tools in your application.",
+  "domain": "graphhopper.com",
+  "aliases": [
+    "location",
+    "graphhopper",
+    "directions"
+  ],
+  "key_guide": {
+    "url": "https://docs.graphhopper.com",
+    "steps": [
+      "Sign in to GraphHopper Directions and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_geocode"
+  },
+  "connect_prompt": "Connect GraphHopper Directions to Even: call connect_begin(\"graphhopper\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GRAPHHOPPER_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "solve_clustering_problem",
+      "description": "POST Cluster Endpoint (POST /cluster)",
+      "method": "POST",
+      "path": "/cluster",
+      "body": "json",
+      "params": {
+        "configuration": {
+          "type": "object",
+          "in": "body"
+        },
+        "customers": {
+          "type": "array",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "get_geocode",
+      "description": "Geocoding Endpoint (GET /geocode)",
+      "method": "GET",
+      "path": "/geocode",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "If you do forward geocoding, this is required and is a textual description of the address you are looking for."
+        },
+        "locale": {
+          "type": "string",
+          "in": "query",
+          "description": "Display the search results for the specified locale. Currently French (fr), English (en), German (de) and Italian (it) are supported. If the locale wasn't found"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specify the maximum number of results to return"
+        },
+        "reverse": {
+          "type": "boolean",
+          "in": "query",
+          "description": "It is required to be true if you want to do a reverse geocoding request. If it is true, point must be defined as well, and q must not be used."
+        },
+        "debug": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If true, the output will be formatted."
+        },
+        "point": {
+          "type": "string",
+          "in": "query",
+          "description": "Forward geocoding: The location bias in the format 'latitude,longitude' e.g. point=45.93272,11.58803. Reverse geocoding: The location to find amenities, cit"
+        },
+        "provider": {
+          "type": "string",
+          "in": "query",
+          "description": "The provider parameter is currently under development and can fall back to default at any time."
+        }
+      }
+    },
+    {
+      "name": "get_isochrone",
+      "description": "Isochrone Endpoint (GET /isochrone)",
+      "method": "GET",
+      "path": "/isochrone",
+      "params": {
+        "point": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify the start coordinate"
+        },
+        "time_limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specify which time the vehicle should travel. In seconds."
+        },
+        "distance_limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specify which distance the vehicle should travel. In meters."
+        },
+        "vehicle": {
+          "type": "string",
+          "in": "query",
+          "description": "The vehicle profile for which the route should be calculated."
+        },
+        "buckets": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number by which to divide the given timelimit to create buckets nested isochrones of time intervals timelimit-ntimelimit/buckets. Applies analogously"
+        },
+        "reverse_flow": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If false the flow goes from point to the polygon, if true the flow goes from the polygon \"inside\" to the point."
+        },
+        "weighting": {
+          "type": "string",
+          "in": "query",
+          "description": "Use \"shortest\" to get an isodistance line instead of an isochrone."
+        }
+      },
+      "required": [
+        "point"
+      ]
+    },
+    {
+      "name": "post_gpx",
+      "description": "Map-match a GPX file (POST /match)",
+      "method": "POST",
+      "path": "/match",
+      "params": {
+        "gps_accuracy": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specify the precision of a point, in meter"
+        },
+        "vehicle": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify the vehicle profile like car"
+        }
+      }
+    },
+    {
+      "name": "get_matrix",
+      "description": "GET Matrix Endpoint (GET /matrix)",
+      "method": "GET",
+      "path": "/matrix",
+      "params": {
+        "point": {
+          "type": "array",
+          "in": "query",
+          "description": "Specify multiple points in latitude,longitude for which the weight-, route-, time- or distance-matrix should be calculated. In this case the starts are identi"
+        },
+        "from_point": {
+          "type": "array",
+          "in": "query",
+          "description": "The starting points for the routes in latitude,longitude. E.g. if you want to calculate the three routes A-&gt;1, A-&gt;2, A-&gt;3 then you have one frompoin"
+        },
+        "to_point": {
+          "type": "array",
+          "in": "query",
+          "description": "The destination points for the routes in latitude,longitude."
+        },
+        "point_hint": {
+          "type": "array",
+          "in": "query",
+          "description": "Optional parameter. Specifies a hint for each point parameter to prefer a certain street for the closest location lookup. E.g. if there is an address or house"
+        },
+        "from_point_hint": {
+          "type": "array",
+          "in": "query",
+          "description": "For the frompoint parameter. See pointhint"
+        },
+        "to_point_hint": {
+          "type": "array",
+          "in": "query",
+          "description": "For the topoint parameter. See pointhint"
+        },
+        "snap_prevention": {
+          "type": "array",
+          "in": "query",
+          "description": "Optional parameter to avoid snapping to a certain road class or road environment. Current supported values motorway, trunk, ferry, tunnel, bridge and"
+        },
+        "curbside": {
+          "type": "array",
+          "in": "query",
+          "description": "Optional parameter. It specifies on which side a point should be relative to the driver when she leaves/arrives at a start/target/via point. You need to specify"
+        },
+        "from_curbside": {
+          "type": "array",
+          "in": "query",
+          "description": "Curbside setting for the frompoint parameter. See curbside."
+        },
+        "to_curbside": {
+          "type": "array",
+          "in": "query",
+          "description": "Curbside setting for the topoint parameter. See curbside."
+        },
+        "out_array": {
+          "type": "array",
+          "in": "query",
+          "description": "Specifies which arrays should be included in the response. Specify one or more of the following options 'weights', 'times', 'distances'. To specify more than on"
+        },
+        "vehicle": {
+          "type": "string",
+          "in": "query",
+          "description": "The vehicle profile for which the matrix should be calculated."
+        },
+        "fail_fast": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specifies whether or not the matrix calculation should return with an error as soon as possible in case some points cannot be found or some points are not conne"
+        },
+        "turn_costs": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specifies if turn restrictions should be considered. Enabling this option increases the matrix computation time. Only supported for motor vehicles and OpenStree"
+        }
+      }
+    },
+    {
+      "name": "get_route",
+      "description": "GET Route Endpoint (GET /route)",
+      "method": "GET",
+      "path": "/route",
+      "params": {
+        "point": {
+          "type": "array",
+          "in": "query",
+          "description": "The points for which the route should be calculated. Format: latitude,longitude. Specify at least an origin and a destination. Via points are possible."
+        },
+        "point_hint": {
+          "type": "array",
+          "in": "query",
+          "description": "The pointhint is typically a road name to which the associated point parameter should be snapped to. Specify no pointhint parameter or the same number a"
+        },
+        "snap_prevention": {
+          "type": "array",
+          "in": "query",
+          "description": "Optional parameter to avoid snapping to a certain road class or road environment. Currently supported values are motorway, trunk, ferry, tunnel, bridge"
+        },
+        "vehicle": {
+          "type": "string",
+          "in": "query",
+          "description": "The vehicle profile for which the route should be calculated."
+        },
+        "curbside": {
+          "type": "array",
+          "in": "query",
+          "description": "Optional parameter. It specifies on which side a point should be relative to the driver when she leaves/arrives at a start/target/via point. You need to specify"
+        },
+        "turn_costs": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specifies if turn restrictions should be considered. Enabling this option increases the route computation time. Only supported for motor vehicles and OpenStreet"
+        },
+        "locale": {
+          "type": "string",
+          "in": "query",
+          "description": "The locale of the resulting turn instructions. E.g. ptPT for Portuguese or de for German."
+        },
+        "elevation": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If true, a third coordinate, the altitude, is included with all positions in the response."
+        },
+        "details": {
+          "type": "array",
+          "in": "query",
+          "description": "Optional parameter to retrieve path details. You can request additional details for the route: streetname,"
+        },
+        "optimize": {
+          "type": "string",
+          "in": "query",
+          "description": "Normally, the calculated route will visit the points in the order you specified them."
+        },
+        "instructions": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If instructions should be calculated and returned"
+        },
+        "calc_points": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If the points for the route should be calculated at all."
+        },
+        "debug": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If true, the output will be formatted."
+        },
+        "points_encoded": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Allows changing the encoding of location data in the response. The default is polyline encoding, which is compact"
+        },
+        "ch.disable": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Use this parameter in combination with one or more parameters from below."
+        },
+        "weighting": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the way the \"best\" route is calculated. Besides fastest you can use shortfastest which finds a reasonable balance between the distance influence"
+        },
+        "heading": {
+          "type": "array",
+          "in": "query",
+          "description": "Favour a heading direction for a certain point. Specify either one heading for the start point or as many as there are points."
+        },
+        "heading_penalty": {
+          "type": "integer",
+          "in": "query",
+          "description": "Time penalty in seconds for not obeying a specified heading. Requires ch.disable=true."
+        },
+        "pass_through": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If true, u-turns are avoided at via-points with regard to the headingpenalty. Requires ch.disable=true."
+        },
+        "block_area": {
+          "type": "string",
+          "in": "query",
+          "description": "Block road access by specifying a point close to the road segment to be blocked, with the format lat,lon."
+        },
+        "avoid": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify which road classes and environments you would like to avoid."
+        },
+        "algorithm": {
+          "type": "string",
+          "in": "query",
+          "description": "Rather than looking for the shortest or fastest path, this parameter lets you solve two different problems related to routing:"
+        },
+        "round_trip.distance": {
+          "type": "integer",
+          "in": "query",
+          "description": "If algorithm=roundtrip, this parameter configures approximative length of the resulting round trip. Requires ch.disable=true."
+        },
+        "round_trip.seed": {
+          "type": "integer",
+          "in": "query",
+          "description": "If algorithm=roundtrip, this sets the random seed. Change this to get a different tour for each value."
+        },
+        "alternative_route.max_paths": {
+          "type": "integer",
+          "in": "query",
+          "description": "If algorithm=alternativeroute, this parameter sets the number of maximum paths which should be calculated. Increasing can lead to worse alternatives."
+        },
+        "alternative_route.max_weight_factor": {
+          "type": "number",
+          "in": "query",
+          "description": "If algorithm=alternativeroute, this parameter sets the factor by which the alternatives routes can be longer than the optimal route. Increasing can lead to w"
+        },
+        "alternative_route.max_share_factor": {
+          "type": "number",
+          "in": "query",
+          "description": "If algorithm=alternativeroute, this parameter specifies how similar an alternative route can be to the optimal route. Increasing can lead to worse alternativ"
+        }
+      },
+      "required": [
+        "point"
+      ]
+    },
+    {
+      "name": "solve_vrp",
+      "description": "POST route optimization problem",
+      "method": "POST",
+      "path": "/vrp",
+      "body": "json",
+      "params": {
+        "algorithm": {
+          "type": "object",
+          "in": "body",
+          "description": "Use objectives instead."
+        },
+        "configuration": {
+          "type": "object",
+          "in": "body",
+          "description": "Specifies general configurations that are taken into account when solving the vehicle routing problem."
+        },
+        "cost_matrices": {
+          "type": "array",
+          "in": "body",
+          "description": "Specifies your own tranport time and distance matrices."
+        },
+        "objectives": {
+          "type": "array",
+          "in": "body",
+          "description": "Specifies an objective function. The vehicle routing problem is solved in such a way that this objective function is minimized."
+        },
+        "relations": {
+          "type": "array",
+          "in": "body",
+          "description": "Defines additional relationships between orders."
+        },
+        "services": {
+          "type": "array",
+          "in": "body",
+          "description": "Specifies the orders of the type \"service\". These are, for example, pick-ups, deliveries or other stops that are to be approached by the specified vehicles. Eac"
+        },
+        "shipments": {
+          "type": "array",
+          "in": "body",
+          "description": "Specifies the available shipments. Each shipment contains a pickup and a delivery stop, which must be processed one after the other."
+        },
+        "vehicle_types": {
+          "type": "array",
+          "in": "body",
+          "description": "Specifies the available vehicle types. These types can be assigned to vehicles."
+        },
+        "vehicles": {
+          "type": "array",
+          "in": "body",
+          "description": "Specifies the available vehicles."
+        }
+      }
+    },
+    {
+      "name": "get_cluster_solution",
+      "description": "GET Batch Solution Endpoint",
+      "method": "GET",
+      "path": "/cluster/solution/{jobId}",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "Request solution with jobId"
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "post_matrix",
+      "description": "POST Matrix Endpoint (POST /matrix)",
+      "method": "POST",
+      "path": "/matrix",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "post_route",
+      "description": "POST Route Endpoint (POST /route)",
+      "method": "POST",
+      "path": "/route",
+      "body": "json",
+      "params": {
+        "algorithm": {
+          "type": "string",
+          "in": "body",
+          "description": "Rather than looking for the shortest or fastest path, this lets you solve two different problems related to routing:"
+        },
+        "alternative_route.max_paths": {
+          "type": "integer",
+          "in": "body",
+          "description": "If algorithm=alternativeroute, this parameter sets the number of maximum paths which should be calculated. Increasing can lead to worse alternatives."
+        },
+        "alternative_route.max_share_factor": {
+          "type": "number",
+          "in": "body",
+          "description": "If algorithm=alternativeroute, this parameter specifies how similar an alternative route can be to the optimal route. Increasing can lead to worse alternativ"
+        },
+        "alternative_route.max_weight_factor": {
+          "type": "number",
+          "in": "body",
+          "description": "If algorithm=alternativeroute, this parameter sets the factor by which the alternatives routes can be longer than the optimal route. Increasing can lead to w"
+        },
+        "avoid": {
+          "type": "string",
+          "in": "body",
+          "description": "Specify which road classes and environments you would like to avoid."
+        },
+        "block_area": {
+          "type": "string",
+          "in": "body",
+          "description": "Block road access via a point with the format latitude,longitude"
+        },
+        "calc_points": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If the points for the route should be calculated at all."
+        },
+        "ch.disable": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Use this parameter in combination with one or more parameters from below."
+        },
+        "curbsides": {
+          "type": "array",
+          "in": "body",
+          "description": "Optional parameter. It specifies on which side a point should be relative to the driver when she leaves/arrives at a start/target/via point. You need to specify"
+        },
+        "debug": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If true, the output will be formatted."
+        },
+        "details": {
+          "type": "array",
+          "in": "body",
+          "description": "Optional parameter to retrieve path details. You can request additional details for the route: streetname,"
+        },
+        "elevation": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If true, a third coordinate, the altitude, is included with all positions in the response."
+        }
+      }
+    },
+    {
+      "name": "get_solution",
+      "description": "GET the solution (batch mode)",
+      "method": "GET",
+      "path": "/vrp/solution/{jobId}",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "Request solution with jobId"
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "async_clustering_problem",
+      "description": "Batch Cluster Endpoint (POST /cluster/calculate)",
+      "method": "POST",
+      "path": "/cluster/calculate",
+      "body": "json",
+      "params": {
+        "configuration": {
+          "type": "object",
+          "in": "body"
+        },
+        "customers": {
+          "type": "array",
+          "in": "body"
+        }
+      }
+    }
+  ]
+}

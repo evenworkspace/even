@@ -1,0 +1,156 @@
+{
+  "id": "vidwords",
+  "name": "VidWords",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://vidwords.com/api",
+  "docs": "https://vidwords.com/api-docs",
+  "use_case": "Fetch YouTube transcripts and subtitles, resolve channels, and run AI video analysis with follow-up questions.",
+  "domain": "vidwords.com",
+  "aliases": [
+    "youtube transcript",
+    "subtitles",
+    "video analysis",
+    "youtube captions",
+    "video summary"
+  ],
+  "key_guide": {
+    "url": "https://vidwords.com/api-keys",
+    "steps": [
+      "Sign in to VidWords and verify your email through the confirmation link. Calls return 403 until it is verified.",
+      "Open the API and MCP page at vidwords.com/api-keys and create a key.",
+      "Copy the key when it is shown, since it is displayed only once."
+    ],
+    "key_hint": "API token sent after the word Basic"
+  },
+  "connect_prompt": "Connect VidWords to Even: call connect_begin(\"vidwords\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VIDWORDS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Basic {secret}"
+  },
+  "tools": [
+    {
+      "name": "fetch_transcripts",
+      "description": "Fetch transcripts and subtitles for up to 50 YouTube videos by id or URL.",
+      "method": "POST",
+      "path": "/transcripts",
+      "body": "json",
+      "params": {
+        "ids": {
+          "type": "array",
+          "in": "body",
+          "description": "1 to 50 video ids or full YouTube URLs."
+        },
+        "lang": {
+          "type": "string",
+          "in": "body",
+          "description": "Preferred caption language code. Omit for the video's own language."
+        },
+        "transcribeAudio": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Transcribe videos without captions from audio. Defaults to true."
+        }
+      },
+      "required": [
+        "ids"
+      ]
+    },
+    {
+      "name": "resolve_channels",
+      "description": "Resolve YouTube channel handles, URLs or UC ids to channel records (Starter plan and up).",
+      "method": "POST",
+      "path": "/channels",
+      "body": "json",
+      "params": {
+        "ids": {
+          "type": "array",
+          "in": "body",
+          "description": "Channel @handles, channel URLs or UC ids. Batch limit depends on plan."
+        }
+      },
+      "required": [
+        "ids"
+      ]
+    },
+    {
+      "name": "start_video_analysis",
+      "description": "Start an AI analysis of a public YouTube video and return a job id to poll.",
+      "method": "POST",
+      "path": "/watch",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "YouTube video URL or id. Public videos only."
+        },
+        "mode": {
+          "type": "string",
+          "in": "body",
+          "description": "quick, smart (default), deep or auto."
+        },
+        "lang": {
+          "type": "string",
+          "in": "body",
+          "description": "Preferred caption language."
+        },
+        "outputLang": {
+          "type": "string",
+          "in": "body",
+          "description": "Language the analysis is written in, such as es or pt-BR."
+        },
+        "partial": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Analyze only the allowed first minutes if the video exceeds your plan limit."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_video_analysis",
+      "description": "Get the status and result of a video analysis job. Polling is free.",
+      "method": "GET",
+      "path": "/watch/{jobId}",
+      "params": {
+        "jobId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Job id returned by start_video_analysis."
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "ask_video_analysis",
+      "description": "Ask a question about a finished video analysis. Costs 6 AI Processing Units.",
+      "method": "POST",
+      "path": "/watch/{jobId}/ask",
+      "body": "json",
+      "params": {
+        "jobId": {
+          "type": "integer",
+          "in": "path",
+          "description": "ID of a finished analysis."
+        },
+        "question": {
+          "type": "string",
+          "in": "body",
+          "description": "The question to ask about the video."
+        }
+      },
+      "required": [
+        "jobId",
+        "question"
+      ]
+    }
+  ]
+}

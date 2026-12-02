@@ -1,0 +1,225 @@
+{
+  "id": "meirra",
+  "name": "Meirra",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.meirra.com",
+  "docs": "https://www.meirra.com/help/api",
+  "use_case": "Verify emails, find contacts, run SEO checks and pull local business leads from a pay-as-you-go API.",
+  "domain": "meirra.com",
+  "aliases": [
+    "email verification",
+    "seo api",
+    "lead generation",
+    "pagespeed",
+    "serp tracking"
+  ],
+  "key_guide": {
+    "url": "https://account.meirra.com/developers",
+    "steps": [
+      "Sign in to the Meirra account area and open the developer dashboard.",
+      "Create an API key; live keys start with mk_live_.",
+      "Optionally add an IP allowlist to the key.",
+      "Top up the API wallet and send the key as a Bearer token."
+    ],
+    "key_hint": "mk_live_... (Meirra API key)"
+  },
+  "verify": {
+    "tool": "get_account_balance"
+  },
+  "connect_prompt": "Connect Meirra to Even: call connect_begin(\"meirra\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MEIRRA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "verify_email",
+      "description": "Verify a single email address and return deliverability and risk flags.",
+      "method": "POST",
+      "path": "/v1/email/verify",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Email address to verify."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "verify_email_batch",
+      "description": "Verify up to 100 email addresses in one request and summarise the results.",
+      "method": "POST",
+      "path": "/v1/email/verify/batch",
+      "body": "json",
+      "params": {
+        "emails": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of up to 100 email addresses to verify."
+        }
+      },
+      "required": [
+        "emails"
+      ]
+    },
+    {
+      "name": "find_email",
+      "description": "Find a person's email address from their name and company domain.",
+      "method": "POST",
+      "path": "/v1/email/find",
+      "body": "json",
+      "params": {
+        "firstName": {
+          "type": "string",
+          "in": "body",
+          "description": "Person's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "in": "body",
+          "description": "Person's last name."
+        },
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "Company domain, for example company.com."
+        }
+      },
+      "required": [
+        "firstName",
+        "lastName",
+        "domain"
+      ]
+    },
+    {
+      "name": "score_contact",
+      "description": "Quality score an email contact from 0 to 100 with the scoring factors.",
+      "method": "POST",
+      "path": "/v1/email/score",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Email address to score."
+        },
+        "firstName": {
+          "type": "string",
+          "in": "body",
+          "description": "Contact first name, if known."
+        },
+        "lastName": {
+          "type": "string",
+          "in": "body",
+          "description": "Contact last name, if known."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Job title, if known, for relevance scoring."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "analyze_pagespeed",
+      "description": "Analyze a URL's Core Web Vitals and performance score for mobile or desktop.",
+      "method": "POST",
+      "path": "/v1/seo/pagespeed",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Page URL to analyze."
+        },
+        "strategy": {
+          "type": "string",
+          "in": "body",
+          "description": "Device strategy: mobile or desktop."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "track_keyword",
+      "description": "Track a keyword's search ranking position for a domain and location.",
+      "method": "POST",
+      "path": "/v1/seo/serp/track",
+      "body": "json",
+      "params": {
+        "keyword": {
+          "type": "string",
+          "in": "body",
+          "description": "Search keyword to track."
+        },
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "Domain whose ranking position to check."
+        },
+        "location": {
+          "type": "string",
+          "in": "body",
+          "description": "Search location, for example United Kingdom."
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter language code, for example en."
+        }
+      },
+      "required": [
+        "keyword",
+        "domain"
+      ]
+    },
+    {
+      "name": "search_maps_leads",
+      "description": "Search Google Maps for local businesses by query and location.",
+      "method": "POST",
+      "path": "/v1/leads/search/maps",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "Business category or query, for example web design agencies."
+        },
+        "location": {
+          "type": "string",
+          "in": "body",
+          "description": "Location to search near, for example London, UK."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum number of businesses to return."
+        }
+      },
+      "required": [
+        "query",
+        "location"
+      ]
+    },
+    {
+      "name": "get_account_balance",
+      "description": "Return the current API wallet balance and total topped up and spent.",
+      "method": "GET",
+      "path": "/v1/account/balance",
+      "params": {}
+    }
+  ]
+}

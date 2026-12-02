@@ -1,0 +1,137 @@
+{
+  "id": "genmagic",
+  "name": "GenMagic",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://genmagic.co/api/v1",
+  "docs": "https://genmagic.co/developers",
+  "use_case": "One key for 90+ image, video, text and speech models (Veo, Kling, Seedance, FLUX), with OpenAI-style chat completions, image generation, video jobs and usage checks.",
+  "domain": "genmagic.co",
+  "aliases": [
+    "ai video",
+    "image generation",
+    "veo",
+    "flux",
+    "ai models"
+  ],
+  "key_guide": {
+    "url": "https://genmagic.co/get-api-key",
+    "steps": [
+      "Open genmagic.co/get-api-key and sign in or create an account.",
+      "Go to the API keys page of your account and create a secret key. Keys start with gm_live_.",
+      "Copy the key now. It is shown once.",
+      "Paste the key into Even when connecting GenMagic. Keep it server side only."
+    ],
+    "key_hint": "gm_live_... (GenMagic secret key)"
+  },
+  "verify": {
+    "tool": "list_models"
+  },
+  "connect_prompt": "Connect GenMagic to Even: call connect_begin(\"genmagic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GENMAGIC_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List the image, video, text and audio models GenMagic offers. This endpoint needs no key.",
+      "method": "GET",
+      "path": "/models",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional model category filter."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional text search over model names."
+        }
+      }
+    },
+    {
+      "name": "get_usage",
+      "description": "Get the GenMagic credit balance and lifetime spend for this key.",
+      "method": "GET",
+      "path": "/usage"
+    },
+    {
+      "name": "create_chat_completion",
+      "description": "Send an OpenAI-style chat completion request to a GenMagic model.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Model id to use."
+        },
+        "messages": {
+          "type": "array",
+          "in": "body",
+          "description": "Chat messages with role and content."
+        }
+      },
+      "required": [
+        "model",
+        "messages"
+      ]
+    },
+    {
+      "name": "generate_image",
+      "description": "Generate one or more images from a text prompt with a chosen image model.",
+      "method": "POST",
+      "path": "/images/generations",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Image model id, for example one from list_models."
+        },
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Text prompt describing the image."
+        },
+        "size": {
+          "type": "string",
+          "in": "body",
+          "description": "Output size."
+        },
+        "response_format": {
+          "type": "string",
+          "in": "body",
+          "description": "url or b64_json."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "list_videos",
+      "description": "List the video generation jobs for this key.",
+      "method": "GET",
+      "path": "/videos",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of jobs to return."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor for the next page."
+        }
+      }
+    }
+  ]
+}

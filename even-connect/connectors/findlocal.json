@@ -1,0 +1,127 @@
+{
+  "id": "findlocal",
+  "name": "FindLocal",
+  "version": "0.1.0",
+  "category": "Events",
+  "base_url": "https://findlocal.community",
+  "docs": "https://findlocal.community/docs",
+  "use_case": "Search hyper-local US and UK events such as concerts, trivia, open mics, readings and storytimes, and list the venues in a metro.",
+  "domain": "findlocal.community",
+  "aliases": [
+    "local events",
+    "concerts",
+    "trivia",
+    "open mic",
+    "things to do"
+  ],
+  "key_guide": {
+    "url": "https://findlocal.community/dashboard/keys",
+    "steps": [
+      "Create a free account with 'Start free' at findlocal.community/signup. No card is needed.",
+      "Log in and open API keys in your dashboard at findlocal.community/dashboard/keys.",
+      "Create a key and copy it.",
+      "Send it as an Authorization Bearer header."
+    ],
+    "key_hint": "FindLocal API key (free plan includes 100 calls per month)"
+  },
+  "verify": {
+    "tool": "list_venues"
+  },
+  "connect_prompt": "Connect FindLocal to Even: call connect_begin(\"findlocal\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FINDLOCAL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_events",
+      "description": "Search upcoming events in a metro, filtered by date, category, price, venue or keyword.",
+      "method": "GET",
+      "path": "/api/events",
+      "params": {
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "Metro slug or name, for example boston or london. Needed unless near, tag, venue or ids is given."
+        },
+        "when": {
+          "type": "string",
+          "in": "query",
+          "description": "Date window such as weekend or today, or a single YYYY-MM-DD date."
+        },
+        "date_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start of an explicit date range, YYYY-MM-DD."
+        },
+        "date_to": {
+          "type": "string",
+          "in": "query",
+          "description": "End of an explicit date range, YYYY-MM-DD."
+        },
+        "cat": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated category slugs, for example music,comedy."
+        },
+        "free": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to return only free events."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Free-text search."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order: featured or date."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      }
+    },
+    {
+      "name": "get_event",
+      "description": "Get the full details of one event by its UUID.",
+      "method": "GET",
+      "path": "/api/events/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event UUID."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_venues",
+      "description": "List the venues in a metro.",
+      "method": "GET",
+      "path": "/api/venues",
+      "params": {
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "Metro slug or name, for example austin."
+        }
+      }
+    }
+  ]
+}

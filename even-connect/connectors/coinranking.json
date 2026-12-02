@@ -1,0 +1,113 @@
+{
+  "id": "coinranking",
+  "name": "CoinRanking",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://api.coinranking.com/v2",
+  "docs": "https://developers.coinranking.com/api/documentation",
+  "use_case": "List cryptocurrencies with prices and market data, look up a single coin, pull price history, and read global crypto market stats.",
+  "domain": "coinranking.com",
+  "aliases": [
+    "crypto",
+    "coins",
+    "bitcoin",
+    "token prices",
+    "market cap"
+  ],
+  "key_guide": {
+    "url": "https://account.coinranking.com/dashboard/api",
+    "steps": [
+      "Sign up at https://account.coinranking.com/create-developer-account with your name and email.",
+      "Open your dashboard at https://account.coinranking.com/dashboard.",
+      "Find your API key on the API page of the dashboard (https://account.coinranking.com/dashboard/api#api-key).",
+      "Paste the key here when Even asks for it."
+    ]
+  },
+  "verify": {
+    "tool": "get_global_stats"
+  },
+  "connect_prompt": "Connect CoinRanking to Even: call connect_begin(\"coinranking\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COINRANKING_API_KEY",
+    "in": "header",
+    "header": "x-access-token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_coins",
+      "description": "List cryptocurrencies with price and market data, paginated with a cursor.",
+      "method": "GET",
+      "path": "/coins",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor from pagination.nextCursor of the previous response."
+        },
+        "uuids[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional coin UUIDs to fetch specific coins."
+        },
+        "tiers[]": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional coin tiers to include (1, 2, 3)."
+        }
+      }
+    },
+    {
+      "name": "get_coin",
+      "description": "Get full details for a single coin by its UUID.",
+      "method": "GET",
+      "path": "/coin/{uuid}",
+      "params": {
+        "uuid": {
+          "type": "string",
+          "in": "path",
+          "description": "Coin UUID, case-sensitive (Bitcoin is Qwsogvtv82FCd)."
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    },
+    {
+      "name": "get_coin_price_history",
+      "description": "Get the price history of a single coin over a time period.",
+      "method": "GET",
+      "path": "/coin/{uuid}/price-history",
+      "params": {
+        "uuid": {
+          "type": "string",
+          "in": "path",
+          "description": "Coin UUID."
+        },
+        "timePeriod": {
+          "type": "string",
+          "in": "query",
+          "description": "Time period such as 3h, 24h, 7d, 30d, 1y."
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    },
+    {
+      "name": "get_global_stats",
+      "description": "Get global cryptocurrency market statistics such as total market cap and volume.",
+      "method": "GET",
+      "path": "/stats",
+      "params": {}
+    },
+    {
+      "name": "list_exchanges",
+      "description": "List cryptocurrency exchanges with their ranking data. Requires the Growth plan or higher.",
+      "method": "GET",
+      "path": "/exchanges",
+      "params": {}
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useOverlay } from "@/lib/overlay";
 import { markTourSeen, onTourStart, type TourStep } from "@/lib/tour";
+import { dimStyle, measureSpot, ringStyle, spotlightTarget } from "@/lib/spotlight";
 
 // A first-run guided tour: dims the app and spotlights one real element at a time
 // (matched by its `data-tour` key) with a tooltip card. Click anywhere — or Next
@@ -55,13 +56,7 @@ export function Tour({ steps }: { steps: TourStep[] }) {
     [steps.length, finish]
   );
 
-  const measure = useCallback((key: string): Rect | null => {
-    const el = document.querySelector<HTMLElement>(`[data-tour="${CSS.escape(key)}"]`);
-    if (!el) return null;
-    const b = el.getBoundingClientRect();
-    if (b.width === 0 && b.height === 0) return null;
-    return { top: b.top, left: b.left, width: b.width, height: b.height };
-  }, []);
+  const measure = useCallback((key: string): Rect | null => measureSpot(key), []);
 
   // On each step: run its `before` hook (opens the panel/section it lives in),
   // wait for paint, scroll the target into view, then measure the spotlight.
@@ -84,8 +79,7 @@ export function Tour({ steps }: { steps: TourStep[] }) {
           setRect(null);
           return;
         }
-        const el = document.querySelector<HTMLElement>(`[data-tour="${CSS.escape(step.key)}"]`);
-        el?.scrollIntoView({ block: "center", inline: "nearest" });
+        spotlightTarget(step.key)?.scrollIntoView({ block: "nearest", inline: "nearest" });
         raf2(() => {
           if (cancelled || iRef.current !== i) return;
           setRect(measure(step.key));
@@ -169,11 +163,11 @@ export function Tour({ steps }: { steps: TourStep[] }) {
       <div className="absolute inset-0 cursor-pointer" onClick={advance} />
 
       {/* The dim: a spotlight cut-out when anchored, else a plain scrim. */}
-      {spot ? (
-        <div
-          className="pointer-events-none absolute rounded-lg ring-2 ring-primary/70 transition-all duration-300 ease-out"
-          style={{ ...spot, boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)" }}
-        />
+      {spot && rect ? (
+        <>
+          <div className="pointer-events-none absolute transition-all duration-300 ease-out" style={dimStyle(rect)} />
+          <div className="pointer-events-none absolute transition-all duration-300 ease-out" style={ringStyle(rect)} />
+        </>
       ) : (
         <div className="pointer-events-none absolute inset-0 bg-black/55" />
       )}

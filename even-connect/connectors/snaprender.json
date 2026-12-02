@@ -1,0 +1,333 @@
+{
+  "id": "snaprender",
+  "name": "SnapRender",
+  "version": "0.1.0",
+  "category": "Development",
+  "base_url": "https://app.snap-render.com",
+  "docs": "https://snap-render.com/docs",
+  "use_case": "Capture website screenshots and PDFs, extract page content as markdown, and monitor usage from one API.",
+  "domain": "snap-render.com",
+  "aliases": [
+    "screenshots",
+    "website capture",
+    "html to pdf",
+    "content extraction"
+  ],
+  "key_guide": {
+    "url": "https://app.snap-render.com/dashboard/keys",
+    "steps": [
+      "Sign up free at app.snap-render.com and open the dashboard.",
+      "Go to the API keys page.",
+      "Create a key and copy it; it is shown only once.",
+      "Store it as SNAPRENDER_API_KEY."
+    ],
+    "key_hint": "sk_live_... (SnapRender API key)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect SnapRender to Even: call connect_begin(\"snaprender\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SNAPRENDER_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "take_screenshot",
+      "description": "Capture a screenshot of any public URL as PNG, JPEG, WebP or PDF.",
+      "method": "GET",
+      "path": "/v1/screenshot",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public HTTP or HTTPS URL to capture."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format: png, jpeg, webp or pdf."
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport width in pixels, 320 to 3840."
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport height in pixels, 200 to 10000."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Capture the full scrollable page."
+        },
+        "dark_mode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Emulate a dark color scheme."
+        },
+        "device": {
+          "type": "string",
+          "in": "query",
+          "description": "Device preset such as iphone_15_pro."
+        },
+        "delay": {
+          "type": "integer",
+          "in": "query",
+          "description": "Milliseconds to wait after load, 0 to 10000."
+        },
+        "cache": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return a cached screenshot when one exists."
+        },
+        "response_type": {
+          "type": "string",
+          "in": "query",
+          "description": "binary for the image, json for base64 and metadata."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "check_screenshot_cache",
+      "description": "Check whether a screenshot is cached without taking a new one.",
+      "method": "GET",
+      "path": "/v1/screenshot/info",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public URL to check."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format: png, jpeg, webp or pdf."
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport width in pixels."
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport height in pixels."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Match a full-page capture."
+        },
+        "device": {
+          "type": "string",
+          "in": "query",
+          "description": "Device preset name."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "extract_content",
+      "description": "Extract a web page as markdown, text, html, article, links or metadata.",
+      "method": "GET",
+      "path": "/v1/extract",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public URL to extract content from."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "markdown, text, html, article, links or metadata."
+        },
+        "selector": {
+          "type": "string",
+          "in": "query",
+          "description": "CSS selector to limit extraction scope."
+        },
+        "block_ads": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Block ads and trackers, default true."
+        },
+        "block_cookie_banners": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Remove cookie consent banners, default true."
+        },
+        "delay": {
+          "type": "integer",
+          "in": "query",
+          "description": "Milliseconds to wait after load, 0 to 10000."
+        },
+        "max_length": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum characters to return, 1 to 500000."
+        },
+        "cache": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Use a cached result if available."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get current monthly usage and plan limits for the account.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "get_daily_usage",
+      "description": "Get a daily breakdown of screenshot usage for charts.",
+      "method": "GET",
+      "path": "/v1/usage/daily",
+      "params": {
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Days to look back, 1 to 90, default 30."
+        }
+      }
+    },
+    {
+      "name": "render_html",
+      "description": "Render raw HTML to an image or PDF without a source URL.",
+      "method": "POST",
+      "path": "/v1/screenshot",
+      "body": "json",
+      "params": {
+        "html": {
+          "type": "string",
+          "in": "body",
+          "description": "Raw HTML to render, maximum 2MB."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: png, jpeg, webp or pdf."
+        },
+        "width": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport width in pixels."
+        },
+        "height": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport height in pixels."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture the full scrollable page."
+        },
+        "dark_mode": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Emulate a dark color scheme."
+        }
+      },
+      "required": [
+        "html"
+      ]
+    },
+    {
+      "name": "batch_screenshots",
+      "description": "Create a batch screenshot job for up to 50 URLs at once.",
+      "method": "POST",
+      "path": "/v1/screenshot/batch",
+      "body": "json",
+      "params": {
+        "urls": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of 1 to 50 public URLs to capture."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: png, jpeg, webp or pdf."
+        },
+        "width": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport width shared by every URL."
+        },
+        "height": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport height shared by every URL."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture full pages instead of viewports."
+        },
+        "dark_mode": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Emulate a dark color scheme."
+        },
+        "device": {
+          "type": "string",
+          "in": "body",
+          "description": "Device preset name for every URL."
+        }
+      },
+      "required": [
+        "urls"
+      ]
+    },
+    {
+      "name": "create_signed_url",
+      "description": "Generate a pre-signed URL that renders a screenshot without a key.",
+      "method": "POST",
+      "path": "/v1/screenshot/sign",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public URL the signed screenshot renders."
+        },
+        "expires_in": {
+          "type": "integer",
+          "in": "body",
+          "description": "Lifetime in seconds, default 86400, max 2592000."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: png, jpeg, webp or pdf."
+        },
+        "width": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport width in pixels."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "id": "haloapi",
+  "name": "Halo Metadata",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://www.haloapi.com/metadata",
+  "docs": "https://developer.haloapi.com/docs/services/58ace18c21091812784ce8c5/export?DocumentFormat=Swagger",
+  "use_case": "API that provides Metadata information.",
+  "domain": "haloapi.com",
+  "aliases": [
+    "entertainment",
+    "metadata",
+    "haloapi"
+  ],
+  "key_guide": {
+    "url": "https://developer.haloapi.com/docs/services/58ace18c21091812784ce8c5/export?DocumentFormat=Swagger",
+    "steps": [
+      "Sign in to Halo Metadata and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "halo_wars_2_campaign_levels"
+  },
+  "connect_prompt": "Connect Halo Metadata to Even: call connect_begin(\"haloapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HALOAPI_API_KEY",
+    "in": "header",
+    "header": "Ocp-Apim-Subscription-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "halo_wars_2_campaign_levels",
+      "description": "Halo Wars 2 - Campaign Levels",
+      "method": "GET",
+      "path": "/hw2/campaign-levels",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_campaign_logs",
+      "description": "Halo Wars 2 - Campaign Logs",
+      "method": "GET",
+      "path": "/hw2/campaign-logs",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_card_keywords",
+      "description": "Halo Wars 2 - Card Keywords",
+      "method": "GET",
+      "path": "/hw2/card-keywords",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_cards",
+      "description": "Halo Wars 2 - Cards (GET /hw2/cards)",
+      "method": "GET",
+      "path": "/hw2/cards",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_csr_designations",
+      "description": "Halo Wars 2 - CSR Designations",
+      "method": "GET",
+      "path": "/hw2/csr-designations",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_difficulties",
+      "description": "Halo Wars 2 - Difficulties",
+      "method": "GET",
+      "path": "/hw2/difficulties",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_game_object_categories",
+      "description": "Halo Wars 2 - Game Object Categories",
+      "method": "GET",
+      "path": "/hw2/game-object-categories",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_game_objects",
+      "description": "Halo Wars 2 - Game Objects",
+      "method": "GET",
+      "path": "/hw2/game-objects",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_leader_powers",
+      "description": "Halo Wars 2 - Leader Powers",
+      "method": "GET",
+      "path": "/hw2/leader-powers",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_leaders",
+      "description": "Halo Wars 2 - Leaders (GET /hw2/leaders)",
+      "method": "GET",
+      "path": "/hw2/leaders",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_maps",
+      "description": "Halo Wars 2 - Maps (GET /hw2/maps)",
+      "method": "GET",
+      "path": "/hw2/maps",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    },
+    {
+      "name": "halo_wars_2_packs",
+      "description": "Halo Wars 2 - Packs (GET /hw2/packs)",
+      "method": "GET",
+      "path": "/hw2/packs",
+      "params": {
+        "startAt": {
+          "type": "number",
+          "in": "query",
+          "description": "When specified, this indicates the index of the item to start at."
+        }
+      }
+    }
+  ]
+}

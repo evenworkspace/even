@@ -1,0 +1,133 @@
+{
+  "id": "stoplight",
+  "name": "Stoplight",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.stoplight.io/v1",
+  "docs": "https://api.stoplight.io/v1/versions/wDcMCTKXwn8X4ynL9/export",
+  "use_case": "Work with Stoplight through its API.",
+  "domain": "stoplight.io",
+  "aliases": [
+    "developer tools",
+    "stoplight"
+  ],
+  "key_guide": {
+    "url": "https://api.stoplight.io/v1/versions/wDcMCTKXwn8X4ynL9/export",
+    "steps": [
+      "Sign in to Stoplight and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Stoplight to Even: call connect_begin(\"stoplight\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STOPLIGHT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "post_versions_publish_anon",
+      "description": "Publish Anonymous (POST /versions/publish/anon)",
+      "method": "POST",
+      "path": "/versions/publish/anon",
+      "body": "json",
+      "params": {
+        "specData": {
+          "type": "string",
+          "in": "body"
+        },
+        "url": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "get_versions_version_id_export_format",
+      "description": "Export (GET /versions/{versionId}/export/{format})",
+      "method": "GET",
+      "path": "/versions/{versionId}/export/{format}",
+      "params": {
+        "versionId": {
+          "type": "string",
+          "in": "path",
+          "description": "This is the unique identifier for the version."
+        },
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "The specification / format that you want to export."
+        }
+      },
+      "required": [
+        "versionId",
+        "format"
+      ]
+    },
+    {
+      "name": "put_versions_version_id_import",
+      "description": "Import (PUT /versions/{versionId}/import)",
+      "method": "PUT",
+      "path": "/versions/{versionId}/import",
+      "body": "json",
+      "params": {
+        "versionId": {
+          "type": "string",
+          "in": "path",
+          "description": "This is the unique identifier for the version."
+        },
+        "options": {
+          "type": "object",
+          "in": "body"
+        },
+        "specData": {
+          "type": "string",
+          "in": "body"
+        },
+        "url": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "versionId"
+      ]
+    },
+    {
+      "name": "post_versions_version_id_publish",
+      "description": "Publish (POST /versions/{versionId}/publish)",
+      "method": "POST",
+      "path": "/versions/{versionId}/publish",
+      "params": {
+        "versionId": {
+          "type": "string",
+          "in": "path",
+          "description": "This is the unique identifier for the version."
+        }
+      },
+      "required": [
+        "versionId"
+      ]
+    },
+    {
+      "name": "put_versions_version_id_unpublish",
+      "description": "Unpublish (PUT /versions/{versionId}/unpublish)",
+      "method": "PUT",
+      "path": "/versions/{versionId}/unpublish",
+      "params": {
+        "versionId": {
+          "type": "string",
+          "in": "path",
+          "description": "This is the unique identifier for the version."
+        }
+      },
+      "required": [
+        "versionId"
+      ]
+    }
+  ]
+}

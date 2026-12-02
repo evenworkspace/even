@@ -1,0 +1,180 @@
+{
+  "id": "apidirect",
+  "name": "API Direct",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://apidirect.io",
+  "docs": "https://apidirect.io/docs",
+  "use_case": "Search public X (Twitter) and Reddit posts, YouTube videos and Google web results by keyword, with optional date filters and sentiment.",
+  "domain": "apidirect.io",
+  "aliases": [
+    "social search",
+    "twitter search",
+    "reddit search",
+    "youtube search",
+    "social listening"
+  ],
+  "key_guide": {
+    "url": "https://apidirect.io/signup",
+    "steps": [
+      "Create an account at https://apidirect.io/signup (or log in at https://apidirect.io/login).",
+      "Open your dashboard and copy your API key.",
+      "Paste the key when Even asks. It is sent in the X-API-Key header."
+    ],
+    "key_hint": "API Direct API key"
+  },
+  "connect_prompt": "Connect API Direct to Even: call connect_begin(\"apidirect\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APIDIRECT_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_web",
+      "description": "Search Google web results for a keyword, with optional country, language, time and location filters.",
+      "method": "GET",
+      "path": "/v1/web/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search keyword, up to 500 characters."
+        },
+        "pages": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result pages to fetch (1-10)."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter country code, default us."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter language code, default en."
+        },
+        "time": {
+          "type": "string",
+          "in": "query",
+          "description": "any, hour, day, week, month or year."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_youtube",
+      "description": "Search YouTube videos for a keyword, with an upload date filter and optional sentiment analysis.",
+      "method": "GET",
+      "path": "/v1/youtube/posts",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search keyword, up to 500 characters."
+        },
+        "pages": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pages to fetch (1-20)."
+        },
+        "upload_date": {
+          "type": "string",
+          "in": "query",
+          "description": "last_hour, today, this_week, this_month or this_year."
+        },
+        "get_sentiment": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Add emotion analysis (adds a small per-page fee)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_twitter",
+      "description": "Search public X (Twitter) posts with X search operators, optional recency and date filters.",
+      "method": "GET",
+      "path": "/v1/twitter/posts",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search keyword, supports X search operators."
+        },
+        "pages": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pages to fetch (1-20)."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "most_recent or relevance."
+        },
+        "posted_ago": {
+          "type": "string",
+          "in": "query",
+          "description": "1h, 24h, 7d, 30d or 12m. Cannot be combined with start_date or end_date."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest date, YYYY-MM-DD (UTC)."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest date, YYYY-MM-DD (UTC)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_reddit",
+      "description": "Search public Reddit posts by keyword, with optional subreddit, sort and recency filters.",
+      "method": "GET",
+      "path": "/v1/reddit/posts",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search keyword, up to 500 characters."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number (1-12)."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "most_recent, relevance, hot, top or most_commented."
+        },
+        "posted_ago": {
+          "type": "string",
+          "in": "query",
+          "description": "1h, 24h, 7d, 30d, 12m or all."
+        },
+        "subreddit": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit to one subreddit."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "id": "marketstack",
+  "name": "Marketstack",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.marketstack.com/v1",
+  "docs": "https://docs.apilayer.com/marketstack/docs/api-endpoints-v1/",
+  "use_case": "Fetch end-of-day and intraday stock prices, look up tickers and exchanges, and list supported currencies.",
+  "domain": "marketstack.com",
+  "aliases": [
+    "stock prices",
+    "market data",
+    "tickers",
+    "equities",
+    "finance"
+  ],
+  "key_guide": {
+    "url": "https://marketstack.com/signup/free",
+    "steps": [
+      "Sign up for a free account at marketstack.com/signup/free.",
+      "Log in at marketstack.com/login.",
+      "Copy your access key from your account dashboard."
+    ],
+    "key_hint": "32 character access key from your Marketstack dashboard"
+  },
+  "verify": {
+    "tool": "list_currencies"
+  },
+  "connect_prompt": "Connect Marketstack to Even: call connect_begin(\"marketstack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MARKETSTACK_API_KEY",
+    "in": "query",
+    "query": "access_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_eod_prices",
+      "description": "Get end-of-day stock prices for one or more symbols, optionally within a date range.",
+      "method": "GET",
+      "path": "/eod",
+      "params": {
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated ticker symbols, max 100."
+        },
+        "date_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date in YYYY-MM-DD format."
+        },
+        "date_to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date in YYYY-MM-DD format."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results, default 100, max 1000."
+        }
+      },
+      "required": [
+        "symbols"
+      ]
+    },
+    {
+      "name": "list_intraday_prices",
+      "description": "Get intraday stock prices for one or more symbols at a chosen interval.",
+      "method": "GET",
+      "path": "/intraday",
+      "params": {
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated ticker symbols, max 100."
+        },
+        "interval": {
+          "type": "string",
+          "in": "query",
+          "description": "Interval such as 1min, 5min, 15min, 1hour or 24hour."
+        }
+      },
+      "required": [
+        "symbols"
+      ]
+    },
+    {
+      "name": "search_tickers",
+      "description": "Search for stock tickers, optionally filtered by exchange.",
+      "method": "GET",
+      "path": "/tickers",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text for company name or symbol."
+        },
+        "exchange": {
+          "type": "string",
+          "in": "query",
+          "description": "Exchange MIC code to filter by."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results, default 100, max 1000."
+        }
+      }
+    },
+    {
+      "name": "list_exchanges",
+      "description": "List stock exchanges covered by Marketstack, with optional search.",
+      "method": "GET",
+      "path": "/exchanges",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text for exchange name."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results, default 100, max 1000."
+        }
+      }
+    },
+    {
+      "name": "list_currencies",
+      "description": "List currencies supported by Marketstack.",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results, default 100, max 1000."
+        }
+      }
+    }
+  ]
+}

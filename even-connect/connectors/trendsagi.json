@@ -1,0 +1,155 @@
+{
+  "id": "trendsagi",
+  "name": "TrendsAGI",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.trendsagi.com",
+  "docs": "https://trendsagi.com/api-docs/reference",
+  "use_case": "Pull live trending topics with measured volume and velocity, read a trend's history and AI insights, and list prioritized recommendations.",
+  "domain": "trendsagi.com",
+  "aliases": [
+    "trends",
+    "trend intelligence",
+    "velocity",
+    "market signals",
+    "topics"
+  ],
+  "key_guide": {
+    "url": "https://trendsagi.com/profile?tab=api",
+    "steps": [
+      "Sign in to TrendsAGI and open your profile, API keys tab.",
+      "Create a new API key and give it a name.",
+      "Copy the key and store it as TRENDSAGI_API_KEY.",
+      "Send it as Authorization: Bearer on every request."
+    ],
+    "key_hint": "TrendsAGI API key sent as a Bearer token"
+  },
+  "verify": {
+    "tool": "list_regions"
+  },
+  "connect_prompt": "Connect TrendsAGI to Even: call connect_begin(\"trendsagi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRENDSAGI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "list_trends",
+      "description": "List current trending topics with observed volume and category.",
+      "method": "GET",
+      "path": "/api/trends",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by trend category, for example Technology."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of trends to return."
+        }
+      }
+    },
+    {
+      "name": "get_trend",
+      "description": "Get one trend record with category, sentiment and latest volume.",
+      "method": "GET",
+      "path": "/api/trends/{trend_id}",
+      "params": {
+        "trend_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Trend identifier."
+        }
+      },
+      "required": [
+        "trend_id"
+      ]
+    },
+    {
+      "name": "get_trend_analytics",
+      "description": "Get the historical time series for a trend to check seasonality.",
+      "method": "GET",
+      "path": "/api/trends/{trend_id}/analytics",
+      "params": {
+        "trend_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Trend identifier."
+        }
+      },
+      "required": [
+        "trend_id"
+      ]
+    },
+    {
+      "name": "get_trend_ai_insights",
+      "description": "Read cached AI insight summaries for a trend, ready for prompts.",
+      "method": "GET",
+      "path": "/api/trends/{trend_id}/ai-insights",
+      "params": {
+        "trend_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Trend identifier."
+        }
+      },
+      "required": [
+        "trend_id"
+      ]
+    },
+    {
+      "name": "get_trend_dossier",
+      "description": "Get the source-backed dossier with timeline and evidence coverage.",
+      "method": "GET",
+      "path": "/api/trends/{trend_id}/dossier",
+      "params": {
+        "trend_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Trend identifier."
+        }
+      },
+      "required": [
+        "trend_id"
+      ]
+    },
+    {
+      "name": "get_trend_creators",
+      "description": "List the accounts posting most about a trend with follower counts.",
+      "method": "GET",
+      "path": "/api/trends/{trend_id}/creators",
+      "params": {
+        "trend_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Trend identifier."
+        }
+      },
+      "required": [
+        "trend_id"
+      ]
+    },
+    {
+      "name": "list_regions",
+      "description": "List regions that currently have recently populated trends.",
+      "method": "GET",
+      "path": "/api/trends/regions",
+      "params": {}
+    },
+    {
+      "name": "list_recommendations",
+      "description": "List prioritized decision briefs grounded in the latest evidence.",
+      "method": "GET",
+      "path": "/api/intelligence/recommendations",
+      "params": {}
+    }
+  ]
+}

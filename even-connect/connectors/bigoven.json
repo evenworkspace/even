@@ -1,0 +1,404 @@
+{
+  "id": "bigoven",
+  "name": "BigOven Recipes",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api2.bigoven.com",
+  "docs": "https://bigoven.com",
+  "use_case": "Documentation This is the documentation for the partner endpoint of the BigOven Recipe and Grocery List API.",
+  "domain": "bigoven.com",
+  "aliases": [
+    "000",
+    "recipe",
+    "and",
+    "grocery",
+    "list",
+    "bigoven"
+  ],
+  "key_guide": {
+    "url": "https://bigoven.com",
+    "steps": [
+      "Sign in to BigOven Recipes and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "collection_collections"
+  },
+  "connect_prompt": "Connect BigOven Recipes to Even: call connect_begin(\"bigoven\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BIGOVEN_API_KEY",
+    "in": "header",
+    "header": "X-BigOven-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "collection_collections",
+      "description": "Get the list of current, seasonal recipe collections. From here, you can use the /collection/{id} endpoint to retrieve the recipes in those collections.",
+      "method": "GET",
+      "path": "/collections",
+      "params": {
+        "test": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "grocery_list_get",
+      "description": "Get the user's grocery list. User is determined by Basic Authentication.",
+      "method": "GET",
+      "path": "/grocerylist",
+      "params": {}
+    },
+    {
+      "name": "images_get_pending_by_user",
+      "description": "Gets the pending by user.",
+      "method": "GET",
+      "path": "/recipe/photos/pending",
+      "params": {}
+    },
+    {
+      "name": "me_index",
+      "description": "Indexes this instance. (GET /me)",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "recipe_recipe_search",
+      "description": "Search for recipes. There are many parameters that you can apply. Starting with the most common, use titlekw to search within a title.",
+      "method": "GET",
+      "path": "/recipes",
+      "params": {
+        "any_kw": {
+          "type": "string",
+          "in": "query",
+          "description": "Search anywhere in the recipe for the keyword"
+        },
+        "folder": {
+          "type": "string",
+          "in": "query",
+          "description": "Search in a specific folder name for the authenticated user"
+        },
+        "coll": {
+          "type": "integer",
+          "in": "query",
+          "description": "Limit to a collection ID number"
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "optionally set to either \"myrecipes\", \"try\", \"favorites\",\"added\" to filter to just the authenticated user's recipe set"
+        },
+        "title_kw": {
+          "type": "string",
+          "in": "query",
+          "description": "Search just in the recipe title for the keyword"
+        },
+        "userId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set the target userid to search their public recipes"
+        },
+        "username": {
+          "type": "string",
+          "in": "query",
+          "description": "Set the target username to search their public recipes"
+        },
+        "token": {
+          "type": "string",
+          "in": "query"
+        },
+        "photos": {
+          "type": "boolean",
+          "in": "query",
+          "description": "if set to true, limit search results to photos only"
+        },
+        "boostmine": {
+          "type": "boolean",
+          "in": "query",
+          "description": "if set to true, boost my own recipes in my folders so they show up high in the list (at the expense of other sort orders)"
+        },
+        "include_cat": {
+          "type": "string",
+          "in": "query",
+          "description": "integer of the subcategory you'd like to limit searches to (see the /recipe/categories endpoint for available id numbers). For instance, 58 is \"Main Dish &gt; C"
+        },
+        "exclude_cat": {
+          "type": "string",
+          "in": "query",
+          "description": "like includecat, set this to an integer to exclude a specific category"
+        },
+        "include_primarycat": {
+          "type": "string",
+          "in": "query",
+          "description": "csv indicating up to three top-level categories -- valid values are appetizers,bread,breakfast,desserts,drinks,maindish,salads,sidedish,soups,marinades,other"
+        },
+        "exclude_primarycat": {
+          "type": "string",
+          "in": "query",
+          "description": "csv indicating integer values for up to 3 top-level categories -- valid values are 1...11 appetizers,bread,breakfast,desserts,drinks,maindish,salads,sidedish,s"
+        },
+        "include_ing": {
+          "type": "string",
+          "in": "query",
+          "description": "A CSV representing up to 3 ingredients to include, e.g., tomatoes,corn%20%starch,chicken"
+        },
+        "exclude_ing": {
+          "type": "string",
+          "in": "query",
+          "description": "A CSV representing up to 3 ingredients to exclude (Powersearch-capable plan required)"
+        },
+        "cuisine": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit to a specific cuisine. Cooks can enter anything free-form, but the few dozen preconfigured values are Afghan,African,American,American-South,Asian,Austral"
+        },
+        "db": {
+          "type": "string",
+          "in": "query"
+        },
+        "userset": {
+          "type": "string",
+          "in": "query",
+          "description": "If set to a given username, it'll force the search to filter to just that username"
+        },
+        "servingsMin": {
+          "type": "number",
+          "in": "query",
+          "description": "Limit to yield of a given number size or greater. Note that cooks usually enter recipes by Servings, but sometimes they are posted by \"dozen\", etc. This paramet"
+        },
+        "totalMins": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional. If supplied, will restrict results to recipes that can be made in {totalMins} or less. (Convert \"1 hour, 15 minutes\" to 75 before passing in.)"
+        },
+        "maxIngredients": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional. If supplied, will restrict results to recipes that can be made with {maxIngredients} ingredients or less"
+        },
+        "minIngredients": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional. If supplied, will restrict results to recipes that have at least {minIngredients}"
+        },
+        "rpp": {
+          "type": "integer",
+          "in": "query",
+          "description": "integer; results per page"
+        },
+        "pg": {
+          "type": "integer",
+          "in": "query",
+          "description": "integer: the page number"
+        },
+        "vtn": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to vegetarian (Powersearch-capable plan required)"
+        },
+        "vgn": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to vegan (Powersearch-capable plan required)"
+        },
+        "chs": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to contains-cheese (Powersearch-capable plan required)"
+        },
+        "glf": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to gluten-free (Powersearch-capable plan required)"
+        },
+        "ntf": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to nut-free (Powersearch-capable plan required)"
+        },
+        "dyf": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to dairy-free (Powersearch-capable plan required)"
+        },
+        "sff": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to seafood-free (Powersearch-capable plan required)"
+        },
+        "slf": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to shellfish-free (Powersearch-capable plan required)"
+        },
+        "tnf": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to tree-nut free (Powersearch-capable plan required)"
+        },
+        "wmf": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to white-meat free (Powersearch-capable plan required)"
+        },
+        "rmf": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, limit to red-meat free (Powersearch-capable plan required)"
+        },
+        "cps": {
+          "type": "integer",
+          "in": "query",
+          "description": "when set to 1, recipe contains pasta, set to 0 means contains no pasta (Powersearch-capable plan required)"
+        },
+        "champion": {
+          "type": "integer",
+          "in": "query",
+          "description": "optional. When set to 1, this will limit search results to \"best of\" recipes as determined by various internal editorial and programmatic algorithms. For the mo"
+        },
+        "synonyms": {
+          "type": "boolean",
+          "in": "query",
+          "description": "optional, default is false. When set to true, BigOven will attempt to apply synonyms in search (e.g., excluding pork will also exclude bacon)"
+        }
+      }
+    },
+    {
+      "name": "review_get_replies",
+      "description": "Get a paged list of replies for a given review.",
+      "method": "GET",
+      "path": "/recipe/review/{reviewId}/replies",
+      "params": {
+        "reviewId": {
+          "type": "string",
+          "in": "path"
+        },
+        "pg": {
+          "type": "integer",
+          "in": "query",
+          "description": "the page (int), starting with 1"
+        },
+        "rpp": {
+          "type": "integer",
+          "in": "query",
+          "description": "results per page (int)"
+        }
+      },
+      "required": [
+        "reviewId"
+      ]
+    },
+    {
+      "name": "note_get",
+      "description": "Get a given note. Make sure you're passing authentication information in the header for the user who owns the note.",
+      "method": "GET",
+      "path": "/recipe/{recipeId}/note/{noteId}",
+      "params": {
+        "recipeId": {
+          "type": "integer",
+          "in": "path",
+          "description": "recipe identifier (integer)"
+        },
+        "noteId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The note ID (note -- it's not the RecipeID)"
+        }
+      },
+      "required": [
+        "recipeId",
+        "noteId"
+      ]
+    },
+    {
+      "name": "collection_get_collection",
+      "description": "Gets a recipe collection. A recipe collection is a curated set of recipes.",
+      "method": "GET",
+      "path": "/collection/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "the collection identifier"
+        },
+        "rpp": {
+          "type": "integer",
+          "in": "query",
+          "description": "results per page"
+        },
+        "pg": {
+          "type": "integer",
+          "in": "query",
+          "description": "page number (starting with 1)"
+        },
+        "test": {
+          "type": "boolean",
+          "in": "query"
+        },
+        "sessionForLogging": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "grocery_list_delete",
+      "description": "Delete all the items on a grocery list; faster operation than a sync with deleted items.",
+      "method": "DELETE",
+      "path": "/grocerylist",
+      "params": {}
+    },
+    {
+      "name": "images_get",
+      "description": "Get all the images for a recipe. DEPRECATED. Please use /recipe/{recipeId}/photos.",
+      "method": "GET",
+      "path": "/recipe/{recipeId}/images",
+      "params": {
+        "recipeId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Recipe ID (required)"
+        }
+      },
+      "required": [
+        "recipeId"
+      ]
+    },
+    {
+      "name": "me_skinny",
+      "description": "Skinnies this instance. (GET /me/skinny)",
+      "method": "GET",
+      "path": "/me/skinny",
+      "params": {}
+    },
+    {
+      "name": "recipe_auto_complete",
+      "description": "Given a query, return recipe titles starting with query. Query must be at least 3 chars in length.",
+      "method": "GET",
+      "path": "/recipe/autocomplete",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

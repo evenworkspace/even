@@ -1,0 +1,83 @@
+{
+  "id": "bitpanda",
+  "name": "Bitpanda",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://api.public.bitpanda.com/v1",
+  "docs": "https://docs.public.bitpanda.com/",
+  "use_case": "Read your Bitpanda portfolio, operations, supported assets and currencies, and the current ticker for an asset.",
+  "domain": "bitpanda.com",
+  "aliases": [
+    "crypto",
+    "bitcoin",
+    "portfolio",
+    "exchange",
+    "ticker"
+  ],
+  "key_guide": {
+    "url": "https://docs.public.bitpanda.com/",
+    "steps": [
+      "Log in to your Bitpanda account and create an API key, following the API key generation section of the docs.",
+      "Choose the scopes you need, for example read access for portfolio data. Write scopes such as trading-write are only needed for trades.",
+      "Copy the key and store it as BITPANDA_API_KEY. It is sent in the x-api-key header."
+    ],
+    "key_hint": "Bitpanda API key"
+  },
+  "verify": {
+    "tool": "list_currencies"
+  },
+  "connect_prompt": "Connect Bitpanda to Even: call connect_begin(\"bitpanda\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BITPANDA_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_portfolio",
+      "description": "Get the current portfolio balances of the account.",
+      "method": "GET",
+      "path": "/portfolio",
+      "params": {}
+    },
+    {
+      "name": "list_operations",
+      "description": "List account operations such as trades, deposits and withdrawals.",
+      "method": "GET",
+      "path": "/operations",
+      "params": {}
+    },
+    {
+      "name": "list_assets",
+      "description": "List the assets supported on Bitpanda.",
+      "method": "GET",
+      "path": "/assets",
+      "params": {}
+    },
+    {
+      "name": "list_currencies",
+      "description": "List the fiat currencies supported on Bitpanda.",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {}
+    },
+    {
+      "name": "get_ticker",
+      "description": "Get the current ticker price for one asset by its asset id.",
+      "method": "GET",
+      "path": "/tickers/{assetId}",
+      "params": {
+        "assetId": {
+          "type": "string",
+          "in": "path",
+          "description": "Asset id."
+        }
+      },
+      "required": [
+        "assetId"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "curlshot",
+  "name": "CurlShot",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://curlshot.com/api/v1",
+  "docs": "https://curlshot.com/docs",
+  "use_case": "Capture screenshots, PDFs and scrolling videos of any URL, HTML or Markdown in a single request.",
+  "domain": "curlshot.com",
+  "aliases": [
+    "screenshots",
+    "pdf",
+    "capture",
+    "rendering",
+    "video"
+  ],
+  "key_guide": {
+    "url": "https://curlshot.com/register",
+    "steps": [
+      "Create an account at curlshot.com and confirm your email address.",
+      "Open the API keys page in the dashboard.",
+      "Copy the access key (the public half of the key pair)."
+    ],
+    "key_hint": "Access key from the CurlShot dashboard"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect CurlShot to Even: call connect_begin(\"curlshot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURLSHOT_API_KEY",
+    "in": "header",
+    "header": "X-Access-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "screenshot",
+      "description": "Capture a screenshot of a page address and return the image.",
+      "method": "GET",
+      "path": "/screenshot",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The page address to capture."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Read the current monthly quota and remaining usage for the account.",
+      "method": "GET",
+      "path": "/usage"
+    },
+    {
+      "name": "get_job",
+      "description": "Check the status of an asynchronous render job by id.",
+      "method": "GET",
+      "path": "/jobs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The render job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_batch",
+      "description": "Check the status of a bulk screenshot batch by id.",
+      "method": "GET",
+      "path": "/batches/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The batch id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "bulk",
+      "description": "Start up to 100 screenshots with one call, then follow the batch by status.",
+      "method": "POST",
+      "path": "/bulk",
+      "body": "json",
+      "params": {
+        "urls": {
+          "type": "array",
+          "in": "body",
+          "description": "List of page addresses to capture."
+        }
+      },
+      "required": [
+        "urls"
+      ]
+    }
+  ]
+}

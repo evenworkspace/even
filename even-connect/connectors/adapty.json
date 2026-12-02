@@ -1,0 +1,58 @@
+{
+  "id": "adapty",
+  "name": "Adapty",
+  "version": "0.1.0",
+  "category": "subscriptions",
+  "base_url": "https://api.adapty.io",
+  "docs": "https://adapty.io/docs/api-adapty",
+  "use_case": "List and inspect paywalls, and read virtual currency balances and transactions for in-app purchase and subscription data.",
+  "domain": "adapty.io",
+  "aliases": [
+    "in-app purchases",
+    "subscriptions",
+    "paywalls",
+    "paywall",
+    "mobile monetization"
+  ],
+  "key_guide": {
+    "url": "https://adapty.io/docs/api-adapty",
+    "steps": [
+      "Open the Adapty API docs page linked here and find the authentication section.",
+      "In the Adapty dashboard, open your app's API keys (the secret server-side key).",
+      "Copy the secret key, which starts with secret_live_ or secret_test_.",
+      "Paste it when Even asks; it is sent as Authorization: Api-Key."
+    ],
+    "key_hint": "secret_live_... (Adapty secret API key)"
+  },
+  "verify": {
+    "tool": "list_paywalls"
+  },
+  "connect_prompt": "Connect Adapty to Even: call connect_begin(\"adapty\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ADAPTY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Api-Key {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_paywalls",
+      "description": "List the paywalls configured for the Adapty account.",
+      "method": "GET",
+      "path": "/api/v2/server-side-api/paywalls/"
+    },
+    {
+      "name": "list_virtual_currency_balances",
+      "description": "Get virtual currency balances for profiles in the Adapty account.",
+      "method": "GET",
+      "path": "/api/v2/server-side-api/vc/balances/"
+    },
+    {
+      "name": "list_virtual_currency_transactions",
+      "description": "List virtual currency transactions recorded by Adapty.",
+      "method": "GET",
+      "path": "/api/v2/server-side-api/vc/transactions/"
+    }
+  ]
+}

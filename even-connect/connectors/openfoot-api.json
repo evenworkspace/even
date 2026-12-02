@@ -1,0 +1,169 @@
+{
+  "id": "openfoot-api",
+  "name": "OpenFoot API",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://openfootapi.com",
+  "docs": "https://openfootapi.com/docs",
+  "use_case": "Look up football fixtures and results, league standings, top scorers, match lineups, live events and shot-level xG across 75 competitions.",
+  "domain": "openfootapi.com",
+  "aliases": [
+    "football",
+    "soccer",
+    "fixtures",
+    "standings",
+    "xg"
+  ],
+  "key_guide": {
+    "url": "https://openfootapi.com/pricing",
+    "steps": [
+      "Open the pricing page at openfootapi.com/pricing and choose the free Starter plan.",
+      "Sign in or create an account when prompted.",
+      "Copy the API key, which starts with of_live_. Store it safely."
+    ],
+    "key_hint": "of_live_... (OpenFoot API key)"
+  },
+  "verify": {
+    "tool": "list_competitions"
+  },
+  "connect_prompt": "Connect OpenFoot API to Even: call connect_begin(\"openfoot-api\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENFOOT_API_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_competitions",
+      "description": "List the football competitions covered by OpenFoot API.",
+      "method": "GET",
+      "path": "/v1/competitions",
+      "params": {}
+    },
+    {
+      "name": "list_matches",
+      "description": "List football fixtures and results, filtered by date, competition, team, status or season.",
+      "method": "GET",
+      "path": "/v1/matches",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Match date in YYYY-MM-DD format."
+        },
+        "competition": {
+          "type": "string",
+          "in": "query",
+          "description": "Competition identifier."
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team identifier."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "One of scheduled, live, finished, postponed, cancelled or unknown."
+        },
+        "season": {
+          "type": "string",
+          "in": "query",
+          "description": "Season label, for example 2026/27."
+        }
+      }
+    },
+    {
+      "name": "get_standings",
+      "description": "Get the league table (standings) for a competition.",
+      "method": "GET",
+      "path": "/v1/standings",
+      "params": {
+        "competition": {
+          "type": "string",
+          "in": "query",
+          "description": "Competition identifier."
+        }
+      }
+    },
+    {
+      "name": "get_top_scorers",
+      "description": "Get the top scorers for a competition.",
+      "method": "GET",
+      "path": "/v1/scorers",
+      "params": {
+        "competition": {
+          "type": "string",
+          "in": "query",
+          "description": "Competition identifier."
+        }
+      }
+    },
+    {
+      "name": "get_match_events",
+      "description": "Get the timeline of live and final events (goals, cards, substitutions) for one match.",
+      "method": "GET",
+      "path": "/v1/matches/{id}/events",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Match identifier."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_match_lineups",
+      "description": "Get the starting lineups and substitutes for one match.",
+      "method": "GET",
+      "path": "/v1/matches/{id}/lineups",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Match identifier."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_match_xg",
+      "description": "Get shot-level expected goals (xG) data for one match.",
+      "method": "GET",
+      "path": "/v1/matches/{id}/xg",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Match identifier."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search",
+      "description": "Search OpenFoot API for teams, players, competitions or matches by text.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

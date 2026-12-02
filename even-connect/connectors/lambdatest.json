@@ -1,0 +1,184 @@
+{
+  "id": "lambdatest",
+  "name": "LambdaTest Screenshots",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.lambdatest.com/screenshots/v1",
+  "docs": "https://screenshot-public-api.s3.amazonaws.com",
+  "use_case": "Work with LambdaTest Screenshots through its API.",
+  "domain": "lambdatest.com",
+  "aliases": [
+    "developer tools",
+    "lambdatest",
+    "screenshots"
+  ],
+  "key_guide": {
+    "url": "https://screenshot-public-api.s3.amazonaws.com",
+    "steps": [
+      "Sign in to LambdaTest Screenshots and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "devices"
+  },
+  "connect_prompt": "Connect LambdaTest Screenshots to Even: call connect_begin(\"lambdatest\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "LAMBDATEST_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "start_screenshot_test",
+      "description": "Start Screenshot Test (POST /)",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "callback_url": {
+          "type": "string",
+          "in": "body"
+        },
+        "configs": {
+          "type": "object",
+          "in": "body"
+        },
+        "defer_time": {
+          "type": "number",
+          "in": "body"
+        },
+        "email": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "mac_res": {
+          "type": "string",
+          "in": "body"
+        },
+        "password": {
+          "type": "string",
+          "in": "body"
+        },
+        "tunnel": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "tunnel_identifier": {
+          "type": "string",
+          "in": "body"
+        },
+        "url": {
+          "type": "string",
+          "in": "body"
+        },
+        "username": {
+          "type": "string",
+          "in": "body"
+        },
+        "win_res": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "devices",
+      "description": "Fetch all available device combinations.",
+      "method": "GET",
+      "path": "/devices",
+      "params": {
+        "os": {
+          "type": "string",
+          "in": "query",
+          "description": "Fetch details for a particular OS"
+        }
+      }
+    },
+    {
+      "name": "locations",
+      "description": "Fetch Locations (GET /locations)",
+      "method": "GET",
+      "path": "/locations",
+      "params": {}
+    },
+    {
+      "name": "os_browsers",
+      "description": "Fetch all available os-browser combinations.",
+      "method": "GET",
+      "path": "/os-browsers",
+      "params": {
+        "os": {
+          "type": "string",
+          "in": "query",
+          "description": "Fetch details for a particular OS"
+        }
+      }
+    },
+    {
+      "name": "profiles",
+      "description": "Fetch login profiles (GET /profiles)",
+      "method": "GET",
+      "path": "/profiles",
+      "params": {}
+    },
+    {
+      "name": "resolutions",
+      "description": "Fetch all available resolution on different OS",
+      "method": "GET",
+      "path": "/resolutions",
+      "params": {}
+    },
+    {
+      "name": "stop_screenshots_test",
+      "description": "Stop specified screenshot test",
+      "method": "PUT",
+      "path": "/stop/{test_id}",
+      "params": {
+        "test_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Test ID that details you want to stop"
+        }
+      },
+      "required": [
+        "test_id"
+      ]
+    },
+    {
+      "name": "screenshots",
+      "description": "Fetch specified screenshot details",
+      "method": "GET",
+      "path": "/{test_id}",
+      "params": {
+        "test_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Test ID that details you want to fetch"
+        }
+      },
+      "required": [
+        "test_id"
+      ]
+    },
+    {
+      "name": "zipped_screenshots",
+      "description": "Fetch Zipped Screenshots",
+      "method": "GET",
+      "path": "/{test_id}/zip",
+      "params": {
+        "test_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Test ID that Zipped Screenshots you want to fetch"
+        }
+      },
+      "required": [
+        "test_id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "id": "campaign-monitor",
+  "name": "Campaign Monitor",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.createsend.com/api/v3.3",
+  "docs": "https://www.campaignmonitor.com/api/v3-3/",
+  "use_case": "Read clients, subscriber lists, segments, templates, campaign status and the suppression list in Campaign Monitor.",
+  "domain": "campaignmonitor.com",
+  "aliases": [
+    "email marketing",
+    "newsletter",
+    "campaigns",
+    "subscribers",
+    "mailing lists"
+  ],
+  "key_guide": {
+    "url": "https://www.campaignmonitor.com/api/v3-3/getting-started/",
+    "steps": [
+      "Open the Getting Started page of the Campaign Monitor API docs.",
+      "Find your API key in your Campaign Monitor account settings.",
+      "Copy the key. It is used as the basic auth username, with a blank password."
+    ]
+  },
+  "connect_prompt": "Connect Campaign Monitor to Even: call connect_begin(\"campaign-monitor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CAMPAIGN_MONITOR_API_KEY",
+    "username_label": "Your Campaign Monitor API key (sent as the basic auth username; the password is left blank)"
+  },
+  "tools": [
+    {
+      "name": "get_client",
+      "description": "Get the details of a Campaign Monitor client.",
+      "method": "GET",
+      "path": "/clients/{clientid}.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    },
+    {
+      "name": "list_client_lists",
+      "description": "Get the subscriber lists belonging to a client.",
+      "method": "GET",
+      "path": "/clients/{clientid}/lists.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    },
+    {
+      "name": "list_client_segments",
+      "description": "Get the segments belonging to a client.",
+      "method": "GET",
+      "path": "/clients/{clientid}/segments.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    },
+    {
+      "name": "list_sent_campaigns",
+      "description": "Get the sent campaigns for a client.",
+      "method": "GET",
+      "path": "/clients/{clientid}/campaigns.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    },
+    {
+      "name": "list_scheduled_campaigns",
+      "description": "Get the scheduled campaigns for a client.",
+      "method": "GET",
+      "path": "/clients/{clientid}/scheduled.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    },
+    {
+      "name": "list_draft_campaigns",
+      "description": "Get the draft campaigns for a client.",
+      "method": "GET",
+      "path": "/clients/{clientid}/drafts.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    },
+    {
+      "name": "list_client_templates",
+      "description": "Get the email templates belonging to a client.",
+      "method": "GET",
+      "path": "/clients/{clientid}/templates.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    },
+    {
+      "name": "get_suppression_list",
+      "description": "Get the suppression list of email addresses for a client.",
+      "method": "GET",
+      "path": "/clients/{clientid}/suppressionlist.json",
+      "params": {
+        "clientid": {
+          "type": "string",
+          "in": "path",
+          "description": "The client ID."
+        }
+      },
+      "required": [
+        "clientid"
+      ]
+    }
+  ]
+}

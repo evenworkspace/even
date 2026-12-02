@@ -1,0 +1,262 @@
+{
+  "id": "clair",
+  "name": "Clair",
+  "version": "0.1.0",
+  "category": "data",
+  "base_url": "https://api.clair.im",
+  "docs": "https://clair.im/docs",
+  "use_case": "Pull live structured data as JSON for Google Search, Maps, News, Amazon, Trustpilot and any public page.",
+  "domain": "clair.im",
+  "aliases": [
+    "serp",
+    "google search",
+    "amazon",
+    "google maps",
+    "trustpilot",
+    "web scraper"
+  ],
+  "key_guide": {
+    "url": "https://clair.im/dashboard",
+    "steps": [
+      "Create a free account at clair.im/dashboard.",
+      "Open API keys and create a key.",
+      "Copy the key once; it starts with clair_."
+    ],
+    "key_hint": "clair_... (Clair API key)"
+  },
+  "connect_prompt": "Connect Clair to Even: call connect_begin(\"clair\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLAIR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "google_search",
+      "description": "Get live organic Google Search results, 10 per page.",
+      "method": "GET",
+      "path": "/v1/google-search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code, default us."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results page to open."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "google_maps_search",
+      "description": "Search local businesses on Google Maps for a query.",
+      "method": "GET",
+      "path": "/v1/google-maps/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "What and where, as typed into Maps, e.g. coffee in Austin TX."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code, default us."
+        },
+        "latitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Center the map here; send with longitude."
+        },
+        "longitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Center the map here; send with latitude."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "google_maps_place",
+      "description": "Get one Google Maps place with hours and reviews.",
+      "method": "GET",
+      "path": "/v1/google-maps/place",
+      "params": {
+        "place_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Google place id from a search result."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code, default us."
+        }
+      },
+      "required": [
+        "place_id"
+      ]
+    },
+    {
+      "name": "google_news",
+      "description": "Get live Google News headlines or keyword search.",
+      "method": "GET",
+      "path": "/v1/google-news",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword search on the News tab; omit for a listing."
+        },
+        "topic": {
+          "type": "string",
+          "in": "query",
+          "description": "Named topic, e.g. WORLD or TECHNOLOGY."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 639-1 language, default en."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code, default us."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results page with q."
+        }
+      }
+    },
+    {
+      "name": "amazon_search",
+      "description": "Search Amazon product listings with filters.",
+      "method": "GET",
+      "path": "/v1/amazon/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Product keyword."
+        },
+        "brand": {
+          "type": "string",
+          "in": "query",
+          "description": "Brand name filter."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "relevance, price_low_to_high, price_high_to_low, reviews, newest or best_sellers."
+        },
+        "min_price": {
+          "type": "number",
+          "in": "query",
+          "description": "Lowest price in the marketplace currency."
+        },
+        "max_price": {
+          "type": "number",
+          "in": "query",
+          "description": "Highest price in the marketplace currency."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Marketplace, default us (e.g. gb, ca, de)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page to open, 1 to 10."
+        }
+      }
+    },
+    {
+      "name": "amazon_product",
+      "description": "Get Amazon product details by ASIN.",
+      "method": "GET",
+      "path": "/v1/amazon/product",
+      "params": {
+        "asin": {
+          "type": "string",
+          "in": "query",
+          "description": "10-character Amazon ASIN."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Marketplace, default us (e.g. gb, ca, de)."
+        },
+        "zip_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Delivery postal code for pricing."
+        }
+      },
+      "required": [
+        "asin"
+      ]
+    },
+    {
+      "name": "trustpilot_reviews",
+      "description": "Get current Trustpilot ratings and reviews for a domain.",
+      "method": "GET",
+      "path": "/v1/trustpilot/reviews",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "query",
+          "description": "Company domain, e.g. stripe.com."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Review page to open."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "scrape",
+      "description": "Return any public page as HTML, rendered if asked.",
+      "method": "GET",
+      "path": "/v1/scrape",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The public page URL to fetch."
+        },
+        "render": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set true to render JavaScript pages in a browser."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ],
+  "verify": {
+    "tool": "google_news"
+  }
+}

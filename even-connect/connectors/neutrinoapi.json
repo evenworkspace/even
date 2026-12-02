@@ -1,0 +1,439 @@
+{
+  "id": "neutrinoapi",
+  "name": "Neutrino API",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://neutrinoapi.net",
+  "docs": "https://www.neutrinoapi.com/api",
+  "use_case": "The general-purpose API",
+  "domain": "neutrinoapi.net",
+  "aliases": [
+    "email",
+    "messaging",
+    "telecom",
+    "location",
+    "text",
+    "neutrino"
+  ],
+  "key_guide": {
+    "url": "https://www.neutrinoapi.com/api",
+    "steps": [
+      "Sign in to Neutrino API and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "binlist_download"
+  },
+  "connect_prompt": "Connect Neutrino API to Even: call connect_begin(\"neutrinoapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NEUTRINOAPI_API_KEY",
+    "in": "header",
+    "header": "api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "email_validate",
+      "description": "Email Validate (GET /email-validate)",
+      "method": "GET",
+      "path": "/email-validate",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "An email address"
+        },
+        "fix-typos": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Automatically attempt to fix typos in the address"
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "binlist_download",
+      "description": "BIN List Download (GET /bin-list-download)",
+      "method": "GET",
+      "path": "/bin-list-download",
+      "params": {
+        "include-iso3": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include ISO 3-letter country codes and ISO 3-letter currency codes in the data. These will be added to columns 10 and 11 respectively"
+        },
+        "include-8digit": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include 8-digit and higher BIN codes. This option includes all 6-digit BINs and all 8-digit and higher BINs (including some 9, 10 and 11 digit BINs where availa"
+        }
+      }
+    },
+    {
+      "name": "urlinfo",
+      "description": "URL Info (GET /url-info)",
+      "method": "GET",
+      "path": "/url-info",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL to probe"
+        },
+        "fetch-content": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If this URL responds with html, text, json or xml then return the response. This option is useful if you want to perform further processing on the URL content ("
+        },
+        "ignore-certificate-errors": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Ignore any TLS/SSL certificate errors and load the URL anyway"
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Timeout in seconds. Give up if still trying to load the URL after this number of seconds"
+        },
+        "retry": {
+          "type": "integer",
+          "in": "query",
+          "description": "If the request fails for any reason try again this many times"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "email_verify",
+      "description": "Email Verify (GET /email-verify)",
+      "method": "GET",
+      "path": "/email-verify",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "An email address"
+        },
+        "fix-typos": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Automatically attempt to fix typos in the address"
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "geocode_address",
+      "description": "Geocode Address (GET /geocode-address)",
+      "method": "GET",
+      "path": "/geocode-address",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "query",
+          "description": "The full address, partial address or name of a place to try and locate. Comma separated address components are preferred."
+        },
+        "house-number": {
+          "type": "string",
+          "in": "query",
+          "description": "The house/building number to locate"
+        },
+        "street": {
+          "type": "string",
+          "in": "query",
+          "description": "The street/road name to locate"
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "The city/town name to locate"
+        },
+        "county": {
+          "type": "string",
+          "in": "query",
+          "description": "The county/region name to locate"
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "The state name to locate"
+        },
+        "postal-code": {
+          "type": "string",
+          "in": "query",
+          "description": "The postal code to locate"
+        },
+        "country-code": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit result to this country (the default is no country bias)"
+        },
+        "language-code": {
+          "type": "string",
+          "in": "query",
+          "description": "The language to display results in, available languages are: de, en, es, fr, it, pt, ru, zh"
+        },
+        "fuzzy-search": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If no matches are found for the given address, start performing a recursive fuzzy search until a geolocation is found. This option is recommended for processing"
+        }
+      }
+    },
+    {
+      "name": "hlrlookup",
+      "description": "HLR Lookup (GET /hlr-lookup)",
+      "method": "GET",
+      "path": "/hlr-lookup",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "query",
+          "description": "A phone number"
+        },
+        "country-code": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 2-letter country code, assume numbers are based in this country. If not set numbers are assumed to be in international format (with or without the leadi"
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "htmlrender",
+      "description": "HTML Render (POST /html-render)",
+      "method": "POST",
+      "path": "/html-render",
+      "body": "form",
+      "params": {
+        "content": {
+          "type": "string",
+          "in": "body",
+          "description": "The HTML content. This can be either a URL to load from, a file upload (multipart/form-data) or an HTML content string"
+        },
+        "css": {
+          "type": "string",
+          "in": "body",
+          "description": "Inject custom CSS into the HTML. e.g. 'body { background-color: red;}'"
+        },
+        "delay": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of seconds to wait before rendering the page (can be useful for pages with animations etc)"
+        },
+        "footer": {
+          "type": "string",
+          "in": "body",
+          "description": "The footer HTML to insert into each page. The following dynamic tags are supported: {date}, {title}, {url}, {pageNumber}, {totalPages}"
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Which format to output, available options are: PDF, PNG, JPG"
+        },
+        "grayscale": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Render the final document in grayscale"
+        },
+        "header": {
+          "type": "string",
+          "in": "body",
+          "description": "The header HTML to insert into each page. The following dynamic tags are supported: {date}, {title}, {url}, {pageNumber}, {totalPages}"
+        },
+        "ignore-certificate-errors": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Ignore any TLS/SSL certificate errors"
+        },
+        "image-height": {
+          "type": "integer",
+          "in": "body",
+          "description": "If rendering to an image format (PNG or JPG) use this image height (in pixels). The default is automatic which dynamically sets the image height based on the co"
+        },
+        "image-width": {
+          "type": "integer",
+          "in": "body",
+          "description": "If rendering to an image format (PNG or JPG) use this image width (in pixels)"
+        },
+        "landscape": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Set the document to landscape orientation"
+        },
+        "margin": {
+          "type": "number",
+          "in": "body",
+          "description": "The document margin (in mm)"
+        }
+      },
+      "required": [
+        "content"
+      ]
+    },
+    {
+      "name": "phone_validate",
+      "description": "Phone Validate (GET /phone-validate)",
+      "method": "GET",
+      "path": "/phone-validate",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "query",
+          "description": "A phone number. This can be in international format (E.164) or local format. If passing local format you must also set either the 'country-code' OR 'ip' options"
+        },
+        "country-code": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 2-letter country code, assume numbers are based in this country. If not set numbers are assumed to be in international format (with or without the leading +"
+        },
+        "ip": {
+          "type": "string",
+          "in": "query",
+          "description": "Pass in a users IP address and we will assume numbers are based in the country of the IP address"
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "binlookup",
+      "description": "BIN Lookup (GET /bin-lookup)",
+      "method": "GET",
+      "path": "/bin-lookup",
+      "params": {
+        "bin-number": {
+          "type": "string",
+          "in": "query",
+          "description": "The BIN or IIN number. This is the first 6, 8 or 10 digits of a card number, use 8 (or more) digits for the highest level of accuracy"
+        },
+        "customer-ip": {
+          "type": "string",
+          "in": "query",
+          "description": "Pass in the customers IP address and we will return some extra information about them"
+        }
+      },
+      "required": [
+        "bin-number"
+      ]
+    },
+    {
+      "name": "browser_bot",
+      "description": "Browser Bot (POST /browser-bot)",
+      "method": "POST",
+      "path": "/browser-bot",
+      "body": "form",
+      "params": {
+        "delay": {
+          "type": "integer",
+          "in": "body",
+          "description": "Delay in seconds to wait before capturing any page data, executing selectors or JavaScript"
+        },
+        "exec": {
+          "type": "array",
+          "in": "body",
+          "description": "Execute JavaScript on the website. This parameter accepts JavaScript as either a string containing JavaScript or for sending multiple separate statements a JSON"
+        },
+        "ignore-certificate-errors": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Ignore any TLS/SSL certificate errors and load the page anyway"
+        },
+        "selector": {
+          "type": "string",
+          "in": "body",
+          "description": "Extract content from the page DOM using this selector. Commonly known as a CSS selector, you can find a good reference <a href=\"https://www.w3schools.com/cssref"
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "body",
+          "description": "Timeout in seconds. Give up if still trying to load the page after this number of seconds"
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The URL to load"
+        },
+        "user-agent": {
+          "type": "string",
+          "in": "body",
+          "description": "Override the browsers default user-agent string with this one"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "host_reputation",
+      "description": "Host Reputation (GET /host-reputation)",
+      "method": "GET",
+      "path": "/host-reputation",
+      "params": {
+        "host": {
+          "type": "string",
+          "in": "query",
+          "description": "An IP address, domain name, FQDN or URL. If you supply a domain/URL it will be checked against the URI DNSBL lists"
+        },
+        "list-rating": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only check lists with this rating or better"
+        },
+        "zones": {
+          "type": "string",
+          "in": "query",
+          "description": "Only check these DNSBL zones/hosts. Multiple zones can be supplied as comma-separated values"
+        }
+      },
+      "required": [
+        "host"
+      ]
+    },
+    {
+      "name": "geocode_reverse",
+      "description": "Geocode Reverse (GET /geocode-reverse)",
+      "method": "GET",
+      "path": "/geocode-reverse",
+      "params": {
+        "latitude": {
+          "type": "string",
+          "in": "query",
+          "description": "The location latitude in decimal degrees format"
+        },
+        "longitude": {
+          "type": "string",
+          "in": "query",
+          "description": "The location longitude in decimal degrees format"
+        },
+        "language-code": {
+          "type": "string",
+          "in": "query",
+          "description": "The language to display results in, available languages are: de, en, es, fr, it, pt, ru"
+        },
+        "zoom": {
+          "type": "string",
+          "in": "query",
+          "description": "The zoom level to respond with: address - the most precise address available street - the street level city - the city level</li"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    }
+  ]
+}

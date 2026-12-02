@@ -1,0 +1,423 @@
+{
+  "id": "collegefootballdata",
+  "name": "College Football Data",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.collegefootballdata.com",
+  "docs": "https://api.collegefootballdata.com",
+  "use_case": "This is an API for accessing all sorts of college football data.",
+  "domain": "collegefootballdata.com",
+  "aliases": [
+    "open data",
+    "college",
+    "football",
+    "data",
+    "collegefootballdata"
+  ],
+  "key_guide": {
+    "url": "https://api.collegefootballdata.com",
+    "steps": [
+      "Sign in to College Football Data and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_coaches"
+  },
+  "connect_prompt": "Connect College Football Data to Even: call connect_begin(\"collegefootballdata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COLLEGEFOOTBALLDATA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_calendar",
+      "description": "Season calendar (GET /calendar)",
+      "method": "GET",
+      "path": "/calendar",
+      "params": {
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year filter"
+        }
+      },
+      "required": [
+        "year"
+      ]
+    },
+    {
+      "name": "get_coaches",
+      "description": "Coaching records and history",
+      "method": "GET",
+      "path": "/coaches",
+      "params": {
+        "firstName": {
+          "type": "string",
+          "in": "query",
+          "description": "First name filter"
+        },
+        "lastName": {
+          "type": "string",
+          "in": "query",
+          "description": "Last name filter"
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team name filter"
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year filter"
+        },
+        "minYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum year filter (inclusive)"
+        },
+        "maxYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum year filter (inclusive)"
+        }
+      }
+    },
+    {
+      "name": "get_conferences",
+      "description": "Conferences (GET /conferences)",
+      "method": "GET",
+      "path": "/conferences",
+      "params": {}
+    },
+    {
+      "name": "get_draft_picks",
+      "description": "List of NFL Draft picks (GET /draft/picks)",
+      "method": "GET",
+      "path": "/draft/picks",
+      "params": {
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year filter"
+        },
+        "nflTeam": {
+          "type": "string",
+          "in": "query",
+          "description": "NFL team filter"
+        },
+        "college": {
+          "type": "string",
+          "in": "query",
+          "description": "Player college filter"
+        },
+        "conference": {
+          "type": "string",
+          "in": "query",
+          "description": "College confrence abbreviation filter"
+        },
+        "position": {
+          "type": "string",
+          "in": "query",
+          "description": "NFL position filter"
+        }
+      }
+    },
+    {
+      "name": "get_drives",
+      "description": "Drive data and results (GET /drives)",
+      "method": "GET",
+      "path": "/drives",
+      "params": {
+        "seasonType": {
+          "type": "string",
+          "in": "query",
+          "description": "Season type filter"
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year filter"
+        },
+        "week": {
+          "type": "integer",
+          "in": "query",
+          "description": "Week filter"
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team filter"
+        },
+        "offense": {
+          "type": "string",
+          "in": "query",
+          "description": "Offensive team filter"
+        },
+        "defense": {
+          "type": "string",
+          "in": "query",
+          "description": "Defensive team filter"
+        },
+        "conference": {
+          "type": "string",
+          "in": "query",
+          "description": "Conference filter"
+        },
+        "offenseConference": {
+          "type": "string",
+          "in": "query",
+          "description": "Offensive conference filter"
+        },
+        "defenseConference": {
+          "type": "string",
+          "in": "query",
+          "description": "Defensive conference filter"
+        },
+        "classification": {
+          "type": "string",
+          "in": "query",
+          "description": "Division classification filter (fbs/fcs/ii/iii)"
+        }
+      },
+      "required": [
+        "year"
+      ]
+    },
+    {
+      "name": "get_lines",
+      "description": "Betting lines (GET /lines)",
+      "method": "GET",
+      "path": "/lines",
+      "params": {
+        "gameId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Game id filter"
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year/season filter for games"
+        },
+        "week": {
+          "type": "integer",
+          "in": "query",
+          "description": "Week filter"
+        },
+        "seasonType": {
+          "type": "string",
+          "in": "query",
+          "description": "Season type filter (regular or postseason)"
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team"
+        },
+        "home": {
+          "type": "string",
+          "in": "query",
+          "description": "Home team filter"
+        },
+        "away": {
+          "type": "string",
+          "in": "query",
+          "description": "Away team filter"
+        },
+        "conference": {
+          "type": "string",
+          "in": "query",
+          "description": "Conference abbreviation filter"
+        }
+      }
+    },
+    {
+      "name": "get_plays",
+      "description": "Play by play data (GET /plays)",
+      "method": "GET",
+      "path": "/plays",
+      "params": {
+        "seasonType": {
+          "type": "string",
+          "in": "query",
+          "description": "Season type filter"
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year filter"
+        },
+        "week": {
+          "type": "integer",
+          "in": "query",
+          "description": "Week filter (required if team, offense, or defense, not specified)"
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team filter"
+        },
+        "offense": {
+          "type": "string",
+          "in": "query",
+          "description": "Offensive team filter"
+        },
+        "defense": {
+          "type": "string",
+          "in": "query",
+          "description": "Defensive team filter"
+        },
+        "conference": {
+          "type": "string",
+          "in": "query",
+          "description": "Conference filter"
+        },
+        "offenseConference": {
+          "type": "string",
+          "in": "query",
+          "description": "Offensive conference filter"
+        },
+        "defenseConference": {
+          "type": "string",
+          "in": "query",
+          "description": "Defensive conference filter"
+        },
+        "playType": {
+          "type": "integer",
+          "in": "query",
+          "description": "Play type filter"
+        },
+        "classification": {
+          "type": "string",
+          "in": "query",
+          "description": "Division classification filter (fbs/fcs/ii/iii)"
+        }
+      },
+      "required": [
+        "year",
+        "week"
+      ]
+    },
+    {
+      "name": "get_win_probability_data",
+      "description": "Win probability chart data",
+      "method": "GET",
+      "path": "/metrics/wp",
+      "params": {
+        "gameId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Game id filter"
+        }
+      },
+      "required": [
+        "gameId"
+      ]
+    },
+    {
+      "name": "get_transfer_portal",
+      "description": "Transfer portal by season",
+      "method": "GET",
+      "path": "/player/portal",
+      "params": {
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year filter"
+        }
+      },
+      "required": [
+        "year"
+      ]
+    },
+    {
+      "name": "get_rankings",
+      "description": "Historical polls and rankings",
+      "method": "GET",
+      "path": "/rankings",
+      "params": {
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year/season filter for games"
+        },
+        "week": {
+          "type": "integer",
+          "in": "query",
+          "description": "Week filter"
+        },
+        "seasonType": {
+          "type": "string",
+          "in": "query",
+          "description": "Season type filter (regular or postseason)"
+        }
+      },
+      "required": [
+        "year"
+      ]
+    },
+    {
+      "name": "get_elo_ratings",
+      "description": "Historical Elo ratings (GET /ratings/elo)",
+      "method": "GET",
+      "path": "/ratings/elo",
+      "params": {
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Season filter"
+        },
+        "week": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum week filter"
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team filter"
+        },
+        "conference": {
+          "type": "string",
+          "in": "query",
+          "description": "Conference filter"
+        }
+      }
+    },
+    {
+      "name": "get_recruiting_groups",
+      "description": "Recruit position group ratings",
+      "method": "GET",
+      "path": "/recruiting/groups",
+      "params": {
+        "startYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Starting year"
+        },
+        "endYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Ending year"
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team filter"
+        },
+        "conference": {
+          "type": "string",
+          "in": "query",
+          "description": "conference filter"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "id": "ai-stupid-level",
+  "name": "AI Stupid Level",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://aistupidlevel.info/api/v1",
+  "docs": "https://aistupidlevel.info/api-docs",
+  "use_case": "Read LLM benchmark scores, rankings, provider reliability and model drift history from AI Stupid Level.",
+  "domain": "aistupidlevel.info",
+  "aliases": [
+    "llm benchmark",
+    "model ranking",
+    "ai model scores",
+    "model drift",
+    "llm leaderboard"
+  ],
+  "key_guide": {
+    "url": "https://aistupidlevel.info/account/data-keys",
+    "steps": [
+      "Sign in to AI Stupid Level at aistupidlevel.info.",
+      "Open the Data API keys page at /account/data-keys.",
+      "Create a new Data API key.",
+      "Copy the key. It is sent as a Bearer token on every request."
+    ]
+  },
+  "verify": {
+    "tool": "get_index"
+  },
+  "connect_prompt": "Connect AI Stupid Level to Even: call connect_begin(\"ai-stupid-level\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AI_STUPID_LEVEL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List LLM models with their current benchmark scores and rankings for a period.",
+      "method": "GET",
+      "path": "/models",
+      "params": {
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "One of latest (default), 24h, 7d, 1m."
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "One of combined (default), reasoning, speed, price, coding, tooling."
+        }
+      }
+    },
+    {
+      "name": "get_model",
+      "description": "Get the benchmark details for a single model by id.",
+      "method": "GET",
+      "path": "/models/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Model id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_model_history",
+      "description": "Get the score history over time for a single model.",
+      "method": "GET",
+      "path": "/models/{id}/history",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Model id."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "One of latest (default), 24h, 7d, 1m."
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "One of combined (default), coding, reasoning, tooling."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_index",
+      "description": "Get the overall AI Stupid Level index summary across models.",
+      "method": "GET",
+      "path": "/index",
+      "params": {}
+    },
+    {
+      "name": "list_incidents",
+      "description": "List recorded provider degradation incidents for a period.",
+      "method": "GET",
+      "path": "/incidents",
+      "params": {
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "One of latest (default), 24h, 7d, 1m."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of incidents to return."
+        }
+      }
+    },
+    {
+      "name": "list_providers",
+      "description": "List the API providers tracked by AI Stupid Level with their reliability data.",
+      "method": "GET",
+      "path": "/providers",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,276 @@
+{
+  "id": "instatus",
+  "name": "Instatus",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.instatus.com",
+  "docs": "https://instatus.com/help/api",
+  "use_case": "Post and update incidents and maintenance on a status page and read page components and uptime.",
+  "domain": "instatus.com",
+  "aliases": [
+    "status page",
+    "incidents",
+    "uptime",
+    "maintenance",
+    "monitoring"
+  ],
+  "key_guide": {
+    "url": "https://dashboard.instatus.com/developer",
+    "steps": [
+      "Open the Instatus dashboard and go to Developer.",
+      "Click Create key and give it a name.",
+      "Choose the role, access and projects for the key.",
+      "Copy the key when it is shown; it starts with inst_sk_."
+    ],
+    "key_hint": "inst_sk_... (Instatus API key)"
+  },
+  "verify": {
+    "tool": "list_pages"
+  },
+  "connect_prompt": "Connect Instatus to Even: call connect_begin(\"instatus\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INSTATUS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_pages",
+      "description": "List all status pages the API key can access.",
+      "method": "GET",
+      "path": "/v2/pages",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, default 50, max 100."
+        }
+      }
+    },
+    {
+      "name": "list_incidents",
+      "description": "List incidents on a status page, optionally filtered by status.",
+      "method": "GET",
+      "path": "/v1/{page_id}/incidents",
+      "params": {
+        "page_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Status page id."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated statuses to include."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, default 50, max 100."
+        }
+      },
+      "required": [
+        "page_id"
+      ]
+    },
+    {
+      "name": "get_incident",
+      "description": "Get one incident with its updates and affected components.",
+      "method": "GET",
+      "path": "/v1/{page_id}/incidents/{incident_id}",
+      "params": {
+        "page_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Status page id."
+        },
+        "incident_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Incident id."
+        }
+      },
+      "required": [
+        "page_id",
+        "incident_id"
+      ]
+    },
+    {
+      "name": "create_incident",
+      "description": "Create and publish an incident on a status page.",
+      "method": "POST",
+      "path": "/v1/{page_id}/incidents",
+      "body": "json",
+      "params": {
+        "page_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Status page id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Incident name."
+        },
+        "message": {
+          "type": "string",
+          "in": "body",
+          "description": "Incident message shown to subscribers."
+        },
+        "components": {
+          "type": "array",
+          "in": "body",
+          "description": "Component ids affected by the incident."
+        },
+        "status": {
+          "type": "string",
+          "in": "body",
+          "description": "One of INVESTIGATING, IDENTIFIED, MONITORING, RESOLVED."
+        },
+        "notify": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Whether to notify subscribers."
+        }
+      },
+      "required": [
+        "page_id",
+        "name",
+        "message"
+      ]
+    },
+    {
+      "name": "update_incident",
+      "description": "Update an existing incident's name, status or components.",
+      "method": "PUT",
+      "path": "/v1/{page_id}/incidents/{incident_id}",
+      "body": "json",
+      "params": {
+        "page_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Status page id."
+        },
+        "incident_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Incident id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Incident name."
+        },
+        "status": {
+          "type": "string",
+          "in": "body",
+          "description": "One of INVESTIGATING, IDENTIFIED, MONITORING, RESOLVED."
+        },
+        "notify": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Whether to notify subscribers."
+        }
+      },
+      "required": [
+        "page_id",
+        "incident_id"
+      ]
+    },
+    {
+      "name": "list_components",
+      "description": "List all components of a status page with their current status.",
+      "method": "GET",
+      "path": "/v2/{page_id}/components",
+      "params": {
+        "page_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Status page id."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, default 50, max 100."
+        }
+      },
+      "required": [
+        "page_id"
+      ]
+    },
+    {
+      "name": "list_maintenances",
+      "description": "List scheduled maintenances on a status page.",
+      "method": "GET",
+      "path": "/v2/{page_id}/maintenances",
+      "params": {
+        "page_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Status page id."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, default 50, max 100."
+        }
+      },
+      "required": [
+        "page_id"
+      ]
+    },
+    {
+      "name": "create_maintenance",
+      "description": "Create a scheduled maintenance on a status page.",
+      "method": "POST",
+      "path": "/v1/{page_id}/maintenances",
+      "body": "json",
+      "params": {
+        "page_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Status page id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Maintenance name."
+        },
+        "message": {
+          "type": "string",
+          "in": "body",
+          "description": "Maintenance message shown to subscribers."
+        },
+        "components": {
+          "type": "array",
+          "in": "body",
+          "description": "Component ids affected by the maintenance."
+        },
+        "start": {
+          "type": "string",
+          "in": "body",
+          "description": "Start time in ISO 8601."
+        },
+        "end": {
+          "type": "string",
+          "in": "body",
+          "description": "End time in ISO 8601."
+        }
+      },
+      "required": [
+        "page_id",
+        "name",
+        "message",
+        "start",
+        "end"
+      ]
+    }
+  ]
+}

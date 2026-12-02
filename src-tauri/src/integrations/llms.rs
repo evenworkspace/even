@@ -1047,6 +1047,7 @@ struct RunningServer {
     embedding: bool,
     /// The `-c` context window the server was started with. Callers that build
     /// prompts (Even Memory tier-2) size their input to this.
+    #[allow(dead_code)]
     ctx: u64,
 }
 
@@ -1075,6 +1076,7 @@ fn running_list() -> Vec<Value> {
 /// Id of a currently-running embedding-capable model server, if any. Used by
 /// the Even Memory pipeline (WP5) to decide whether to embed new episodes/facts
 /// — the pipeline skips silently when no embedding model is running.
+#[allow(dead_code)] // was used by the old memory's embeddings
 pub(crate) fn running_embedding_model_id() -> Option<String> {
     let map = running().lock().unwrap();
     map.iter().find(|(_, s)| s.embedding).map(|(id, _)| id.clone())
@@ -1083,6 +1085,7 @@ pub(crate) fn running_embedding_model_id() -> Option<String> {
 /// The `-c` window a model's server is running with, or — when it is not
 /// running — the window it WOULD get on this machine. Lets Even Memory size
 /// tier-2 prompts and embedding inputs before (or without) starting a server.
+#[allow(dead_code)] // was used by the old memory's embeddings
 pub(crate) fn planned_ctx(id: &str) -> Option<u64> {
     if let Some(s) = running().lock().unwrap().get(id) {
         return Some(s.ctx);
@@ -1099,6 +1102,7 @@ pub(crate) fn planned_ctx(id: &str) -> Option<u64> {
 /// The best downloaded embedding model, for Even Memory's semantic index:
 /// catalog order is preference order, so the first downloaded `use=embedding`
 /// entry wins (Qwen3 Embedding before EmbeddingGemma).
+#[allow(dead_code)] // was used by the old memory's embeddings
 pub(crate) fn downloaded_embedding_model_id() -> Option<String> {
     catalog()
         .into_iter()
@@ -1111,6 +1115,7 @@ pub(crate) fn downloaded_embedding_model_id() -> Option<String> {
 /// from any thread. This is the Even Memory pipeline's entry point: it runs on
 /// a plain scheduler thread with no `AppHandle`, so unlike `llms_run` it cannot
 /// install the engine or emit UI events — it only uses what is already there.
+#[allow(dead_code)] // was used by the old memory's embeddings
 pub(crate) fn ensure_running_blocking(id: &str, embedding: bool) -> Result<(), String> {
     start_server_blocking(None, id, embedding).map(|_| ())
 }

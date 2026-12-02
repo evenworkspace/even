@@ -1,0 +1,192 @@
+{
+  "id": "districtapi",
+  "name": "DistrictAPI",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://api.districtapi.dev",
+  "docs": "https://districtapi.dev/docs",
+  "use_case": "Find the US school district and schools for an address or coordinates, with enrollment and boundary data.",
+  "domain": "districtapi.dev",
+  "aliases": [
+    "school district",
+    "schools",
+    "education",
+    "enrollment",
+    "nces"
+  ],
+  "key_guide": {
+    "url": "https://districtapi.dev/dashboard",
+    "steps": [
+      "Open https://districtapi.dev/dashboard (the 'Get API Key' link on the docs page).",
+      "Sign in or register, then create an API key.",
+      "Copy the key (live keys look like sk_live_...).",
+      "Paste it into Even. It is sent in the X-API-Key header."
+    ],
+    "key_hint": "sk_live_... (API key sent as X-API-Key)"
+  },
+  "connect_prompt": "Connect DistrictAPI to Even: call connect_begin(\"districtapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DISTRICTAPI_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_district",
+      "description": "Find the school district for an address, or for a latitude and longitude, or by NCES LEA id.",
+      "method": "GET",
+      "path": "/v1/districts",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "query",
+          "description": "Street address to geocode and match to district boundaries."
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude (use together with lng)."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude (use together with lat)."
+        },
+        "nces_id": {
+          "type": "string",
+          "in": "query",
+          "description": "7-digit NCES LEA id."
+        }
+      }
+    },
+    {
+      "name": "get_district",
+      "description": "Get the full profile of a school district by its 7-digit NCES LEA id.",
+      "method": "GET",
+      "path": "/v1/districts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "7-digit NCES LEA id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_district_schools",
+      "description": "List the open schools in a school district.",
+      "method": "GET",
+      "path": "/v1/districts/{id}/schools",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "7-digit NCES LEA id."
+        },
+        "type": {
+          "type": "integer",
+          "in": "query",
+          "description": "School type: 1 Regular, 2 Special Ed, 3 Vocational, 4 Alternative."
+        },
+        "charter": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return only charter schools when true."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search_districts",
+      "description": "Search school districts by name, state or county. Provide at least one filter.",
+      "method": "GET",
+      "path": "/v1/districts/search",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Full-text district name search."
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter state abbreviation."
+        },
+        "county": {
+          "type": "string",
+          "in": "query",
+          "description": "Partial county name."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (max 100, default 20)."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pagination offset (default 0)."
+        }
+      }
+    },
+    {
+      "name": "search_schools",
+      "description": "Find schools near an address or coordinates within a search radius.",
+      "method": "GET",
+      "path": "/v1/schools",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "query",
+          "description": "Center address for the radius search."
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Center latitude (use together with lng)."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Center longitude (use together with lat)."
+        },
+        "radius_miles": {
+          "type": "number",
+          "in": "query",
+          "description": "Search radius in miles (max 50, default 5)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (max 100, default 20)."
+        }
+      }
+    },
+    {
+      "name": "get_school",
+      "description": "Get the full profile of a school by its 12-digit NCES school id.",
+      "method": "GET",
+      "path": "/v1/schools/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "12-digit NCES school id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ],
+  "verify": {
+    "tool": "lookup_district"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "ethplorer",
+  "name": "Ethplorer",
+  "version": "0.1.0",
+  "category": "Cryptocurrency",
+  "base_url": "https://api.ethplorer.io",
+  "docs": "https://github.com/EverexIO/Ethplorer/wiki/Ethplorer-API",
+  "use_case": "Look up Ethereum token details, address balances and history, transactions and top tokens.",
+  "domain": "ethplorer.io",
+  "aliases": [
+    "ethereum",
+    "tokens",
+    "erc20",
+    "balances",
+    "blockchain"
+  ],
+  "key_guide": {
+    "url": "https://github.com/EverexIO/Ethplorer/wiki/Ethplorer-API",
+    "steps": [
+      "Read the Ethplorer API page linked above.",
+      "The free development key 'freekey' works for testing but is not recommended for production.",
+      "For regular use, obtain an API key from Ethplorer and paste it into Even.",
+      "The key is sent as the apiKey query parameter."
+    ],
+    "key_hint": "apiKey query parameter (freekey for testing)"
+  },
+  "verify": {
+    "tool": "get_top_tokens"
+  },
+  "connect_prompt": "Connect Ethplorer to Even: call connect_begin(\"ethplorer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ETHPLORER_API_KEY",
+    "in": "query",
+    "query": "apiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_top_tokens",
+      "description": "Get the 50 most active tokens over the last 30 days.",
+      "method": "GET",
+      "path": "/getTopTokens",
+      "params": {}
+    },
+    {
+      "name": "get_address_info",
+      "description": "Get Ethereum address details, including its token balances.",
+      "method": "GET",
+      "path": "/getAddressInfo/{address}",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "path",
+          "description": "Ethereum address."
+        },
+        "showTxsCount": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include the transaction count."
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    {
+      "name": "get_token_info",
+      "description": "Get details for an ERC-20 token by its contract address.",
+      "method": "GET",
+      "path": "/getTokenInfo/{address}",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "path",
+          "description": "Token contract address."
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    {
+      "name": "get_transaction_info",
+      "description": "Get details for a transaction by its hash.",
+      "method": "GET",
+      "path": "/getTxInfo/{hash}",
+      "params": {
+        "hash": {
+          "type": "string",
+          "in": "path",
+          "description": "Transaction hash."
+        }
+      },
+      "required": [
+        "hash"
+      ]
+    },
+    {
+      "name": "get_address_transactions",
+      "description": "List recent transactions for an Ethereum address.",
+      "method": "GET",
+      "path": "/getAddressTransactions/{address}",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "path",
+          "description": "Ethereum address."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (max 1000, default 10)."
+        }
+      },
+      "required": [
+        "address"
+      ]
+    }
+  ]
+}

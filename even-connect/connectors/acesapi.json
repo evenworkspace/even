@@ -1,0 +1,71 @@
+{
+  "id": "acesapi",
+  "name": "AcesAPI",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://mcp.acesapi.com",
+  "docs": "https://acesapi.com/docs",
+  "use_case": "Look up ATP and WTA tennis tournaments, matches, draws, player search, rankings and ratings since 2007.",
+  "domain": "acesapi.com",
+  "aliases": [
+    "tennis",
+    "atp",
+    "wta",
+    "tennis rankings",
+    "tennis matches"
+  ],
+  "key_guide": {
+    "url": "https://acesapi.com/signup",
+    "steps": [
+      "Sign up at acesapi.com/signup and verify your email. The free plan includes 500 credits a month and needs no card.",
+      "Create an API key in the dashboard at acesapi.com/dashboard/keys.",
+      "Store it as ACESAPI_API_KEY and send it in the x-api-key header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect AcesAPI to Even: call connect_begin(\"acesapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ACESAPI_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "list_tournaments",
+      "description": "List ATP and WTA tournaments. Send a JSON body; the API documents its filters in the reference.",
+      "method": "POST",
+      "path": "/v1/list_tournaments",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "search_players",
+      "description": "Search ATP and WTA players. Send a JSON body; the API documents its filters in the reference.",
+      "method": "POST",
+      "path": "/v1/search_players",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_matches",
+      "description": "Get tennis match results and draws. Send a JSON body; the API documents its filters in the reference.",
+      "method": "POST",
+      "path": "/v1/get_matches",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_rankings",
+      "description": "Get ATP or WTA player rankings. Send a JSON body; the API documents its filters in the reference.",
+      "method": "POST",
+      "path": "/v1/get_rankings",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

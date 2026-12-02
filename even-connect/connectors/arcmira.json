@@ -1,0 +1,118 @@
+{
+  "id": "arcmira",
+  "name": "Arcmira",
+  "version": "0.1.0",
+  "category": "Video",
+  "base_url": "https://api.arcmira.com/v1",
+  "docs": "https://arcmira.com/docs",
+  "use_case": "Search YouTube transcripts for exact quotes, fetch full transcripts with speakers, and resolve entity names to channels.",
+  "domain": "arcmira.com",
+  "aliases": [
+    "youtube transcripts",
+    "video search",
+    "quotes",
+    "transcript",
+    "speakers"
+  ],
+  "key_guide": {
+    "url": "https://arcmira.com/docs",
+    "steps": [
+      "Sign up for an Arcmira account from the docs page.",
+      "Create a secret API key (it starts with arc_sk_).",
+      "Paste the key into Even; it is sent as a Bearer token. Keep it server side."
+    ]
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Arcmira to Even: call connect_begin(\"arcmira\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ARCMIRA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Report the plan, scopes, role and remaining credits for this API key.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "resolve_entity",
+      "description": "Resolve a name to a known entity ID for use in transcript searches.",
+      "method": "GET",
+      "path": "/entities/resolve",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "The name to resolve."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "search_transcripts",
+      "description": "Search YouTube transcripts for keywords or phrases, optionally filtered by entity and date.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword or phrase to find."
+        },
+        "about": {
+          "type": "string",
+          "in": "query",
+          "description": "Entity ID, for example ent_14."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Only results after this date, YYYY-MM-DD."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from next_cursor of a previous page."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_transcript",
+      "description": "Fetch the full transcript of a YouTube video with speakers. Returns 202 with Retry-After while pending.",
+      "method": "GET",
+      "path": "/transcripts/{video_id}",
+      "params": {
+        "video_id": {
+          "type": "string",
+          "in": "path",
+          "description": "YouTube video ID."
+        },
+        "quality": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to premium for the Premium transcript."
+        }
+      },
+      "required": [
+        "video_id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "id": "shodan",
+  "name": "Shodan",
+  "version": "0.1.0",
+  "category": "Security",
+  "base_url": "https://api.shodan.io",
+  "docs": "https://developer.shodan.io/",
+  "use_case": "Look up services exposed on an IP address, search internet-connected devices, count matches, and resolve DNS names.",
+  "domain": "shodan.io",
+  "aliases": [
+    "internet scan",
+    "exposed devices",
+    "host search",
+    "ip lookup",
+    "attack surface"
+  ],
+  "key_guide": {
+    "url": "https://developer.shodan.io/",
+    "steps": [
+      "Sign in to your Shodan account.",
+      "Open the account page to find your API key.",
+      "Copy the key; it is sent as the key query parameter."
+    ]
+  },
+  "verify": {
+    "tool": "get_api_info"
+  },
+  "connect_prompt": "Connect Shodan to Even: call connect_begin(\"shodan\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHODAN_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_api_info",
+      "description": "Return plan and credit information for the API key.",
+      "method": "GET",
+      "path": "/api-info",
+      "params": {}
+    },
+    {
+      "name": "search_hosts",
+      "description": "Search Shodan for internet-connected devices matching a query. Filters and deep pages may use query credits.",
+      "method": "GET",
+      "path": "/shodan/host/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Shodan search query, for example apache country:US."
+        },
+        "facets": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated facets to summarise, for example country,port."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result page number."
+        },
+        "minify": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return a reduced response without banner data."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "count_hosts",
+      "description": "Return the match total and facets for a Shodan query without host results. Uses no query credits.",
+      "method": "GET",
+      "path": "/shodan/host/count",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Shodan search query."
+        },
+        "facets": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated facets to summarise."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "resolve_dns",
+      "description": "Resolve a list of hostnames to IP addresses.",
+      "method": "GET",
+      "path": "/dns/resolve",
+      "params": {
+        "hostnames": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated hostnames to resolve."
+        }
+      },
+      "required": [
+        "hostnames"
+      ]
+    }
+  ]
+}

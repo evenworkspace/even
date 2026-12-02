@@ -1,0 +1,127 @@
+{
+  "id": "speakai",
+  "name": "Speak AI",
+  "version": "0.1.0",
+  "category": "Machine Learning",
+  "base_url": "https://api.speakai.co/v1",
+  "docs": "https://docs.speakai.co",
+  "use_case": "List uploaded audio and video media, read transcripts and insights, and check processing status in Speak AI.",
+  "domain": "speakai.co",
+  "aliases": [
+    "transcription",
+    "transcripts",
+    "audio analysis",
+    "video transcription",
+    "speech to text"
+  ],
+  "key_guide": {
+    "url": "https://app.speakai.co/developers",
+    "steps": [
+      "Sign in to your Speak AI account.",
+      "Open the developer page.",
+      "Copy your API key.",
+      "Send it in the x-speakai-key header."
+    ]
+  },
+  "verify": {
+    "tool": "list_supported_languages"
+  },
+  "connect_prompt": "Connect Speak AI to Even: call connect_begin(\"speakai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPEAKAI_API_KEY",
+    "in": "header",
+    "header": "x-speakai-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_media",
+      "description": "List media files in Speak AI, with filters, sorting and paging.",
+      "method": "GET",
+      "path": "/media",
+      "params": {
+        "mediaType": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by media type."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order for the list."
+        },
+        "folderId": {
+          "type": "string",
+          "in": "query",
+          "description": "Only list media in this folder."
+        }
+      }
+    },
+    {
+      "name": "get_media_status",
+      "description": "Get the processing status and metadata for one media file.",
+      "method": "GET",
+      "path": "/media/status/{mediaId}",
+      "params": {
+        "mediaId": {
+          "type": "string",
+          "in": "path",
+          "description": "Media id."
+        }
+      },
+      "required": [
+        "mediaId"
+      ]
+    },
+    {
+      "name": "get_media_insight",
+      "description": "Get the AI insights generated for one media file.",
+      "method": "GET",
+      "path": "/media/insight/{mediaId}",
+      "params": {
+        "mediaId": {
+          "type": "string",
+          "in": "path",
+          "description": "Media id."
+        }
+      },
+      "required": [
+        "mediaId"
+      ]
+    },
+    {
+      "name": "get_transcript",
+      "description": "Get the transcript of one media file.",
+      "method": "GET",
+      "path": "/media/transcript/{mediaId}",
+      "params": {
+        "mediaId": {
+          "type": "string",
+          "in": "path",
+          "description": "Media id."
+        }
+      },
+      "required": [
+        "mediaId"
+      ]
+    },
+    {
+      "name": "list_supported_languages",
+      "description": "List the languages Speak AI can transcribe.",
+      "method": "GET",
+      "path": "/media/supportedLanguages",
+      "params": {}
+    }
+  ]
+}

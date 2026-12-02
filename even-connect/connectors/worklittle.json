@@ -1,0 +1,119 @@
+{
+  "id": "worklittle",
+  "name": "Worklittle",
+  "version": "0.1.0",
+  "category": "jobs",
+  "base_url": "https://api.worklittle.com",
+  "docs": "https://docs.worklittle.com/jobs/api/search-jobs",
+  "use_case": "Search over 4 million job listings by title, location, workplace type, seniority and salary, and fetch full job details.",
+  "domain": "worklittle.com",
+  "aliases": [
+    "jobs",
+    "job search",
+    "job board",
+    "remote jobs",
+    "careers"
+  ],
+  "key_guide": {
+    "url": "https://docs.worklittle.com/jobs/get-started/api-keys",
+    "steps": [
+      "Open the Worklittle API key guide linked above.",
+      "Create an API key in your Worklittle account.",
+      "Give the key the jobs:read scope.",
+      "Paste the key here. It is sent as a Bearer token."
+    ],
+    "key_hint": "API key with jobs:read scope"
+  },
+  "verify": {
+    "tool": "search_jobs"
+  },
+  "connect_prompt": "Connect Worklittle to Even: call connect_begin(\"worklittle\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WORKLITTLE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_jobs",
+      "description": "Search job listings by title, company, location, workplace type, employment type, seniority and salary.",
+      "method": "GET",
+      "path": "/jobs",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Matches job titles or an exact company slug."
+        },
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "Title-only match. Comma-separated values are ORed. A leading - excludes a term."
+        },
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "Partial match on location."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code."
+        },
+        "workplace_type": {
+          "type": "string",
+          "in": "query",
+          "description": "remote, hybrid or on_site."
+        },
+        "employment_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated, ORed: full_time, part_time, contract, internship, temporary."
+        },
+        "seniority_level": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated, ORed: new_grad, entry, mid, senior, staff, manager, director, executive."
+        },
+        "salary_min": {
+          "type": "number",
+          "in": "query",
+          "description": "Annual minimum salary, in the job's currency."
+        },
+        "posted_within_days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Rolling lookback window in days."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Default 20, maximum 50."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pass meta.next_cursor from the previous response to get the next page."
+        }
+      }
+    },
+    {
+      "name": "get_job",
+      "description": "Get one job listing in full by its job id.",
+      "method": "GET",
+      "path": "/jobs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Worklittle job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

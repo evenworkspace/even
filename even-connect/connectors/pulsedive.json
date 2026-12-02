@@ -1,0 +1,110 @@
+{
+  "id": "pulsedive",
+  "name": "Pulsedive",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://pulsedive.com/api",
+  "docs": "https://docs.pulsedive.com/",
+  "use_case": "Look up threat intelligence for IPs, domains, URLs and hashes, search indicators, and request scan results.",
+  "domain": "pulsedive.com",
+  "aliases": [
+    "threat intelligence",
+    "ioc",
+    "indicators",
+    "malware",
+    "security"
+  ],
+  "key_guide": {
+    "url": "https://pulsedive.com/register",
+    "steps": [
+      "Sign up for a free account at pulsedive.com/register.",
+      "Log in and open your account page at pulsedive.com/account.",
+      "Copy your API key from the account page."
+    ],
+    "key_hint": "API key from your Pulsedive account page"
+  },
+  "connect_prompt": "Connect Pulsedive to Even: call connect_begin(\"pulsedive\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PULSEDIVE_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_indicator",
+      "description": "Get threat intelligence for an indicator such as an IP, domain, URL or hash.",
+      "method": "GET",
+      "path": "/indicator.php",
+      "params": {
+        "indicator": {
+          "type": "string",
+          "in": "query",
+          "description": "The indicator value to look up."
+        }
+      },
+      "required": [
+        "indicator"
+      ]
+    },
+    {
+      "name": "search_indicators",
+      "description": "Search the Pulsedive indicator dataset with a query string.",
+      "method": "GET",
+      "path": "/explore.php",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query string."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "analyze_indicator",
+      "description": "Request an enrichment and scoring scan for an indicator.",
+      "method": "GET",
+      "path": "/analyze.php",
+      "params": {
+        "value": {
+          "type": "string",
+          "in": "query",
+          "description": "The indicator value to scan."
+        },
+        "probe": {
+          "type": "integer",
+          "in": "query",
+          "description": "0 for passive scan, 1 for active probe."
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    {
+      "name": "get_scan_result",
+      "description": "Poll the result of a previously queued Pulsedive scan using its queue id.",
+      "method": "GET",
+      "path": "/analyze.php",
+      "params": {
+        "qid": {
+          "type": "string",
+          "in": "query",
+          "description": "Queue id returned by a scan request."
+        }
+      },
+      "required": [
+        "qid"
+      ]
+    }
+  ]
+}

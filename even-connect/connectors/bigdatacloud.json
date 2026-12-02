@@ -1,0 +1,83 @@
+{
+  "id": "bigdatacloud",
+  "name": "BigDataCloud",
+  "version": "0.1.0",
+  "category": "Geocoding",
+  "base_url": "https://api-bdc.net",
+  "docs": "https://www.bigdatacloud.com/docs",
+  "use_case": "Geolocate an IP address and reverse geocode a latitude and longitude into a city and locality.",
+  "domain": "bigdatacloud.com",
+  "aliases": [
+    "ip geolocation",
+    "reverse geocoding",
+    "ip lookup",
+    "geocode",
+    "location data"
+  ],
+  "key_guide": {
+    "url": "https://www.bigdatacloud.com/signup",
+    "steps": [
+      "Click Get Free Key on bigdatacloud.com to open the sign-up page.",
+      "Sign up for a free account.",
+      "Copy your API key from your account."
+    ]
+  },
+  "verify": {
+    "tool": "ip_geolocation"
+  },
+  "connect_prompt": "Connect BigDataCloud to Even: call connect_begin(\"bigdatacloud\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BIGDATACLOUD_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "ip_geolocation",
+      "description": "Geolocate an IP address, or the caller's own IP when none is given.",
+      "method": "GET",
+      "path": "/data/ip-geolocation",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "query",
+          "description": "IPv4 or IPv6 address. Omit to use the caller's IP."
+        },
+        "localityLanguage": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 639-1 language code, default en."
+        }
+      }
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode a latitude and longitude into a city and locality.",
+      "method": "GET",
+      "path": "/data/reverse-geocode",
+      "params": {
+        "latitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude, from -90 to 90."
+        },
+        "longitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude, from -180 to 180."
+        },
+        "localityLanguage": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 639-1 language code, default en."
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,456 @@
+{
+  "id": "letmc",
+  "name": "LetMC",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://live-api.letmc.com",
+  "docs": "https://live-api.letmc.com/swagger/docs/v2-basic-tier",
+  "use_case": "Work with LetMC through its API.",
+  "domain": "letmc.com",
+  "aliases": [
+    "ecommerce",
+    "letmc"
+  ],
+  "key_guide": {
+    "url": "https://live-api.letmc.com/swagger/docs/v2-basic-tier",
+    "steps": [
+      "Sign in to LetMC and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect LetMC to Even: call connect_begin(\"letmc\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LETMC_API_KEY",
+    "in": "header",
+    "header": "ApiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_v2_tier2_short_name_area_areas",
+      "description": "A collection of all the areas for a company",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/area/areas",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        }
+      },
+      "required": [
+        "shortName",
+        "offset",
+        "count"
+      ]
+    },
+    {
+      "name": "get_v2_tier2_short_name_branch_branches",
+      "description": "All branches defined for a company",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/branch/branches",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        }
+      },
+      "required": [
+        "shortName",
+        "offset",
+        "count"
+      ]
+    },
+    {
+      "name": "company_controller_get_company",
+      "description": "Information about a specific company",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/company",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        }
+      },
+      "required": [
+        "shortName"
+      ]
+    },
+    {
+      "name": "county_controller_get_counties_branches",
+      "description": "A collection of branches that manage a specific county",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/county/counties/{countyID}/branches",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "countyID": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique ID of the County"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        }
+      },
+      "required": [
+        "shortName",
+        "countyID",
+        "offset",
+        "count"
+      ]
+    },
+    {
+      "name": "get_v2_tier2_short_name_diary_allocations",
+      "description": "A collection of all diary allocations",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/diary/allocations",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        }
+      },
+      "required": [
+        "shortName",
+        "offset",
+        "count"
+      ]
+    },
+    {
+      "name": "lettings_controller_get_advertised",
+      "description": "Search all properties available for rent given a range of search criteria.",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/lettings/advertised",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "branchID": {
+          "type": "string",
+          "in": "query",
+          "description": "The unique ID of the Branch"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        },
+        "areaID": {
+          "type": "string",
+          "in": "query",
+          "description": "The unique ID of the Area"
+        },
+        "rentMinimum": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum advertised rent to search for"
+        },
+        "rentMaximum": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum advertised rent to search for"
+        },
+        "maximumTenants": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of tenants a property can accommodate"
+        },
+        "wantSharedProperties": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Search for shared properties?"
+        },
+        "wantStudentProperties": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Search for student properties?"
+        }
+      },
+      "required": [
+        "shortName",
+        "branchID",
+        "offset",
+        "count"
+      ]
+    },
+    {
+      "name": "photo_controller_get_photo_download",
+      "description": "Downloads the photo of a property given the property and photo ID.",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/photos/photo/{photoID}/download",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "photoID": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique ID of the photo on the property"
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "An optional parameter specifying the image width"
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "An optional parameter specifying the image height"
+        }
+      },
+      "required": [
+        "shortName",
+        "photoID"
+      ]
+    },
+    {
+      "name": "property_controller_get_properties_facilities",
+      "description": "A collection of facilities linked to a block, property or room",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/property/properties/{propertyID}/facilities",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "propertyID": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique ID of the Property"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        }
+      },
+      "required": [
+        "shortName",
+        "propertyID",
+        "offset",
+        "count"
+      ]
+    },
+    {
+      "name": "sales_controller_get_advertised_sales",
+      "description": "Search all sales properties available given a range of search criteria",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/sales/advertisedsales",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "branchID": {
+          "type": "string",
+          "in": "query",
+          "description": "The unique ID of the Branch"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        },
+        "onlyDevelopement": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Show only development properties?"
+        },
+        "onlyInvestements": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Show only investment properties?"
+        },
+        "minimumPrice": {
+          "type": "number",
+          "in": "query",
+          "description": "The minimum price to search for"
+        },
+        "maximumPrice": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum price to search for"
+        },
+        "minimumBeds": {
+          "type": "integer",
+          "in": "query",
+          "description": "The minimum beds to search for"
+        },
+        "minimumBathrooms": {
+          "type": "integer",
+          "in": "query",
+          "description": "The minimum bathrooms to search for"
+        },
+        "minimumEnsuites": {
+          "type": "integer",
+          "in": "query",
+          "description": "The minimum ensuite bathrooms to search for"
+        },
+        "minimumToilets": {
+          "type": "integer",
+          "in": "query",
+          "description": "The minimum toilets to search for"
+        },
+        "minimumReception": {
+          "type": "integer",
+          "in": "query",
+          "description": "The minimum reception rooms to search for"
+        }
+      },
+      "required": [
+        "shortName",
+        "branchID",
+        "offset",
+        "count",
+        "onlyDevelopement",
+        "onlyInvestements"
+      ]
+    },
+    {
+      "name": "get_v2_tier2_short_name_staff_staff",
+      "description": "A collection of all the staff members linked to a specific company",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/staff/staff",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The index of the first item to return"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of items to return (up to 1000 per request)"
+        }
+      },
+      "required": [
+        "shortName",
+        "offset",
+        "count"
+      ]
+    },
+    {
+      "name": "viewing_controller_get_bookings",
+      "description": "Gets a list of available viewing slots for one or more properties",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/viewing/bookings",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "preferredDate": {
+          "type": "string",
+          "in": "query",
+          "description": "The preferred date for a viewing"
+        },
+        "propertyIDsToView": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of unique IDs of properties to view"
+        }
+      },
+      "required": [
+        "shortName",
+        "preferredDate",
+        "propertyIDsToView"
+      ]
+    },
+    {
+      "name": "get_v2_tier2_short_name_area_areas_area_id",
+      "description": "Get a specific area given its unique Object ID (OID)",
+      "method": "GET",
+      "path": "/v2/tier2/{shortName}/area/areas/{areaID}",
+      "params": {
+        "shortName": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique client short-name"
+        },
+        "areaID": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique ID of the Area"
+        }
+      },
+      "required": [
+        "shortName",
+        "areaID"
+      ]
+    }
+  ]
+}

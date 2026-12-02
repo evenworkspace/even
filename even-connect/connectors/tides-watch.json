@@ -1,0 +1,137 @@
+{
+  "id": "tides-watch",
+  "name": "tides.watch",
+  "version": "0.1.0",
+  "category": "Weather",
+  "base_url": "https://api.tides.watch",
+  "docs": "https://tides.watch/api/",
+  "use_case": "Get worldwide high and low tide times, tide height curves and nearby tide stations for a coordinate.",
+  "domain": "tides.watch",
+  "aliases": [
+    "tides",
+    "tide times",
+    "sea level",
+    "marine weather",
+    "coastal"
+  ],
+  "key_guide": {
+    "url": "https://tides.watch/api/",
+    "steps": [
+      "Open the Tide API page and choose Developer.",
+      "Fill in the sign-up form to get a free key (100 requests a day).",
+      "Copy the key right away. It is shown only once.",
+      "Send it in the x-api-key header."
+    ]
+  },
+  "connect_prompt": "Connect tides.watch to Even: call connect_begin(\"tides-watch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TIDES_WATCH_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_tides",
+      "description": "Get high and low tide times near a coordinate.",
+      "method": "GET",
+      "path": "/v1/tides",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start as date, date-time or unix seconds. Default now."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Days to cover, 1 to 7. Default 2."
+        },
+        "units": {
+          "type": "string",
+          "in": "query",
+          "description": "m for metres or ft for feet."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ]
+    },
+    {
+      "name": "get_tide_heights",
+      "description": "Get the tide height curve near a coordinate at a fixed step.",
+      "method": "GET",
+      "path": "/v1/heights",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        },
+        "hours": {
+          "type": "integer",
+          "in": "query",
+          "description": "Hours to cover, 1 to 168. Default 24."
+        },
+        "step": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minutes between points, 5 to 60. Default 10."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ]
+    },
+    {
+      "name": "find_tide_stations",
+      "description": "List tide stations near a coordinate, nearest first.",
+      "method": "GET",
+      "path": "/v1/stations",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        },
+        "radius_km": {
+          "type": "integer",
+          "in": "query",
+          "description": "Search radius in km, 1 to 200. Default 25."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum stations, 1 to 100. Default 20."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ]
+    }
+  ]
+}

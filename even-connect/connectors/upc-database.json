@@ -1,0 +1,75 @@
+{
+  "id": "upc-database",
+  "name": "UPC database",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.upcdatabase.org",
+  "docs": "https://upcdatabase.org/api",
+  "use_case": "Look up product details for a UPC or EAN barcode and search the database of over 1.5 million barcodes by product name.",
+  "domain": "upcdatabase.org",
+  "aliases": [
+    "barcode",
+    "upc",
+    "ean",
+    "gtin",
+    "product lookup",
+    "barcode lookup"
+  ],
+  "key_guide": {
+    "url": "https://upcdatabase.org/apikeys",
+    "steps": [
+      "Sign up or log in at https://upcdatabase.org.",
+      "Open the API keys page in your user dashboard (https://upcdatabase.org/apikeys).",
+      "Register an application to obtain an API token.",
+      "Copy the token. It is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Bearer token from the UPC Database API keys page"
+  },
+  "connect_prompt": "Connect UPC database to Even: call connect_begin(\"upc-database\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UPC_DATABASE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_product",
+      "description": "Look up a product by its UPC or EAN barcode number.",
+      "method": "GET",
+      "path": "/product/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The UPC or EAN barcode number, for example 0111222333446."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search_products",
+      "description": "Search the barcode database by product name or text (at least 3 characters).",
+      "method": "GET",
+      "path": "/search/",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, at least 3 characters."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result page, starting at 1. Each page holds up to 20 items."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

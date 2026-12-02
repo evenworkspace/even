@@ -1,0 +1,126 @@
+{
+  "id": "tilla",
+  "name": "TILLA",
+  "version": "0.1.0",
+  "category": "Finance",
+  "base_url": "https://api.tillacrypto.com",
+  "docs": "https://tillacrypto.com/docs",
+  "use_case": "Query crypto, US stock, FX and macro time series, bar data and market summaries on one UTC clock, with derived indicators.",
+  "domain": "tillacrypto.com",
+  "aliases": [
+    "crypto data",
+    "market data",
+    "etf flows",
+    "time series",
+    "macro indicators"
+  ],
+  "key_guide": {
+    "url": "https://tillacrypto.com/docs",
+    "steps": [
+      "Open the TILLA docs and request a key (a free demo key can be created without an account).",
+      "Copy the key, which starts with tk_live_.",
+      "Paste it into Even; it is sent in the X-API-Key header."
+    ]
+  },
+  "verify": {
+    "tool": "list_inventory"
+  },
+  "connect_prompt": "Connect TILLA to Even: call connect_begin(\"tilla\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TILLA_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_inventory",
+      "description": "List the data series that the API key holds on its plan.",
+      "method": "GET",
+      "path": "/v1/inventory",
+      "params": {}
+    },
+    {
+      "name": "list_tiers",
+      "description": "Show plan tier information and the calls included in each tier.",
+      "method": "GET",
+      "path": "/v1/tiers",
+      "params": {}
+    },
+    {
+      "name": "get_bars",
+      "description": "Fetch bar data for selected markets on a lane, for example hourly or 1 minute bars.",
+      "method": "GET",
+      "path": "/v1/{tier}/bars/{lane}",
+      "params": {
+        "tier": {
+          "type": "string",
+          "in": "path",
+          "description": "Plan tier, for example free or builder."
+        },
+        "lane": {
+          "type": "string",
+          "in": "path",
+          "description": "Bar lane, for example 1min or hour."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated markets, for example btc,eth."
+        },
+        "kind": {
+          "type": "string",
+          "in": "query",
+          "description": "Asset kind, for example coins."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "Look-back period, for example 7d."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of rows."
+        }
+      },
+      "required": [
+        "tier",
+        "lane"
+      ]
+    },
+    {
+      "name": "get_market_summary",
+      "description": "Get the derived summary for one market over a period on a lane.",
+      "method": "GET",
+      "path": "/v1/{tier}/market/{name}",
+      "params": {
+        "tier": {
+          "type": "string",
+          "in": "path",
+          "description": "Plan tier, for example builder."
+        },
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "Market name, for example btc."
+        },
+        "lane": {
+          "type": "string",
+          "in": "query",
+          "description": "Lane, for example hour."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "Look-back period, for example 30d."
+        }
+      },
+      "required": [
+        "tier",
+        "name"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "id": "amazonscraperapi",
+  "name": "Amazon Scraper API",
+  "version": "0.1.0",
+  "category": "scraping",
+  "base_url": "https://api.amazonscraperapi.com",
+  "docs": "https://amazonscraperapi.com/docs",
+  "use_case": "Scrape Amazon product, search and batch data across 20 marketplaces.",
+  "domain": "amazonscraperapi.com",
+  "aliases": [
+    "amazon scraping",
+    "product data",
+    "price monitoring",
+    "search results",
+    "ecommerce"
+  ],
+  "key_guide": {
+    "url": "https://app.amazonscraperapi.com/sign-up",
+    "steps": [
+      "Sign up at app.amazonscraperapi.com.",
+      "Open Settings then API keys.",
+      "Click Create key and name it.",
+      "Copy the value; it is shown only once."
+    ],
+    "key_hint": "asa_live_... (sent as the api_key query parameter)"
+  },
+  "connect_prompt": "Connect Amazon Scraper API to Even: call connect_begin(\"amazonscraperapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AMAZONSCRAPERAPI_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_product",
+      "description": "Get structured data for a single Amazon product by ASIN.",
+      "method": "GET",
+      "path": "/api/v1/amazon/product",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "10-character ASIN (or ISBN for books)."
+        },
+        "domain": {
+          "type": "string",
+          "in": "query",
+          "description": "Amazon marketplace TLD, e.g. com, co.uk, de, fr."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Content language as xx_YY, e.g. en_US or de_DE."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_products",
+      "description": "Get ranked Amazon search results for a keyword query.",
+      "method": "GET",
+      "path": "/api/v1/amazon/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search keywords."
+        },
+        "domain": {
+          "type": "string",
+          "in": "query",
+          "description": "Amazon marketplace TLD, e.g. com, co.uk, de."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "best_match, price_asc, price_desc, avg_customer_review, or newest."
+        },
+        "start_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results page to fetch (1-based)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "create_batch",
+      "description": "Submit up to 1000 ASINs or search queries as an async batch job.",
+      "method": "POST",
+      "path": "/api/v1/amazon/batch",
+      "body": "json",
+      "params": {
+        "endpoint": {
+          "type": "string",
+          "in": "body",
+          "description": "Which endpoint each item uses: amazon.product or amazon.search."
+        },
+        "items": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of items, each with query and optional domain."
+        },
+        "webhook_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional public HTTPS URL to receive results when done."
+        }
+      },
+      "required": [
+        "endpoint",
+        "items"
+      ]
+    },
+    {
+      "name": "get_batch",
+      "description": "Poll the status and results of an async batch job.",
+      "method": "GET",
+      "path": "/api/v1/amazon/batch/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

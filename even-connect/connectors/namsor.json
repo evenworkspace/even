@@ -1,0 +1,283 @@
+{
+  "id": "namsor",
+  "name": "NamSor",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://v2.namsor.com/NamSorAPIv2",
+  "docs": "https://github.com/namsor",
+  "use_case": "NamSor API v2 : enpoints to process personal names (gender, cultural origin or ethnicity) in all alphabets or languages.",
+  "domain": "namsor.com",
+  "aliases": [
+    "text",
+    "namsor"
+  ],
+  "key_guide": {
+    "url": "https://github.com/namsor",
+    "steps": [
+      "Sign in to NamSor and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "api_key_info"
+  },
+  "connect_prompt": "Connect NamSor to Even: call connect_begin(\"namsor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NAMSOR_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "anonymize",
+      "description": "Activate/deactivate anonymization for a source.",
+      "method": "GET",
+      "path": "/api2/json/anonymize/{source}/{anonymized}/{token}",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path"
+        },
+        "anonymized": {
+          "type": "boolean",
+          "in": "path"
+        },
+        "token": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "source",
+        "anonymized",
+        "token"
+      ]
+    },
+    {
+      "name": "castegroup_indian_full",
+      "description": "USES 10 UNITS PER NAME Infer the likely Indian name castegroup of a personal full name.",
+      "method": "GET",
+      "path": "/api2/json/castegroupIndianFull/{subDivisionIso31662}/{personalNameFull}",
+      "params": {
+        "subDivisionIso31662": {
+          "type": "string",
+          "in": "path"
+        },
+        "personalNameFull": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "subDivisionIso31662",
+        "personalNameFull"
+      ]
+    },
+    {
+      "name": "chinese_name_candidates",
+      "description": "Identify Chinese name candidates, based on the romanized name ex. Wang Xiaoming",
+      "method": "GET",
+      "path": "/api2/json/chineseNameCandidates/{chineseSurnameLatin}/{chineseGivenNameLatin}",
+      "params": {
+        "chineseSurnameLatin": {
+          "type": "string",
+          "in": "path"
+        },
+        "chineseGivenNameLatin": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "chineseSurnameLatin",
+        "chineseGivenNameLatin"
+      ]
+    },
+    {
+      "name": "corridor",
+      "description": "USES 20 UNITS PER NAME COUPLE Infer several classifications for a cross border interaction between names (ex. remit, travel, intl com)",
+      "method": "GET",
+      "path": "/api2/json/corridor/{countryIso2From}/{firstNameFrom}/{lastNameFrom}/{countryIso2To}/{firstNameTo}/{lastNameTo}",
+      "params": {
+        "countryIso2From": {
+          "type": "string",
+          "in": "path"
+        },
+        "firstNameFrom": {
+          "type": "string",
+          "in": "path"
+        },
+        "lastNameFrom": {
+          "type": "string",
+          "in": "path"
+        },
+        "countryIso2To": {
+          "type": "string",
+          "in": "path"
+        },
+        "firstNameTo": {
+          "type": "string",
+          "in": "path"
+        },
+        "lastNameTo": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "countryIso2From",
+        "firstNameFrom",
+        "lastNameFrom",
+        "countryIso2To",
+        "firstNameTo",
+        "lastNameTo"
+      ]
+    },
+    {
+      "name": "gender_japanese_name_pinyin",
+      "description": "Infer the likely gender of a Japanese name in LATIN (Pinyin).",
+      "method": "GET",
+      "path": "/api2/json/genderJapaneseName/{japaneseSurname}/{japaneseGivenName}",
+      "params": {
+        "japaneseSurname": {
+          "type": "string",
+          "in": "path"
+        },
+        "japaneseGivenName": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "japaneseSurname",
+        "japaneseGivenName"
+      ]
+    },
+    {
+      "name": "name_type",
+      "description": "Infer the likely type of a proper noun (personal name, brand name, place name etc.)",
+      "method": "GET",
+      "path": "/api2/json/nameType/{properNoun}",
+      "params": {
+        "properNoun": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "properNoun"
+      ]
+    },
+    {
+      "name": "phone_code",
+      "description": "USES 11 UNITS PER NAME Infer the likely country and phone prefix, given a personal name and formatted / unformatted phone number.",
+      "method": "GET",
+      "path": "/api2/json/phoneCode/{firstName}/{lastName}/{phoneNumber}",
+      "params": {
+        "firstName": {
+          "type": "string",
+          "in": "path"
+        },
+        "lastName": {
+          "type": "string",
+          "in": "path"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "firstName",
+        "lastName",
+        "phoneNumber"
+      ]
+    },
+    {
+      "name": "api_key_info",
+      "description": "Read API Key info. (GET /api2/json/apiKeyInfo)",
+      "method": "GET",
+      "path": "/api2/json/apiKeyInfo",
+      "params": {}
+    },
+    {
+      "name": "religion",
+      "description": "USES 10 UNITS PER NAME Infer the likely religion of a personal Indian full name, provided the Indian state or Union territory (NB/ this can be inferred using the subclassification endpoint).",
+      "method": "GET",
+      "path": "/api2/json/religionIndianFull/{subDivisionIso31662}/{personalNameFull}",
+      "params": {
+        "subDivisionIso31662": {
+          "type": "string",
+          "in": "path"
+        },
+        "personalNameFull": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "subDivisionIso31662",
+        "personalNameFull"
+      ]
+    },
+    {
+      "name": "chinese_name_gender_candidates",
+      "description": "Identify Chinese name candidates, based on the romanized name ex. Wang Xiaoming - having a known gender ('male' or 'female')",
+      "method": "GET",
+      "path": "/api2/json/chineseNameGenderCandidates/{chineseSurnameLatin}/{chineseGivenNameLatin}/{knownGender}",
+      "params": {
+        "chineseSurnameLatin": {
+          "type": "string",
+          "in": "path"
+        },
+        "chineseGivenNameLatin": {
+          "type": "string",
+          "in": "path"
+        },
+        "knownGender": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "chineseSurnameLatin",
+        "chineseGivenNameLatin",
+        "knownGender"
+      ]
+    },
+    {
+      "name": "country",
+      "description": "USES 10 UNITS PER NAME Infer the likely country of residence of a personal full name, or one surname. Assumes names as they are in the country of residence OR the country of origin.",
+      "method": "GET",
+      "path": "/api2/json/country/{personalNameFull}",
+      "params": {
+        "personalNameFull": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "personalNameFull"
+      ]
+    },
+    {
+      "name": "gender_japanese_name_full",
+      "description": "Infer the likely gender of a Japanese full name ex. 王晓明",
+      "method": "GET",
+      "path": "/api2/json/genderJapaneseNameFull/{japaneseName}",
+      "params": {
+        "japaneseName": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "japaneseName"
+      ]
+    }
+  ]
+}

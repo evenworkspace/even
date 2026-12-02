@@ -1,0 +1,67 @@
+{
+  "id": "ipscanner",
+  "name": "IPScanner",
+  "version": "0.1.0",
+  "category": "Security",
+  "base_url": "https://ipscanner.io/v1",
+  "docs": "https://ipscanner.io/api-documentation",
+  "use_case": "Classify an IP address as residential, mobile, hosting, VPN, proxy or Tor with a confidence score, and check whether an IP is a VPN.",
+  "domain": "ipscanner.io",
+  "aliases": [
+    "ip reputation",
+    "vpn detection",
+    "proxy detection",
+    "ip lookup",
+    "tor check"
+  ],
+  "key_guide": {
+    "url": "https://ipscanner.io/signup",
+    "steps": [
+      "Open the IPScanner signup page and create a free key.",
+      "Send the key as a Bearer token in the Authorization header."
+    ]
+  },
+  "connect_prompt": "Connect IPScanner to Even: call connect_begin(\"ipscanner\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IPSCANNER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_ip",
+      "description": "Look up the network class and confidence score for an IP address.",
+      "method": "POST",
+      "path": "/ip/lookup",
+      "body": "json",
+      "params": {
+        "target": {
+          "type": "string",
+          "in": "body",
+          "description": "IP address to look up, for example 8.8.8.8."
+        }
+      },
+      "required": [
+        "target"
+      ]
+    },
+    {
+      "name": "check_vpn",
+      "description": "Check whether an IP address is a VPN and whether it is anonymized.",
+      "method": "GET",
+      "path": "/vpn/{ip}",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "path",
+          "description": "IP address to check."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    }
+  ]
+}

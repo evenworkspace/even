@@ -1,0 +1,116 @@
+{
+  "id": "marketaux",
+  "name": "MarketAux",
+  "version": "0.1.0",
+  "category": "news",
+  "base_url": "https://api.marketaux.com/v1",
+  "docs": "https://www.marketaux.com/documentation",
+  "use_case": "Search finance and market news with tagged tickers and sentiment, look up a single article, and search entities such as stocks.",
+  "domain": "marketaux.com",
+  "aliases": [
+    "stock news",
+    "market news",
+    "finance news",
+    "tickers",
+    "sentiment"
+  ],
+  "key_guide": {
+    "url": "https://www.marketaux.com/register",
+    "steps": [
+      "Sign up at marketaux.com/register. The free plan needs no billing details.",
+      "Find your API token on your dashboard (log in at marketaux.com/login if needed).",
+      "Store it as MARKETAUX_API_KEY. It is sent as the api_token query parameter."
+    ],
+    "key_hint": "API token"
+  },
+  "verify": {
+    "tool": "search_news"
+  },
+  "connect_prompt": "Connect MarketAux to Even: call connect_begin(\"marketaux\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MARKETAUX_API_KEY",
+    "in": "query",
+    "query": "api_token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_news",
+      "description": "Get finance and market news articles, filtered by ticker symbols, keywords, language and publish date.",
+      "method": "GET",
+      "path": "/news/all",
+      "params": {
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated ticker symbols, for example TSLA,MSFT."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword search over title and body. Supports + (AND), | (OR), - (negate) and quoted phrases."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated language codes, for example en,es."
+        },
+        "published_after": {
+          "type": "string",
+          "in": "query",
+          "description": "Only articles published after this date, for example 2026-11-01."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of articles to return."
+        }
+      }
+    },
+    {
+      "name": "search_entities",
+      "description": "Search entities such as stocks, indexes and funds by name or symbol.",
+      "method": "GET",
+      "path": "/entity/search",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Dynamic search text for the entity."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Specific ticker symbols to return."
+        },
+        "countries": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country codes of the exchange, comma-separated."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page of results, default 1."
+        }
+      }
+    },
+    {
+      "name": "get_news_by_uuid",
+      "description": "Get one news article by its MarketAux uuid.",
+      "method": "GET",
+      "path": "/news/uuid/{uuid}",
+      "params": {
+        "uuid": {
+          "type": "string",
+          "in": "path",
+          "description": "Article uuid."
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  ]
+}

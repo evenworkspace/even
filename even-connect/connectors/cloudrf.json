@@ -1,0 +1,363 @@
+{
+  "id": "cloudrf",
+  "name": "Cloud-RF",
+  "version": "0.1.0",
+  "category": "telecom",
+  "base_url": "https://api.cloudrf.com",
+  "docs": "https://api.cloudrf.com/swagger-ui",
+  "use_case": "Use this JSON API to build and test radio links for any radio, anywhere.",
+  "domain": "cloudrf.com",
+  "aliases": [
+    "telecom",
+    "location",
+    "cloud",
+    "cloudrf"
+  ],
+  "key_guide": {
+    "url": "https://api.cloudrf.com/swagger-ui",
+    "steps": [
+      "Sign in to Cloud-RF and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list"
+  },
+  "connect_prompt": "Connect Cloud-RF to Even: call connect_begin(\"cloudrf\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLOUDRF_API_KEY",
+    "in": "header",
+    "header": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "delete",
+      "description": "Delete a calculation from the database.",
+      "method": "GET",
+      "path": "/archive/delete",
+      "params": {
+        "cid": {
+          "type": "integer",
+          "in": "query",
+          "description": "Unique calculation ID number"
+        }
+      },
+      "required": [
+        "cid"
+      ]
+    },
+    {
+      "name": "area",
+      "description": "Create a point-to-multipoint heatmap",
+      "method": "POST",
+      "path": "/area",
+      "body": "json",
+      "params": {
+        "antenna": {
+          "type": "object",
+          "in": "body"
+        },
+        "environment": {
+          "type": "object",
+          "in": "body"
+        },
+        "model": {
+          "type": "object",
+          "in": "body"
+        },
+        "network": {
+          "type": "string",
+          "in": "body",
+          "description": "Network name/group"
+        },
+        "output": {
+          "type": "object",
+          "in": "body"
+        },
+        "receiver": {
+          "type": "object",
+          "in": "body"
+        },
+        "site": {
+          "type": "string",
+          "in": "body",
+          "description": "Site name"
+        },
+        "transmitter": {
+          "type": "object",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "interference",
+      "description": "Find the best server for overlapping coverage",
+      "method": "GET",
+      "path": "/interference",
+      "params": {
+        "network": {
+          "type": "string",
+          "in": "query",
+          "description": "Network name eg. Overlapping broadcast stations"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Interference layer name eg. QRMmap"
+        }
+      },
+      "required": [
+        "network",
+        "name"
+      ]
+    },
+    {
+      "name": "export",
+      "description": "Export a calculation in a GIS file format",
+      "method": "GET",
+      "path": "/archive/export",
+      "params": {
+        "file": {
+          "type": "string",
+          "in": "query",
+          "description": "Calculation file name"
+        },
+        "fmt": {
+          "type": "string",
+          "in": "query",
+          "description": "Raster/Vector file format: KML, KMZ, SHP, GeoTIFF"
+        }
+      },
+      "required": [
+        "file",
+        "fmt"
+      ]
+    },
+    {
+      "name": "path",
+      "description": "Point-to-point path profile analysis (Tx to Rx)",
+      "method": "POST",
+      "path": "/path",
+      "body": "json",
+      "params": {
+        "antenna": {
+          "type": "object",
+          "in": "body"
+        },
+        "environment": {
+          "type": "object",
+          "in": "body"
+        },
+        "model": {
+          "type": "object",
+          "in": "body"
+        },
+        "network": {
+          "type": "string",
+          "in": "body",
+          "description": "Network name/group"
+        },
+        "output": {
+          "type": "object",
+          "in": "body"
+        },
+        "receiver": {
+          "type": "object",
+          "in": "body"
+        },
+        "site": {
+          "type": "string",
+          "in": "body",
+          "description": "Site name"
+        },
+        "transmitter": {
+          "type": "object",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "mesh",
+      "description": "Merge sites into a super layer.",
+      "method": "GET",
+      "path": "/mesh",
+      "params": {
+        "network": {
+          "type": "string",
+          "in": "query",
+          "description": "Network name eg. 100BLUErepeatersnationwide"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Super layer name eg. Nationalmap"
+        }
+      },
+      "required": [
+        "network",
+        "name"
+      ]
+    },
+    {
+      "name": "list",
+      "description": "List calculations from your archive",
+      "method": "GET",
+      "path": "/archive/list",
+      "params": {
+        "n": {
+          "type": "number",
+          "in": "query",
+          "description": "North bounding box"
+        },
+        "e": {
+          "type": "number",
+          "in": "query",
+          "description": "East bounding box"
+        },
+        "s": {
+          "type": "number",
+          "in": "query",
+          "description": "South bounding box"
+        },
+        "w": {
+          "type": "number",
+          "in": "query",
+          "description": "West bounding box"
+        }
+      }
+    },
+    {
+      "name": "points",
+      "description": "Point-to-multipoint path profile analysis (Many Tx, one Rx)",
+      "method": "POST",
+      "path": "/points",
+      "body": "json",
+      "params": {
+        "antenna": {
+          "type": "object",
+          "in": "body"
+        },
+        "environment": {
+          "type": "object",
+          "in": "body"
+        },
+        "model": {
+          "type": "object",
+          "in": "body"
+        },
+        "network": {
+          "type": "string",
+          "in": "body",
+          "description": "Network name/group"
+        },
+        "output": {
+          "type": "object",
+          "in": "body"
+        },
+        "points": {
+          "type": "array",
+          "in": "body"
+        },
+        "receiver": {
+          "type": "object",
+          "in": "body"
+        },
+        "site": {
+          "type": "string",
+          "in": "body",
+          "description": "Site name"
+        },
+        "transmitter": {
+          "type": "object",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "network",
+      "description": "Find the best server for somewhere",
+      "method": "GET",
+      "path": "/network",
+      "params": {
+        "net": {
+          "type": "string",
+          "in": "query",
+          "description": "Network name"
+        },
+        "nam": {
+          "type": "string",
+          "in": "query",
+          "description": "Super layer name"
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude in decimal degrees"
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude in decimal degrees"
+        },
+        "alt": {
+          "type": "integer",
+          "in": "query",
+          "description": "Height above ground level in metres"
+        },
+        "rxg": {
+          "type": "number",
+          "in": "query",
+          "description": "Receiver gain in dBi"
+        }
+      },
+      "required": [
+        "net",
+        "nam",
+        "lat",
+        "lon",
+        "alt"
+      ]
+    },
+    {
+      "name": "delete_network",
+      "description": "Delete an entire network",
+      "method": "GET",
+      "path": "/archive/delete/network",
+      "params": {
+        "nid": {
+          "type": "string",
+          "in": "query",
+          "description": "Network name"
+        }
+      },
+      "required": [
+        "nid"
+      ]
+    },
+    {
+      "name": "add_clutter",
+      "description": "Upload clutter data as GeoJSON",
+      "method": "POST",
+      "path": "/clutter/add",
+      "body": "json",
+      "params": {
+        "features": {
+          "type": "array",
+          "in": "body"
+        },
+        "name": {
+          "type": "string",
+          "in": "body"
+        },
+        "type": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    }
+  ]
+}

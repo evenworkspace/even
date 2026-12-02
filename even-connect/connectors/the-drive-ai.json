@@ -1,0 +1,131 @@
+{
+  "id": "the-drive-ai",
+  "name": "The Drive AI",
+  "version": "0.1.0",
+  "category": "documents-productivity",
+  "base_url": "https://dev.thedrive.ai/api/v1",
+  "docs": "https://dev.thedrive.ai/docs",
+  "use_case": "Extract structured JSON from files and URLs (107+ file types), analyze documents, make decisions from data, and convert files to Markdown.",
+  "domain": "thedrive.ai",
+  "aliases": [
+    "document extraction",
+    "file parsing",
+    "structured data",
+    "pdf extraction",
+    "markdown conversion"
+  ],
+  "key_guide": {
+    "url": "https://dev.thedrive.ai/dashboard/keys",
+    "steps": [
+      "Sign in at https://dev.thedrive.ai/login (there is a free tier).",
+      "Open the API keys page at https://dev.thedrive.ai/dashboard/keys and create a key.",
+      "Copy the key. Keys start with tda_live_."
+    ],
+    "key_hint": "tda_live_... (The Drive AI key)"
+  },
+  "verify": {
+    "tool": "health"
+  },
+  "connect_prompt": "Connect The Drive AI to Even: call connect_begin(\"the-drive-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THE_DRIVE_AI_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "health",
+      "description": "Check that The Drive AI API is up.",
+      "method": "GET",
+      "path": "/health",
+      "params": {}
+    },
+    {
+      "name": "extract_data",
+      "description": "Extract structured JSON from a file or URL using a schema you provide.",
+      "method": "POST",
+      "path": "/extract",
+      "body": "json",
+      "params": {
+        "schema": {
+          "type": "object",
+          "in": "body",
+          "description": "JSON schema describing the fields to extract."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public URL of the document to extract from."
+        },
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional model name."
+        },
+        "sync": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Wait for the result instead of returning a job id."
+        },
+        "webhook_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional URL to receive the result."
+        }
+      },
+      "required": [
+        "schema"
+      ]
+    },
+    {
+      "name": "analyze_data",
+      "description": "Analyze a file or URL and return structured results matching a schema.",
+      "method": "POST",
+      "path": "/analyze",
+      "body": "json",
+      "params": {
+        "schema": {
+          "type": "object",
+          "in": "body",
+          "description": "JSON schema describing the output."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public URL of the document to analyze."
+        },
+        "include_steps": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Include the analysis steps in the response."
+        },
+        "sync": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Wait for the result instead of returning a job id."
+        }
+      },
+      "required": [
+        "schema"
+      ]
+    },
+    {
+      "name": "get_job",
+      "description": "Get the status and result of an extract or analyze job by task id.",
+      "method": "GET",
+      "path": "/jobs/{task_id}",
+      "params": {
+        "task_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Task id returned by a job."
+        }
+      },
+      "required": [
+        "task_id"
+      ]
+    }
+  ]
+}

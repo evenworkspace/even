@@ -1,0 +1,341 @@
+{
+  "id": "doqs",
+  "name": "Doqs.dev | PDF filling",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.doqs.dev/v1",
+  "docs": "https://api.doqs.dev/v1",
+  "use_case": "Work with Doqs.dev | PDF filling through its API.",
+  "domain": "doqs.dev",
+  "aliases": [
+    "doqs",
+    "dev",
+    "pdf",
+    "filling"
+  ],
+  "key_guide": {
+    "url": "https://api.doqs.dev/v1",
+    "steps": [
+      "Sign in to Doqs.dev | PDF filling and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_templates_designer_templates_get"
+  },
+  "connect_prompt": "Connect Doqs.dev | PDF filling to Even: call connect_begin(\"doqs\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DOQS_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_templates_designer_templates_get",
+      "description": "List Templates (GET /designer/templates/)",
+      "method": "GET",
+      "path": "/designer/templates/",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list",
+      "description": "List (GET /templates)",
+      "method": "GET",
+      "path": "/templates",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_templates_designer_templates_id_get",
+      "description": "List Templates (GET /designer/templates/{id})",
+      "method": "GET",
+      "path": "/designer/templates/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get",
+      "description": "Get Template (GET /templates/{id})",
+      "method": "GET",
+      "path": "/templates/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "create_template_designer_templates_post",
+      "description": "Create Template (POST /designer/templates/)",
+      "method": "POST",
+      "path": "/designer/templates/",
+      "body": "json",
+      "params": {
+        "components": {
+          "type": "array",
+          "in": "body"
+        },
+        "css": {
+          "type": "string",
+          "in": "body"
+        },
+        "footer_html": {
+          "type": "string",
+          "in": "body"
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "An enumeration."
+        },
+        "header_html": {
+          "type": "string",
+          "in": "body"
+        },
+        "name": {
+          "type": "string",
+          "in": "body"
+        },
+        "orientation": {
+          "type": "string",
+          "in": "body",
+          "description": "An enumeration."
+        },
+        "preview_payload": {
+          "type": "object",
+          "in": "body"
+        },
+        "template_html": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "components",
+        "css",
+        "format",
+        "name",
+        "orientation",
+        "preview_payload",
+        "template_html"
+      ]
+    },
+    {
+      "name": "get_file_templates_id_file_get",
+      "description": "Get File (GET /templates/{id}/file)",
+      "method": "GET",
+      "path": "/templates/{id}/file",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "preview_designer_templates_preview_post",
+      "description": "Preview (POST /designer/templates/preview)",
+      "method": "POST",
+      "path": "/designer/templates/preview",
+      "body": "json",
+      "params": {
+        "css": {
+          "type": "string",
+          "in": "body"
+        },
+        "data": {
+          "type": "object",
+          "in": "body"
+        },
+        "footer_html": {
+          "type": "string",
+          "in": "body"
+        },
+        "header_html": {
+          "type": "string",
+          "in": "body"
+        },
+        "template_html": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "css",
+        "data",
+        "template_html"
+      ]
+    },
+    {
+      "name": "update",
+      "description": "Update (PUT /templates/{id})",
+      "method": "PUT",
+      "path": "/templates/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        },
+        "fields": {
+          "type": "array",
+          "in": "body"
+        },
+        "name": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "id",
+        "fields"
+      ]
+    },
+    {
+      "name": "update_template_designer_templates_id_put",
+      "description": "Update Template (PUT /designer/templates/{id})",
+      "method": "PUT",
+      "path": "/designer/templates/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        },
+        "components": {
+          "type": "array",
+          "in": "body"
+        },
+        "css": {
+          "type": "string",
+          "in": "body"
+        },
+        "footer_html": {
+          "type": "string",
+          "in": "body"
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "An enumeration."
+        },
+        "header_html": {
+          "type": "string",
+          "in": "body"
+        },
+        "name": {
+          "type": "string",
+          "in": "body"
+        },
+        "orientation": {
+          "type": "string",
+          "in": "body",
+          "description": "An enumeration."
+        },
+        "preview_payload": {
+          "type": "object",
+          "in": "body"
+        },
+        "template_html": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "id",
+        "components",
+        "css",
+        "format",
+        "name",
+        "orientation",
+        "preview_payload",
+        "template_html"
+      ]
+    },
+    {
+      "name": "delete_templates_id_delete",
+      "description": "Delete (DELETE /templates/{id})",
+      "method": "DELETE",
+      "path": "/templates/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "delete_designer_templates_id_delete",
+      "description": "Delete (DELETE /designer/templates/{id})",
+      "method": "DELETE",
+      "path": "/designer/templates/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "fill",
+      "description": "Fill (POST /templates/{id}/fill)",
+      "method": "POST",
+      "path": "/templates/{id}/fill",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        },
+        "data": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "anycrap",
+  "name": "Anycrap",
+  "version": "0.1.0",
+  "category": "Entertainment",
+  "base_url": "https://anycrap.shop/api/v1",
+  "docs": "https://anycrap.shop/developers",
+  "use_case": "Browse and search the catalog of absurdist AI-generated product concepts, including random picks and category lists.",
+  "domain": "anycrap.shop",
+  "aliases": [
+    "products",
+    "absurd",
+    "ai products",
+    "entertainment",
+    "joke products"
+  ],
+  "key_guide": {
+    "url": "https://anycrap.shop/developers",
+    "steps": [
+      "Open https://anycrap.shop/developers and go to the 'Get your API key' section.",
+      "Enter your email (and optionally an app name) and click 'Get free API key'.",
+      "Copy the key shown. Registration is free and needs no credit card.",
+      "Paste the key into Even. It is sent as a Bearer token on each request."
+    ],
+    "key_hint": "API key sent as Authorization: Bearer"
+  },
+  "verify": {
+    "tool": "list_categories"
+  },
+  "connect_prompt": "Connect Anycrap to Even: call connect_begin(\"anycrap\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ANYCRAP_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "description": "List product concepts from the catalog, paginated and filterable.",
+      "method": "GET",
+      "path": "/products",
+      "params": {}
+    },
+    {
+      "name": "random_products",
+      "description": "Get one or more random absurdist product concepts.",
+      "method": "GET",
+      "path": "/products/random",
+      "params": {}
+    },
+    {
+      "name": "get_product",
+      "description": "Get a single product concept by its slug.",
+      "method": "GET",
+      "path": "/products/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "The product slug."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "list_categories",
+      "description": "List all product categories with their item counts.",
+      "method": "GET",
+      "path": "/categories",
+      "params": {}
+    }
+  ]
+}

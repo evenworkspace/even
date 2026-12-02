@@ -1,0 +1,115 @@
+{
+  "id": "xflux",
+  "name": "XFlux",
+  "version": "0.1.0",
+  "category": "Social",
+  "base_url": "https://www.xfluxapi.com/api/v1",
+  "docs": "https://www.xfluxapi.com/docs/api",
+  "use_case": "Read X (Twitter) profiles, timelines and search results, and check account monitors and their hits.",
+  "domain": "xfluxapi.com",
+  "aliases": [
+    "twitter",
+    "x profiles",
+    "tweets",
+    "x search",
+    "social monitoring"
+  ],
+  "key_guide": {
+    "url": "https://www.xfluxapi.com/register?src=header",
+    "steps": [
+      "Open the Get API Key link in the site header.",
+      "Create an account.",
+      "Copy your API key. Keys start with xflux_."
+    ],
+    "key_hint": "xflux_..."
+  },
+  "verify": {
+    "tool": "list_monitors"
+  },
+  "connect_prompt": "Connect XFlux to Even: call connect_begin(\"xflux\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "XFLUX_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_user",
+      "description": "Get an X profile by username.",
+      "method": "GET",
+      "path": "/users/{username}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "X username without the at sign."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "get_user_tweets",
+      "description": "Get recent tweets from an X user's timeline.",
+      "method": "GET",
+      "path": "/users/{username}/tweets",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "X username without the at sign."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of tweets to return."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "search_posts",
+      "description": "Search X posts by keyword.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search keyword or query."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "list_monitors",
+      "description": "List your account monitors, optionally with their latest hits.",
+      "method": "GET",
+      "path": "/monitors",
+      "params": {
+        "include_hits": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include recent hits for each monitor."
+        },
+        "hit_limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of hits to include per monitor."
+        }
+      }
+    }
+  ]
+}

@@ -335,22 +335,217 @@ const INIT_SCRIPT: &str = r#"
       if (t && t.href) { e.preventDefault(); push(t.href); }
     } catch (err) {}
   }, true);
-  // Passkey/WebAuthn detection. A platform authenticator isn't reachable from an
-  // embedded webview, so instead of letting the ceremony fail silently we flag
-  // the attempt; the UI offers to reopen the page in the system browser (where
-  // Touch ID / Windows Hello / a security key work). We still call through, so a
-  // site that also accepts a password isn't broken.
+  // Even Passkeys (src/passkeys.rs). WebKit refuses WebAuthn in an embedded
+  // webview without Apple's browser entitlement, so publicKey requests go to
+  // Even's native handler, which takes the origin from WebKit (not from this
+  // script), asks for Touch ID and returns a standard credential. Password /
+  // federated requests still go to WebKit. When Even has no passkey for the
+  // site (it may be in iCloud Keychain), __evenPasskey flags the tab and the
+  // UI offers the system browser.
   try {
     var creds = navigator.credentials;
-    if (creds) {
-      ['get', 'create'].forEach(function (m) {
-        var orig = creds[m] && creds[m].bind(creds);
-        if (!orig) return;
-        creds[m] = function (opts) {
-          try { if (opts && opts.publicKey) window.__evenPasskey = 1; } catch (e) {}
-          return orig(opts);
-        };
+    var PKC = window.PublicKeyCredential;
+    // Only where Even installed its handler (macOS). Elsewhere, and in any
+    // webview without it, the engine's own WebAuthn (Windows Hello) applies.
+    var handler = function () {
+      return window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.evenPasskey;
+    };
+    var post = function (req) {
+      var h = handler();
+      return h.postMessage(JSON.stringify(req)).then(function (r) { return JSON.parse(r); }, function (e) {
+        var m = String((e && e.message) || e), i = m.indexOf(':');
+        var name = i > 0 ? m.slice(0, i) : 'NotAllowedError', msg = i > 0 ? m.slice(i + 1).trim() : m;
+        if (name === 'NoPasskey') { window.__evenPasskey = 1; name = 'NotAllowedError'; }
+        throw pkErr(name, msg);
       });
+    };
+    var pkErr = function (name, msg) {
+      try { return new DOMException(msg || name, name); } catch (e) { var x = new Error(msg); x.name = name; return x; }
+    };
+    var b64u = function (v) {
+      var b = v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+      var s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    var buf = function (s) {
+      s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+      var r = atob(s), b = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) b[i] = r.charCodeAt(i);
+      return b.buffer;
+    };
+    var enc = function (v) {
+      if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) return b64u(v);
+      if (Array.isArray(v)) return v.map(enc);
+      if (v && typeof v === 'object') { var o = {}; for (var k in v) o[k] = enc(v[k]); return o; }
+      return v;
+    };
+    var def = function (o, k, v) { Object.defineProperty(o, k, { value: v, enumerable: true, configurable: true }); };
+    var proto = function (name) { var C = window[name]; return C && C.prototype ? C.prototype : Object.prototype; };
+    var credential = function (r) {
+      var R = r.response, resp;
+      if (R.attestationObject) {
+        resp = Object.create(proto('AuthenticatorAttestationResponse'));
+        def(resp, 'clientDataJSON', buf(R.clientDataJSON));
+        def(resp, 'attestationObject', buf(R.attestationObject));
+        def(resp, 'getTransports', function () { return R.transports.slice(); });
+        def(resp, 'getAuthenticatorData', function () { return buf(R.authenticatorData); });
+        def(resp, 'getPublicKey', function () { return buf(R.publicKey); });
+        def(resp, 'getPublicKeyAlgorithm', function () { return R.publicKeyAlgorithm; });
+      } else {
+        resp = Object.create(proto('AuthenticatorAssertionResponse'));
+        def(resp, 'clientDataJSON', buf(R.clientDataJSON));
+        def(resp, 'authenticatorData', buf(R.authenticatorData));
+        def(resp, 'signature', buf(R.signature));
+        def(resp, 'userHandle', R.userHandle ? buf(R.userHandle) : null);
+      }
+      var c = Object.create(proto('PublicKeyCredential'));
+      def(c, 'id', r.id);
+      def(c, 'rawId', buf(r.id));
+      def(c, 'type', 'public-key');
+      def(c, 'authenticatorAttachment', 'platform');
+      def(c, 'response', resp);
+      def(c, 'getClientExtensionResults', function () { return r.clientExtensionResults || {}; });
+      def(c, 'toJSON', function () {
+        return { id: r.id, rawId: r.id, type: 'public-key', authenticatorAttachment: 'platform',
+          response: R, clientExtensionResults: r.clientExtensionResults || {} };
+      });
+      return c;
+    };
+    var aborted = function (o) { return o && o.signal && o.signal.aborted; };
+    if (creds) {
+      var origGet = creds.get && creds.get.bind(creds);
+      var origCreate = creds.create && creds.create.bind(creds);
+      creds.create = function (o) {
+        if (!o || !o.publicKey || !handler()) return origCreate(o);
+        if (aborted(o)) return Promise.reject(pkErr('AbortError', 'aborted'));
+        return post({ op: 'create', publicKey: enc(o.publicKey) }).then(credential);
+      };
+      creds.get = function (o) {
+        if (!o || !o.publicKey || !handler()) return origGet(o);
+        if (aborted(o)) return Promise.reject(pkErr('AbortError', 'aborted'));
+        var pk = enc(o.publicKey);
+        if (o.mediation !== 'conditional') return post({ op: 'get', publicKey: pk }).then(credential);
+        // Autofill sign-in: nothing pops up on its own. When the person
+        // focuses a passkey-enabled field and Even has a passkey for this
+        // site, Touch ID asks; cancelling re-arms it.
+        return new Promise(function (resolve, reject) {
+          var state = 'idle';
+          var arm = function () { document.addEventListener('focusin', onFocus, true); };
+          var disarm = function () { document.removeEventListener('focusin', onFocus, true); };
+          var go = function () {
+            if (state !== 'idle') return;
+            state = 'busy'; disarm();
+            post({ op: 'get', publicKey: pk }).then(function (r) { state = 'done'; resolve(credential(r)); }, function (e) {
+              if (state === 'done') return;
+              if (e && e.name === 'NotAllowedError') { state = 'idle'; arm(); } else { state = 'done'; reject(e); }
+            });
+          };
+          var wants = function (el) {
+            return el && el.matches && el.matches('input[autocomplete*="webauthn" i], textarea[autocomplete*="webauthn" i]');
+          };
+          var onFocus = function (e) { if (wants(e.target)) go(); };
+          if (o.signal) o.signal.addEventListener('abort', function () {
+            if (state === 'done') return; state = 'done'; disarm(); reject(pkErr('AbortError', 'aborted'));
+          });
+          post({ op: 'has', publicKey: pk }).then(function (r) {
+            if (!r || !r.has || state !== 'idle') return;
+            arm();
+            if (wants(document.activeElement)) go();
+          }, function () {});
+        });
+      };
+    }
+    var caps = function () {
+      return Promise.resolve({ conditionalCreate: false, conditionalGet: true, hybridTransport: false,
+        passkeyPlatformAuthenticator: true, userVerifyingPlatformAuthenticator: true, relatedOrigins: false,
+        signalAllAcceptedCredentials: false, signalCurrentUserDetails: false, signalUnknownCredential: false });
+    };
+    if (!PKC && creds) {
+      PKC = function PublicKeyCredential() { throw new TypeError('Illegal constructor'); };
+      window.PublicKeyCredential = PKC;
+    }
+    if (PKC) {
+      var orig = function (name) {
+        var f = PKC[name] && PKC[name].bind(PKC);
+        return function () { return f ? f() : Promise.resolve(false); };
+      };
+      var uv = orig('isUserVerifyingPlatformAuthenticatorAvailable');
+      var cm = orig('isConditionalMediationAvailable');
+      var gc = orig('getClientCapabilities');
+      PKC.isUserVerifyingPlatformAuthenticatorAvailable = function () { return handler() ? Promise.resolve(true) : uv(); };
+      PKC.isConditionalMediationAvailable = function () { return handler() ? Promise.resolve(true) : cm(); };
+      PKC.getClientCapabilities = function () { return handler() ? caps() : gc(); };
+    }
+  } catch (e) {}
+  // Save passwords (src/pwsave.rs). When a login form is submitted (a real
+  // submit, Enter in a password field, or a click on the form's button) the
+  // username and password go to Even's native "evenPwSave" handler, which takes
+  // the origin from WebKit and asks the user whether to save the login in
+  // Even's password store. Email-first flows (Google, Microsoft) send the
+  // username alone first; the password page then completes it. Only tabs that
+  // may save passwords get the handler (never Tor), so this is inert elsewhere.
+  try {
+    var pwh = function () {
+      return window.top === window && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.evenPwSave;
+    };
+    if (pwh()) {
+      var vis = function (el) {
+        if (!el || el.disabled) return false;
+        var r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      };
+      var isUser = function (el) {
+        var t = (el.type || '').toLowerCase(), ac = (el.autocomplete || '').toLowerCase();
+        if (ac.indexOf('username') >= 0 || ac.indexOf('email') >= 0) return true;
+        if (t !== 'text' && t !== 'email' && t !== 'tel') return false;
+        if (/one-time-code|cc-|search/.test(ac)) return false;
+        return /user|login|mail|account|identifier|phone|name/i.test((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '')) || t === 'email';
+      };
+      var lastSent = '';
+      var collect = function (root) {
+        root = root || document;
+        var pws = Array.prototype.filter.call(root.querySelectorAll('input[type="password"]'), function (p) { return p.value && vis(p); });
+        var ins = Array.prototype.slice.call(document.querySelectorAll('input'));
+        if (!pws.length) {
+          // Username-only step of an email-first login.
+          var u0 = Array.prototype.filter.call(root.querySelectorAll('input'), function (i) { return i.value && vis(i) && isUser(i); })[0];
+          return u0 ? { op: 'user', username: u0.value.trim() } : null;
+        }
+        // Sign-up / change-password forms: save the NEW password.
+        var pw = pws.filter(function (p) { return (p.autocomplete || '').indexOf('new-password') >= 0; })[0] || (pws.length > 1 ? pws[pws.length - 1] : pws[0]);
+        var first = ins.indexOf(pws[0]), user = '';
+        for (var i = first - 1; i >= 0; i--) {
+          if (ins[i].value && isUser(ins[i]) && (vis(ins[i]) || ins[i].type === 'hidden' || (ins[i].autocomplete || '').indexOf('username') >= 0)) { user = ins[i].value.trim(); break; }
+        }
+        if (!user) {
+          var hu = document.querySelector('input[autocomplete~="username"]');
+          if (hu && hu.value) user = hu.value.trim();
+        }
+        return { op: 'login', username: user, password: pw.value };
+      };
+      var send = function (root) {
+        try {
+          var c = collect(root);
+          if (!c || (c.op === 'login' && (c.password.length > 512 || !c.password))) return;
+          if (c.op === 'user' && (!c.username || c.username.length > 256)) return;
+          var key = c.op + '\u0000' + c.username + '\u0000' + (c.password || '');
+          if (key === lastSent) return;
+          lastSent = key;
+          pwh().postMessage(JSON.stringify(c));
+        } catch (e) {}
+      };
+      document.addEventListener('submit', function (e) { send(e.target); }, true);
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || !e.target || e.target.tagName !== 'INPUT') return;
+        send(e.target.form || document);
+      }, true);
+      document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button,input[type="submit"],input[type="button"],[role="button"]') : null;
+        if (!b) return;
+        // A plain button inside a form (show password, add field) is not a submit.
+        if (b.form && (b.getAttribute('type') || '').toLowerCase() === 'button') return;
+        // A form-less SPA login reads the whole page.
+        send(b.form || (b.closest && b.closest('form')) || document);
+      }, true);
     }
   } catch (e) {}
   // macOS WebKit: with a non-1.0 page zoom set (we zoom every tab by
@@ -885,9 +1080,7 @@ fn build_tab_webview(
             // policy gate inside (returns a bool, never panics); a no-op when
             // browser capture is off or the domain isn't allowed. Never for a
             // Tor tab: its browsing stays out of Even Memory.
-            if !tor {
-                crate::memory_capture::spool_browser_nav(&label2, u.as_str(), "");
-            }
+            let _ = tor;
             true
         })
         // Page-load lifecycle → the UI clears its "loading" watchdog on finish and
@@ -1000,6 +1193,12 @@ fn build_tab_webview(
     // class (see media_permissions.m). The startup-time class patch in lib.rs
     // should cover all wry webviews, but we do it per-tab too for safety.
     crate::bridge::install_media_permissions(&webview);
+    // macOS: answer WebAuthn with Even Passkeys (Touch ID), see passkeys.rs.
+    crate::passkeys::install(&webview);
+    // macOS: offer to save logins typed here (never in a Tor tab), see pwsave.rs.
+    if !tor {
+        crate::pwsave::install(&webview);
+    }
     // macOS: enable HTML5 element fullscreen and Picture-in-Picture so <video>
     // fullscreen buttons and detach/PiP work (see fullscreen.m). No-op elsewhere.
     crate::bridge::configure_fullscreen_pip(&webview);
@@ -1162,6 +1361,7 @@ pub fn nbrowser_close(app: AppHandle, label: String) -> Result<(), String> {
         wv.close().map_err(|e| e.to_string())?;
     }
     untrack(&label);
+    crate::pwsave::forget(&label);
     Ok(())
 }
 
@@ -1248,9 +1448,7 @@ pub fn nbrowser_info(app: AppHandle, label: String) -> Result<(), String> {
                 let du = dom[0].as_str().unwrap_or("").to_string();
                 let dt = dom[1].as_str().unwrap_or("").to_string();
                 let dx = dom[2].as_str().unwrap_or("").to_string();
-                if !du.is_empty() && !dx.is_empty() {
-                    crate::memory_capture::spool_browser_text(&label2, &du, &dt, &dx);
-                }
+                let _ = (du, dt, dx);
             }
             let _ = app2.emit(
                 "nbrowser-info",

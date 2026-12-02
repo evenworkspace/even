@@ -1,0 +1,101 @@
+{
+  "id": "cloudflare-radar",
+  "name": "Cloudflare Radar",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.cloudflare.com/client/v4",
+  "docs": "https://developers.cloudflare.com/radar/",
+  "use_case": "Pull internet traffic, device type, bot share, agent readiness and Workers AI inference trends from Cloudflare's network.",
+  "domain": "radar.cloudflare.com",
+  "aliases": [
+    "internet traffic",
+    "radar",
+    "bot traffic",
+    "cloudflare",
+    "internet trends",
+    "ddos"
+  ],
+  "key_guide": {
+    "url": "https://developers.cloudflare.com/radar/get-started/first-request/",
+    "steps": [
+      "Create a Custom API Token in your Cloudflare dashboard.",
+      "Give it the permission Account > Radar > Read.",
+      "Copy the token once it is created.",
+      "Paste it into Even when prompted; it is sent as a Bearer token."
+    ],
+    "key_hint": "Cloudflare API token (Account > Radar > Read)"
+  },
+  "verify": {
+    "tool": "get_device_type_summary"
+  },
+  "connect_prompt": "Connect Cloudflare Radar to Even: call connect_begin(\"cloudflare-radar\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLOUDFLARE_RADAR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_device_type_summary",
+      "description": "Get the share of HTTP traffic by device type over a date range, optionally filtered to bots or humans.",
+      "method": "GET",
+      "path": "/radar/http/summary/device_type",
+      "params": {
+        "dateRange": {
+          "type": "string",
+          "in": "query",
+          "description": "Relative date range such as 7d."
+        },
+        "botClass": {
+          "type": "string",
+          "in": "query",
+          "description": "LIKELY_AUTOMATED for bot traffic or LIKELY_HUMAN for human traffic."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format, json or csv."
+        }
+      }
+    },
+    {
+      "name": "get_agent_readiness_summary",
+      "description": "Get the Radar agent readiness summary for a chosen dimension, optionally filtered by domain category.",
+      "method": "GET",
+      "path": "/radar/agent_readiness/summary/{dimension}",
+      "params": {
+        "dimension": {
+          "type": "string",
+          "in": "path",
+          "description": "Dimension to summarize, as listed in the Radar API reference."
+        },
+        "domainCategory": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional domain category filter."
+        }
+      },
+      "required": [
+        "dimension"
+      ]
+    },
+    {
+      "name": "get_inference_summary",
+      "description": "Get the distribution of Workers AI inference traffic by a chosen dimension.",
+      "method": "GET",
+      "path": "/radar/ai/inference/summary/{dimension}",
+      "params": {
+        "dimension": {
+          "type": "string",
+          "in": "path",
+          "description": "Dimension to break inference traffic down by, as listed in the Radar API reference."
+        }
+      },
+      "required": [
+        "dimension"
+      ]
+    }
+  ]
+}

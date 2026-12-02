@@ -1,0 +1,152 @@
+{
+  "id": "bulktranscripts",
+  "name": "BulkTranscripts",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://bulktranscripts.co",
+  "docs": "https://bulktranscripts.co/docs",
+  "use_case": "Fetch YouTube transcripts for a single video, a whole channel or a playlist, search YouTube, and check the account credit balance.",
+  "domain": "bulktranscripts.co",
+  "aliases": [
+    "youtube transcripts",
+    "captions",
+    "subtitles",
+    "video transcript",
+    "youtube search"
+  ],
+  "key_guide": {
+    "url": "https://bulktranscripts.co/app?tab=mcp",
+    "steps": [
+      "Sign in at bulktranscripts.co/app with Google.",
+      "Open the MCP & API tab.",
+      "Press Create key and copy it right away. It is shown only once and starts with bt_ak_.",
+      "Keys are free and you can have up to five. A lost key cannot be retrieved, so revoke it and create a new one."
+    ],
+    "key_hint": "bt_ak_... (BulkTranscripts API key)"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect BulkTranscripts to Even: call connect_begin(\"bulktranscripts\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BULKTRANSCRIPTS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_transcript",
+      "description": "Get the transcript of one YouTube video in a chosen format such as json, txt, md, srt or vtt.",
+      "method": "GET",
+      "path": "/api/v1/transcript",
+      "params": {
+        "video": {
+          "type": "string",
+          "in": "query",
+          "description": "YouTube URL, Shorts URL, short URL or 11-character video ID."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional transcript language code."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json, txt, md, srt, vtt, csv or ai."
+        },
+        "timestamps": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set to 1 to include timestamps."
+        }
+      },
+      "required": [
+        "video"
+      ]
+    },
+    {
+      "name": "search_youtube",
+      "description": "Search YouTube for videos, channels or playlists.",
+      "method": "GET",
+      "path": "/api/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "video, channel or playlist."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results, 1 to 50."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "list_channel_videos",
+      "description": "List the videos of a YouTube channel.",
+      "method": "GET",
+      "path": "/api/v1/channel/videos",
+      "params": {
+        "channel": {
+          "type": "string",
+          "in": "query",
+          "description": "Channel @handle, channel URL or UC channel ID."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max videos, 1 to 1000."
+        }
+      },
+      "required": [
+        "channel"
+      ]
+    },
+    {
+      "name": "start_bulk_job",
+      "description": "Start a background job that transcribes a channel or playlist in bulk. Poll the result later.",
+      "method": "POST",
+      "path": "/api/v1/bulk",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Channel or playlist URL to transcribe."
+        },
+        "max_videos": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optional cap on the number of videos."
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional transcript language code."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_account",
+      "description": "Return the credit balance for this BulkTranscripts account.",
+      "method": "GET",
+      "path": "/api/v1/account",
+      "params": {}
+    }
+  ]
+}

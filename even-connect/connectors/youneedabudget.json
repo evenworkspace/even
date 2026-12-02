@@ -1,0 +1,280 @@
+{
+  "id": "youneedabudget",
+  "name": "YNAB",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.youneedabudget.com/v1",
+  "docs": "https://api.youneedabudget.com/papi",
+  "use_case": "Our API uses a REST based design, leverages the JSON data format, and relies upon HTTPS for transport.",
+  "domain": "youneedabudget.com",
+  "aliases": [
+    "financial",
+    "ynab",
+    "youneedabudget"
+  ],
+  "key_guide": {
+    "url": "https://api.youneedabudget.com/papi",
+    "steps": [
+      "Sign in to YNAB and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_budgets"
+  },
+  "connect_prompt": "Connect YNAB to Even: call connect_begin(\"youneedabudget\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "YOUNEEDABUDGET_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_budgets",
+      "description": "List budgets (GET /budgets)",
+      "method": "GET",
+      "path": "/budgets",
+      "params": {
+        "include_accounts": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether to include the list of budget accounts"
+        }
+      }
+    },
+    {
+      "name": "get_accounts",
+      "description": "Account list (GET /budgets/{budget_id}/accounts)",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/accounts",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "last_knowledge_of_server": {
+          "type": "integer",
+          "in": "query",
+          "description": "The starting server knowledge. If provided, only entities that have changed since lastknowledgeofserver will be included."
+        }
+      },
+      "required": [
+        "budget_id"
+      ]
+    },
+    {
+      "name": "get_transactions_by_account",
+      "description": "List account transactions",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/accounts/{account_id}/transactions",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the account"
+        },
+        "since_date": {
+          "type": "string",
+          "in": "query",
+          "description": "If specified, only transactions on or after this date will be included. The date should be ISO formatted (e.g. 2016-12-30)."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "If specified, only transactions of the specified type will be included. \"uncategorized\" and \"unapproved\" are currently supported."
+        },
+        "last_knowledge_of_server": {
+          "type": "integer",
+          "in": "query",
+          "description": "The starting server knowledge. If provided, only entities that have changed since lastknowledgeofserver will be included."
+        }
+      },
+      "required": [
+        "budget_id",
+        "account_id"
+      ]
+    },
+    {
+      "name": "get_categories",
+      "description": "List categories (GET /budgets/{budget_id}/categories)",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/categories",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "last_knowledge_of_server": {
+          "type": "integer",
+          "in": "query",
+          "description": "The starting server knowledge. If provided, only entities that have changed since lastknowledgeofserver will be included."
+        }
+      },
+      "required": [
+        "budget_id"
+      ]
+    },
+    {
+      "name": "get_budget_months",
+      "description": "List budget months (GET /budgets/{budget_id}/months)",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/months",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "last_knowledge_of_server": {
+          "type": "integer",
+          "in": "query",
+          "description": "The starting server knowledge. If provided, only entities that have changed since lastknowledgeofserver will be included."
+        }
+      },
+      "required": [
+        "budget_id"
+      ]
+    },
+    {
+      "name": "get_payee_locations",
+      "description": "List payee locations (GET /budgets/{budget_id}/payee_locations)",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/payee_locations",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        }
+      },
+      "required": [
+        "budget_id"
+      ]
+    },
+    {
+      "name": "get_payees",
+      "description": "List payees (GET /budgets/{budget_id}/payees)",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/payees",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "last_knowledge_of_server": {
+          "type": "integer",
+          "in": "query",
+          "description": "The starting server knowledge. If provided, only entities that have changed since lastknowledgeofserver will be included."
+        }
+      },
+      "required": [
+        "budget_id"
+      ]
+    },
+    {
+      "name": "get_scheduled_transactions",
+      "description": "List scheduled transactions",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/scheduled_transactions",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "last_knowledge_of_server": {
+          "type": "integer",
+          "in": "query",
+          "description": "The starting server knowledge. If provided, only entities that have changed since lastknowledgeofserver will be included."
+        }
+      },
+      "required": [
+        "budget_id"
+      ]
+    },
+    {
+      "name": "bulk_create_transactions",
+      "description": "Bulk create transactions",
+      "method": "POST",
+      "path": "/budgets/{budget_id}/transactions/bulk",
+      "body": "json",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "transactions": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "budget_id",
+        "transactions"
+      ]
+    },
+    {
+      "name": "get_user",
+      "description": "User info (GET /user)",
+      "method": "GET",
+      "path": "/user",
+      "params": {}
+    },
+    {
+      "name": "get_budget_by_id",
+      "description": "Single budget (GET /budgets/{budget_id})",
+      "method": "GET",
+      "path": "/budgets/{budget_id}",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "last_knowledge_of_server": {
+          "type": "integer",
+          "in": "query",
+          "description": "The starting server knowledge. If provided, only entities that have changed since lastknowledgeofserver will be included."
+        }
+      },
+      "required": [
+        "budget_id"
+      ]
+    },
+    {
+      "name": "get_account_by_id",
+      "description": "Single account (GET /budgets/{budget_id}/accounts/{account_id})",
+      "method": "GET",
+      "path": "/budgets/{budget_id}/accounts/{account_id}",
+      "params": {
+        "budget_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the budget. \"last-used\" can be used to specify the last used budget and \"default\" can be used if default budget selection is enabled (see: https://api"
+        },
+        "account_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the account"
+        }
+      },
+      "required": [
+        "budget_id",
+        "account_id"
+      ]
+    }
+  ]
+}

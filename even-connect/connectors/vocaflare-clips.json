@@ -1,0 +1,118 @@
+{
+  "id": "vocaflare-clips",
+  "name": "VocaFlare Clips",
+  "version": "0.1.0",
+  "category": "dictionaries",
+  "base_url": "https://clips.vocaflare.com/v1",
+  "docs": "https://clips.vocaflare.com/reference/",
+  "use_case": "Find YouTube clips where a given word is spoken, with the exact second and transcript line, and fetch clip metadata and timed transcripts.",
+  "domain": "vocaflare.com",
+  "aliases": [
+    "clips",
+    "word usage",
+    "pronunciation",
+    "youtube",
+    "vocabulary"
+  ],
+  "key_guide": {
+    "url": "https://clips.vocaflare.com/keys",
+    "steps": [
+      "Sign in to your VocaFlare account at clips.vocaflare.com/keys.",
+      "Name the key and create it.",
+      "Copy the key now, because it is displayed only once.",
+      "Paste the key when Even asks for it."
+    ],
+    "key_hint": "vfc_live_... (sent as a Bearer token)"
+  },
+  "verify": {
+    "tool": "list_topics"
+  },
+  "connect_prompt": "Connect VocaFlare Clips to Even: call connect_begin(\"vocaflare-clips\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VOCAFLARE_CLIPS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_word_clips",
+      "description": "Return YouTube clips that contain a word, with the second the word is spoken in each clip.",
+      "method": "GET",
+      "path": "/words/{word}/clips",
+      "params": {
+        "word": {
+          "type": "string",
+          "in": "path",
+          "description": "The word to find in the clips."
+        }
+      },
+      "required": [
+        "word"
+      ]
+    },
+    {
+      "name": "search_words",
+      "description": "Search the covered vocabulary to find which words have clips in the corpus.",
+      "method": "GET",
+      "path": "/words"
+    },
+    {
+      "name": "get_clip",
+      "description": "Return metadata for a single clip by its id.",
+      "method": "GET",
+      "path": "/clips/{clipId}",
+      "params": {
+        "clipId": {
+          "type": "string",
+          "in": "path",
+          "description": "Clip id."
+        }
+      },
+      "required": [
+        "clipId"
+      ]
+    },
+    {
+      "name": "get_clip_transcript",
+      "description": "Return the timed transcript and word timings for a single clip.",
+      "method": "GET",
+      "path": "/clips/{clipId}/transcript",
+      "params": {
+        "clipId": {
+          "type": "string",
+          "in": "path",
+          "description": "Clip id."
+        }
+      },
+      "required": [
+        "clipId"
+      ]
+    },
+    {
+      "name": "get_feed",
+      "description": "Return a ready-made sequence of clips.",
+      "method": "GET",
+      "path": "/feed"
+    },
+    {
+      "name": "list_topics",
+      "description": "List the topics covered in the clip corpus.",
+      "method": "GET",
+      "path": "/topics"
+    },
+    {
+      "name": "get_usage",
+      "description": "Return the quota state for the calling API key.",
+      "method": "GET",
+      "path": "/usage"
+    },
+    {
+      "name": "get_corpus_size",
+      "description": "Return the corpus size and coverage. This endpoint is public and needs no key.",
+      "method": "GET",
+      "path": "/corpus"
+    }
+  ]
+}

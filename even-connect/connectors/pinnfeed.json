@@ -1,0 +1,106 @@
+{
+  "id": "pinnfeed",
+  "name": "PinnFeed",
+  "version": "0.1.0",
+  "category": "Sports & Fitness",
+  "base_url": "https://pinnfeed.io",
+  "docs": "https://pinnfeed.io/docs",
+  "use_case": "Read real-time Pinnacle sports odds, events, closing lines and odds drops over REST, with no-vig prices.",
+  "domain": "pinnfeed.io",
+  "aliases": [
+    "odds",
+    "sports betting",
+    "pinnacle",
+    "closing line",
+    "sports odds"
+  ],
+  "key_guide": {
+    "url": "https://pinnfeed.io/docs",
+    "steps": [
+      "Open https://pinnfeed.io/docs and sign up for a plan (a free plan is available; realtime data needs a paid plan).",
+      "Copy your API key from your account. Live keys start with ps_live_.",
+      "Paste the key into Even. It is sent in the x-api-key header."
+    ],
+    "key_hint": "ps_live_... (PinnFeed API key)"
+  },
+  "verify": {
+    "tool": "list_sports"
+  },
+  "connect_prompt": "Connect PinnFeed to Even: call connect_begin(\"pinnfeed\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PINNFEED_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_sports",
+      "description": "List the sports covered by PinnFeed.",
+      "method": "GET",
+      "path": "/v1/sports",
+      "params": {}
+    },
+    {
+      "name": "list_events",
+      "description": "List sports events (matches) with their details.",
+      "method": "GET",
+      "path": "/v1/events",
+      "params": {}
+    },
+    {
+      "name": "get_event",
+      "description": "Get a single sports event by its id.",
+      "method": "GET",
+      "path": "/v1/events/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The event id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_odds",
+      "description": "Get current no-vig odds, filtered by sport and main-line flag.",
+      "method": "GET",
+      "path": "/v1/odds",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "query",
+          "description": "Sport to filter by, e.g. soccer."
+        },
+        "main": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return only main markets when true."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results."
+        }
+      }
+    },
+    {
+      "name": "list_drops",
+      "description": "List recent odds drops (sharp price movements).",
+      "method": "GET",
+      "path": "/v1/drops",
+      "params": {}
+    },
+    {
+      "name": "list_closing_lines",
+      "description": "List closing lines for events.",
+      "method": "GET",
+      "path": "/v1/closing",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "attestwire",
+  "name": "Attestwire",
+  "version": "0.1.0",
+  "category": "data-validation",
+  "base_url": "https://api.attestwire.com",
+  "docs": "https://api.attestwire.com/docs",
+  "use_case": "Validate EN 16931 e-invoices (XRechnung, ZUGFeRD, Factur-X, Peppol BIS), generate invoice XML or PDF, check recipients and read usage.",
+  "domain": "attestwire.com",
+  "aliases": [
+    "e-invoice",
+    "invoice validation",
+    "peppol",
+    "zugferd",
+    "xrechnung"
+  ],
+  "key_guide": {
+    "url": "https://attestwire.com/pricing#keyform",
+    "steps": [
+      "Open attestwire.com/pricing and use the key form. The free plan includes 100 documents a month.",
+      "Enter your email to create a key. Keys begin with aw_live_.",
+      "Copy the key now. It is shown only once.",
+      "Paste the key into Even when connecting Attestwire."
+    ],
+    "key_hint": "aw_live_... (Attestwire key)"
+  },
+  "verify": {
+    "tool": "get_health"
+  },
+  "connect_prompt": "Connect Attestwire to Even: call connect_begin(\"attestwire\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ATTESTWIRE_API_KEY",
+    "in": "header",
+    "header": "authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_health",
+      "description": "Check Attestwire liveness and feature status.",
+      "method": "GET",
+      "path": "/v1/health"
+    },
+    {
+      "name": "get_versions",
+      "description": "Get the Attestwire engine and rule-set versions in use.",
+      "method": "GET",
+      "path": "/v1/versions"
+    },
+    {
+      "name": "get_usage",
+      "description": "Get document usage figures for the calling API key.",
+      "method": "GET",
+      "path": "/v1/usage"
+    },
+    {
+      "name": "validate_invoice",
+      "description": "Validate an invoice JSON document against EN 16931 rules and return validity and findings.",
+      "method": "POST",
+      "path": "/v1/validate",
+      "body": "json",
+      "params": {
+        "invoice": {
+          "type": "object",
+          "in": "body",
+          "description": "Invoice data as JSON, following the Attestwire invoice model."
+        }
+      },
+      "required": [
+        "invoice"
+      ]
+    },
+    {
+      "name": "generate_invoice",
+      "description": "Generate e-invoice XML from an invoice JSON document.",
+      "method": "POST",
+      "path": "/v1/generate",
+      "body": "json",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format, xml or pdf. Defaults to a JSON wrapper with xml."
+        },
+        "invoice": {
+          "type": "object",
+          "in": "body",
+          "description": "Invoice data as JSON, following the Attestwire invoice model."
+        }
+      },
+      "required": [
+        "invoice"
+      ]
+    }
+  ]
+}

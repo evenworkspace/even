@@ -1,0 +1,110 @@
+{
+  "id": "dynapictures",
+  "name": "DynaPictures",
+  "version": "0.1.0",
+  "category": "photography",
+  "base_url": "https://api.dynapictures.com",
+  "docs": "https://dynapictures.com/docs/",
+  "use_case": "List and inspect image templates, generate images or PDFs from a template by URL with layer overrides, and check the status of AI image generation jobs.",
+  "domain": "dynapictures.com",
+  "aliases": [
+    "images",
+    "image generation",
+    "templates",
+    "pdf",
+    "dynamic images"
+  ],
+  "key_guide": {
+    "url": "https://dynapictures.com/b/p/register",
+    "steps": [
+      "Sign up for a developer key using the 'Sign Up for a Developer Key' link in the DynaPictures docs.",
+      "Sign in and open the account page or the API console for your image template.",
+      "Copy your API key.",
+      "Paste it into Even; it is sent as an Authorization: Bearer header."
+    ],
+    "key_hint": "API key sent as Bearer token"
+  },
+  "verify": {
+    "tool": "list_templates"
+  },
+  "connect_prompt": "Connect DynaPictures to Even: call connect_begin(\"dynapictures\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DYNAPICTURES_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_templates",
+      "description": "List image templates, including those with the Sync to Zapier option enabled.",
+      "method": "GET",
+      "path": "/templates"
+    },
+    {
+      "name": "get_template",
+      "description": "Get one image template by its UID.",
+      "method": "GET",
+      "path": "/templates/{UID}",
+      "params": {
+        "UID": {
+          "type": "string",
+          "in": "path",
+          "description": "Image template ID."
+        }
+      },
+      "required": [
+        "UID"
+      ]
+    },
+    {
+      "name": "generate_image_from_link",
+      "description": "Generate an image, PDF, PPTX or GIF from a template by URL, with optional layer overrides and metadata.",
+      "method": "GET",
+      "path": "/links/{TEMPLATE_UID}.{FORMAT}",
+      "params": {
+        "TEMPLATE_UID": {
+          "type": "string",
+          "in": "path",
+          "description": "Design template ID."
+        },
+        "FORMAT": {
+          "type": "string",
+          "in": "path",
+          "description": "Output format: png, jpeg, webp, avif, gif, pdf or pptx."
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Layer overrides in the form {layer}---{prop}___{value}, joined by <> and URL-encoded."
+        },
+        "metadata": {
+          "type": "string",
+          "in": "query",
+          "description": "Custom data stored on the generated image object."
+        }
+      },
+      "required": [
+        "TEMPLATE_UID",
+        "FORMAT"
+      ]
+    },
+    {
+      "name": "get_ai_generation_job",
+      "description": "Check the status of an AI image generation job started earlier.",
+      "method": "GET",
+      "path": "/ai/generate/{jobUid}",
+      "params": {
+        "jobUid": {
+          "type": "string",
+          "in": "path",
+          "description": "Job identifier returned when the job was started."
+        }
+      },
+      "required": [
+        "jobUid"
+      ]
+    }
+  ]
+}

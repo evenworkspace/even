@@ -1,0 +1,151 @@
+{
+  "id": "temsor",
+  "name": "Temsor",
+  "version": "0.1.0",
+  "category": "data-validation",
+  "base_url": "https://api.temsor.com",
+  "docs": "https://api.temsor.com/docs",
+  "use_case": "Validate Turkish national ID, tax numbers, IBAN, phone numbers and email addresses, and parse Turkish addresses.",
+  "domain": "temsor.com",
+  "aliases": [
+    "turkish validation",
+    "iban",
+    "tax number",
+    "phone validation",
+    "address parsing"
+  ],
+  "key_guide": {
+    "url": "https://app.temsor.com",
+    "steps": [
+      "Request a 14-day trial key by e-mail from the form on the Temsor docs site, with no card needed.",
+      "Or sign in at app.temsor.com and add prepaid credits for API access.",
+      "Send the key in the x-api-key header. The same key works across endpoints."
+    ],
+    "key_hint": "fk_live_... (API key)"
+  },
+  "connect_prompt": "Connect Temsor to Even: call connect_begin(\"temsor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TEMSOR_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "verify_email",
+      "description": "Verify an email address and check whether it uses a free or role provider.",
+      "method": "POST",
+      "path": "/v1/email/verify",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Email address to verify."
+        },
+        "rejectFreeProviders": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Reject free email providers."
+        },
+        "rejectRoleAccounts": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Reject role accounts such as info@."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "validate_iban",
+      "description": "Validate an IBAN and optionally check its country.",
+      "method": "POST",
+      "path": "/v1/iban/validate",
+      "body": "json",
+      "params": {
+        "iban": {
+          "type": "string",
+          "in": "body",
+          "description": "IBAN to validate."
+        },
+        "expectCountry": {
+          "type": "string",
+          "in": "body",
+          "description": "Expected ISO country code."
+        }
+      },
+      "required": [
+        "iban"
+      ]
+    },
+    {
+      "name": "validate_phone",
+      "description": "Validate a phone number and return its normalized form.",
+      "method": "POST",
+      "path": "/v1/phone/validate",
+      "body": "json",
+      "params": {
+        "phone": {
+          "type": "string",
+          "in": "body",
+          "description": "Phone number to validate."
+        },
+        "defaultCountry": {
+          "type": "string",
+          "in": "body",
+          "description": "Default ISO country code for numbers without a prefix."
+        }
+      },
+      "required": [
+        "phone"
+      ]
+    },
+    {
+      "name": "validate_turkish_id",
+      "description": "Validate a Turkish national ID number, tax number or other Turkish identifier.",
+      "method": "POST",
+      "path": "/v1/tr/validate",
+      "body": "json",
+      "params": {
+        "value": {
+          "type": "string",
+          "in": "body",
+          "description": "Identifier value to validate."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "Identifier type, one of the types listed in the Temsor docs."
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    {
+      "name": "parse_turkish_address",
+      "description": "Parse a free text Turkish address into structured fields.",
+      "method": "POST",
+      "path": "/v1/tr/address/parse",
+      "body": "json",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "body",
+          "description": "Free text address to parse."
+        },
+        "defaultProvince": {
+          "type": "string",
+          "in": "body",
+          "description": "Province to assume when none is given."
+        }
+      },
+      "required": [
+        "address"
+      ]
+    }
+  ]
+}

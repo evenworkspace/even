@@ -1,0 +1,94 @@
+{
+  "id": "eia-open-data",
+  "name": "EIA Open Data",
+  "version": "0.1.0",
+  "category": "environment",
+  "base_url": "https://api.eia.gov/v2",
+  "docs": "https://www.eia.gov/opendata/documentation.php",
+  "use_case": "Query US energy statistics for electricity retail sales, prices and revenue by state and sector, and browse the metadata of each dataset.",
+  "domain": "eia.gov",
+  "aliases": [
+    "energy",
+    "electricity",
+    "petroleum",
+    "natural gas",
+    "us energy"
+  ],
+  "key_guide": {
+    "url": "https://www.eia.gov/opendata/register.php",
+    "steps": [
+      "Open the EIA Open Data registration page linked above.",
+      "Register with your email and agree to the API Terms of Service.",
+      "EIA emails the free key to the address you give.",
+      "Paste the key here. If you lose it, use the Forgot API Key page on eia.gov."
+    ],
+    "key_hint": "API key from the EIA registration email"
+  },
+  "verify": {
+    "tool": "get_electricity_retail_sales_metadata"
+  },
+  "connect_prompt": "Connect EIA Open Data to Even: call connect_begin(\"eia-open-data\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EIA_OPEN_DATA_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_electricity_retail_sales_metadata",
+      "description": "Get the metadata for the electricity retail sales dataset: frequencies, facets, data columns and date range.",
+      "method": "GET",
+      "path": "/electricity/retail-sales"
+    },
+    {
+      "name": "get_electricity_retail_sales_data",
+      "description": "Get electricity retail sales data by month or year, filtered by state, sector and data column, with paging.",
+      "method": "GET",
+      "path": "/electricity/retail-sales/data/",
+      "params": {
+        "data[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Data column to return, such as price, revenue, sales or customers."
+        },
+        "facets[stateid][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by state code, such as CA."
+        },
+        "facets[sectorid][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by sector code, such as COM, RES or IND."
+        },
+        "frequency": {
+          "type": "string",
+          "in": "query",
+          "description": "Data frequency, such as monthly or annual."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start period, such as 2024-01."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End period, such as 2024-12."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Row offset for paging."
+        },
+        "length": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of rows to return. JSON responses are capped at 5000 rows."
+        }
+      }
+    }
+  ]
+}

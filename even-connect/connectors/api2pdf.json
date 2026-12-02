@@ -1,0 +1,272 @@
+{
+  "id": "api2pdf",
+  "name": "Api2pdf",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://v2018.api2pdf.com",
+  "docs": "https://www.api2pdf.com",
+  "use_case": "Introduction Api2Pdf is a powerful PDF generation API with no rate limits or file size constraints.",
+  "domain": "api2pdf.com",
+  "aliases": [
+    "developer tools",
+    "api2pdf"
+  ],
+  "key_guide": {
+    "url": "https://www.api2pdf.com",
+    "steps": [
+      "Sign in to Api2pdf and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Api2pdf to Even: call connect_begin(\"api2pdf\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "API2PDF_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "chrome_from_url_get",
+      "description": "Convert URL to PDF (GET /chrome/url)",
+      "method": "GET",
+      "path": "/chrome/url",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Url of the page to convert to PDF. Must start with http:// or https://."
+        },
+        "output": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify output=json to receive a JSON output. Defaults to PDF file."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "libre_convert_post",
+      "description": "Convert office document or image to PDF",
+      "method": "POST",
+      "path": "/libreoffice/convert",
+      "body": "json",
+      "params": {
+        "fileName": {
+          "type": "string",
+          "in": "body"
+        },
+        "inlinePdf": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "url": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "merge_post",
+      "description": "Merge multiple PDFs together",
+      "method": "POST",
+      "path": "/merge",
+      "body": "json",
+      "params": {
+        "fileName": {
+          "type": "string",
+          "in": "body"
+        },
+        "inlinePdf": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "urls": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "urls"
+      ]
+    },
+    {
+      "name": "wkhtmltopdf_from_url_get",
+      "description": "Convert URL to PDF (GET /wkhtmltopdf/url)",
+      "method": "GET",
+      "path": "/wkhtmltopdf/url",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Url of the page to convert to PDF. Must start with http:// or https://."
+        },
+        "output": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify output=json to receive a JSON output. Defaults to PDF file."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "zebra_get",
+      "description": "Generate bar codes and QR codes with ZXING.",
+      "method": "GET",
+      "path": "/zebra",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Most common is CODE39 or QRCODE"
+        },
+        "value": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify the text value you want to convert"
+        },
+        "showlabel": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Show label of text below barcode"
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "Height of the barcode generated image"
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "Width of the barcode generated image"
+        }
+      },
+      "required": [
+        "format",
+        "value"
+      ]
+    },
+    {
+      "name": "chrome_from_html_post",
+      "description": "Convert raw HTML to PDF (POST /chrome/html)",
+      "method": "POST",
+      "path": "/chrome/html",
+      "body": "json",
+      "params": {
+        "fileName": {
+          "type": "string",
+          "in": "body"
+        },
+        "html": {
+          "type": "string",
+          "in": "body"
+        },
+        "inlinePdf": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "options": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "html"
+      ]
+    },
+    {
+      "name": "wkhtmltopdf_from_html_post",
+      "description": "Convert raw HTML to PDF (POST /wkhtmltopdf/html)",
+      "method": "POST",
+      "path": "/wkhtmltopdf/html",
+      "body": "json",
+      "params": {
+        "fileName": {
+          "type": "string",
+          "in": "body"
+        },
+        "html": {
+          "type": "string",
+          "in": "body"
+        },
+        "inlinePdf": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "options": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "html"
+      ]
+    },
+    {
+      "name": "chrome_from_url_post",
+      "description": "Convert URL to PDF (POST /chrome/url)",
+      "method": "POST",
+      "path": "/chrome/url",
+      "body": "json",
+      "params": {
+        "fileName": {
+          "type": "string",
+          "in": "body"
+        },
+        "inlinePdf": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "options": {
+          "type": "object",
+          "in": "body"
+        },
+        "url": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "wkhtmltopdf_from_url_post",
+      "description": "Convert URL to PDF (POST /wkhtmltopdf/url)",
+      "method": "POST",
+      "path": "/wkhtmltopdf/url",
+      "body": "json",
+      "params": {
+        "fileName": {
+          "type": "string",
+          "in": "body"
+        },
+        "inlinePdf": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "options": {
+          "type": "object",
+          "in": "body"
+        },
+        "url": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "wordassociations",
+  "name": "Word Associations",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.wordassociations.net/associations/v1.0",
+  "docs": "https://api.wordassociations.net/documentation",
+  "use_case": "The Word Associations Network API allows developers to embed the ability to find associations for a word or phrase into their mobile apps or web services.",
+  "domain": "wordassociations.net",
+  "aliases": [
+    "text",
+    "word",
+    "associations",
+    "wordassociations"
+  ],
+  "key_guide": {
+    "url": "https://api.wordassociations.net/documentation",
+    "steps": [
+      "Sign in to Word Associations and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Word Associations to Even: call connect_begin(\"wordassociations\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WORDASSOCIATIONS_API_KEY",
+    "in": "query",
+    "query": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_json_search",
+      "description": "Gets associations with the given word or phrase.",
+      "method": "GET",
+      "path": "/json/search",
+      "params": {
+        "text": {
+          "type": "array",
+          "in": "query",
+          "description": "Word or phrase to find associations with."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Query language. Use language code for the language of the text:"
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of result."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results to return."
+        },
+        "pos": {
+          "type": "array",
+          "in": "query",
+          "description": "Parts of speech to return."
+        },
+        "indent": {
+          "type": "string",
+          "in": "query",
+          "description": "Indentation switch for pretty printing of JSON response."
+        }
+      },
+      "required": [
+        "text",
+        "lang"
+      ]
+    },
+    {
+      "name": "post_json_search",
+      "description": "Gets associations with the given word or phrase.",
+      "method": "POST",
+      "path": "/json/search",
+      "body": "form",
+      "params": {
+        "text": {
+          "type": "array",
+          "in": "body",
+          "description": "Word or phrase to find associations with."
+        },
+        "lang": {
+          "type": "string",
+          "in": "body",
+          "description": "Query language. Use language code for the language of the text:"
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "Type of result."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum number of results to return."
+        },
+        "pos": {
+          "type": "array",
+          "in": "body",
+          "description": "Parts of speech to return."
+        },
+        "indent": {
+          "type": "string",
+          "in": "body",
+          "description": "Indentation switch for pretty printing of JSON response."
+        }
+      },
+      "required": [
+        "text",
+        "lang"
+      ]
+    }
+  ]
+}

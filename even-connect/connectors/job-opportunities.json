@@ -1,0 +1,153 @@
+{
+  "id": "job-opportunities",
+  "name": "Job Opportunities",
+  "version": "0.1.0",
+  "category": "jobs",
+  "base_url": "https://api.jobopportunitiesapi.org",
+  "docs": "https://jobopportunitiesapi.org/docs",
+  "use_case": "Search live job listings with filters for location, title, remote work, seniority and posting date, look up individual jobs and employers, and check the key's plan and usage.",
+  "domain": "jobopportunitiesapi.org",
+  "aliases": [
+    "jobs",
+    "job listings",
+    "careers",
+    "hiring",
+    "employers"
+  ],
+  "key_guide": {
+    "url": "https://jobopportunitiesapi.org/login",
+    "steps": [
+      "Sign in with your email address at jobopportunitiesapi.org/login (there is no password).",
+      "Follow the sign-in link sent to your email.",
+      "Open the dashboard and create a free API key (no card is needed on the free plan).",
+      "Paste the key into Even; it is sent as a Bearer token."
+    ]
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Job Opportunities to Even: call connect_begin(\"job-opportunities\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JOB_OPPORTUNITIES_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_jobs",
+      "description": "Search live job listings with location, title, remote, seniority and posting-date filters.",
+      "method": "GET",
+      "path": "/v1/jobs",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Free-text search across job fields."
+        },
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by job title."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by country."
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by city."
+        },
+        "remote": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by remote work arrangement."
+        },
+        "seniority": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by seniority level."
+        },
+        "posted_after": {
+          "type": "string",
+          "in": "query",
+          "description": "Only jobs posted after this date."
+        },
+        "include_total": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When true, adds total_estimate to the response."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page size for the results."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pass next_cursor from the previous response to get the next page."
+        }
+      }
+    },
+    {
+      "name": "get_job",
+      "description": "Get one job listing by its UUID or public slug.",
+      "method": "GET",
+      "path": "/v1/jobs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job UUID or public slug."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_companies",
+      "description": "List employers in the company directory.",
+      "method": "GET",
+      "path": "/v1/companies",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page size for the results."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset for paging, capped at 100000."
+        }
+      }
+    },
+    {
+      "name": "get_company",
+      "description": "Get one employer from the company directory by its slug.",
+      "method": "GET",
+      "path": "/v1/companies/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Company slug."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "get_account",
+      "description": "Show the API key's plan, limits and current usage.",
+      "method": "GET",
+      "path": "/v1/me"
+    }
+  ]
+}

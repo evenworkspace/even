@@ -1,0 +1,455 @@
+{
+  "id": "vimeo",
+  "name": "Vimeo",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://api.vimeo.com",
+  "docs": "https://raw.githubusercontent.com/vimeo/openapi/master",
+  "use_case": "Work with Vimeo through its API.",
+  "domain": "vimeo.com",
+  "aliases": [
+    "entertainment",
+    "vimeo"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/vimeo/openapi/master",
+    "steps": [
+      "Sign in to Vimeo and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_endpoints"
+  },
+  "connect_prompt": "Connect Vimeo to Even: call connect_begin(\"vimeo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VIMEO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_endpoints",
+      "description": "Get an API specification",
+      "method": "GET",
+      "path": "/",
+      "params": {
+        "openapi": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return an OpenAPI specification."
+        }
+      }
+    },
+    {
+      "name": "get_categories",
+      "description": "Get all categories (GET /categories)",
+      "method": "GET",
+      "path": "/categories",
+      "params": {
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      }
+    },
+    {
+      "name": "get_category_channels",
+      "description": "Get all the channels in a category",
+      "method": "GET",
+      "path": "/categories/{category}/channels",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of the category."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query to use to filter the results."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      },
+      "required": [
+        "category"
+      ]
+    },
+    {
+      "name": "get_category_groups",
+      "description": "Get all the groups in a category",
+      "method": "GET",
+      "path": "/categories/{category}/groups",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of the category."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query to use to filter the results."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      },
+      "required": [
+        "category"
+      ]
+    },
+    {
+      "name": "get_category_videos",
+      "description": "Get all the videos in a category",
+      "method": "GET",
+      "path": "/categories/{category}/videos",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of the category."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "The attribute by which to filter the results."
+        },
+        "filter_embeddable": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether to filter the results by embeddable videos (true) or non-embeddable videos (false). Required only if filter is embeddable."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query to use to filter the results."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      },
+      "required": [
+        "category"
+      ]
+    },
+    {
+      "name": "get_channels",
+      "description": "Get all channels (GET /channels)",
+      "method": "GET",
+      "path": "/channels",
+      "params": {
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "The attribute by which to filter the results."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query to use to filter the results."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      }
+    },
+    {
+      "name": "get_channel_categories",
+      "description": "Get all the categories in a channel",
+      "method": "GET",
+      "path": "/channels/{channel_id}/categories",
+      "params": {
+        "channel_id": {
+          "type": "number",
+          "in": "path",
+          "description": "The ID of the channel."
+        }
+      },
+      "required": [
+        "channel_id"
+      ]
+    },
+    {
+      "name": "get_channel_moderators",
+      "description": "Get all the moderators in a channel",
+      "method": "GET",
+      "path": "/channels/{channel_id}/moderators",
+      "params": {
+        "channel_id": {
+          "type": "number",
+          "in": "path",
+          "description": "The ID of the channel."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query to use to filter the results."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      },
+      "required": [
+        "channel_id"
+      ]
+    },
+    {
+      "name": "get_channel_privacy_users",
+      "description": "Get all the users who can view a private channel",
+      "method": "GET",
+      "path": "/channels/{channel_id}/privacy/users",
+      "params": {
+        "channel_id": {
+          "type": "number",
+          "in": "path",
+          "description": "The ID of the channel."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        }
+      },
+      "required": [
+        "channel_id"
+      ]
+    },
+    {
+      "name": "get_channel_tags",
+      "description": "Get all the tags that have been added to a channel",
+      "method": "GET",
+      "path": "/channels/{channel_id}/tags",
+      "params": {
+        "channel_id": {
+          "type": "number",
+          "in": "path",
+          "description": "The ID of the channel."
+        }
+      },
+      "required": [
+        "channel_id"
+      ]
+    },
+    {
+      "name": "get_channel_subscribers",
+      "description": "Get all the followers of a channel",
+      "method": "GET",
+      "path": "/channels/{channel_id}/users",
+      "params": {
+        "channel_id": {
+          "type": "number",
+          "in": "path",
+          "description": "The ID of the channel."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "The attribute by which to filter the results."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query to use to filter the results."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      },
+      "required": [
+        "channel_id",
+        "filter"
+      ]
+    },
+    {
+      "name": "get_channel_videos",
+      "description": "Get all the videos in a channel",
+      "method": "GET",
+      "path": "/channels/{channel_id}/videos",
+      "params": {
+        "channel_id": {
+          "type": "number",
+          "in": "path",
+          "description": "The ID of the channel."
+        },
+        "containing_uri": {
+          "type": "string",
+          "in": "query",
+          "description": "The page that contains the video URI."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The sort direction of the results."
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "The attribute by which to filter the results."
+        },
+        "filter_embeddable": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether to filter the results by embeddable videos (true) or non-embeddable videos (false). Required only if filter is embeddable."
+        },
+        "page": {
+          "type": "number",
+          "in": "query",
+          "description": "The page number of the results to show."
+        },
+        "per_page": {
+          "type": "number",
+          "in": "query",
+          "description": "The number of items to show on each page of results, up to a maximum of 100."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query to use to filter the results."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "The way to sort the results."
+        }
+      },
+      "required": [
+        "channel_id"
+      ]
+    }
+  ]
+}

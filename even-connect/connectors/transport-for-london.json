@@ -1,0 +1,104 @@
+{
+  "id": "transport-for-london",
+  "name": "Transport for London, England",
+  "version": "0.1.0",
+  "category": "transportation",
+  "base_url": "https://api.tfl.gov.uk",
+  "docs": "https://api-portal.tfl.gov.uk/",
+  "use_case": "Check live London line status and road disruptions, find bike point locations, get stop arrivals and plan journeys across TfL services.",
+  "domain": "tfl.gov.uk",
+  "aliases": [
+    "london transport",
+    "tube status",
+    "tfl",
+    "bus arrivals",
+    "journey planner"
+  ],
+  "key_guide": {
+    "url": "https://api-portal.tfl.gov.uk/",
+    "steps": [
+      "Open the TfL API portal at api-portal.tfl.gov.uk.",
+      "Sign up or sign in, then subscribe to the API products.",
+      "Copy your app key (app_key).",
+      "The app key is sent as the app_key query parameter. Requests without it are allowed but rate limited."
+    ]
+  },
+  "verify": {
+    "tool": "list_bike_points"
+  },
+  "connect_prompt": "Connect Transport for London, England to Even: call connect_begin(\"transport-for-london\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRANSPORT_FOR_LONDON_API_KEY",
+    "in": "query",
+    "query": "app_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_line_status",
+      "description": "Get the current service status of lines for one or more transport modes, such as tube or dlr.",
+      "method": "GET",
+      "path": "/Line/Mode/{modes}/Status",
+      "params": {
+        "modes": {
+          "type": "string",
+          "in": "path",
+          "description": "Comma-separated modes, for example tube,dlr."
+        },
+        "detail": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include disruption details, affected stops and routes."
+        }
+      },
+      "required": [
+        "modes"
+      ]
+    },
+    {
+      "name": "list_bike_points",
+      "description": "Get all Santander Cycles bike point locations with their availability.",
+      "method": "GET",
+      "path": "/BikePoint",
+      "params": {}
+    },
+    {
+      "name": "plan_journey",
+      "description": "Plan a journey between two places on TfL services with optional date and time.",
+      "method": "GET",
+      "path": "/Journey/JourneyResults/{from}/to/{to}",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "path",
+          "description": "Origin, such as a stop code or postcode."
+        },
+        "to": {
+          "type": "string",
+          "in": "path",
+          "description": "Destination, such as a stop code or postcode."
+        },
+        "mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated transport modes to use."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in yyyyMMdd format."
+        },
+        "time": {
+          "type": "string",
+          "in": "query",
+          "description": "Time in HHmm format."
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    }
+  ]
+}

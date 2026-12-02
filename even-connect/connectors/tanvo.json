@@ -1,0 +1,124 @@
+{
+  "id": "tanvo",
+  "name": "Tanvo",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://tanvo.ai/api/v1",
+  "docs": "https://tanvo.ai/developers/api",
+  "use_case": "Generate images, videos and songs with 30 AI models, track generation runs, and list the available model ids.",
+  "domain": "tanvo.ai",
+  "aliases": [
+    "ai image generation",
+    "ai video generation",
+    "music generation",
+    "generative ai"
+  ],
+  "key_guide": {
+    "url": "https://tanvo.ai/settings/apikeys",
+    "steps": [
+      "Sign in to Tanvo and open Settings, then API keys.",
+      "Create a new API key.",
+      "Copy the key when it is shown and keep it secret."
+    ],
+    "key_hint": "sk_... (Tanvo API key)"
+  },
+  "verify": {
+    "tool": "list_models"
+  },
+  "connect_prompt": "Connect Tanvo to Even: call connect_begin(\"tanvo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TANVO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List the model ids available for image, video and music generation.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "create_generation",
+      "description": "Start an image, video or music generation run with a chosen model and prompt.",
+      "method": "POST",
+      "path": "/generations",
+      "body": "json",
+      "params": {
+        "kind": {
+          "type": "string",
+          "in": "body",
+          "description": "Type of output: image, video or music."
+        },
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "A model id from list_models."
+        },
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Instructions for the output, within the model's length limit."
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "Model options. Must include resolution; other keys depend on the model."
+        },
+        "imageUrls": {
+          "type": "array",
+          "in": "body",
+          "description": "Up to 14 reference image URLs."
+        },
+        "requestKey": {
+          "type": "string",
+          "in": "body",
+          "description": "Idempotency key up to 120 characters. A repeated key returns the original run without charging again."
+        }
+      },
+      "required": [
+        "kind",
+        "model",
+        "prompt",
+        "options"
+      ]
+    },
+    {
+      "name": "get_generation",
+      "description": "Get one generation run by id, including its status and outputs when complete.",
+      "method": "GET",
+      "path": "/generations/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The run id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_generations",
+      "description": "List your generation runs, newest first.",
+      "method": "GET",
+      "path": "/generations",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, from 1 to 100."
+        },
+        "before": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from the previous page's next_before value."
+        }
+      }
+    }
+  ]
+}

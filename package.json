@@ -1,7 +1,7 @@
 {
   "name": "even",
   "private": true,
-  "version": "0.0.35-beta",
+  "version": "0.0.36-beta",
   "description": "Even \u2014 terminal-first desktop workspace",
   "type": "module",
   "scripts": {

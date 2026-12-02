@@ -1,0 +1,143 @@
+{
+  "id": "deepscout",
+  "name": "DeepScout",
+  "version": "0.1.0",
+  "category": "shopping",
+  "base_url": "https://api.deepscout.ai/v1",
+  "docs": "https://docs.deepscout.ai",
+  "use_case": "Start and approve scrape jobs for e-shop product data, check job progress, list websites and export datasets, and read account and billing balance.",
+  "domain": "deepscout.ai",
+  "aliases": [
+    "product scraping",
+    "ecommerce data",
+    "price tracking",
+    "e-shop scraper",
+    "product matching"
+  ],
+  "key_guide": {
+    "url": "https://console.deepscout.ai",
+    "steps": [
+      "Sign in at https://console.deepscout.ai (your first sign-in creates the account).",
+      "Go to Settings, then API keys, and click Generate new key. Set the scope to All my projects.",
+      "Copy the key. The console shows it only once."
+    ],
+    "key_hint": "DeepScout API key"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect DeepScout to Even: call connect_begin(\"deepscout\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEPSCOUT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get the profile of the account that owns the API key.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "list_websites",
+      "description": "List the websites set up in a DeepScout project.",
+      "method": "GET",
+      "path": "/websites",
+      "params": {
+        "project_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Project id."
+        }
+      },
+      "required": [
+        "project_id"
+      ]
+    },
+    {
+      "name": "create_scraping_job",
+      "description": "Create a scraping job for a website. The job waits for approval before it runs.",
+      "method": "POST",
+      "path": "/jobs/scraping",
+      "body": "json",
+      "params": {
+        "website_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Website id to scrape."
+        },
+        "project_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Project id."
+        },
+        "urls": {
+          "type": "array",
+          "in": "body",
+          "description": "Optional list of URLs to scrape."
+        },
+        "urls_only": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Optional: scrape only the listed URLs."
+        }
+      },
+      "required": [
+        "website_id",
+        "project_id"
+      ]
+    },
+    {
+      "name": "get_scraping_job",
+      "description": "Get one scraping job with its live progress.",
+      "method": "GET",
+      "path": "/jobs/scraping/{job_id}",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Scraping job id."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "approve_scraping_job",
+      "description": "Approve a scraping job that is waiting for approval so it runs.",
+      "method": "POST",
+      "path": "/jobs/scraping/{job_id}/approve",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Scraping job id."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "get_billing_balance",
+      "description": "Get a customer's prepaid EUR balance.",
+      "method": "GET",
+      "path": "/customers/{customer_id}/billing/balance",
+      "params": {
+        "customer_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Customer id."
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    }
+  ]
+}

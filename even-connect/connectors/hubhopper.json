@@ -1,0 +1,206 @@
+{
+  "id": "hubhopper",
+  "name": "Hubhopper Partner Integration",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://apis.hubhopper.com/partner",
+  "docs": "https://docs.hubhopper.com/api/integrations/partner",
+  "use_case": "This is an interactive document explaining the API(s) that could be used to fetch data from Hubhopper.",
+  "domain": "hubhopper.com",
+  "aliases": [
+    "entertainment",
+    "hubhopper",
+    "partner",
+    "integration"
+  ],
+  "key_guide": {
+    "url": "https://docs.hubhopper.com/api/integrations/partner",
+    "steps": [
+      "Sign in to Hubhopper Partner Integration and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_categories"
+  },
+  "connect_prompt": "Connect Hubhopper Partner Integration to Even: call connect_begin(\"hubhopper\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HUBHOPPER_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_categories",
+      "description": "Get the list of all content categories.",
+      "method": "GET",
+      "path": "/categories",
+      "params": {
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the size of the page to fetch."
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the page number to fetch."
+        }
+      }
+    },
+    {
+      "name": "get_podcasts",
+      "description": "Get the list of all podcasts.",
+      "method": "GET",
+      "path": "/podcasts",
+      "params": {
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the page number to fetch."
+        },
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the size of the page to fetch."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Order the items by 'newest' | 'random'"
+        },
+        "filters": {
+          "type": "string",
+          "in": "query",
+          "description": "Takes filters like 'lang' in a url encoded json."
+        }
+      }
+    },
+    {
+      "name": "get_util_languages",
+      "description": "GET /util/languages (GET /util/languages)",
+      "method": "GET",
+      "path": "/util/languages",
+      "params": {
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the size of the page to fetch."
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the page number to fetch."
+        }
+      }
+    },
+    {
+      "name": "get_categories_category_id",
+      "description": "Get specific content category.",
+      "method": "GET",
+      "path": "/categories/{categoryId}",
+      "params": {
+        "categoryId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique qualifier for a category."
+        }
+      },
+      "required": [
+        "categoryId"
+      ]
+    },
+    {
+      "name": "get_podcasts_podcast_id",
+      "description": "Get a single Podcast. (GET /podcasts/{podcastId})",
+      "method": "GET",
+      "path": "/podcasts/{podcastId}",
+      "params": {
+        "podcastId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique qualifier for a podcast."
+        }
+      },
+      "required": [
+        "podcastId"
+      ]
+    },
+    {
+      "name": "get_categories_category_id_podcasts",
+      "description": "Get a list of all podcasts under a category.",
+      "method": "GET",
+      "path": "/categories/{categoryId}/podcasts",
+      "params": {
+        "categoryId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique qualifier for a category."
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the page number to fetch."
+        },
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the size of the page to fetch."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Order the items by 'newest' | 'random'"
+        },
+        "filters": {
+          "type": "string",
+          "in": "query",
+          "description": "Takes filters like 'lang' in a url encoded json."
+        }
+      },
+      "required": [
+        "categoryId"
+      ]
+    },
+    {
+      "name": "get_podcasts_podcast_id_episodes",
+      "description": "Get a list of all episodes under a podcast.",
+      "method": "GET",
+      "path": "/podcasts/{podcastId}/episodes",
+      "params": {
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the page number to fetch."
+        },
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide the size of the page to fetch."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Order the items by 'newest' | 'random'"
+        },
+        "filters": {
+          "type": "string",
+          "in": "query",
+          "description": "Takes filters like 'lang' in a url encoded json."
+        },
+        "podcastId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique qualifier for a podcast."
+        }
+      },
+      "required": [
+        "podcastId"
+      ]
+    }
+  ]
+}

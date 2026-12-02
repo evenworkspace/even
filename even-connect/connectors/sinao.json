@@ -1,0 +1,436 @@
+{
+  "id": "sinao",
+  "name": "Sinao",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.sinao.app/v1",
+  "docs": "https://api.sinao.app/v1",
+  "use_case": "Sinao API for account management, apps administration and network exploration",
+  "domain": "sinao.app",
+  "aliases": [
+    "financial",
+    "sinao"
+  ],
+  "key_guide": {
+    "url": "https://api.sinao.app/v1",
+    "steps": [
+      "Sign in to Sinao and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "app_list"
+  },
+  "connect_prompt": "Connect Sinao to Even: call connect_begin(\"sinao\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SINAO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "app_list",
+      "description": "List apps (GET /apps)",
+      "method": "GET",
+      "path": "/apps",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      }
+    },
+    {
+      "name": "auth_ping",
+      "description": "Ping server (GET /ping)",
+      "method": "GET",
+      "path": "/ping",
+      "params": {}
+    },
+    {
+      "name": "app_accounting_categories_list",
+      "description": "List categories (GET /apps/{appId}/accountcategories/)",
+      "method": "GET",
+      "path": "/apps/{appId}/accountcategories/",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of items to skip before starting to collect the result set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    {
+      "name": "app_accounting_entries_list",
+      "description": "List accounting entries (GET /apps/{appId}/accounting_entries/)",
+      "method": "GET",
+      "path": "/apps/{appId}/accounting_entries/",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of items to skip before starting to collect the result set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    {
+      "name": "app_accounting_accounts_list",
+      "description": "List Account (GET /apps/{appId}/accounts/)",
+      "method": "GET",
+      "path": "/apps/{appId}/accounts/",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of items to skip before starting to collect the result set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    {
+      "name": "app_attachments_list",
+      "description": "List attachments (GET /apps/{appId}/attachments)",
+      "method": "GET",
+      "path": "/apps/{appId}/attachments",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of items to skip before starting to collect the result set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    {
+      "name": "app_attachments_download",
+      "description": "Download a list of attachments in pdf into a .zip file",
+      "method": "GET",
+      "path": "/apps/{appId}/attachments/download",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "ids": {
+          "type": "string",
+          "in": "query",
+          "description": "Array of attachments id"
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of attachment"
+        }
+      },
+      "required": [
+        "appId",
+        "ids",
+        "type"
+      ]
+    },
+    {
+      "name": "app_documents_sales_bankdetails_list",
+      "description": "List BankDetails (GET /apps/{appId}/bankdetails)",
+      "method": "GET",
+      "path": "/apps/{appId}/bankdetails",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of items to skip before starting to collect the result set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    {
+      "name": "app_cashflow_cashflowsources_list",
+      "description": "List CashflowSource (GET /apps/{appId}/cashflowsources/)",
+      "method": "GET",
+      "path": "/apps/{appId}/cashflowsources/",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of items to skip before starting to collect the result set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    {
+      "name": "app_contacts_email_batch",
+      "description": "Send emails (POST /apps/{appId}/email/batch)",
+      "method": "POST",
+      "path": "/apps/{appId}/email/batch",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "from": {
+          "type": "string",
+          "in": "query"
+        },
+        "messages": {
+          "type": "array",
+          "in": "query"
+        },
+        "need_copy_bcc": {
+          "type": "boolean",
+          "in": "query"
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    },
+    {
+      "name": "app_contacts_establishments_get",
+      "description": "Get an establishment (GET /apps/{appId}/establishments/{id})",
+      "method": "GET",
+      "path": "/apps/{appId}/establishments/{id}",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "ID of an establishment"
+        }
+      },
+      "required": [
+        "appId",
+        "id"
+      ]
+    },
+    {
+      "name": "app_accounting_export_list",
+      "description": "List ExportEntity (GET /apps/{appId}/exports)",
+      "method": "GET",
+      "path": "/apps/{appId}/exports",
+      "params": {
+        "appId": {
+          "type": "integer",
+          "in": "path",
+          "description": "The identifier of the Sinao application you are using. Each application corresponds to a company and an accounting. A user can have several Sinao applications."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of items to skip before starting to collect the result set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "A string to search for in objects."
+        },
+        "filters": {
+          "type": "array",
+          "in": "query",
+          "description": "List of filters to apply to the query."
+        },
+        "order": {
+          "type": "array",
+          "in": "query",
+          "description": "List in order of priority of the variables by which to order the result."
+        }
+      },
+      "required": [
+        "appId"
+      ]
+    }
+  ]
+}

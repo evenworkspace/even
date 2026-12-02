@@ -1,0 +1,121 @@
+{
+  "id": "opengeocoding",
+  "name": "OpenGeocoding",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.opengeocoding.com",
+  "docs": "https://opengeocoding.com/docs",
+  "use_case": "Forward geocode addresses, get address autocomplete suggestions, reverse geocode a point to nearby addresses, and list indexed regions, all on open data.",
+  "domain": "opengeocoding.com",
+  "aliases": [
+    "geocoding",
+    "address lookup",
+    "reverse geocoding",
+    "autocomplete",
+    "open data"
+  ],
+  "key_guide": {
+    "url": "https://opengeocoding.com/dashboard",
+    "steps": [
+      "Sign in to the OpenGeocoding dashboard at opengeocoding.com/dashboard.",
+      "Create a key in the dashboard.",
+      "Send the key in the x-api-key header with a JSON body. Keep secret keys off the browser."
+    ],
+    "key_hint": "API key from the OpenGeocoding dashboard"
+  },
+  "connect_prompt": "Connect OpenGeocoding to Even: call connect_begin(\"opengeocoding\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENGEOCODING_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_address",
+      "description": "Turn a free text address into coordinates and structured address fields.",
+      "method": "POST",
+      "path": "/v1/search",
+      "body": "json",
+      "params": {
+        "addressString": {
+          "type": "string",
+          "in": "body",
+          "description": "The address to geocode."
+        }
+      },
+      "required": [
+        "addressString"
+      ]
+    },
+    {
+      "name": "autocomplete_address",
+      "description": "Suggest addresses and places as the user types a partial address.",
+      "method": "POST",
+      "path": "/v1/autocomplete",
+      "body": "json",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "Address or place prefix, up to 500 characters."
+        },
+        "countryCode": {
+          "type": "string",
+          "in": "body",
+          "description": "ISO 3166-1 alpha-2 country filter, for example dk."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum suggestions, 0 to 15. Default 5."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Find the addresses nearest to a latitude and longitude point.",
+      "method": "POST",
+      "path": "/v1/reverse",
+      "body": "json",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "body",
+          "description": "Latitude, -90 to 90."
+        },
+        "lon": {
+          "type": "number",
+          "in": "body",
+          "description": "Longitude, -180 to 180."
+        },
+        "radiusM": {
+          "type": "integer",
+          "in": "body",
+          "description": "Search radius in metres, 0 to 2000. Default 500."
+        },
+        "size": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum results, 0 to 10. Default 1."
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ]
+    },
+    {
+      "name": "list_regions",
+      "description": "List the countries and regions indexed by OpenGeocoding.",
+      "method": "POST",
+      "path": "/v1/regions",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

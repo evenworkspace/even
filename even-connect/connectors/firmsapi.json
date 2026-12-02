@@ -1,0 +1,72 @@
+{
+  "id": "firmsapi",
+  "name": "FIRMSapi",
+  "version": "0.1.0",
+  "category": "government",
+  "base_url": "https://api.firmsapi.com/v1",
+  "docs": "https://docs.firmsapi.com/",
+  "use_case": "Look up and search US CBP FIRMS facility codes for ports, warehouses and foreign trade zones, and check codes before filing.",
+  "domain": "firmsapi.com",
+  "aliases": [
+    "cbp",
+    "firms code",
+    "customs",
+    "ports",
+    "foreign trade zone"
+  ],
+  "key_guide": {
+    "url": "https://app.firmsapi.com/signup?plan=free",
+    "steps": [
+      "Sign up for the free plan at the FIRMSapi developer portal linked above.",
+      "Your account starts with a test key (it begins with fapi_test_).",
+      "Copy the key when it is shown. Keys are displayed only once.",
+      "Paste the key here. To go live later, create a live key (fapi_live_) in the portal."
+    ],
+    "key_hint": "fapi_test_... or fapi_live_..."
+  },
+  "verify": {
+    "tool": "search_facilities"
+  },
+  "connect_prompt": "Connect FIRMSapi to Even: call connect_begin(\"firmsapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FIRMSAPI_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_facility_by_code",
+      "description": "Look up one FIRMS facility by its FIRMS code.",
+      "method": "GET",
+      "path": "/firms/{code}",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "path",
+          "description": "FIRMS code, such as E430."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "name": "search_facilities",
+      "description": "Search FIRMS facilities by free text, such as a port or terminal name.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Free-text search, such as maher terminal elizabeth."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

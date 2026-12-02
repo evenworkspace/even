@@ -1,0 +1,225 @@
+{
+  "id": "openqr",
+  "name": "OpenQR",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://openqr.uk",
+  "docs": "https://openqr.uk/api",
+  "use_case": "Generate QR code images, create and repoint editable dynamic QR codes, and read scan analytics.",
+  "domain": "openqr.uk",
+  "aliases": [
+    "qr code",
+    "qr",
+    "dynamic qr",
+    "barcode",
+    "scan analytics"
+  ],
+  "key_guide": {
+    "url": "https://openqr.uk/api",
+    "steps": [
+      "Go to https://openqr.uk/api and enter your email; a magic link is sent.",
+      "Open the magic link to create your free account.",
+      "In the dashboard, open Keys and create a new API key.",
+      "Copy the key; it starts with oqr_."
+    ],
+    "key_hint": "oqr_... (OpenQR API key)"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect OpenQR to Even: call connect_begin(\"openqr\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENQR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Return the account that owns the calling API key.",
+      "method": "GET",
+      "path": "/v1/me",
+      "params": {}
+    },
+    {
+      "name": "generate_qr",
+      "description": "Render a QR code image from query parameters and return the raw image.",
+      "method": "GET",
+      "path": "/v1/qr",
+      "params": {
+        "data": {
+          "type": "string",
+          "in": "query",
+          "description": "Text or URL to encode, up to 2000 characters."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Image format: svg or png."
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pixel size from 64 to 2048, default 512."
+        },
+        "margin": {
+          "type": "integer",
+          "in": "query",
+          "description": "Quiet-zone modules from 0 to 16."
+        },
+        "dark": {
+          "type": "string",
+          "in": "query",
+          "description": "Foreground colour as a hex value."
+        },
+        "light": {
+          "type": "string",
+          "in": "query",
+          "description": "Background colour as a hex value."
+        },
+        "theme": {
+          "type": "string",
+          "in": "query",
+          "description": "Saved theme id or name to style the image."
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    {
+      "name": "list_dynamic_codes",
+      "description": "List your dynamic QR codes, newest first.",
+      "method": "GET",
+      "path": "/v1/dynamic",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of codes to return, up to 500."
+        }
+      }
+    },
+    {
+      "name": "create_dynamic_code",
+      "description": "Create a dynamic QR code that returns a short URL you can repoint later.",
+      "method": "POST",
+      "path": "/v1/dynamic",
+      "body": "json",
+      "params": {
+        "destination": {
+          "type": "string",
+          "in": "body",
+          "description": "The URL the short link points to."
+        },
+        "label": {
+          "type": "string",
+          "in": "body",
+          "description": "A label or name for the code."
+        },
+        "slug": {
+          "type": "string",
+          "in": "body",
+          "description": "Custom short link slug, 3 to 48 letters, numbers or hyphens."
+        },
+        "tags": {
+          "type": "string",
+          "in": "body",
+          "description": "Comma-separated tags for the code."
+        },
+        "folder_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Folder id to file the code under."
+        },
+        "theme": {
+          "type": "string",
+          "in": "body",
+          "description": "Saved theme id or name to style the code."
+        }
+      },
+      "required": [
+        "destination"
+      ]
+    },
+    {
+      "name": "update_dynamic_code",
+      "description": "Edit a dynamic code, including repointing its destination URL.",
+      "method": "PATCH",
+      "path": "/v1/dynamic/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dynamic code id."
+        },
+        "destination": {
+          "type": "string",
+          "in": "body",
+          "description": "New destination URL the short link points to."
+        },
+        "label": {
+          "type": "string",
+          "in": "body",
+          "description": "New label for the code."
+        },
+        "slug": {
+          "type": "string",
+          "in": "body",
+          "description": "New custom short link slug."
+        },
+        "tags": {
+          "type": "string",
+          "in": "body",
+          "description": "Comma-separated tags to replace the current set."
+        },
+        "folder_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Folder id to file the code under, or null to un-file."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_dynamic_code_scans",
+      "description": "Return scan totals and analytics for a dynamic code.",
+      "method": "GET",
+      "path": "/v1/dynamic/{id}/scans",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dynamic code id."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of days of analytics to return, up to 365."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_folders",
+      "description": "List the folders used to organise dynamic codes.",
+      "method": "GET",
+      "path": "/v1/folders",
+      "params": {}
+    },
+    {
+      "name": "list_themes",
+      "description": "List the saved QR code styling themes for your account.",
+      "method": "GET",
+      "path": "/v1/themes",
+      "params": {}
+    }
+  ]
+}

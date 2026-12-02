@@ -1,0 +1,70 @@
+{
+  "id": "kickoffapi",
+  "name": "KickoffAPI",
+  "version": "0.1.0",
+  "category": "Sports & Fitness",
+  "base_url": "https://api.kickoffapi.com/api/v2",
+  "docs": "https://kickoffapi.com",
+  "use_case": "Get football fixtures and live scores, and stream live match events when your plan includes the live stream.",
+  "domain": "kickoffapi.com",
+  "aliases": [
+    "football",
+    "soccer",
+    "fixtures",
+    "live scores",
+    "xg"
+  ],
+  "key_guide": {
+    "url": "https://kickoffapi.com/signup.html",
+    "steps": [
+      "Open https://kickoffapi.com/signup.html and click 'Get your free key' (no card needed; 100 calls a day).",
+      "Copy the key shown after signup.",
+      "Paste the key into Even. It is sent in the x-api-key header."
+    ],
+    "key_hint": "API key sent as the x-api-key header"
+  },
+  "verify": {
+    "tool": "list_fixtures"
+  },
+  "connect_prompt": "Connect KickoffAPI to Even: call connect_begin(\"kickoffapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KICKOFFAPI_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_fixtures",
+      "description": "List football fixtures and live scores, e.g. use live=all to get live matches.",
+      "method": "GET",
+      "path": "/fixtures",
+      "params": {
+        "live": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to all to return live matches."
+        }
+      }
+    },
+    {
+      "name": "stream_live_events",
+      "description": "Open the live match event stream (server-sent events), filterable by leagues and events. Needs a plan with the live stream.",
+      "method": "GET",
+      "path": "/stream",
+      "params": {
+        "leagues": {
+          "type": "string",
+          "in": "query",
+          "description": "League filter as used in the docs example."
+        },
+        "events": {
+          "type": "string",
+          "in": "query",
+          "description": "Event type filter as used in the docs example."
+        }
+      }
+    }
+  ]
+}

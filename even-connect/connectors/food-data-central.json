@@ -1,0 +1,69 @@
+{
+  "id": "food-data-central",
+  "name": "FoodData Central",
+  "version": "0.1.0",
+  "category": "Health",
+  "base_url": "https://api.nal.usda.gov/fdc/v1",
+  "docs": "https://fdc.nal.usda.gov/api-guide/",
+  "use_case": "Search the USDA National Nutrient Database for Standard Reference and read the full nutrient profile of a food by its FDC ID.",
+  "domain": "fdc.nal.usda.gov",
+  "aliases": [
+    "nutrition",
+    "usda",
+    "food nutrients",
+    "calories",
+    "nutrient database"
+  ],
+  "key_guide": {
+    "url": "https://fdc.nal.usda.gov/api-key-signup",
+    "steps": [
+      "Open the 'Get an API Key' page at fdc.nal.usda.gov/api-key-signup.",
+      "Register with api.data.gov to receive your key.",
+      "Copy the key and keep it private, because keys found publicly online are deactivated.",
+      "Send it as the api_key query parameter."
+    ],
+    "key_hint": "api.data.gov API key"
+  },
+  "connect_prompt": "Connect FoodData Central to Even: call connect_begin(\"food-data-central\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FOOD_DATA_CENTRAL_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_foods",
+      "description": "Search USDA foods by keywords, for example Cheddar Cheese, and return matching food entries.",
+      "method": "GET",
+      "path": "/foods/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Keywords to search for, for example Cheddar Cheese."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_food",
+      "description": "Get the full details and nutrient profile of one food by its FDC ID.",
+      "method": "GET",
+      "path": "/food/{fdcId}",
+      "params": {
+        "fdcId": {
+          "type": "integer",
+          "in": "path",
+          "description": "FDC ID of the food item, from search_foods."
+        }
+      },
+      "required": [
+        "fdcId"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "id": "adapterspot",
+  "name": "AdapterSpot",
+  "version": "0.1.0",
+  "category": "Machine Learning",
+  "base_url": "https://api.adapterspot.com",
+  "docs": "https://adapterspot.com/en/api/",
+  "use_case": "Read power adapter labels from a photo, look up replacement power supply requirements, list connectors, and check label usage this month.",
+  "domain": "adapterspot.com",
+  "aliases": [
+    "power adapter",
+    "charger",
+    "label reader",
+    "voltage",
+    "power supply"
+  ],
+  "key_guide": {
+    "url": "https://adapterspot.com/en/api/",
+    "steps": [
+      "Open the API page and use the 'Get a free API key' form.",
+      "Enter your e-mail address; the key is sent to you by e-mail.",
+      "Copy the key from the e-mail and paste it into Even."
+    ]
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect AdapterSpot to Even: call connect_begin(\"adapterspot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ADAPTERSPOT_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_usage",
+      "description": "Show how many label reads were used and left this month.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "list_connectors",
+      "description": "List the power connector library used for replacement lookups.",
+      "method": "GET",
+      "path": "/v1/connectors",
+      "params": {}
+    },
+    {
+      "name": "get_requirements",
+      "description": "Return replacement power supply requirements from at least two of voltage, current and power.",
+      "method": "GET",
+      "path": "/v1/requirements",
+      "params": {
+        "voltage": {
+          "type": "number",
+          "in": "query",
+          "description": "Output voltage in volts."
+        },
+        "current": {
+          "type": "number",
+          "in": "query",
+          "description": "Output current in amps."
+        },
+        "power": {
+          "type": "number",
+          "in": "query",
+          "description": "Power in watts."
+        },
+        "connector": {
+          "type": "string",
+          "in": "query",
+          "description": "Connector id from /v1/connectors, usbc, or text such as 5.5x2.1."
+        },
+        "polarity": {
+          "type": "string",
+          "in": "query",
+          "description": "center_positive or center_negative."
+        }
+      }
+    },
+    {
+      "name": "read_label",
+      "description": "Read a power adapter or device rating label from a photo and return ratings as JSON.",
+      "method": "POST",
+      "path": "/v1/label",
+      "body": "json",
+      "params": {
+        "image": {
+          "type": "string",
+          "in": "body",
+          "description": "Base64 JPEG, PNG or WebP image, or a data URL."
+        },
+        "lang": {
+          "type": "string",
+          "in": "body",
+          "description": "Label language: en, nl or fr."
+        }
+      },
+      "required": [
+        "image"
+      ]
+    }
+  ]
+}

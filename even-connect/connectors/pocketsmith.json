@@ -1,0 +1,206 @@
+{
+  "id": "pocketsmith",
+  "name": "PocketSmith",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.pocketsmith.com/v2",
+  "docs": "https://raw.githubusercontent.com/pocketsmith/api/master",
+  "use_case": "The PocketSmith API",
+  "domain": "pocketsmith.com",
+  "aliases": [
+    "financial",
+    "pocketsmith"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/pocketsmith/api/master",
+    "steps": [
+      "Sign in to PocketSmith and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_currencies"
+  },
+  "connect_prompt": "Connect PocketSmith to Even: call connect_begin(\"pocketsmith\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POCKETSMITH_API_KEY",
+    "in": "header",
+    "header": "X-Developer-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_accounts_id",
+      "description": "Get account (GET /accounts/{id})",
+      "method": "GET",
+      "path": "/accounts/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the account."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_transactions_id",
+      "description": "Get a transaction (GET /transactions/{id})",
+      "method": "GET",
+      "path": "/transactions/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the transaction."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_attachments_id",
+      "description": "Get attachment (GET /attachments/{id})",
+      "method": "GET",
+      "path": "/attachments/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the attachment."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_categories_id",
+      "description": "Get category (GET /categories/{id})",
+      "method": "GET",
+      "path": "/categories/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the category."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_users_id_category_rules",
+      "description": "List category rules in user",
+      "method": "GET",
+      "path": "/users/{id}/category_rules",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the user."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_currencies",
+      "description": "List currencies (GET /currencies)",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {}
+    },
+    {
+      "name": "get_events_id",
+      "description": "Get event (GET /events/{id})",
+      "method": "GET",
+      "path": "/events/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier of the event."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_institutions_id",
+      "description": "Get institution (GET /institutions/{id})",
+      "method": "GET",
+      "path": "/institutions/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the institution."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_me",
+      "description": "Get the authorised user (GET /me)",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "get_time_zones",
+      "description": "List time zones (GET /time_zones)",
+      "method": "GET",
+      "path": "/time_zones",
+      "params": {}
+    },
+    {
+      "name": "get_transaction_accounts_id",
+      "description": "Get transaction account (GET /transaction_accounts/{id})",
+      "method": "GET",
+      "path": "/transaction_accounts/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the transaction account."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_users_id_budget",
+      "description": "List budget for user (GET /users/{id}/budget)",
+      "method": "GET",
+      "path": "/users/{id}/budget",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The unique identifier of the account."
+        },
+        "roll_up": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Whether parent categories should have their children rolled up into them. When used, the children will still appear in the collection on their own, but their ac"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

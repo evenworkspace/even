@@ -1,0 +1,114 @@
+{
+  "id": "verifnow",
+  "name": "VerifNow",
+  "version": "0.1.0",
+  "category": "data-validation",
+  "base_url": "https://api.verifnow.io/api/v1",
+  "docs": "https://docs.verifnow.io",
+  "use_case": "Validate email addresses, phone numbers, IBANs and EU VAT numbers (checked against VIES), and check VIES availability.",
+  "domain": "verifnow.io",
+  "aliases": [
+    "vat validation",
+    "email validation",
+    "iban check",
+    "phone validation",
+    "vies"
+  ],
+  "key_guide": {
+    "url": "https://app.verifnow.io",
+    "steps": [
+      "Get your free API key at app.verifnow.io.",
+      "Copy the key from your account.",
+      "Paste it into Even Connect when it asks for the key. It is sent in the X-API-KEY header."
+    ],
+    "key_hint": "your VerifNow API key"
+  },
+  "verify": {
+    "tool": "vies_status"
+  },
+  "connect_prompt": "Connect VerifNow to Even: call connect_begin(\"verifnow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VERIFNOW_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "validate_vat",
+      "description": "Validate an EU VAT number against VIES and return normalized value and VAT details.",
+      "method": "POST",
+      "path": "/validate/vat",
+      "body": "json",
+      "params": {
+        "value": {
+          "type": "string",
+          "in": "body",
+          "description": "VAT number including country prefix, for example IE6388047V."
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    {
+      "name": "validate_iban",
+      "description": "Validate an IBAN and return whether it is valid and its normalized form.",
+      "method": "POST",
+      "path": "/validate/iban",
+      "body": "json",
+      "params": {
+        "value": {
+          "type": "string",
+          "in": "body",
+          "description": "IBAN to validate."
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    {
+      "name": "validate_email",
+      "description": "Validate an email address and return whether it is valid.",
+      "method": "POST",
+      "path": "/validate/email",
+      "body": "json",
+      "params": {
+        "value": {
+          "type": "string",
+          "in": "body",
+          "description": "Email address to validate."
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    {
+      "name": "validate_phone",
+      "description": "Validate a phone number and return whether it is valid.",
+      "method": "POST",
+      "path": "/validate/phone",
+      "body": "json",
+      "params": {
+        "value": {
+          "type": "string",
+          "in": "body",
+          "description": "Phone number to validate."
+        }
+      },
+      "required": [
+        "value"
+      ]
+    },
+    {
+      "name": "vies_status",
+      "description": "Check whether the VIES VAT service is currently available. Needs no key.",
+      "method": "GET",
+      "path": "/status/vies",
+      "params": {}
+    }
+  ]
+}

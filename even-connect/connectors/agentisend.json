@@ -1,0 +1,174 @@
+{
+  "id": "agentisend",
+  "name": "AgentiSend",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://api.agentisend.com",
+  "docs": "https://agentisend.com/docs/guides/api-conventions",
+  "use_case": "Send transactional email, read the message log and delivery status, and inspect domains, keys and plan limits.",
+  "domain": "agentisend.com",
+  "aliases": [
+    "transactional email",
+    "email api",
+    "resend",
+    "send mail",
+    "smtp"
+  ],
+  "key_guide": {
+    "url": "https://agentisend.com/docs/guides/console-api-keys",
+    "steps": [
+      "Sign in to the AgentiSend console with an admin or owner account.",
+      "Open Settings, API keys and click Create key.",
+      "Choose the sending_access scope for sending only, or full_access for management.",
+      "Copy the key, which starts with as_, and store it as AGENTISEND_API_KEY."
+    ],
+    "key_hint": "as_... (AgentiSend API key)"
+  },
+  "verify": {
+    "tool": "list_domains"
+  },
+  "connect_prompt": "Connect AgentiSend to Even: call connect_begin(\"agentisend\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AGENTISEND_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "send_email",
+      "description": "Send one transactional email and return the message id.",
+      "method": "POST",
+      "path": "/emails",
+      "body": "json",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "body",
+          "description": "Verified sender address, or name and address."
+        },
+        "to": {
+          "type": "string",
+          "in": "body",
+          "description": "Recipient address, or a list of addresses."
+        },
+        "subject": {
+          "type": "string",
+          "in": "body",
+          "description": "Subject line, required unless a template provides one."
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "Plain text body."
+        },
+        "html": {
+          "type": "string",
+          "in": "body",
+          "description": "HTML body, an alternative to text."
+        },
+        "reply_to": {
+          "type": "string",
+          "in": "body",
+          "description": "Reply-To address."
+        }
+      },
+      "required": [
+        "to",
+        "subject"
+      ]
+    },
+    {
+      "name": "list_emails",
+      "description": "List sent messages with optional status and search filters.",
+      "method": "GET",
+      "path": "/emails",
+      "params": {
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by status, for example delivered or bounced."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text search over messages."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Rows per page, up to 100."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from a previous page's next_cursor."
+        }
+      }
+    },
+    {
+      "name": "get_email",
+      "description": "Fetch one message with its current status and last event.",
+      "method": "GET",
+      "path": "/emails/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Message id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_domains",
+      "description": "List sending domains registered on the account.",
+      "method": "GET",
+      "path": "/domains",
+      "params": {}
+    },
+    {
+      "name": "get_domain",
+      "description": "Get one domain with the DNS records to publish and their status.",
+      "method": "GET",
+      "path": "/domains/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain id or domain name."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_api_keys",
+      "description": "List API keys with their 30 day request counts.",
+      "method": "GET",
+      "path": "/api-keys",
+      "params": {}
+    },
+    {
+      "name": "list_contacts",
+      "description": "List contacts on the account, newest first.",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {}
+    },
+    {
+      "name": "get_billing_plan",
+      "description": "Read the plan in force and the volumes and terms on offer.",
+      "method": "GET",
+      "path": "/billing/plan",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,313 @@
+{
+  "id": "viator",
+  "name": "Viator",
+  "version": "0.1.0",
+  "category": "location",
+  "base_url": "https://viatorapi.viator.com/service",
+  "docs": "https://docs.viator.com/partner-api/merchant/#support-procedures-merchant/",
+  "use_case": "&lt;style type='text/css'&gt; code { white-space: nowrap; } a { font-weight: bold; } figure { width: 100%; text-align: center; font-style: italic; font-size: smaller; text-indent: 0; border: thin silv",
+  "domain": "viator.com",
+  "aliases": [
+    "location",
+    "ecommerce",
+    "viator"
+  ],
+  "key_guide": {
+    "url": "https://docs.viator.com/partner-api/merchant/#support-procedures-merchant/",
+    "steps": [
+      "Sign in to Viator and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "product"
+  },
+  "connect_prompt": "Connect Viator to Even: call connect_begin(\"viator\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VIATOR_API_KEY",
+    "in": "header",
+    "header": "exp-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "product",
+      "description": "/product (GET /product)",
+      "method": "GET",
+      "path": "/product",
+      "params": {
+        "currencyCode": {
+          "type": "string",
+          "in": "query",
+          "description": "currency code for the currency in which pricing is displayed"
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "specifier of the order in which to return reviews"
+        },
+        "voucherOption": {
+          "type": "string",
+          "in": "query",
+          "description": "- \"VOUCHERPAPERONLY\": Paper Vouchers only accepted"
+        },
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "unique alphanumeric identifier of the product"
+        },
+        "showUnavailable": {
+          "type": "boolean",
+          "in": "query",
+          "description": "specifier as to whether or not to show 'unavailable' products:"
+        },
+        "excludeTourGradeAvailability": {
+          "type": "boolean",
+          "in": "query",
+          "description": "specifier:"
+        }
+      }
+    },
+    {
+      "name": "booking_hotels",
+      "description": "/booking/hotels (GET /booking/hotels)",
+      "method": "GET",
+      "path": "/booking/hotels",
+      "params": {
+        "productCode": {
+          "type": "string",
+          "in": "query",
+          "description": "unique alphanumeric identifier of the product"
+        },
+        "destId": {
+          "type": "integer",
+          "in": "query",
+          "description": "unique numeric identifier of the destination"
+        }
+      }
+    },
+    {
+      "name": "health_check",
+      "description": "/health/check (GET /health/check)",
+      "method": "GET",
+      "path": "/health/check",
+      "params": {}
+    },
+    {
+      "name": "taxonomy_categories",
+      "description": "/taxonomy/categories (GET /taxonomy/categories)",
+      "method": "GET",
+      "path": "/taxonomy/categories",
+      "params": {
+        "destId": {
+          "type": "integer",
+          "in": "query",
+          "description": "unique numeric identifier of the destination to enquire about (optional)"
+        }
+      }
+    },
+    {
+      "name": "product_photos",
+      "description": "/product/photos (GET /product/photos)",
+      "method": "GET",
+      "path": "/product/photos",
+      "params": {
+        "topX": {
+          "type": "string",
+          "in": "query",
+          "description": "start and end rows to return in the format {start}-{end}"
+        },
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "unique alphanumeric identifier of the product"
+        },
+        "showUnavailable": {
+          "type": "boolean",
+          "in": "query",
+          "description": "specifier as to whether or not to show 'unavailable' products:"
+        }
+      }
+    },
+    {
+      "name": "booking_mybookings",
+      "description": "/booking/mybookings (GET /booking/mybookings)",
+      "method": "GET",
+      "path": "/booking/mybookings",
+      "params": {
+        "voucherKey": {
+          "type": "string",
+          "in": "query",
+          "description": "voucher key for the booking"
+        },
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "email address of the booker for the booking"
+        },
+        "itineraryOrItemId": {
+          "type": "string",
+          "in": "query",
+          "description": "The booking reference number of the item"
+        }
+      }
+    },
+    {
+      "name": "taxonomy_destinations",
+      "description": "/taxonomy/destinations (GET /taxonomy/destinations)",
+      "method": "GET",
+      "path": "/taxonomy/destinations",
+      "params": {}
+    },
+    {
+      "name": "product_reviews",
+      "description": "/product/reviews (GET /product/reviews)",
+      "method": "GET",
+      "path": "/product/reviews",
+      "params": {
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "specifier of the order in which to return reviews"
+        },
+        "topX": {
+          "type": "string",
+          "in": "query",
+          "description": "start and end rows to return in the format {start}-{end}"
+        },
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "unique alphanumeric identifier of the product"
+        },
+        "showUnavailable": {
+          "type": "boolean",
+          "in": "query",
+          "description": "specifier as to whether or not to show 'unavailable' products:"
+        }
+      }
+    },
+    {
+      "name": "booking_pastbooking",
+      "description": "/booking/pastbooking (GET /booking/pastbooking)",
+      "method": "GET",
+      "path": "/booking/pastbooking",
+      "params": {
+        "voucherKey": {
+          "type": "string",
+          "in": "query",
+          "description": "specifier of past booking type (use one of: itemId (booking reference) and 'voucherKey' or 'email')"
+        },
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "email address by which to search for past bookings"
+        },
+        "itemId": {
+          "type": "string",
+          "in": "query",
+          "description": "Search for a booking with this unique booking-reference number. See Booking references(section/Key-concepts/Booking-references) for more information."
+        }
+      }
+    },
+    {
+      "name": "taxonomy_attractions",
+      "description": "/taxonomy/attractions (POST /taxonomy/attractions)",
+      "method": "POST",
+      "path": "/taxonomy/attractions",
+      "body": "json",
+      "params": {
+        "destId": {
+          "type": "integer",
+          "in": "body",
+          "description": "unique numeric identifier of the destination in which to search for attractions"
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "body",
+          "description": "sort order in which to return the results that is one of:"
+        },
+        "topX": {
+          "type": "string",
+          "in": "body",
+          "description": "start and end rows to return in the format {start}-{end}"
+        }
+      }
+    },
+    {
+      "name": "available_products",
+      "description": "/available/products (POST /available/products)",
+      "method": "POST",
+      "path": "/available/products",
+      "body": "json",
+      "params": {
+        "currencyCode": {
+          "type": "string",
+          "in": "body",
+          "description": "currency in which to display product pricing"
+        },
+        "endDate": {
+          "type": "string",
+          "in": "body",
+          "description": "end date of the date range to search within (must be in the future)"
+        },
+        "numAdults": {
+          "type": "integer",
+          "in": "body",
+          "description": "number of adult travelers who wish to participate"
+        },
+        "productCodes": {
+          "type": "array",
+          "in": "body",
+          "description": "array of unique alphanumeric product identifiers specifying which products to find the availability of"
+        },
+        "startDate": {
+          "type": "string",
+          "in": "body",
+          "description": "start date of the date range to search within (must be in the future)"
+        }
+      }
+    },
+    {
+      "name": "booking_voucher",
+      "description": "/booking/voucher (GET /booking/voucher)",
+      "method": "GET",
+      "path": "/booking/voucher",
+      "params": {
+        "leadLastName": {
+          "type": "string",
+          "in": "query",
+          "description": "surname of this lead traveler"
+        },
+        "itemId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Booking-reference number generated by Viator"
+        },
+        "embeddedResources": {
+          "type": "boolean",
+          "in": "query",
+          "description": "ignore (Viator only)"
+        },
+        "voucherKey": {
+          "type": "string",
+          "in": "query",
+          "description": "identifier for the voucher"
+        },
+        "fullHTML": {
+          "type": "boolean",
+          "in": "query",
+          "description": "specifier:"
+        },
+        "mobileVoucher": {
+          "type": "boolean",
+          "in": "query",
+          "description": "specifier:"
+        }
+      }
+    }
+  ]
+}

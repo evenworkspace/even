@@ -1,0 +1,294 @@
+{
+  "id": "bulksms",
+  "name": "BulkSMS JSON",
+  "version": "0.1.0",
+  "category": "telecom",
+  "base_url": "https://api.bulksms.com/v1",
+  "docs": "https://bulksms.com",
+  "use_case": "Overview The JSON REST API allows you to submit and receive BulkSMS messages.",
+  "domain": "bulksms.com",
+  "aliases": [
+    "telecom",
+    "bulksms",
+    "json"
+  ],
+  "key_guide": {
+    "url": "https://bulksms.com",
+    "steps": [
+      "Sign in to BulkSMS JSON and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_blocked_numbers"
+  },
+  "connect_prompt": "Connect BulkSMS JSON to Even: call connect_begin(\"bulksms\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "BULKSMS_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "get_blocked_numbers",
+      "description": "List blocked numbers (GET /blocked-numbers)",
+      "method": "GET",
+      "path": "/blocked-numbers",
+      "params": {
+        "min-id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Records with an id that is greater or equal to min-id will be returned. The default value is 0. You can add 1 to an id that you previously retrieved, to re"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of records to return. The default value is 10000. The value cannot be greater than 10000."
+        }
+      }
+    },
+    {
+      "name": "post_credit_transfer",
+      "description": "Transfer credits to another account",
+      "method": "POST",
+      "path": "/credit/transfer",
+      "body": "json",
+      "params": {
+        "commentOnFrom": {
+          "type": "string",
+          "in": "body",
+          "description": "An optional note that will be shown on the credit history of your account."
+        },
+        "commentOnTo": {
+          "type": "string",
+          "in": "body",
+          "description": "An optional note that will be shown on the credit history of the recipient's account."
+        },
+        "credits": {
+          "type": "number",
+          "in": "body",
+          "description": "The amount of credits to transfer."
+        },
+        "toUserId": {
+          "type": "number",
+          "in": "body",
+          "description": "The numeric user ID of the account that will receive the credits."
+        },
+        "toUsername": {
+          "type": "string",
+          "in": "body",
+          "description": "The username of the account that will receive the credits."
+        }
+      },
+      "required": [
+        "credits",
+        "toUserId",
+        "toUsername"
+      ]
+    },
+    {
+      "name": "get_messages",
+      "description": "Retrieve Messages (GET /messages)",
+      "method": "GET",
+      "path": "/messages",
+      "params": {
+        "limit": {
+          "type": "number",
+          "in": "query",
+          "description": "The maximum number of messages that are returned. The default is 1000."
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "See the message filtering for more information."
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "The default value is DESCENDING"
+        }
+      }
+    },
+    {
+      "name": "get_profile",
+      "description": "Get profile (GET /profile)",
+      "method": "GET",
+      "path": "/profile",
+      "params": {}
+    },
+    {
+      "name": "post_rmm_pre_sign_attachment",
+      "description": "Upload an attachment via a signed URL",
+      "method": "POST",
+      "path": "/rmm/pre-sign-attachment",
+      "body": "json",
+      "params": {
+        "fileExtension": {
+          "type": "string",
+          "in": "body",
+          "description": "The extension of the file. Usually related to the media type."
+        },
+        "mediaType": {
+          "type": "string",
+          "in": "body",
+          "description": "The media type of the file you would like to upload. If you are not sure what value to use here, check out the standard list of media types(https://www.iana."
+        }
+      }
+    },
+    {
+      "name": "get_webhooks",
+      "description": "List webhooks (GET /webhooks)",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {}
+    },
+    {
+      "name": "post_blocked_numbers",
+      "description": "Create a blocked number (POST /blocked-numbers)",
+      "method": "POST",
+      "path": "/blocked-numbers",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_messages_send",
+      "description": "Send message by simple GET or POST",
+      "method": "GET",
+      "path": "/messages/send",
+      "params": {
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "The phone number of the recipient."
+        },
+        "body": {
+          "type": "string",
+          "in": "query",
+          "description": "The text you want to send."
+        },
+        "deduplication-id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Refer to the deduplication-id parameter."
+        }
+      },
+      "required": [
+        "to",
+        "body"
+      ]
+    },
+    {
+      "name": "get_webhooks_id",
+      "description": "Read a webhook (GET /webhooks/{id})",
+      "method": "GET",
+      "path": "/webhooks/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the webhook"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_messages_id",
+      "description": "Show Message (GET /messages/{id})",
+      "method": "GET",
+      "path": "/messages/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The id of the message you want to retrieve"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "post_webhooks",
+      "description": "Create a webhook (POST /webhooks)",
+      "method": "POST",
+      "path": "/webhooks",
+      "body": "json",
+      "params": {
+        "active": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Indicates whether you want the webhook activated."
+        },
+        "contactEmailAddress": {
+          "type": "string",
+          "in": "body",
+          "description": "The email address to which emails will be sent if there are problem with invoking the webhook."
+        },
+        "invokeOption": {
+          "type": "string",
+          "in": "body",
+          "description": "Specifies how to invoke your webhook."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "A text identifier for the webhook."
+        },
+        "onWebApp": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Indicates whether you want to show this webhook on the Web App."
+        },
+        "triggerScope": {
+          "type": "string",
+          "in": "body",
+          "description": "Specifies when the webhook will be triggered."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The location of the webhook."
+        }
+      },
+      "required": [
+        "name",
+        "triggerScope",
+        "url"
+      ]
+    },
+    {
+      "name": "post_messages",
+      "description": "Send Messages (POST /messages)",
+      "method": "POST",
+      "path": "/messages",
+      "body": "json",
+      "params": {
+        "deduplication-id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Safeguards against the possibility of sending the same messages more than once."
+        },
+        "auto-unicode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specifies how to deal with message text that contains characters not present in the GSM 03.38 character set."
+        },
+        "schedule-date": {
+          "type": "string",
+          "in": "query",
+          "description": "Allows you to send a message in the future."
+        },
+        "schedule-description": {
+          "type": "string",
+          "in": "query",
+          "description": "A note that is stored together with a scheduled submission, which could be used to more easily identify the scheduled submission at a later date."
+        }
+      }
+    }
+  ]
+}

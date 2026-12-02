@@ -1,0 +1,187 @@
+{
+  "id": "firmbase",
+  "name": "firmbase",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.firmbase.be",
+  "docs": "https://firmbase.be/en/api/docs",
+  "use_case": "Search the Belgian company register, read company details, directors and annual accounts, and validate VAT numbers.",
+  "domain": "firmbase.be",
+  "aliases": [
+    "kbo",
+    "cbe",
+    "belgian company register",
+    "vat",
+    "annual accounts"
+  ],
+  "key_guide": {
+    "url": "https://firmbase.be/en/signup",
+    "steps": [
+      "Create a firmbase account on the signup page.",
+      "No subscription is needed for 100 calls a day.",
+      "Copy your API key from the dashboard; it starts with kbo_live_.",
+      "Send it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "kbo_live_... (firmbase API key)"
+  },
+  "verify": {
+    "tool": "get_dataset_metadata"
+  },
+  "connect_prompt": "Connect firmbase to Even: call connect_begin(\"firmbase\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FIRMBASE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_dataset_metadata",
+      "description": "Get dataset metadata including the current register snapshot.",
+      "method": "GET",
+      "path": "/v1/meta",
+      "params": {}
+    },
+    {
+      "name": "list_companies",
+      "description": "Search companies by name with optional city and NACE filters.",
+      "method": "GET",
+      "path": "/v1/companies",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name, diacritic-insensitive."
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "Municipality name in Dutch or French."
+        },
+        "nace": {
+          "type": "string",
+          "in": "query",
+          "description": "NACE code; shorter codes expand to their subtree."
+        }
+      }
+    },
+    {
+      "name": "get_company",
+      "description": "Get the full company record for one registration number.",
+      "method": "GET",
+      "path": "/v1/companies/{number}",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "Belgian enterprise number, e.g. 0473191041."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "autocomplete_companies",
+      "description": "Return company name suggestions for a partial query string.",
+      "method": "GET",
+      "path": "/v1/autocomplete",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Partial company name."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max suggestions, default 8."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "lookup_vat",
+      "description": "Look up a company by its VAT number.",
+      "method": "GET",
+      "path": "/v1/vat/{vat}",
+      "params": {
+        "vat": {
+          "type": "string",
+          "in": "path",
+          "description": "VAT number to look up."
+        }
+      },
+      "required": [
+        "vat"
+      ]
+    },
+    {
+      "name": "validate_vat",
+      "description": "Validate any EU VAT number against VIES.",
+      "method": "GET",
+      "path": "/v1/vat/{vat}/validate",
+      "params": {
+        "vat": {
+          "type": "string",
+          "in": "path",
+          "description": "VAT number to validate."
+        }
+      },
+      "required": [
+        "vat"
+      ]
+    },
+    {
+      "name": "get_company_officers",
+      "description": "List directors, managers and joint committees of a company.",
+      "method": "GET",
+      "path": "/v1/companies/{number}/officers",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "Belgian enterprise number."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "get_financials_summary",
+      "description": "Get headline annual figures per year for a company.",
+      "method": "GET",
+      "path": "/v1/companies/{number}/financials/summary",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "Belgian enterprise number."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "get_company_insolvency",
+      "description": "Get bankruptcy, reorganisation and judicial dissolution notices.",
+      "method": "GET",
+      "path": "/v1/companies/{number}/insolvency",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "Belgian enterprise number."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    }
+  ]
+}

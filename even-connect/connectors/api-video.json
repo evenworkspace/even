@@ -1,0 +1,365 @@
+{
+  "id": "api-video",
+  "name": "api.video",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://ws.api.video",
+  "docs": "https://docs.api.video/openapi/5f0d4679158b8d006ea6f068",
+  "use_case": "api.video is an API that encodes on the go to facilitate immediate playback, enhancing viewer streaming experiences across multiple devices and platforms.",
+  "domain": "video",
+  "aliases": [
+    "media",
+    "video"
+  ],
+  "key_guide": {
+    "url": "https://docs.api.video/openapi/5f0d4679158b8d006ea6f068",
+    "steps": [
+      "Sign in to api.video and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_live_streams"
+  },
+  "connect_prompt": "Connect api.video to Even: call connect_begin(\"api-video\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "API_VIDEO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_analytics_live_streams_live_stream_id",
+      "description": "List live stream player sessions",
+      "method": "GET",
+      "path": "/analytics/live-streams/{liveStreamId}",
+      "params": {
+        "liveStreamId": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the live stream you want to retrieve analytics for."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "Period must have one of the following formats:"
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      },
+      "required": [
+        "liveStreamId"
+      ]
+    },
+    {
+      "name": "post_auth_api_key",
+      "description": "Authenticate (POST /auth/api-key)",
+      "method": "POST",
+      "path": "/auth/api-key",
+      "body": "json",
+      "params": {
+        "apiKey": {
+          "type": "string",
+          "in": "body",
+          "description": "Your account API key. You can use your sandbox API key, or you can use your production API key."
+        }
+      },
+      "required": [
+        "apiKey"
+      ]
+    },
+    {
+      "name": "get_live_streams",
+      "description": "List all live streams (GET /live-streams)",
+      "method": "GET",
+      "path": "/live-streams",
+      "params": {
+        "streamKey": {
+          "type": "string",
+          "in": "query",
+          "description": "The unique stream key that allows you to stream videos."
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "You can filter live streams by their name or a part of their name."
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed: createdAt, publishedAt, name. createdAt - the time a livestream was created using the specified streamKey. publishedAt - the time a livestream was publ"
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed: asc, desc. Ascending for date and time means that earlier values precede later ones. Descending means that later values preced earlier ones. For title,"
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      }
+    },
+    {
+      "name": "get_players",
+      "description": "List all players (GET /players)",
+      "method": "GET",
+      "path": "/players",
+      "params": {
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "createdAt is the time the player was created. updatedAt is the time the player was last updated. The time is presented in ISO-8601 format."
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed: asc, desc. Ascending for date and time means that earlier values precede later ones. Descending means that later values preced earlier ones."
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      }
+    },
+    {
+      "name": "get_upload_tokens",
+      "description": "List all active upload tokens.",
+      "method": "GET",
+      "path": "/upload-tokens",
+      "params": {
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed: createdAt, ttl. You can use these to sort by when a token was created, or how much longer the token will be active (ttl - time to live). Date and time"
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed: asc, desc. Ascending is 0-9 or A-Z. Descending is 9-0 or Z-A."
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      }
+    },
+    {
+      "name": "list_videos",
+      "description": "List all videos (GET /videos)",
+      "method": "GET",
+      "path": "/videos",
+      "params": {
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "The title of a specific video you want to find. The search will match exactly to what term you provide and return any videos that contain the same term as part"
+        },
+        "tags": {
+          "type": "array",
+          "in": "query",
+          "description": "A tag is a category you create and apply to videos. You can search for videos with particular tags by listing one or more here. Only videos that have all the ta"
+        },
+        "metadata": {
+          "type": "array",
+          "in": "query",
+          "description": "Videos can be tagged with metadata tags in key:value pairs. You can search for videos with specific key value pairs using this parameter. Dynamic Metadata(htt"
+        },
+        "description": {
+          "type": "string",
+          "in": "query",
+          "description": "If you described a video with a term or sentence, you can add it here to return videos containing this string."
+        },
+        "liveStreamId": {
+          "type": "string",
+          "in": "query",
+          "description": "If you know the ID for a live stream, you can retrieve the stream by adding the ID for it here."
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed: publishedAt, title. You can search by the time videos were published at, or by title."
+        },
+        "sortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed: asc, desc. asc is ascending and sorts from A to Z. desc is descending and sorts from Z to A."
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      }
+    },
+    {
+      "name": "get_videos_video_id_captions",
+      "description": "List video captions (GET /videos/{videoId}/captions)",
+      "method": "GET",
+      "path": "/videos/{videoId}/captions",
+      "params": {
+        "videoId": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the video you want to retrieve a list of captions for."
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      },
+      "required": [
+        "videoId"
+      ]
+    },
+    {
+      "name": "get_videos_video_id_chapters",
+      "description": "List video chapters (GET /videos/{videoId}/chapters)",
+      "method": "GET",
+      "path": "/videos/{videoId}/chapters",
+      "params": {
+        "videoId": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the video you want to retrieve a list of chapters for."
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      },
+      "required": [
+        "videoId"
+      ]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List all webhooks (GET /webhooks)",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {
+        "events": {
+          "type": "string",
+          "in": "query",
+          "description": "The webhook event that you wish to filter on."
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      }
+    },
+    {
+      "name": "get_analytics_sessions_session_id_events",
+      "description": "List player session events",
+      "method": "GET",
+      "path": "/analytics/sessions/{sessionId}/events",
+      "params": {
+        "sessionId": {
+          "type": "string",
+          "in": "path",
+          "description": "A unique identifier you can use to reference and track a session with."
+        },
+        "currentPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Choose the number of search results to return per page. Minimum value: 1"
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Allowed values 1-100, default is 25."
+        }
+      },
+      "required": [
+        "sessionId"
+      ]
+    },
+    {
+      "name": "post_auth_refresh",
+      "description": "Refresh token (POST /auth/refresh)",
+      "method": "POST",
+      "path": "/auth/refresh",
+      "body": "json",
+      "params": {
+        "refreshToken": {
+          "type": "string",
+          "in": "body",
+          "description": "The refresh token is either the first refresh token you received when you authenticated with the auth/api-key endpoint, or it's the refresh token from the last"
+        }
+      },
+      "required": [
+        "refreshToken"
+      ]
+    },
+    {
+      "name": "get_live_streams_live_stream_id",
+      "description": "Show live stream (GET /live-streams/{liveStreamId})",
+      "method": "GET",
+      "path": "/live-streams/{liveStreamId}",
+      "params": {
+        "liveStreamId": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique ID for the live stream you want to watch."
+        }
+      },
+      "required": [
+        "liveStreamId"
+      ]
+    }
+  ]
+}

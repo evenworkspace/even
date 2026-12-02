@@ -1,0 +1,111 @@
+{
+  "id": "golfcourse",
+  "name": "GolfCourse",
+  "version": "0.1.0",
+  "category": "sports-and-fitness",
+  "base_url": "https://api.golfcourseapi.com",
+  "docs": "https://api.golfcourseapi.com/docs/api/",
+  "use_case": "Search golf courses by name, find courses near a location, and fetch course details with tee boxes, par, yardages, course rating and slope rating.",
+  "domain": "golfcourseapi.com",
+  "aliases": [
+    "golf courses",
+    "tee boxes",
+    "course rating",
+    "slope rating",
+    "golf"
+  ],
+  "key_guide": {
+    "url": "https://api.golfcourseapi.com/docs/api/",
+    "steps": [
+      "The API reference does not say where to get a key; open the GolfCourse API site and look for the sign-up or dashboard link.",
+      "Create a key on your account.",
+      "Send it as a Bearer token in the Authorization header (Authorization: Bearer <key>).",
+      "Proximity search requires a Pro or Enterprise subscription."
+    ],
+    "key_hint": "Bearer token for the Authorization header"
+  },
+  "connect_prompt": "Connect GolfCourse to Even: call connect_begin(\"golfcourse\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOLFCOURSE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_courses",
+      "description": "Search golf courses by course or club name (partial names supported).",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "search_query": {
+          "type": "string",
+          "in": "query",
+          "description": "Course or club name to search for."
+        },
+        "fuzzy_match": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Fuzzy substring matching when true (default), whole-word full-text matching when false."
+        }
+      },
+      "required": [
+        "search_query"
+      ]
+    },
+    {
+      "name": "get_course",
+      "description": "Get one golf course by its 8-character id, with tee boxes, par, yardages, course rating and slope rating.",
+      "method": "GET",
+      "path": "/v1/courses/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "8-character course id (case-insensitive). Numeric ids are not accepted."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "find_nearby_courses",
+      "description": "Find golf courses near a latitude and longitude. Requires a Pro or Enterprise subscription.",
+      "method": "GET",
+      "path": "/v1/proximity",
+      "params": {
+        "latitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Search point latitude in decimal degrees (-90 to 90)."
+        },
+        "longitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Search point longitude in decimal degrees (-180 to 180)."
+        },
+        "radius": {
+          "type": "number",
+          "in": "query",
+          "description": "Search distance in the chosen unit (default 10; max 50 mi or 80 km)."
+        },
+        "unit": {
+          "type": "string",
+          "in": "query",
+          "description": "Distance unit: mi (default) or km."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (1 to 25, default 10)."
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    }
+  ]
+}

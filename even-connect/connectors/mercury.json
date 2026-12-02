@@ -1,0 +1,121 @@
+{
+  "id": "mercury",
+  "name": "Mercury",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.mercury.com",
+  "docs": "https://docs.mercury.com/reference",
+  "use_case": "List bank accounts and query transactions across all Mercury accounts for cash position and bookkeeping checks.",
+  "domain": "mercury.com",
+  "aliases": [
+    "banking",
+    "bank",
+    "transactions",
+    "accounts",
+    "finance"
+  ],
+  "key_guide": {
+    "url": "https://app.mercury.com/settings/tokens",
+    "steps": [
+      "Open Mercury and click your organization in the top left, then click All Settings.",
+      "In the left navigation, select Tokens.",
+      "Click 'Create an API Token' and choose a permission level (Read Only does not need an IP allowlist).",
+      "Copy the token and store it safely. Your user needs token permission, which an admin can grant."
+    ],
+    "key_hint": "secret-token:... (Mercury API token)"
+  },
+  "verify": {
+    "tool": "list_accounts"
+  },
+  "connect_prompt": "Connect Mercury to Even: call connect_begin(\"mercury\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MERCURY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_accounts",
+      "description": "List Mercury bank accounts, paginated with cursor parameters.",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum results to return, 1 to 1000 (default 1000)."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order: asc or desc (default asc)."
+        },
+        "start_after": {
+          "type": "string",
+          "in": "query",
+          "description": "Account ID to start the page after (exclusive). Cannot be combined with end_before."
+        },
+        "end_before": {
+          "type": "string",
+          "in": "query",
+          "description": "Account ID to end the page before (exclusive). Cannot be combined with start_after."
+        }
+      }
+    },
+    {
+      "name": "list_transactions",
+      "description": "List transactions across all Mercury accounts with status, date, account and search filters.",
+      "method": "GET",
+      "path": "/api/v1/transactions",
+      "params": {
+        "status": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by status: pending, sent, cancelled, failed, reversed or blocked."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search descriptions, notes, recipient memos and counterparty names."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest createdAt date to include (YYYY-MM-DD or ISO 8601)."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest createdAt date to include (YYYY-MM-DD or ISO 8601)."
+        },
+        "postedStart": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest postedAt date to include (YYYY-MM-DD or ISO 8601)."
+        },
+        "postedEnd": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest postedAt date to include (YYYY-MM-DD or ISO 8601)."
+        },
+        "accountId": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by Mercury account ID (UUID). Repeat to pass several."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum results, 1 to 1000 (default 1000)."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order: asc or desc (default asc)."
+        }
+      }
+    }
+  ]
+}

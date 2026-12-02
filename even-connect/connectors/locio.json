@@ -1,0 +1,134 @@
+{
+  "id": "locio",
+  "name": "Locio",
+  "version": "0.1.0",
+  "category": "Geocoding",
+  "base_url": "https://api.locio.com.au",
+  "docs": "https://locio.com.au/docs/",
+  "use_case": "Autocomplete, validate and geocode Australian addresses from the G-NAF national register, including fuzzy matching of misspelt addresses.",
+  "domain": "locio.com.au",
+  "aliases": [
+    "australian address",
+    "address autocomplete",
+    "g-naf",
+    "geocoding",
+    "address validation"
+  ],
+  "key_guide": {
+    "url": "https://locio.com.au/docs/",
+    "steps": [
+      "Sign in to your Locio account from the docs page.",
+      "Create a secret key from your account.",
+      "Paste the key into Even; it is sent as a Bearer token in the Authorization header."
+    ]
+  },
+  "verify": {
+    "tool": "list_plans"
+  },
+  "connect_prompt": "Connect Locio to Even: call connect_begin(\"locio\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LOCIO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_plans",
+      "description": "Return the Locio plan ladder with request limits and prices.",
+      "method": "GET",
+      "path": "/v1/plans",
+      "params": {}
+    },
+    {
+      "name": "suggest_addresses",
+      "description": "Suggest Australian addresses as the user types a partial address.",
+      "method": "GET",
+      "path": "/v1/addresses",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Partial address, for example 145 sydney road."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of suggestions, default 10."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code, default AU."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "resolve_address",
+      "description": "Resolve a full address string to one G-NAF record with its coordinates.",
+      "method": "GET",
+      "path": "/v1/addresses/resolve",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Full address, for example 1 george st sydenham nsw 2044."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code, default AU."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "find_similar_addresses",
+      "description": "Find addresses close to a misspelt address. Call only when resolve finds nothing.",
+      "method": "GET",
+      "path": "/v1/addresses/similar",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Misspelt address, at least four characters."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of matches, default 10."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_address",
+      "description": "Retrieve one stored address record by its ID.",
+      "method": "GET",
+      "path": "/v1/addresses/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Address ID from a result you stored."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code, default AU."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "id": "motaword",
+  "name": "MotaWord",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.motaword.com",
+  "docs": "https://www.motaword.com/developer",
+  "use_case": "Use MotaWord API to post and track your translation projects.",
+  "domain": "motaword.com",
+  "aliases": [
+    "text",
+    "motaword"
+  ],
+  "key_guide": {
+    "url": "https://www.motaword.com/developer",
+    "steps": [
+      "Sign in to MotaWord and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_endpoints"
+  },
+  "connect_prompt": "Connect MotaWord to Even: call connect_begin(\"motaword\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "MOTAWORD_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "get_endpoints",
+      "description": "Available endpoints (GET /)",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "download_async",
+      "description": "Download result of an async operation",
+      "method": "GET",
+      "path": "/async/download",
+      "params": {
+        "async_request_key": {
+          "type": "string",
+          "in": "query",
+          "description": "Async operation key"
+        }
+      },
+      "required": [
+        "async_request_key"
+      ]
+    },
+    {
+      "name": "get_blog_posts",
+      "description": "Get blog posts - ordered by created desc by default",
+      "method": "GET",
+      "path": "/blogs",
+      "params": {
+        "locale": {
+          "type": "string",
+          "in": "query",
+          "description": "Article language, default en. When no blog article is available and fallback=true is specified, it falls back to en."
+        },
+        "fallback": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When true, and no article is found in the locale, it falls back to locale=en."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "delete_cache",
+      "description": "Clear cache by key (DELETE /cache/{key})",
+      "method": "DELETE",
+      "path": "/cache/{key}",
+      "params": {
+        "key": {
+          "type": "string",
+          "in": "path",
+          "description": "Cache key"
+        }
+      },
+      "required": [
+        "key"
+      ]
+    },
+    {
+      "name": "get_commissions",
+      "description": "Returns a commission list of current client.",
+      "method": "GET",
+      "path": "/commissions",
+      "params": {}
+    },
+    {
+      "name": "get_continuous_projects",
+      "description": "View continuous projects",
+      "method": "GET",
+      "path": "/continuous_projects",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of continuous project."
+        }
+      }
+    },
+    {
+      "name": "get_strings",
+      "description": "View account strings (translation memory)",
+      "method": "GET",
+      "path": "/strings",
+      "params": {
+        "source_language": {
+          "type": "string",
+          "in": "query",
+          "description": "Source Language Code"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Requested page"
+        }
+      }
+    },
+    {
+      "name": "get_corporate",
+      "description": "View your corporate account",
+      "method": "GET",
+      "path": "/corporate",
+      "params": {}
+    },
+    {
+      "name": "get_earnings",
+      "description": "View your vendor earnings",
+      "method": "GET",
+      "path": "/earnings",
+      "params": {}
+    },
+    {
+      "name": "get_documents",
+      "description": "View your documents (GET /documents)",
+      "method": "GET",
+      "path": "/documents",
+      "params": {
+        "recent": {
+          "type": "boolean",
+          "in": "query",
+          "description": "When true, this will return the most 4 recent active documents."
+        },
+        "search": {
+          "type": "string",
+          "in": "query"
+        },
+        "type_filter": {
+          "type": "string",
+          "in": "query"
+        },
+        "language_code": {
+          "type": "string",
+          "in": "query",
+          "description": "searches in source language of documents, in source and target languages of document's quote"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "order_by": {
+          "type": "string",
+          "in": "query"
+        },
+        "order_type": {
+          "type": "string",
+          "in": "query"
+        },
+        "with[]": {
+          "type": "array",
+          "in": "query",
+          "description": "Attach further information. Possible values 'preview' to fetch temporary preview URLs. This is NOT recommended to be used with list calls. Only use with=previ"
+        }
+      }
+    },
+    {
+      "name": "download_global_glossary",
+      "description": "Download account glossary.",
+      "method": "GET",
+      "path": "/glossary",
+      "params": {}
+    },
+    {
+      "name": "get_integrations_token",
+      "description": "Generate a new access token for MotaWord's integrations service",
+      "method": "GET",
+      "path": "/integrations/token",
+      "params": {}
+    }
+  ]
+}

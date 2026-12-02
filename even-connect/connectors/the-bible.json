@@ -1,0 +1,87 @@
+{
+  "id": "the-bible",
+  "name": "The Bible (API.Bible)",
+  "version": "0.1.0",
+  "category": "Books",
+  "base_url": "https://rest.api.bible/v1",
+  "docs": "https://docs.api.bible",
+  "use_case": "List the Bible translations your key can access and get details for one translation by its ID.",
+  "domain": "api.bible",
+  "aliases": [
+    "bible",
+    "scripture",
+    "bible translations",
+    "api.bible",
+    "verses"
+  ],
+  "key_guide": {
+    "url": "https://docs.api.bible/quick-start/authentication",
+    "steps": [
+      "Sign in to your API.Bible dashboard.",
+      "Copy your API key, shown in the top-right corner of the dashboard.",
+      "Keep the key private. It is sent in the api-key header."
+    ]
+  },
+  "verify": {
+    "tool": "list_bibles"
+  },
+  "connect_prompt": "Connect The Bible (API.Bible) to Even: call connect_begin(\"the-bible\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THE_BIBLE_API_KEY",
+    "in": "header",
+    "header": "api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_bibles",
+      "description": "List the Bible translations your API key can access, with optional language and name filters.",
+      "method": "GET",
+      "path": "/bibles",
+      "params": {
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 639-3 language code, for example eng."
+        },
+        "abbreviation": {
+          "type": "string",
+          "in": "query",
+          "description": "Bible abbreviation, for example NIV."
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Bible name search."
+        },
+        "ids": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated Bible IDs to return."
+        },
+        "include-full-details": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include copyright and promo info."
+        }
+      }
+    },
+    {
+      "name": "get_bible",
+      "description": "Get information about one Bible translation by its ID.",
+      "method": "GET",
+      "path": "/bibles/{bibleId}",
+      "params": {
+        "bibleId": {
+          "type": "string",
+          "in": "path",
+          "description": "The Bible ID of the translation."
+        }
+      },
+      "required": [
+        "bibleId"
+      ]
+    }
+  ]
+}

@@ -23,13 +23,21 @@ const RISKY = [
   /--force\b/,
   /\bchmod\s+-R\b/,
   />\s*\/dev\/sd/,
+  // Bulk deletes that do not say rm.
+  /\bgit\s+clean\b/,
+  /\bfind\b[^|;&]*\s-delete\b/,
+  /\bfind\b[^|;&]*-exec(?:dir)?\s+rm\b/,
 ]
 
 // curl with a request body (POST/PUT) gates as possible exfiltration — UNLESS
 // every URL in the command is the loopback Even bridge (agent-to-agent
 // delegation posts there; the bridge is token-gated and its dangerous routes
 // carry their own gates). Mirrors even-gate.mjs.
-const CURL_BODY = /\bcurl\b[^|]*\s-[A-Za-z]*d\b/
+// Any upload: -d/--data*/--json, -F/--form, -T/--upload-file, or an explicit
+// write method. wget's --post-*/--body-*/--method count the same.
+const CURL_BODY =
+  /\bcurl\b[^|;&]*(?:\s-[A-Za-z]*[dFT]\b|\s--(?:data(?:-[a-z]+)?|json|form(?:-string)?|upload-file)\b|\s(?:-X|--request)\s*['"]?(?:POST|PUT|PATCH|DELETE)\b)/i
+const WGET_BODY = /\bwget\b[^|;&]*\s--(?:post-(?:file|data)|body-(?:file|data)|method)\b/i
 const curlAllLocal = (cmd: string) => {
   const urls = cmd.match(/(?:https?:\/\/[^\s"']+|\$\{?EVEN_BROWSER_URL\}?[^\s"']*)/g) || []
   return (
@@ -43,10 +51,10 @@ const curlAllLocal = (cmd: string) => {
   )
 }
 const riskyBash = (cmd: string) =>
-  RISKY.some((r) => r.test(cmd)) || (CURL_BODY.test(cmd) && !curlAllLocal(cmd))
+  RISKY.some((r) => r.test(cmd)) || ((CURL_BODY.test(cmd) || WGET_BODY.test(cmd)) && !curlAllLocal(cmd))
 
 const RISKY_MCP =
-  /(?:^|_)(?:delete|drop|destroy|deploy|reset|truncate|execute_sql|apply_migration|merge_branch|pause|restore)(?:_|$)/i
+  /(?:^|_)(?:delete|drop|destroy|deploy|reset|truncate|execute_sql|apply_migration|merge_branch|pause|restore|forget|wipe)(?:_|$)/i
 
 function endpoint() {
   let url = process.env.EVEN_BROWSER_URL

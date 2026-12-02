@@ -1,0 +1,93 @@
+{
+  "id": "ai-gif-maker",
+  "name": "AI GIF Maker",
+  "version": "0.1.0",
+  "category": "photography",
+  "base_url": "https://aigifmaker.ai",
+  "docs": "https://aigifmaker.readthedocs.io/en/latest/http/",
+  "use_case": "Turn a text prompt into an animated GIF by submitting a generation task and polling its status until the GIF URL is ready.",
+  "domain": "aigifmaker.ai",
+  "aliases": [
+    "gif generator",
+    "animated gif",
+    "ai gif",
+    "text to gif",
+    "gif maker"
+  ],
+  "key_guide": {
+    "url": "https://aigifmaker.ai/settings/apikeys",
+    "steps": [
+      "Sign in to AI GIF Maker and open Settings, then API keys.",
+      "Create a new API key and copy it.",
+      "Store it as AIGIFMAKER_API_KEY. It is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect AI GIF Maker to Even: call connect_begin(\"ai-gif-maker\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AI_GIF_MAKER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "submit_gif_task",
+      "description": "Submit a text prompt to generate an animated GIF. Returns a task id to poll. Output format is set to gif in options.output_format.",
+      "method": "POST",
+      "path": "/api/ai/generate",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Text describing the GIF to generate."
+        },
+        "provider": {
+          "type": "string",
+          "in": "body",
+          "description": "Generation provider, for example openlux."
+        },
+        "mediaType": {
+          "type": "string",
+          "in": "body",
+          "description": "Media type, for example image."
+        },
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Model name, for example gif-maker-v1."
+        },
+        "scene": {
+          "type": "string",
+          "in": "body",
+          "description": "Scene, for example text-to-image."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "get_gif_task",
+      "description": "Check the status of a GIF generation task. Returns the GIF URL in images[0] when status is success.",
+      "method": "POST",
+      "path": "/api/ai/query",
+      "body": "json",
+      "params": {
+        "taskId": {
+          "type": "string",
+          "in": "body",
+          "description": "Task id returned by submit_gif_task (data.id)."
+        }
+      },
+      "required": [
+        "taskId"
+      ]
+    }
+  ]
+}

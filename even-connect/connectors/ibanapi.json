@@ -1,0 +1,75 @@
+{
+  "id": "ibanapi",
+  "name": "IBANAPI",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.ibanapi.com/v1",
+  "docs": "https://api.ibanapi.com/docs",
+  "use_case": "IBANAPI OpenApi documentation",
+  "domain": "ibanapi.com",
+  "aliases": [
+    "financial",
+    "ibanapi"
+  ],
+  "key_guide": {
+    "url": "https://api.ibanapi.com/docs",
+    "steps": [
+      "Sign in to IBANAPI and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_balance"
+  },
+  "connect_prompt": "Connect IBANAPI to Even: call connect_begin(\"ibanapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IBANAPI_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Get Account Balance (GET /balance)",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "validate_iban",
+      "description": "Validate IBAN (GET /validate)",
+      "method": "GET",
+      "path": "/validate",
+      "params": {
+        "iban": {
+          "type": "string",
+          "in": "query",
+          "description": "The IBAN"
+        }
+      },
+      "required": [
+        "iban"
+      ]
+    },
+    {
+      "name": "validate_ibanbasic",
+      "description": "Validate IBAN Basic (GET /validate-basic)",
+      "method": "GET",
+      "path": "/validate-basic",
+      "params": {
+        "iban": {
+          "type": "string",
+          "in": "query",
+          "description": "The IBAN"
+        }
+      },
+      "required": [
+        "iban"
+      ]
+    }
+  ]
+}

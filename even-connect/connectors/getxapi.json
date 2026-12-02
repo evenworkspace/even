@@ -1,0 +1,127 @@
+{
+  "id": "getxapi",
+  "name": "GetXAPI",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.getxapi.com",
+  "docs": "https://docs.getxapi.com",
+  "use_case": "Read X (Twitter) user profiles, timelines and tweet details, and run advanced tweet searches over REST.",
+  "domain": "getxapi.com",
+  "aliases": [
+    "twitter api",
+    "x api",
+    "tweets",
+    "twitter search",
+    "x data"
+  ],
+  "key_guide": {
+    "url": "https://getxapi.com/signup",
+    "steps": [
+      "Create an account with your email. It includes starter credits and needs no card.",
+      "Copy the API key from the dashboard after you sign in.",
+      "Paste the key here. It is sent as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key sent as Bearer token"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect GetXAPI to Even: call connect_begin(\"getxapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GETXAPI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get your GetXAPI account details and credit balance.",
+      "method": "GET",
+      "path": "/account/me",
+      "params": {}
+    },
+    {
+      "name": "get_user_info",
+      "description": "Get an X (Twitter) user profile by screen name.",
+      "method": "GET",
+      "path": "/twitter/user/info",
+      "params": {
+        "userName": {
+          "type": "string",
+          "in": "query",
+          "description": "Screen name without the @."
+        }
+      },
+      "required": [
+        "userName"
+      ]
+    },
+    {
+      "name": "get_user_tweets",
+      "description": "Get the recent tweets of an X (Twitter) user by screen name or numeric user id, with cursor paging.",
+      "method": "GET",
+      "path": "/twitter/user/tweets",
+      "params": {
+        "userName": {
+          "type": "string",
+          "in": "query",
+          "description": "Screen name without the @. Required if userId is not given."
+        },
+        "userId": {
+          "type": "string",
+          "in": "query",
+          "description": "Numeric user id. Faster than userName. Takes priority if both are given."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "next_cursor value from the previous response."
+        }
+      }
+    },
+    {
+      "name": "get_tweet_detail",
+      "description": "Get the details of one tweet by its id or x.com URL.",
+      "method": "GET",
+      "path": "/twitter/tweet/detail",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Tweet id, or the post's x.com URL."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search_tweets",
+      "description": "Run an advanced tweet search with X search operators, sorted by latest or top, with cursor paging.",
+      "method": "GET",
+      "path": "/twitter/tweet/advanced_search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query with advanced operators, URL-encoded."
+        },
+        "product": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest (default) or Top."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "next_cursor value from the previous response."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

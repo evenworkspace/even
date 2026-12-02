@@ -1,0 +1,192 @@
+{
+  "id": "visiblethread",
+  "name": "VisibleThread",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.visiblethread.com/api/v1",
+  "docs": "https://api.visiblethread.com/example",
+  "use_case": "Introduction The VisibleThread b API provides services for analyzing/searching documents and web pages.",
+  "domain": "visiblethread.com",
+  "aliases": [
+    "text",
+    "visiblethread"
+  ],
+  "key_guide": {
+    "url": "https://api.visiblethread.com/example",
+    "steps": [
+      "Sign in to VisibleThread and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_dictionaries"
+  },
+  "connect_prompt": "Connect VisibleThread to Even: call connect_begin(\"visiblethread\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VISIBLETHREAD_API_KEY",
+    "in": "header",
+    "header": "apiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_dictionaries",
+      "description": "Get your list of dictionaries",
+      "method": "GET",
+      "path": "/dictionaries",
+      "params": {}
+    },
+    {
+      "name": "get_webscans",
+      "description": "Get your list of scans (GET /webscans)",
+      "method": "GET",
+      "path": "/webscans",
+      "params": {}
+    },
+    {
+      "name": "get_documents",
+      "description": "Get your list of documents",
+      "method": "GET",
+      "path": "/documents",
+      "params": {}
+    },
+    {
+      "name": "get_scan_by_id",
+      "description": "Get data from a previously run scan",
+      "method": "GET",
+      "path": "/webscans/{scanId}",
+      "params": {
+        "scanId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Id of scan to fetch"
+        }
+      },
+      "required": [
+        "scanId"
+      ]
+    },
+    {
+      "name": "get_doc_by_id",
+      "description": "Get data from a previously submitted document",
+      "method": "GET",
+      "path": "/documents/{docId}",
+      "params": {
+        "docId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Id of document to fetch"
+        }
+      },
+      "required": [
+        "docId"
+      ]
+    },
+    {
+      "name": "run_scan",
+      "description": "Run a new scan (POST /webscans)",
+      "method": "POST",
+      "path": "/webscans",
+      "body": "json",
+      "params": {
+        "scanSettings": {
+          "type": "object",
+          "in": "body"
+        },
+        "title": {
+          "type": "string",
+          "in": "body"
+        },
+        "webUrls": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "title",
+        "webUrls"
+      ]
+    },
+    {
+      "name": "get_searches",
+      "description": "Get your list of searches",
+      "method": "GET",
+      "path": "/searches",
+      "params": {}
+    },
+    {
+      "name": "get_scan_url_by_id",
+      "description": "Gets data for a particular scan/webUrl",
+      "method": "GET",
+      "path": "/webscans/{scanId}/webUrls/{urlId}",
+      "params": {
+        "scanId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Id of scan"
+        },
+        "urlId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Id of url to fetch"
+        }
+      },
+      "required": [
+        "scanId",
+        "urlId"
+      ]
+    },
+    {
+      "name": "run_search",
+      "description": "Run a search (POST /searches)",
+      "method": "POST",
+      "path": "/searches",
+      "body": "json",
+      "params": {
+        "dictId": {
+          "type": "integer",
+          "in": "body"
+        },
+        "docId": {
+          "type": "integer",
+          "in": "body"
+        }
+      },
+      "required": [
+        "dictId",
+        "docId"
+      ]
+    },
+    {
+      "name": "get_search_results",
+      "description": "Gets search results for a particular document/dictionary",
+      "method": "GET",
+      "path": "/searches/{docId}/{dictionaryId}",
+      "params": {
+        "docId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Id of document"
+        },
+        "dictionaryId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Id of dictionary"
+        },
+        "matchingOnly": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Only returning paragraphs containing a match"
+        }
+      },
+      "required": [
+        "docId",
+        "dictionaryId",
+        "matchingOnly"
+      ]
+    }
+  ]
+}

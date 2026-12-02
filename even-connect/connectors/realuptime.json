@@ -1,0 +1,140 @@
+{
+  "id": "realuptime",
+  "name": "RealUptime",
+  "version": "0.1.0",
+  "category": "Development",
+  "base_url": "https://realuptime.io/api/v1",
+  "docs": "https://realuptime.io/docs/api",
+  "use_case": "List and create uptime monitors, and retrieve status pages, incidents, and notification channels for an account.",
+  "domain": "realuptime.io",
+  "aliases": [
+    "uptime monitoring",
+    "monitors",
+    "status pages",
+    "heartbeat",
+    "incidents"
+  ],
+  "key_guide": {
+    "url": "https://dashboard.realuptime.io/settings/api-keys",
+    "steps": [
+      "Log in to the RealUptime dashboard.",
+      "Open Settings and the API & MCP access section.",
+      "Generate a new API key and choose read or read_write scope.",
+      "Copy the key; it is shown only once."
+    ],
+    "key_hint": "ru_live_... (RealUptime API key)"
+  },
+  "verify": {
+    "tool": "list_checks"
+  },
+  "connect_prompt": "Connect RealUptime to Even: call connect_begin(\"realuptime\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REALUPTIME_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_checks",
+      "description": "List every monitor on the account, across all types.",
+      "method": "GET",
+      "path": "/checks"
+    },
+    {
+      "name": "get_check",
+      "description": "Get details of a single monitor by id.",
+      "method": "GET",
+      "path": "/checks/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The check id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "create_check",
+      "description": "Create an http monitor that is probed from selected regions.",
+      "method": "POST",
+      "path": "/checks",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Monitor name (max 200 chars)."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Target URL including scheme, e.g. https://api.example.com."
+        },
+        "intervalSeconds": {
+          "type": "integer",
+          "in": "body",
+          "description": "Check interval in seconds, defaults to 60."
+        },
+        "regions": {
+          "type": "array",
+          "in": "body",
+          "description": "Region codes to probe from, e.g. iad, sjc, fra, nrt."
+        },
+        "latencyThresholdMs": {
+          "type": "integer",
+          "in": "body",
+          "description": "Optional degraded-above threshold in milliseconds."
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ]
+    },
+    {
+      "name": "list_status_pages",
+      "description": "List status pages on the account.",
+      "method": "GET",
+      "path": "/status-pages"
+    },
+    {
+      "name": "get_status_page",
+      "description": "Get details of a single status page by id.",
+      "method": "GET",
+      "path": "/status-pages/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The status page id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_incidents",
+      "description": "List incidents on the account.",
+      "method": "GET",
+      "path": "/incidents"
+    },
+    {
+      "name": "list_notification_channels",
+      "description": "List the alert notification channels on the account.",
+      "method": "GET",
+      "path": "/notification-channels"
+    },
+    {
+      "name": "list_maintenance_windows",
+      "description": "List maintenance windows on the account.",
+      "method": "GET",
+      "path": "/maintenance"
+    }
+  ]
+}

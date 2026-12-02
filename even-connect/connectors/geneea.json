@@ -1,0 +1,458 @@
+{
+  "id": "geneea",
+  "name": "Geneea Natural Language Processing",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.geneea.com",
+  "docs": "https://api.geneea.com/api-docs?group=s1",
+  "use_case": "Authentication For all calls, supply your API key.",
+  "domain": "geneea.com",
+  "aliases": [
+    "text",
+    "geneea",
+    "natural",
+    "language",
+    "processing"
+  ],
+  "key_guide": {
+    "url": "https://api.geneea.com/api-docs?group=s1",
+    "steps": [
+      "Sign in to Geneea Natural Language Processing and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_info"
+  },
+  "connect_prompt": "Connect Geneea Natural Language Processing to Even: call connect_begin(\"geneea\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GENEEA_API_KEY",
+    "in": "query",
+    "query": "user_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_info",
+      "description": "Information about current user account",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "correction_get",
+      "description": "Performs text correction (diacritization) on the given document",
+      "method": "GET",
+      "path": "/s1/correction",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "document ID"
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "raw document text"
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "document URL"
+        },
+        "extractor": {
+          "type": "string",
+          "in": "query",
+          "description": "document extractor"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "document language"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "status",
+      "description": "Gets status of the Interpretor service",
+      "method": "GET",
+      "path": "/status",
+      "params": {}
+    },
+    {
+      "name": "entities_get",
+      "description": "Performs named-entity recognition on the given document",
+      "method": "GET",
+      "path": "/s1/entities",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "document ID"
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "raw document text"
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "document URL"
+        },
+        "extractor": {
+          "type": "string",
+          "in": "query",
+          "description": "document extractor"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "document language"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "lemmatize_get",
+      "description": "Performs lemmatization on the given document",
+      "method": "GET",
+      "path": "/s1/lemmatize",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "document ID"
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "raw document text"
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "document URL"
+        },
+        "extractor": {
+          "type": "string",
+          "in": "query",
+          "description": "document extractor"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "document language"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "sentiment_get",
+      "description": "Performs sentiment analysis on the given document",
+      "method": "GET",
+      "path": "/s1/sentiment",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "document ID"
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "raw document text"
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "document URL"
+        },
+        "extractor": {
+          "type": "string",
+          "in": "query",
+          "description": "document extractor"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "document language"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "topic_get",
+      "description": "Performs topic detection on the given document",
+      "method": "GET",
+      "path": "/s1/topic",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "document ID"
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "raw document text"
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "document URL"
+        },
+        "extractor": {
+          "type": "string",
+          "in": "query",
+          "description": "document extractor"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "document language"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "correction_post",
+      "description": "Performs text correction (diacritization) on the given document",
+      "method": "POST",
+      "path": "/s1/correction",
+      "body": "json",
+      "params": {
+        "extractor": {
+          "type": "string",
+          "in": "body",
+          "description": "optional Text extractor to be used when analyzing HTML document"
+        },
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "Unique identifier of the document, it's optional"
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "optional The language of the document, auto-detection will be used if omitted"
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "optional Additional options for the internal modules (key-value pairs)"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "body",
+          "description": "optional Indicates whether to return the source text within the response object"
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The raw text to be analyzed, mutually exclusive with the 'url' parameter"
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of a document to be analysed, mutually exclusive with the 'text' parameter"
+        }
+      }
+    },
+    {
+      "name": "entities_post",
+      "description": "Performs named-entity recognition on the given document",
+      "method": "POST",
+      "path": "/s1/entities",
+      "body": "json",
+      "params": {
+        "extractor": {
+          "type": "string",
+          "in": "body",
+          "description": "optional Text extractor to be used when analyzing HTML document"
+        },
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "Unique identifier of the document, it's optional"
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "optional The language of the document, auto-detection will be used if omitted"
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "optional Additional options for the internal modules (key-value pairs)"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "body",
+          "description": "optional Indicates whether to return the source text within the response object"
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The raw text to be analyzed, mutually exclusive with the 'url' parameter"
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of a document to be analysed, mutually exclusive with the 'text' parameter"
+        }
+      }
+    },
+    {
+      "name": "lemmatize_post",
+      "description": "Performs lemmatization on the given document",
+      "method": "POST",
+      "path": "/s1/lemmatize",
+      "body": "json",
+      "params": {
+        "extractor": {
+          "type": "string",
+          "in": "body",
+          "description": "optional Text extractor to be used when analyzing HTML document"
+        },
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "Unique identifier of the document, it's optional"
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "optional The language of the document, auto-detection will be used if omitted"
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "optional Additional options for the internal modules (key-value pairs)"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "body",
+          "description": "optional Indicates whether to return the source text within the response object"
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The raw text to be analyzed, mutually exclusive with the 'url' parameter"
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of a document to be analysed, mutually exclusive with the 'text' parameter"
+        }
+      }
+    },
+    {
+      "name": "sentiment_post",
+      "description": "Performs sentiment analysis on the given document",
+      "method": "POST",
+      "path": "/s1/sentiment",
+      "body": "json",
+      "params": {
+        "extractor": {
+          "type": "string",
+          "in": "body",
+          "description": "optional Text extractor to be used when analyzing HTML document"
+        },
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "Unique identifier of the document, it's optional"
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "optional The language of the document, auto-detection will be used if omitted"
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "optional Additional options for the internal modules (key-value pairs)"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "body",
+          "description": "optional Indicates whether to return the source text within the response object"
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The raw text to be analyzed, mutually exclusive with the 'url' parameter"
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of a document to be analysed, mutually exclusive with the 'text' parameter"
+        }
+      }
+    },
+    {
+      "name": "topic_post",
+      "description": "Performs topic detection on the given document",
+      "method": "POST",
+      "path": "/s1/topic",
+      "body": "json",
+      "params": {
+        "extractor": {
+          "type": "string",
+          "in": "body",
+          "description": "optional Text extractor to be used when analyzing HTML document"
+        },
+        "id": {
+          "type": "string",
+          "in": "body",
+          "description": "Unique identifier of the document, it's optional"
+        },
+        "language": {
+          "type": "string",
+          "in": "body",
+          "description": "optional The language of the document, auto-detection will be used if omitted"
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "optional Additional options for the internal modules (key-value pairs)"
+        },
+        "returnTextInfo": {
+          "type": "boolean",
+          "in": "body",
+          "description": "optional Indicates whether to return the source text within the response object"
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The raw text to be analyzed, mutually exclusive with the 'url' parameter"
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of a document to be analysed, mutually exclusive with the 'text' parameter"
+        }
+      }
+    }
+  ]
+}

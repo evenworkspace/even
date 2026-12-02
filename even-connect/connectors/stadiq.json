@@ -1,0 +1,91 @@
+{
+  "id": "stadiq",
+  "name": "Stadiq",
+  "version": "0.1.0",
+  "category": "Transportation",
+  "base_url": "https://stadiq.app/api/v1",
+  "docs": "https://stadiq.app/developers",
+  "use_case": "Look up road works and transit disruptions near a point in Antwerp and Flanders, and GIPOD roadworks history on API plans.",
+  "domain": "stadiq.app",
+  "aliases": [
+    "road works",
+    "transit disruptions",
+    "flanders",
+    "antwerp",
+    "traffic"
+  ],
+  "key_guide": {
+    "url": "https://stadiq.app/developers",
+    "steps": [
+      "Enter your email on the developers page to get a sign-in link.",
+      "Open the sign-in link within 15 minutes, then create your key.",
+      "Copy the key. It is shown only once.",
+      "Send it as a Bearer token. The free Developer plan allows 100 calls per day."
+    ],
+    "key_hint": "sq_live_..."
+  },
+  "connect_prompt": "Connect Stadiq to Even: call connect_begin(\"stadiq\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STADIQ_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_disruptions",
+      "description": "List road works and transit disruptions near a point in Flanders.",
+      "method": "GET",
+      "path": "/disruptions",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude inside Flanders."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude inside Flanders."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "get_roadworks_history",
+      "description": "Get GIPOD roadworks history near a point since a date (API plan only).",
+      "method": "GET",
+      "path": "/history",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude inside Flanders."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude inside Flanders."
+        },
+        "radius_m": {
+          "type": "integer",
+          "in": "query",
+          "description": "Radius in meters, up to 1000."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date as YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    }
+  ]
+}

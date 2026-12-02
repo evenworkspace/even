@@ -24,6 +24,8 @@ fn main() {
         println!("cargo:rerun-if-changed=idle.m");
         println!("cargo:rerun-if-changed=wake.m");
         println!("cargo:rerun-if-changed=mouse_track.m");
+        println!("cargo:rerun-if-changed=passkeys.m");
+        println!("cargo:rerun-if-changed=pwsave.m");
         println!("cargo:rerun-if-changed=Even.info.plist");
         cc::Build::new()
             .file("snapshot.m")
@@ -40,6 +42,8 @@ fn main() {
             .file("idle.m")
             .file("wake.m")
             .file("mouse_track.m")
+            .file("passkeys.m")
+            .file("pwsave.m")
             .flag("-fobjc-arc")
             .compile("even_native");
         println!("cargo:rustc-link-lib=framework=WebKit");
@@ -49,6 +53,8 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         // tor_proxy.m: nw_proxy_config_* for per-tab Tor SOCKS credentials.
         println!("cargo:rustc-link-lib=framework=Network");
+        // passkeys.m: Touch ID / password confirmation for Even Passkeys.
+        println!("cargo:rustc-link-lib=framework=LocalAuthentication");
     }
     tauri_build::build()
 }

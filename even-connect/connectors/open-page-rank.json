@@ -1,0 +1,92 @@
+{
+  "id": "open-page-rank",
+  "name": "Open Page Rank",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://openpagerank.keywordseverywhere.com",
+  "docs": "https://keywordseverywhere.com/openpagerank/docs",
+  "use_case": "Get the current Open Page Rank score and monthly history for up to 100 domains in one call.",
+  "domain": "keywordseverywhere.com",
+  "aliases": [
+    "page rank",
+    "pagerank",
+    "domain authority",
+    "seo",
+    "backlink score"
+  ],
+  "key_guide": {
+    "url": "https://keywordseverywhere.com/account/openpagerank",
+    "steps": [
+      "Sign in to your Keywords Everywhere account.",
+      "Open the Open Page Rank tab of your account.",
+      "Create an Open Page Rank API key.",
+      "Copy it (starts with opr_live_); free keys are bound to one IP address."
+    ],
+    "key_hint": "opr_live_... (Open Page Rank API key)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Open Page Rank to Even: call connect_begin(\"open-page-rank\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPEN_PAGE_RANK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_domains",
+      "description": "Return the current score and monthly history for up to 100 domains.",
+      "method": "POST",
+      "path": "/v1/domains/bulk",
+      "body": "json",
+      "params": {
+        "domains": {
+          "type": "array",
+          "in": "body",
+          "description": "Up to 100 unique domains, hostnames or URLs."
+        },
+        "include_history": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Include monthly history (default true)."
+        }
+      },
+      "required": [
+        "domains"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Return your plan tier and how many domains you have left this month.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "get_health",
+      "description": "Return service status and the current data release. No authentication.",
+      "method": "GET",
+      "path": "/v1/health",
+      "params": {}
+    },
+    {
+      "name": "lookup_domains_legacy",
+      "description": "Look up scores with the legacy DomCop response shape.",
+      "method": "GET",
+      "path": "/api/v1.0/getPageRank",
+      "params": {
+        "domains": {
+          "type": "array",
+          "in": "query",
+          "description": "Domains to look up, as domains[] query parameters."
+        }
+      },
+      "required": [
+        "domains"
+      ]
+    }
+  ]
+}

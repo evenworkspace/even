@@ -1,0 +1,145 @@
+{
+  "id": "zornade",
+  "name": "Zornade",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.zornade.com/api/v2",
+  "docs": "https://app.zornade.com/api/",
+  "use_case": "Geocode Italian addresses, reverse geocode coordinates, look up cadastral parcels, and list provinces and municipalities for Italy.",
+  "domain": "zornade.com",
+  "aliases": [
+    "italy geocoding",
+    "cadastre",
+    "parcels",
+    "catasto",
+    "italian addresses"
+  ],
+  "key_guide": {
+    "url": "https://app.zornade.com/",
+    "steps": [
+      "Register for free at https://app.zornade.com.",
+      "Open the API section and create a token with the scopes you need (geocoding:read, parcels:read, admin_data:read).",
+      "Copy the token. Each account can have up to 5 active tokens."
+    ],
+    "key_hint": "zrn_... (Zornade token)"
+  },
+  "verify": {
+    "tool": "list_provinces"
+  },
+  "connect_prompt": "Connect Zornade to Even: call connect_begin(\"zornade\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ZORNADE_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "geocode_search",
+      "description": "Geocode an Italian address or place name to coordinates.",
+      "method": "GET",
+      "path": "/geocode/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Address or place name to geocode."
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional city to narrow the search."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum results (up to 50)."
+        }
+      }
+    },
+    {
+      "name": "reverse_geocode",
+      "description": "Find the nearest address to a latitude and longitude in Italy.",
+      "method": "GET",
+      "path": "/geocode/reverse",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        },
+        "radius": {
+          "type": "integer",
+          "in": "query",
+          "description": "Search radius in meters (max 500)."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "locate_parcel",
+      "description": "Find the cadastral parcel at a point in Italy.",
+      "method": "GET",
+      "path": "/parcels/locate",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "get_parcel",
+      "description": "Get full details of a cadastral parcel by its id, with optional sections such as basic, risk and valuation.",
+      "method": "GET",
+      "path": "/parcels/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Parcel fid or gml_id."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated sections, for example basic,risk,valuation."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_provinces",
+      "description": "List Italian provinces, optionally filtered by region.",
+      "method": "GET",
+      "path": "/admin/provinces",
+      "params": {
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional region name to filter by."
+        }
+      }
+    }
+  ]
+}

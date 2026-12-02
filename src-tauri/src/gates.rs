@@ -462,9 +462,15 @@ pub fn install_gate_hook() {
     // Bash. Read-only tools (Read/Glob/Grep) don't prompt, so we skip them to
     // avoid spawning the hook on every file read.
     let want_matcher = "Bash|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|mcp__.*";
+    // Claude Code kills a hook after its own default timeout (60s) and then
+    // falls back to its normal permission flow, which in a non-interactive run
+    // means "denied": an approval given from the phone a minute later was lost.
+    // The hook must be allowed to wait as long as Even's gate does.
+    let hook_timeout_s = timeout_ms() / 1000 + 60;
     let already = arr.iter().any(|e| {
         e.to_string().contains("even-gate.mjs")
             && e.get("matcher").and_then(|m| m.as_str()) == Some(want_matcher)
+            && e.pointer("/hooks/0/timeout").and_then(|t| t.as_u64()) == Some(hook_timeout_s)
     });
     if already {
         return;
@@ -473,7 +479,7 @@ pub fn install_gate_hook() {
     arr.retain(|e| !e.to_string().contains("even-gate.mjs"));
     arr.push(json!({
         "matcher": want_matcher,
-        "hooks": [ { "type": "command", "command": format!("node {script_path}") } ]
+        "hooks": [ { "type": "command", "command": format!("node {script_path}"), "timeout": hook_timeout_s } ]
     }));
     if let Ok(s) = serde_json::to_string_pretty(&settings) {
         let _ = std::fs::write(&settings_path, s);

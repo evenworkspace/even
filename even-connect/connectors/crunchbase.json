@@ -1,0 +1,81 @@
+{
+  "id": "crunchbase",
+  "name": "Crunchbase",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.crunchbase.com/v4/data",
+  "docs": "https://data.crunchbase.com/docs",
+  "use_case": "Look up a company's profile by its permalink and search organizations by name, location or industry to find funding and firmographic details.",
+  "domain": "crunchbase.com",
+  "aliases": [
+    "funding",
+    "companies",
+    "startups",
+    "venture",
+    "firmographics"
+  ],
+  "key_guide": {
+    "url": "https://www.crunchbase.com/account/integrations/crunchbase-api",
+    "steps": [
+      "Sign in to Crunchbase with an account that has API access.",
+      "Open Crunchbase API integrations at crunchbase.com/account/integrations/crunchbase-api.",
+      "Click 'Show Key' and copy the key.",
+      "If you have no API access, request it through the Crunchbase data licensing page."
+    ],
+    "key_hint": "Crunchbase user key (sent in the X-cb-user-key header)"
+  },
+  "connect_prompt": "Connect Crunchbase to Even: call connect_begin(\"crunchbase\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRUNCHBASE_API_KEY",
+    "in": "header",
+    "header": "X-cb-user-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_organization",
+      "description": "Get an organization's profile by its Crunchbase permalink or UUID, choosing which fields to return.",
+      "method": "GET",
+      "path": "/entities/organizations/{entity_id}",
+      "params": {
+        "entity_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Organization permalink (e.g. crunchbase) or UUID."
+        },
+        "field_ids": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated field ids to return, e.g. identifier,short_description,website_url."
+        }
+      },
+      "required": [
+        "entity_id"
+      ]
+    },
+    {
+      "name": "search_organizations",
+      "description": "Search Crunchbase organizations with filter predicates and return the requested fields for each match.",
+      "method": "POST",
+      "path": "/searches/organizations",
+      "body": "json",
+      "params": {
+        "field_ids": {
+          "type": "array",
+          "in": "body",
+          "description": "Required array of field ids to return for each matching organization, e.g. [\"identifier\",\"short_description\"]."
+        },
+        "query": {
+          "type": "array",
+          "in": "body",
+          "description": "Required array of filter predicates, e.g. a field_id and operator with values."
+        }
+      },
+      "required": [
+        "field_ids",
+        "query"
+      ]
+    }
+  ]
+}

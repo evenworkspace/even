@@ -1,0 +1,97 @@
+{
+  "id": "fxnewsbias",
+  "name": "FXNewsBias",
+  "version": "0.1.0",
+  "category": "Finance",
+  "base_url": "https://fxnewsbias.com",
+  "docs": "https://fxnewsbias.com/developers",
+  "use_case": "Read AI-scored news sentiment for the 8 major forex currencies, refreshed every 3 hours, and sentiment history on Pro plans.",
+  "domain": "fxnewsbias.com",
+  "aliases": [
+    "forex sentiment",
+    "currency sentiment",
+    "fx news",
+    "forex news bias",
+    "currency news"
+  ],
+  "key_guide": {
+    "url": "https://fxnewsbias.com/register",
+    "steps": [
+      "Create a free account at fxnewsbias.com/register and sign in.",
+      "Open the Developer API page and click Create my API key.",
+      "Copy the key right away. It is shown once.",
+      "Send it as a Bearer token. Free keys allow 25 requests a day."
+    ],
+    "key_hint": "fxnb_live_..."
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect FXNewsBias to Even: call connect_begin(\"fxnewsbias\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FXNEWSBIAS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_sentiment",
+      "description": "Get the latest news sentiment for the 8 major currencies.",
+      "method": "GET",
+      "path": "/api/v1/sentiment",
+      "params": {}
+    },
+    {
+      "name": "get_sentiment_history",
+      "description": "Get sentiment history for one currency over a date range (Pro plans).",
+      "method": "GET",
+      "path": "/api/v1/sentiment/history",
+      "params": {
+        "currency": {
+          "type": "string",
+          "in": "query",
+          "description": "One of the 8 major currencies."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date as YYYY-MM-DD."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date as YYYY-MM-DD. Default today (UTC)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Rows to return, 1 to 5000. Default 500."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Paging offset. Default 0."
+        }
+      },
+      "required": [
+        "currency"
+      ]
+    },
+    {
+      "name": "get_markets",
+      "description": "Get the latest read for each market that has one (Pro plans).",
+      "method": "GET",
+      "path": "/api/v1/markets",
+      "params": {}
+    },
+    {
+      "name": "get_usage",
+      "description": "Show your API tier, daily allowance and calls spent today.",
+      "method": "GET",
+      "path": "/api/v1/usage",
+      "params": {}
+    }
+  ]
+}

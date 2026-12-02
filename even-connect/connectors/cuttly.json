@@ -1,0 +1,81 @@
+{
+  "id": "cuttly",
+  "name": "Cutt.ly",
+  "version": "0.1.0",
+  "category": "url-shorteners",
+  "base_url": "https://cutt.ly",
+  "docs": "https://cutt.ly/api-documentation/cuttly-links-api",
+  "use_case": "Shorten a long URL, and read click statistics for a short link you own.",
+  "domain": "cutt.ly",
+  "aliases": [
+    "url shortener",
+    "short links",
+    "link shortener",
+    "cuttly",
+    "short url"
+  ],
+  "key_guide": {
+    "url": "https://cutt.ly/api-documentation/cuttly-links-api",
+    "steps": [
+      "Sign in to your Cutt.ly account (registered users only).",
+      "Open the Edit Account page and copy your API key.",
+      "Store it as CUTTLY_API_KEY. The key is sent as the key query parameter."
+    ],
+    "key_hint": "API key from the Edit Account page"
+  },
+  "verify": {
+    "tool": "link_stats"
+  },
+  "connect_prompt": "Connect Cutt.ly to Even: call connect_begin(\"cuttly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CUTTLY_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "shorten_link",
+      "description": "Shorten a long URL with Cutt.ly and optionally give the link a custom name.",
+      "method": "GET",
+      "path": "/api/api.php",
+      "params": {
+        "short": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL to shorten. Must be URL-encoded."
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional custom alias for the short link."
+        },
+        "noTitle": {
+          "type": "integer",
+          "in": "query",
+          "description": "Set to 1 to skip page-title lookup for a faster response."
+        }
+      },
+      "required": [
+        "short"
+      ]
+    },
+    {
+      "name": "link_stats",
+      "description": "Get click statistics for one of your Cutt.ly short links.",
+      "method": "GET",
+      "path": "/api/api.php",
+      "params": {
+        "stats": {
+          "type": "string",
+          "in": "query",
+          "description": "The short link to get statistics for."
+        }
+      },
+      "required": [
+        "stats"
+      ]
+    }
+  ]
+}

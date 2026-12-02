@@ -1,0 +1,90 @@
+{
+  "id": "geodatasource",
+  "name": "GeoDataSource",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.geodatasource.com",
+  "docs": "https://www.geodatasource.com/web-service",
+  "use_case": "Find the nearest city, or all cities within 20 km, for a latitude and longitude pair.",
+  "domain": "geodatasource.com",
+  "aliases": [
+    "reverse geocoding",
+    "nearest city",
+    "city lookup",
+    "coordinates to city",
+    "geolocation"
+  ],
+  "key_guide": {
+    "url": "https://www.geodatasource.com/login",
+    "steps": [
+      "Log in or create a free account at https://www.geodatasource.com/login (the free plan includes 500 credits).",
+      "Open My Account at https://www.geodatasource.com/profile and copy your API key.",
+      "Paste the key when Even asks. It is sent as the key query parameter."
+    ],
+    "key_hint": "GeoDataSource API key"
+  },
+  "connect_prompt": "Connect GeoDataSource to Even: call connect_begin(\"geodatasource\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GEODATASOURCE_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "nearest_city",
+      "description": "Get the nearest city to a latitude and longitude pair.",
+      "method": "GET",
+      "path": "/v2/city",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json (default) or xml."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "nearest_cities",
+      "description": "List the cities within about 20 km of a latitude and longitude pair.",
+      "method": "GET",
+      "path": "/v2/cities",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json (default) or xml."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "id": "instantly",
+  "name": "Instantly",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.instantly.ai/api/v2",
+  "docs": "https://developer.instantly.ai",
+  "use_case": "List cold-email campaigns and their status, look up sending accounts, and search leads by campaign, list or status.",
+  "domain": "instantly.ai",
+  "aliases": [
+    "cold email",
+    "outreach",
+    "email campaigns",
+    "sales",
+    "leads"
+  ],
+  "key_guide": {
+    "url": "https://developer.instantly.ai/quickstart.md",
+    "steps": [
+      "Sign in to your Instantly workspace.",
+      "Open the API settings and create a new API v2 key.",
+      "Select the scopes the key needs (for example campaigns:read, leads:read, accounts:read).",
+      "Copy the key; it is used as a bearer token."
+    ],
+    "key_hint": "API v2 key from your Instantly workspace"
+  },
+  "verify": {
+    "tool": "list_campaigns"
+  },
+  "connect_prompt": "Connect Instantly to Even: call connect_begin(\"instantly\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INSTANTLY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_campaigns",
+      "description": "List campaigns in the workspace, with optional name search and status filter.",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return (1-100)."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search by campaign name."
+        },
+        "status": {
+          "type": "number",
+          "in": "query",
+          "description": "Filter by campaign status code."
+        },
+        "sort_order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction: asc or desc (default desc)."
+        }
+      }
+    },
+    {
+      "name": "get_account",
+      "description": "Get a sending account by its email address.",
+      "method": "GET",
+      "path": "/accounts/{email}",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "path",
+          "description": "The email of the account to get."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "list_leads",
+      "description": "Search and list leads, optionally filtered by campaign, list, status or search text.",
+      "method": "POST",
+      "path": "/leads/list",
+      "body": "json",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "body",
+          "description": "Matches email and profile fields such as name, company and job title."
+        },
+        "campaign": {
+          "type": "string",
+          "in": "body",
+          "description": "Campaign ID (UUID) to filter leads by."
+        },
+        "list_id": {
+          "type": "string",
+          "in": "body",
+          "description": "List ID (UUID) to filter leads by."
+        },
+        "filter": {
+          "type": "string",
+          "in": "body",
+          "description": "Filter by status or activity, e.g. contacted, replied, bounced, interested."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of items to return (1-100)."
+        },
+        "starting_after": {
+          "type": "string",
+          "in": "body",
+          "description": "Pagination cursor from next_starting_after of the previous response."
+        }
+      }
+    }
+  ]
+}

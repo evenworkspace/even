@@ -1,0 +1,195 @@
+{
+  "id": "allscreenshots",
+  "name": "AllScreenshots",
+  "version": "0.1.0",
+  "category": "screenshots",
+  "base_url": "https://api.allscreenshots.com",
+  "docs": "https://docs.allscreenshots.com",
+  "use_case": "Capture website screenshots and PDFs, and extract HTML, Markdown and JSON from a page in a single call.",
+  "domain": "allscreenshots.com",
+  "aliases": [
+    "screenshots",
+    "web capture",
+    "pdf",
+    "crawler",
+    "browser automation"
+  ],
+  "key_guide": {
+    "url": "https://dashboard.allscreenshots.com",
+    "steps": [
+      "Sign up at allscreenshots.com with email or GitHub.",
+      "Open the dashboard and create an API key.",
+      "Copy the key; it is shown only once."
+    ],
+    "key_hint": "sent as the X-API-Key header"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect AllScreenshots to Even: call connect_begin(\"allscreenshots\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ALLSCREENSHOTS_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "capture_screenshot",
+      "description": "Capture a website as a PNG, JPEG, WebP or PDF image.",
+      "method": "POST",
+      "path": "/v1/screenshots",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The URL to capture. Must start with http:// or https://."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: png, jpeg, webp, or pdf."
+        },
+        "fullPage": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture the full scrollable page instead of just the viewport."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Emulate prefers-color-scheme dark."
+        },
+        "responseType": {
+          "type": "string",
+          "in": "body",
+          "description": "Response format: binary, base64, or url."
+        },
+        "blockAds": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Block ad networks. Defaults to true."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "capture_async",
+      "description": "Queue a screenshot capture to run in the background.",
+      "method": "POST",
+      "path": "/v1/screenshots/async",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The URL to capture. Must start with http:// or https://."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: png, jpeg, webp, or pdf."
+        },
+        "fullPage": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture the full scrollable page."
+        },
+        "darkMode": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Emulate prefers-color-scheme dark."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_job",
+      "description": "Get the status and progress of an async screenshot job.",
+      "method": "GET",
+      "path": "/v1/screenshots/jobs/{jobId}",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "Async job id."
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "get_job_result",
+      "description": "Retrieve the output image of a completed async screenshot job.",
+      "method": "GET",
+      "path": "/v1/screenshots/jobs/{jobId}/result",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "Async job id."
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "crawl_website",
+      "description": "Start a crawl that captures every page of a website.",
+      "method": "POST",
+      "path": "/v1/crawls",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Starting URL for the crawl."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_crawl",
+      "description": "Poll the status and progress of a website crawl.",
+      "method": "GET",
+      "path": "/v1/crawls/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Crawl id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Read current account usage and quota information.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "list_schedules",
+      "description": "List scheduled screenshot captures on the account.",
+      "method": "GET",
+      "path": "/v1/schedules",
+      "params": {}
+    }
+  ]
+}

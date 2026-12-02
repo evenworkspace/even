@@ -1,0 +1,124 @@
+{
+  "id": "green-screen-memes",
+  "name": "Green Screen Memes",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://api.greenscreenmemes.app",
+  "docs": "https://api.greenscreenmemes.app/docs",
+  "use_case": "Search and browse green-screen meme clips by keyword, tag or background color, list collections and trending clips, and check monthly usage.",
+  "domain": "greenscreenmemes.app",
+  "aliases": [
+    "memes",
+    "green screen",
+    "reaction clips",
+    "gifs",
+    "video clips"
+  ],
+  "key_guide": {
+    "url": "https://api.greenscreenmemes.app/dashboard",
+    "steps": [
+      "Open the dashboard from the 'Get a key' link in the API docs.",
+      "Sign in and create an API key.",
+      "Copy the key; live keys start with gsm_live_.",
+      "Paste it into Even; it is sent as a Bearer token."
+    ],
+    "key_hint": "gsm_live_..."
+  },
+  "verify": {
+    "tool": "list_collections"
+  },
+  "connect_prompt": "Connect Green Screen Memes to Even: call connect_begin(\"green-screen-memes\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GREEN_SCREEN_MEMES_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_green_screens",
+      "description": "Search green-screen meme clips by words, tag, background color or update time.",
+      "method": "GET",
+      "path": "/v1/memes",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search words; every word must match the name, a tag or the description."
+        },
+        "tag": {
+          "type": "string",
+          "in": "query",
+          "description": "Only clips with this tag."
+        },
+        "color": {
+          "type": "string",
+          "in": "query",
+          "description": "Background color: green, blue, red or none."
+        },
+        "updatedSince": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 time; only clips added or changed after it."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, 1 to 100, default 24."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "nextCursor from the previous page."
+        }
+      }
+    },
+    {
+      "name": "get_green_screen",
+      "description": "Get one green-screen meme clip by its ID.",
+      "method": "GET",
+      "path": "/v1/memes/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The green screen ID, URL-encoded."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_trending_green_screens",
+      "description": "List trending green-screen meme clips.",
+      "method": "GET",
+      "path": "/v1/trending",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, 1 to 100, default 24."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "nextCursor from the previous page."
+        }
+      }
+    },
+    {
+      "name": "list_collections",
+      "description": "List the meme collections available in the library.",
+      "method": "GET",
+      "path": "/v1/collections"
+    },
+    {
+      "name": "get_usage",
+      "description": "Get this month's API usage for the current key.",
+      "method": "GET",
+      "path": "/v1/usage"
+    }
+  ]
+}

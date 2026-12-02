@@ -1,0 +1,112 @@
+{
+  "id": "registerwire",
+  "name": "RegisterWire",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.registerwire.uk",
+  "docs": "https://www.registerwire.uk/docs/reference.html",
+  "use_case": "Watch UK companies and poll the latest Companies House change events on your watchlist.",
+  "domain": "registerwire.uk",
+  "aliases": [
+    "companies house",
+    "company alerts",
+    "uk companies",
+    "kyc monitoring"
+  ],
+  "key_guide": {
+    "url": "https://www.registerwire.uk/signup.html",
+    "steps": [
+      "Sign up with your email on the RegisterWire sign-up page.",
+      "Click the verification link in the email you receive.",
+      "Copy the API key shown once and store it as REGISTERWIRE_API_KEY."
+    ],
+    "key_hint": "API key shown once at sign-up"
+  },
+  "verify": {
+    "tool": "get_subscription"
+  },
+  "connect_prompt": "Connect RegisterWire to Even: call connect_begin(\"registerwire\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REGISTERWIRE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "get_subscription",
+      "description": "Return the subscription and plan details for the authenticated account.",
+      "method": "GET",
+      "path": "/v1/subscription",
+      "params": {}
+    },
+    {
+      "name": "list_updates",
+      "description": "List new company register changes since the last poll or a given cursor.",
+      "method": "GET",
+      "path": "/v1/updates",
+      "params": {
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Opaque nextCursor from an earlier response, or the last processed update id."
+        }
+      }
+    },
+    {
+      "name": "add_watchlist_company",
+      "description": "Add a UK company to the watchlist by its Companies House number.",
+      "method": "POST",
+      "path": "/v1/watchlist",
+      "body": "json",
+      "params": {
+        "companyNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "Companies House company number, for example 01234567."
+        }
+      },
+      "required": [
+        "companyNumber"
+      ]
+    },
+    {
+      "name": "register_webhook",
+      "description": "Register an HTTPS URL that receives signed change events in real time.",
+      "method": "POST",
+      "path": "/v1/webhooks",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public HTTPS endpoint to receive event deliveries."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "fire_test_event",
+      "description": "Fire a real, correctly signed test event for a watched company.",
+      "method": "POST",
+      "path": "/v1/test-events",
+      "body": "json",
+      "params": {
+        "companyNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "Companies House number of a company on your watchlist."
+        }
+      },
+      "required": [
+        "companyNumber"
+      ]
+    }
+  ]
+}

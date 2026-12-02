@@ -1,0 +1,63 @@
+{
+  "id": "who-hosts-this",
+  "name": "Who Hosts This",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://www.who-hosts-this.com/APIEndpoint",
+  "docs": "https://www.who-hosts-this.com/Documentation",
+  "use_case": "Discover the hosting provider for any web site",
+  "domain": "who-hosts-this.com",
+  "aliases": [
+    "hosting",
+    "iot",
+    "tools",
+    "who",
+    "hosts",
+    "this"
+  ],
+  "key_guide": {
+    "url": "https://www.who-hosts-this.com/Documentation",
+    "steps": [
+      "Sign in to Who Hosts This and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect Who Hosts This to Even: call connect_begin(\"who-hosts-this\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WHO_HOSTS_THIS_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_detect",
+      "description": "Discover the hosting provider for a web site",
+      "method": "GET",
+      "path": "/Detect",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The url of the page to check"
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_status",
+      "description": "View usage details for the current billing period",
+      "method": "GET",
+      "path": "/Status",
+      "params": {}
+    }
+  ]
+}

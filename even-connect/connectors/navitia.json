@@ -1,0 +1,178 @@
+{
+  "id": "navitia",
+  "name": "Navitia",
+  "version": "0.1.0",
+  "category": "transportation",
+  "base_url": "https://api.navitia.io/v1",
+  "docs": "https://doc.navitia.io/",
+  "use_case": "Plan public transport journeys, search stops and places, find nearby transit stops, and list the transit coverages available for a region.",
+  "domain": "navitia.io",
+  "aliases": [
+    "public transport",
+    "journey planner",
+    "transit stops",
+    "transit routes",
+    "commute"
+  ],
+  "key_guide": {
+    "url": "https://doc.navitia.io/",
+    "steps": [
+      "Ask your public transport authority (PTA) for a Navitia token. Tokens are issued through the operator, not self-serve.",
+      "Wait up to 5 minutes after creation for the token to become active.",
+      "Paste the token here. It is sent as the HTTP Basic username with an empty password."
+    ],
+    "key_hint": "token used as the Basic username"
+  },
+  "verify": {
+    "tool": "list_coverages"
+  },
+  "connect_prompt": "Connect Navitia to Even: call connect_begin(\"navitia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "NAVITIA_API_KEY",
+    "username_label": "Navitia token (password left empty)"
+  },
+  "tools": [
+    {
+      "name": "list_coverages",
+      "description": "List the transit coverages (regions) available to your token.",
+      "method": "GET",
+      "path": "/coverage",
+      "params": {
+        "start_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number to start from."
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page."
+        }
+      }
+    },
+    {
+      "name": "search_journeys",
+      "description": "Plan public transport journeys between two points, given as lon;lat coordinates or object ids.",
+      "method": "GET",
+      "path": "/journeys",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Origin as lon;lat or an object id."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination as lon;lat or an object id."
+        },
+        "datetime": {
+          "type": "string",
+          "in": "query",
+          "description": "Time in ISO 8601 basic form YYYYMMDDTHHMM. Defaults to now."
+        },
+        "datetime_represents": {
+          "type": "string",
+          "in": "query",
+          "description": "departure (default) or arrival."
+        },
+        "traveler_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Traveler profile, for example standard or wheelchair."
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    {
+      "name": "search_places",
+      "description": "Autocomplete stops, addresses, administrative regions and points of interest in a coverage.",
+      "method": "GET",
+      "path": "/coverage/{region_id}/places",
+      "params": {
+        "region_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Coverage id, from list_coverages."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        },
+        "type[]": {
+          "type": "array",
+          "in": "query",
+          "description": "Place types: stop_area, address, administrative_region, poi."
+        }
+      },
+      "required": [
+        "region_id",
+        "q"
+      ]
+    },
+    {
+      "name": "places_nearby",
+      "description": "Find transit stops and points of interest near a coordinate within a coverage.",
+      "method": "GET",
+      "path": "/coverage/{region_id}/coords/{coords}/places_nearby",
+      "params": {
+        "region_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Coverage id, from list_coverages."
+        },
+        "coords": {
+          "type": "string",
+          "in": "path",
+          "description": "Coordinates as lon;lat."
+        },
+        "distance": {
+          "type": "integer",
+          "in": "query",
+          "description": "Search radius in meters, default 500."
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, default 10."
+        }
+      },
+      "required": [
+        "region_id",
+        "coords"
+      ]
+    },
+    {
+      "name": "search_pt_objects",
+      "description": "Search public transport objects such as lines, routes, networks and stops by name.",
+      "method": "GET",
+      "path": "/coverage/{region_id}/pt_objects",
+      "params": {
+        "region_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Coverage id, from list_coverages."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, for example metro 1."
+        },
+        "type[]": {
+          "type": "array",
+          "in": "query",
+          "description": "Object types: network, commercial_mode, line, route, stop_area, stop_point."
+        }
+      },
+      "required": [
+        "region_id",
+        "q"
+      ]
+    }
+  ]
+}

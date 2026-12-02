@@ -1,0 +1,102 @@
+{
+  "id": "nrouter",
+  "name": "nRouter",
+  "version": "0.1.0",
+  "category": "Machine Learning",
+  "base_url": "https://api.nrouter.ai/v1",
+  "docs": "https://nrouter.ai/docs",
+  "use_case": "Route chat completions through the nRouter OpenAI-compatible LLM gateway, list available models and check video generation jobs.",
+  "domain": "nrouter.ai",
+  "aliases": [
+    "llm gateway",
+    "openai compatible",
+    "llm routing",
+    "models",
+    "chat completions"
+  ],
+  "key_guide": {
+    "url": "https://nrouter.ai/docs/guides/api-key-management",
+    "steps": [
+      "Create an account at app.nrouter.ai/signup.",
+      "Open API key management in the nRouter dashboard.",
+      "Create a new API key and copy it.",
+      "Keys start with sk-nrouter-."
+    ],
+    "key_hint": "sk-nrouter-..."
+  },
+  "verify": {
+    "tool": "list_models"
+  },
+  "connect_prompt": "Connect nRouter to Even: call connect_begin(\"nrouter\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NROUTER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List the models available through the nRouter gateway.",
+      "method": "GET",
+      "path": "/models",
+      "params": {}
+    },
+    {
+      "name": "get_model",
+      "description": "Get details for one model by its model id.",
+      "method": "GET",
+      "path": "/models/{model_id}",
+      "params": {
+        "model_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Model id, as returned by list_models."
+        }
+      },
+      "required": [
+        "model_id"
+      ]
+    },
+    {
+      "name": "create_chat_completion",
+      "description": "Send an OpenAI-compatible chat completion request through nRouter.",
+      "method": "POST",
+      "path": "/chat/completions",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Model id, for example nrouter/auto."
+        },
+        "messages": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of objects with role and content."
+        }
+      },
+      "required": [
+        "model",
+        "messages"
+      ]
+    },
+    {
+      "name": "get_video",
+      "description": "Get the status of a video generation job by id.",
+      "method": "GET",
+      "path": "/videos/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Video job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

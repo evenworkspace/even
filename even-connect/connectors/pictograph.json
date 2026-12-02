@@ -1,0 +1,157 @@
+{
+  "id": "pictograph",
+  "name": "Pictograph",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://api.pictograph.io",
+  "docs": "https://pictograph.io/docs/api-reference",
+  "use_case": "List and inspect vision training datasets, check duplicates and insights, read storage state and track public dataset imports on Pictograph.",
+  "domain": "pictograph.io",
+  "aliases": [
+    "computer vision",
+    "image datasets",
+    "vision models",
+    "object detection",
+    "image labeling"
+  ],
+  "key_guide": {
+    "url": "https://pictograph.io/docs/api-reference",
+    "steps": [
+      "Open the Pictograph API reference at pictograph.io/docs/api-reference.",
+      "Create an API key in your Pictograph account. A free tier is available.",
+      "Copy the key. It is sent in the X-API-Key header.",
+      "Every write sends an Idempotency-Key header, which the Pictograph SDK handles for you."
+    ]
+  },
+  "verify": {
+    "tool": "list_datasets"
+  },
+  "connect_prompt": "Connect Pictograph to Even: call connect_begin(\"pictograph\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PICTOGRAPH_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_datasets",
+      "description": "List your Pictograph datasets with pagination and optional archived filter.",
+      "method": "GET",
+      "path": "/api/v1/developer/datasets/",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to return, default 100, max 1000."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to skip, default 0."
+        }
+      }
+    },
+    {
+      "name": "get_dataset",
+      "description": "Get one dataset by name or id, optionally including its images.",
+      "method": "GET",
+      "path": "/api/v1/developer/datasets/{name}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset name or UUID."
+        },
+        "include_images": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include image records. Default true."
+        },
+        "images_limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum images to include, default 1000, max 10000."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_dataset_insights",
+      "description": "Get quality and label insights for a dataset.",
+      "method": "GET",
+      "path": "/api/v1/developer/datasets/{name}/insights",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset name or UUID."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "find_duplicate_images",
+      "description": "Find near-duplicate images in a dataset above a similarity threshold.",
+      "method": "GET",
+      "path": "/api/v1/developer/datasets/{name}/duplicates",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset name or UUID."
+        },
+        "threshold": {
+          "type": "number",
+          "in": "query",
+          "description": "Similarity threshold, default 0.92."
+        },
+        "directory": {
+          "type": "string",
+          "in": "query",
+          "description": "Directory to search, for example /train."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_dataset_storage",
+      "description": "Get the storage state of a dataset (frozen or active).",
+      "method": "GET",
+      "path": "/api/v1/developer/datasets/{name}/storage",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset name or UUID."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_public_import",
+      "description": "Check the status of an import of a public dataset.",
+      "method": "GET",
+      "path": "/api/v1/developer/public/imports/{import_id}",
+      "params": {
+        "import_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Import id returned when the import was started."
+        }
+      },
+      "required": [
+        "import_id"
+      ]
+    }
+  ]
+}

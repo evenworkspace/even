@@ -1,0 +1,139 @@
+{
+  "id": "daydream",
+  "name": "Daydream",
+  "version": "0.1.0",
+  "category": "music",
+  "base_url": "https://gen.daydream.live",
+  "docs": "https://gen.daydream.live/docs",
+  "use_case": "Generate instrumental songs with up to five stems from a text description, list and poll generated songs, and check usage.",
+  "domain": "daydream.live",
+  "aliases": [
+    "ai music",
+    "song generator",
+    "instrumental music",
+    "stems",
+    "music generation"
+  ],
+  "key_guide": {
+    "url": "https://gen.daydream.live/docs",
+    "steps": [
+      "Open the Daydream API docs at gen.daydream.live/docs.",
+      "Get an API key for your Daydream account.",
+      "Copy the key. It is sent as a Bearer token on every request.",
+      "Audio links need no key."
+    ]
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Daydream to Even: call connect_begin(\"daydream\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DAYDREAM_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_song",
+      "description": "Start generating an instrumental song from a prompt, with optional duration, BPM, key and seed. Returns 202 and a song id to poll.",
+      "method": "POST",
+      "path": "/v1/songs",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "Description of the song, 1 to 400 characters."
+        },
+        "duration": {
+          "type": "number",
+          "in": "body",
+          "description": "Length in seconds, 2 to 120 (default 120)."
+        },
+        "bpm": {
+          "type": "integer",
+          "in": "body",
+          "description": "Tempo, 60 to 200."
+        },
+        "key": {
+          "type": "string",
+          "in": "body",
+          "description": "Musical key such as C major or F# minor."
+        },
+        "seed": {
+          "type": "integer",
+          "in": "body",
+          "description": "Seed, 0 to 2147483647."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "list_songs",
+      "description": "List your generated songs, newest first, with cursor pagination.",
+      "method": "GET",
+      "path": "/v1/songs",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to return, 1 to 100 (default 20)."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "next_cursor value from the previous page."
+        }
+      }
+    },
+    {
+      "name": "get_song",
+      "description": "Get the status and details of one generated song. Poll until status is done or failed.",
+      "method": "GET",
+      "path": "/v1/songs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Song id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "rename_song",
+      "description": "Set or clear the title of a generated song.",
+      "method": "PATCH",
+      "path": "/v1/songs/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Song id."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "New title, up to 80 characters. Empty or null clears it."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get Daydream usage and credit information for the account.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    }
+  ]
+}

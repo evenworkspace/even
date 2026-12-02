@@ -27,12 +27,20 @@ const RISKY = [
   /--force\b/,
   /\bchmod\s+-R\b/,
   />\s*\/dev\/sd/,
+  // Bulk deletes that do not say rm.
+  /\bgit\s+clean\b/,
+  /\bfind\b[^|;&]*\s-delete\b/,
+  /\bfind\b[^|;&]*-exec(?:dir)?\s+rm\b/,
 ];
 // curl with a request body (POST/PUT) gates as possible exfiltration — UNLESS
 // every URL in the command is the loopback Even bridge (agent-to-agent
 // delegation posts there; the bridge is token-gated and its dangerous routes
 // carry their own gates). Any non-local URL keeps the rule.
-const CURL_BODY = /\bcurl\b[^|]*\s-[A-Za-z]*d\b/;
+// Any upload: -d/--data*/--json, -F/--form, -T/--upload-file, or an explicit
+// write method. wget's --post-*/--body-*/--method count the same.
+const CURL_BODY =
+  /\bcurl\b[^|;&]*(?:\s-[A-Za-z]*[dFT]\b|\s--(?:data(?:-[a-z]+)?|json|form(?:-string)?|upload-file)\b|\s(?:-X|--request)\s*['"]?(?:POST|PUT|PATCH|DELETE)\b)/i;
+const WGET_BODY = /\bwget\b[^|;&]*\s--(?:post-(?:file|data)|body-(?:file|data)|method)\b/i;
 const curlAllLocal = (cmd) => {
   const urls = cmd.match(/(?:https?:\/\/[^\s"']+|\$\{?EVEN_BROWSER_URL\}?[^\s"']*)/g) || [];
   return (
@@ -46,13 +54,13 @@ const curlAllLocal = (cmd) => {
   );
 };
 const isRisky = (cmd) =>
-  RISKY.some((r) => r.test(cmd)) || (CURL_BODY.test(cmd) && !curlAllLocal(cmd));
+  RISKY.some((r) => r.test(cmd)) || ((CURL_BODY.test(cmd) || WGET_BODY.test(cmd)) && !curlAllLocal(cmd));
 
 // MCP tools auto-allow (so the agent stays autonomous), EXCEPT ones whose name
 // signals a destructive or outbound action — those pause for the same Even
 // approval as risky Bash. Reads/queries/browser/board/even_* stay autonomous.
 const RISKY_MCP =
-  /(?:^|_)(?:delete|drop|destroy|deploy|reset|truncate|execute_sql|apply_migration|merge_branch|pause|restore)(?:_|$)/i;
+  /(?:^|_)(?:delete|drop|destroy|deploy|reset|truncate|execute_sql|apply_migration|merge_branch|pause|restore|forget|wipe)(?:_|$)/i;
 
 function endpoint() {
   let url = process.env.EVEN_BROWSER_URL;
@@ -117,7 +125,16 @@ async function main() {
   if (!process.env.EVEN_AGENT_RUN) process.exit(0);
 
   const run = process.env.EVEN_AGENT_RUN;
-  const tool = input.tool_name || input.toolName || "";
+  // Grok (xAI) loads this hook from ~/.claude/settings.json but sends its own
+  // names: its shell tool is run_terminal_command and an MCP tool is
+  // server__tool. Map them to Claude's so every rule below applies to both.
+  const rawTool = input.tool_name || input.toolName || "";
+  const tool =
+    rawTool === "run_terminal_command"
+      ? "Bash"
+      : !rawTool.startsWith("mcp__") && /^[A-Za-z0-9_.-]+?__[A-Za-z0-9_.-]+$/.test(rawTool)
+        ? `mcp__${rawTool}`
+        : rawTool;
   const command = (input.tool_input && input.tool_input.command) || "";
   const isMcp = tool.startsWith("mcp__");
   const risky = tool === "Bash" ? isRisky(command) : isMcp && RISKY_MCP.test(tool);

@@ -9,6 +9,7 @@ import { LayoutsMenu } from "@/components/LayoutsMenu";
 import { WorktreeMenu } from "@/components/WorktreeMenu";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { SettingsMenu } from "@/components/SettingsMenu";
+import { ModeSwitch } from "@/components/ModeSwitch";
 import { BrandMark } from "@/components/BrandMark";
 import { GithubTopBarCi } from "@/integrations/github/TopBarCi";
 import { BrowserSpacesPill } from "@/components/BrowserSpacesPill";
@@ -180,6 +181,7 @@ export function TopBar({
             every theme. */}
         <BrandMark size={18} className="text-[var(--brand)]" />
       </div>
+      <ModeSwitch className="ml-2" />
       {/* draggable title-bar area */}
       <div className="h-full flex-1" onMouseDown={onTitlebarDrag} />
 

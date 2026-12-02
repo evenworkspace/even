@@ -1,0 +1,429 @@
+{
+  "id": "codat",
+  "name": "Codat",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.codat.io",
+  "docs": "https://raw.githubusercontent.com/codatio/oas/main/json",
+  "use_case": "A flexible API for pulling accounting data, normalized and aggregated from 20 accounting integrations.",
+  "domain": "codat.io",
+  "aliases": [
+    "financial",
+    "accounting",
+    "codat"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/codatio/oas/main/json",
+    "steps": [
+      "Sign in to Codat and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Codat to Even: call connect_begin(\"codat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CODAT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_account_transactions",
+      "description": "List account transactions",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/accountTransactions",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number. Read more."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return in a page. Read more."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Codat query string. Read more."
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to order results by. Read more."
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "page"
+      ]
+    },
+    {
+      "name": "list_bank_accounts",
+      "description": "List bank accounts (GET /companies/{companyId}/connections/{connectionId}/data/bankAccounts)",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/bankAccounts",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number. Read more."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return in a page. Read more."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Codat query string. Read more."
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to order results by. Read more."
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "page"
+      ]
+    },
+    {
+      "name": "list_bank_account_transactions",
+      "description": "List bank transactions for bank account",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/bankAccounts/{accountId}/bankTransactions",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "accountId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique identifier for an account"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number. Read more."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return in a page. Read more."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Codat query string. Read more."
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to order results by. Read more."
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "accountId",
+        "page"
+      ]
+    },
+    {
+      "name": "get_bill_attachments",
+      "description": "List bill attachments (GET /companies/{companyId}/connections/{connectionId}/data/bills/{billId}/attachments)",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/bills/{billId}/attachments",
+      "params": {
+        "billId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique identifier for a bill"
+        },
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "billId",
+        "companyId",
+        "connectionId"
+      ]
+    },
+    {
+      "name": "get_customer_attachments",
+      "description": "List customer attachments",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/customers/{customerId}/attachments",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "customerId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "customerId"
+      ]
+    },
+    {
+      "name": "get_direct_costs",
+      "description": "List direct costs (GET /companies/{companyId}/connections/{connectionId}/data/directCosts)",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/directCosts",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number. Read more."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return in a page. Read more."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Codat query string. Read more."
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to order results by. Read more."
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "page"
+      ]
+    },
+    {
+      "name": "get_direct_incomes",
+      "description": "Get direct incomes (GET /companies/{companyId}/connections/{connectionId}/data/directIncomes)",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/directIncomes",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number. Read more."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return in a page. Read more."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Codat query string. Read more."
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to order results by. Read more."
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "page"
+      ]
+    },
+    {
+      "name": "get_invoice_attachments",
+      "description": "Get invoice attachments (GET /companies/{companyId}/connections/{connectionId}/data/invoices/{invoiceId}/attachments)",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/invoices/{invoiceId}/attachments",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "invoiceId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique identifier for an invoice"
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "invoiceId"
+      ]
+    },
+    {
+      "name": "list_supplier_attachments",
+      "description": "List supplier attachments",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/suppliers/{supplierId}/attachments",
+      "params": {
+        "supplierId": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique identifier for a supplier"
+        },
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "supplierId",
+        "companyId",
+        "connectionId"
+      ]
+    },
+    {
+      "name": "list_transfers",
+      "description": "List transfers (GET /companies/{companyId}/connections/{connectionId}/data/transfers)",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/data/transfers",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number. Read more."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return in a page. Read more."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Codat query string. Read more."
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to order results by. Read more."
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId",
+        "page"
+      ]
+    },
+    {
+      "name": "get_create_update_bill_credit_notes_model",
+      "description": "Get create/update bill credit note model",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/options/billCreditNotes",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId"
+      ]
+    },
+    {
+      "name": "get_create_bill_payments_model",
+      "description": "Get create bill payment model",
+      "method": "GET",
+      "path": "/companies/{companyId}/connections/{connectionId}/options/billPayments",
+      "params": {
+        "companyId": {
+          "type": "string",
+          "in": "path"
+        },
+        "connectionId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "companyId",
+        "connectionId"
+      ]
+    }
+  ]
+}

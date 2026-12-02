@@ -1,0 +1,89 @@
+{
+  "id": "google-maps",
+  "name": "Google Maps Platform",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://maps.googleapis.com/maps/api",
+  "docs": "https://developers.google.com/maps/documentation",
+  "use_case": "Geocode street addresses to coordinates and get driving or transit directions between two places.",
+  "domain": "developers.google.com",
+  "aliases": [
+    "google maps",
+    "geocoding",
+    "directions",
+    "maps api",
+    "address lookup"
+  ],
+  "key_guide": {
+    "url": "https://developers.google.com/maps/documentation/geocoding/requests-geocoding",
+    "steps": [
+      "Open the Google Cloud console and select or create a project.",
+      "Enable the Geocoding API and the Directions API for the project.",
+      "Create an API key under Credentials and restrict it to these APIs.",
+      "Copy the key and keep it private."
+    ]
+  },
+  "connect_prompt": "Connect Google Maps Platform to Even: call connect_begin(\"google-maps\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOOGLE_MAPS_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "geocode_address",
+      "description": "Convert a street address or component filters into latitude and longitude.",
+      "method": "GET",
+      "path": "/geocode/json",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "query",
+          "description": "The street address or plus code to geocode."
+        },
+        "components": {
+          "type": "string",
+          "in": "query",
+          "description": "Pipe-separated component:value filters, used instead of address."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code for the results."
+        },
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Region code bias, for example us."
+        }
+      }
+    },
+    {
+      "name": "get_directions",
+      "description": "Get route directions between an origin and a destination.",
+      "method": "GET",
+      "path": "/directions/json",
+      "params": {
+        "origin": {
+          "type": "string",
+          "in": "query",
+          "description": "Place ID, address, or latitude,longitude to start from."
+        },
+        "destination": {
+          "type": "string",
+          "in": "query",
+          "description": "Place ID, address, or latitude,longitude to end at."
+        }
+      },
+      "required": [
+        "origin",
+        "destination"
+      ]
+    }
+  ],
+  "verify": {
+    "tool": "geocode_address"
+  }
+}

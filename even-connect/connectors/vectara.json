@@ -1,0 +1,180 @@
+{
+  "id": "vectara",
+  "name": "Vectara",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.vectara.io",
+  "docs": "https://docs.vectara.com",
+  "use_case": "Vectara is a neural search platform, built for developers to get the most out of their data.",
+  "domain": "vectara.io",
+  "aliases": [
+    "vectara",
+    "api"
+  ],
+  "key_guide": {
+    "url": "https://docs.vectara.com",
+    "steps": [
+      "Sign in to Vectara and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Vectara to Even: call connect_begin(\"vectara\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VECTARA_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "create_corpus",
+      "description": "Create Corpus (POST /v1/create-corpus)",
+      "method": "POST",
+      "path": "/v1/create-corpus",
+      "body": "json",
+      "params": {
+        "corpus": {
+          "type": "object",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "delete",
+      "description": "Delete (POST /v1/delete-doc)",
+      "method": "POST",
+      "path": "/v1/delete-doc",
+      "body": "json",
+      "params": {
+        "corpusId": {
+          "type": "string",
+          "in": "body",
+          "description": "The Corpus ID that contains the document."
+        },
+        "customerId": {
+          "type": "string",
+          "in": "body",
+          "description": "The Customer ID to issue the request for."
+        },
+        "documentId": {
+          "type": "string",
+          "in": "body",
+          "description": "The Document ID to be deleted."
+        }
+      }
+    },
+    {
+      "name": "query",
+      "description": "Query (POST /v1/query)",
+      "method": "POST",
+      "path": "/v1/query",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "array",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "delete_corpus",
+      "description": "Delete Corpus (POST /v1/delete-corpus)",
+      "method": "POST",
+      "path": "/v1/delete-corpus",
+      "body": "json",
+      "params": {
+        "corpusId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The Corpus ID to be deleted."
+        },
+        "customerId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The Customer ID that contains the corpus to be deleted."
+        }
+      }
+    },
+    {
+      "name": "index",
+      "description": "Index (POST /v1/index)",
+      "method": "POST",
+      "path": "/v1/index",
+      "body": "json",
+      "params": {
+        "corpusId": {
+          "type": "string",
+          "in": "body"
+        },
+        "customerId": {
+          "type": "string",
+          "in": "body"
+        },
+        "document": {
+          "type": "object",
+          "in": "body",
+          "description": "A document to index."
+        }
+      }
+    },
+    {
+      "name": "stream_query",
+      "description": "Stream Query (POST /v1/stream-query)",
+      "method": "POST",
+      "path": "/v1/stream-query",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "array",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "list_corpora",
+      "description": "List Corpora (POST /v1/list-corpora)",
+      "method": "POST",
+      "path": "/v1/list-corpora",
+      "body": "json",
+      "params": {
+        "filter": {
+          "type": "string",
+          "in": "body",
+          "description": "A regex to match corpora against."
+        },
+        "numResults": {
+          "type": "integer",
+          "in": "body",
+          "description": "The maximum results to return."
+        },
+        "pageKey": {
+          "type": "string",
+          "in": "body",
+          "description": "A key that is passed in to retrieve a specific page of results."
+        }
+      }
+    },
+    {
+      "name": "reset_corpus",
+      "description": "Reset Corpus (POST /v1/reset-corpus)",
+      "method": "POST",
+      "path": "/v1/reset-corpus",
+      "body": "json",
+      "params": {
+        "corpusId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The Corpus ID to be reset."
+        },
+        "customerId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The Customer ID that contains the corpus to be reset."
+        }
+      }
+    }
+  ]
+}

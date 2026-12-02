@@ -1,0 +1,208 @@
+{
+  "id": "shotkiln",
+  "name": "Shotkiln",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://shotkiln.com",
+  "docs": "https://shotkiln.com/docs",
+  "use_case": "Capture page screenshots, render PDFs and generate Open Graph cards from a URL or HTML.",
+  "domain": "shotkiln.com",
+  "aliases": [
+    "screenshot",
+    "pdf",
+    "og image",
+    "screenshot api",
+    "html to pdf"
+  ],
+  "key_guide": {
+    "url": "https://shotkiln.com/#start",
+    "steps": [
+      "Go to shotkiln.com and click Create a free key (no email or card needed).",
+      "The key is shown once and starts with shk_live_.",
+      "Send it in the x-api-key header on every request."
+    ],
+    "key_hint": "shk_live_... (or shk_test_...), sent in the x-api-key header"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Shotkiln to Even: call connect_begin(\"shotkiln\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHOTKILN_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "screenshot",
+      "description": "Take a screenshot of a page and return PNG, JPEG or WebP.",
+      "method": "GET",
+      "path": "/v1/screenshot",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public http(s) URL to capture."
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport width in pixels, from 320."
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport height in pixels."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Capture the whole scroll height."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "png, jpeg or webp."
+        },
+        "quality": {
+          "type": "integer",
+          "in": "query",
+          "description": "JPEG and WebP quality, 1 to 100."
+        },
+        "delay": {
+          "type": "integer",
+          "in": "query",
+          "description": "Extra wait after load in milliseconds."
+        },
+        "device_scale_factor": {
+          "type": "number",
+          "in": "query",
+          "description": "Pixel density 1 to 3; use 2 for retina."
+        },
+        "dark_mode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Emulate prefers-color-scheme: dark."
+        },
+        "cache_ttl": {
+          "type": "integer",
+          "in": "query",
+          "description": "Cache time in seconds; 0 always renders fresh."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "render_pdf",
+      "description": "Render a PDF from a URL or from HTML you send.",
+      "method": "GET",
+      "path": "/v1/pdf",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Page to print; either url or html."
+        },
+        "html": {
+          "type": "string",
+          "in": "query",
+          "description": "HTML to print, up to 1 MB."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Paper size: A3, A4, A5, Letter, Legal or Tabloid."
+        },
+        "landscape": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Landscape orientation."
+        },
+        "print_background": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include CSS backgrounds."
+        },
+        "margin": {
+          "type": "string",
+          "in": "query",
+          "description": "Margin for all sides, e.g. 10mm."
+        },
+        "media": {
+          "type": "string",
+          "in": "query",
+          "description": "screen or print."
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "Layout width in pixels."
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "Viewport height in pixels while the page loads."
+        }
+      }
+    },
+    {
+      "name": "generate_og",
+      "description": "Generate a 1200 by 630 Open Graph card image.",
+      "method": "GET",
+      "path": "/v1/og",
+      "params": {
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "Card title, up to 200 characters."
+        },
+        "subtitle": {
+          "type": "string",
+          "in": "query",
+          "description": "Card subtitle, up to 300 characters."
+        },
+        "template": {
+          "type": "string",
+          "in": "query",
+          "description": "default, split or gradient."
+        },
+        "theme": {
+          "type": "string",
+          "in": "query",
+          "description": "light or dark."
+        },
+        "accent": {
+          "type": "string",
+          "in": "query",
+          "description": "Hex color for the bar or dot."
+        },
+        "site": {
+          "type": "string",
+          "in": "query",
+          "description": "Your name or domain, up to 60 characters."
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Return your monthly render quota and rate limit usage.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "create_key",
+      "description": "Create a free API key and return it.",
+      "method": "POST",
+      "path": "/v1/keys",
+      "params": {}
+    }
+  ]
+}

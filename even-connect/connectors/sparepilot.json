@@ -1,0 +1,109 @@
+{
+  "id": "sparepilot",
+  "name": "Sparepilot",
+  "version": "0.1.0",
+  "category": "Shopping",
+  "base_url": "https://sparepilot.com/api/v1",
+  "docs": "https://sparepilot.com/developers",
+  "use_case": "Search spare parts for garden power equipment, look up OEM cross-references, compare prices and find equivalent parts.",
+  "domain": "sparepilot.com",
+  "aliases": [
+    "spare parts",
+    "garden equipment",
+    "oem parts",
+    "replacement parts",
+    "part numbers"
+  ],
+  "key_guide": {
+    "url": "https://sparepilot.com/developers",
+    "steps": [
+      "Open the Sparepilot developers page.",
+      "Contact the vendor at contact@blueproject.org to request an API key.",
+      "Paste the key into Even; it is sent in the X-API-Key header."
+    ]
+  },
+  "verify": {
+    "tool": "list_parts"
+  },
+  "connect_prompt": "Connect Sparepilot to Even: call connect_begin(\"sparepilot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPAREPILOT_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_parts",
+      "description": "List parts in the Sparepilot catalog.",
+      "method": "GET",
+      "path": "/parts",
+      "params": {}
+    },
+    {
+      "name": "search_parts",
+      "description": "Search the spare parts catalog by keyword, for example a make and part name.",
+      "method": "GET",
+      "path": "/parts/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, for example lame honda."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_part",
+      "description": "Get the details of one spare part by its ID.",
+      "method": "GET",
+      "path": "/parts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Part ID."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_part_prices",
+      "description": "Get the price comparison for one spare part across sellers.",
+      "method": "GET",
+      "path": "/parts/{id}/prices",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Part ID."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_part_equivalences",
+      "description": "List equivalent or cross-referenced parts for one spare part.",
+      "method": "GET",
+      "path": "/parts/{id}/equivalences",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Part ID."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

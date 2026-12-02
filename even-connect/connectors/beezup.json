@@ -1,0 +1,244 @@
+{
+  "id": "beezup",
+  "name": "BeezUP Merchant",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.beezup.com",
+  "docs": "https://api-docs.beezup.com/",
+  "use_case": "The REST API of BeezUP system Overview The REST APIs provide programmatic access to read and write BeezUP data.",
+  "domain": "beezup.com",
+  "aliases": [
+    "ecommerce",
+    "beezup",
+    "merchant"
+  ],
+  "key_guide": {
+    "url": "https://api-docs.beezup.com/",
+    "steps": [
+      "Sign in to BeezUP Merchant and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_channels_index"
+  },
+  "connect_prompt": "Connect BeezUP Merchant to Even: call connect_begin(\"beezup\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BEEZUP_API_KEY",
+    "in": "header",
+    "header": "Ocp-Apim-Subscription-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "change_order_list_v3",
+      "description": "Send a batch of operations to change your marketplace Order information: accept, ship, etc. (max 100 items per call)",
+      "method": "POST",
+      "path": "/orders/v3/batches/changeOrders",
+      "body": "json",
+      "params": {
+        "userName": {
+          "type": "string",
+          "in": "query",
+          "description": "Sometimes the user in the e-commerce application is not the same as user associated with the current subscription key. We recommend providing your application's"
+        },
+        "testMode": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If true, the operation will be not be sent to marketplace. But the validation will be taken in account."
+        },
+        "changeOrders": {
+          "type": "array",
+          "in": "body",
+          "description": "The change order operations"
+        }
+      },
+      "required": [
+        "userName",
+        "changeOrders"
+      ]
+    },
+    {
+      "name": "harvest_all_v3",
+      "description": "Send harvest request to all your marketplaces",
+      "method": "POST",
+      "path": "/orders/v3/harvest",
+      "params": {
+        "storeId": {
+          "type": "string",
+          "in": "query",
+          "description": "The StoreId to filter by"
+        }
+      }
+    },
+    {
+      "name": "get_order_list_full_v3",
+      "description": "Get a paginated list of all Orders with all Order and Order Item(s) properties",
+      "method": "POST",
+      "path": "/orders/v3/list/full",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_order_v3",
+      "description": "Get full Order and Order Item(s) properties",
+      "method": "GET",
+      "path": "/orders/v3/{marketplaceTechnicalCode}/{accountId}/{beezUPOrderId}",
+      "params": {
+        "marketplaceTechnicalCode": {
+          "type": "string",
+          "in": "path",
+          "description": "The marketplace technical code"
+        },
+        "accountId": {
+          "type": "integer",
+          "in": "path"
+        },
+        "beezUPOrderId": {
+          "type": "string",
+          "in": "path",
+          "description": "The BeezUP Order identifier"
+        }
+      },
+      "required": [
+        "marketplaceTechnicalCode",
+        "accountId",
+        "beezUPOrderId"
+      ]
+    },
+    {
+      "name": "get_channels_index",
+      "description": "Get public channel index",
+      "method": "GET",
+      "path": "/v2/public/channels/",
+      "params": {}
+    },
+    {
+      "name": "get_public_lov_index",
+      "description": "Get all list names (GET /v2/public/lov/)",
+      "method": "GET",
+      "path": "/v2/public/lov/",
+      "params": {}
+    },
+    {
+      "name": "login",
+      "description": "Login (POST /v2/public/security/login)",
+      "method": "POST",
+      "path": "/v2/public/security/login",
+      "body": "json",
+      "params": {
+        "login": {
+          "type": "string",
+          "in": "body",
+          "description": "The email"
+        },
+        "password": {
+          "type": "string",
+          "in": "body",
+          "description": "Your password"
+        }
+      },
+      "required": [
+        "login",
+        "password"
+      ]
+    },
+    {
+      "name": "analytics_index",
+      "description": "Get the Analytics API operation index",
+      "method": "GET",
+      "path": "/v2/user/analytics/",
+      "params": {}
+    },
+    {
+      "name": "get_store_report_by_day_per_store",
+      "description": "Get the report by day for a StoreId",
+      "method": "POST",
+      "path": "/v2/user/analytics/reports/byday",
+      "body": "json",
+      "params": {
+        "advancedFilters": {
+          "type": "object",
+          "in": "body"
+        },
+        "beginPeriodUtcDate": {
+          "type": "string",
+          "in": "body",
+          "description": "The begin date of the period for the report"
+        },
+        "catalogCategoryId": {
+          "type": "string",
+          "in": "body",
+          "description": "The catalog category identifier"
+        },
+        "channelIds": {
+          "type": "array",
+          "in": "body",
+          "description": "Indicate the channel identifier list"
+        },
+        "endPeriodUtcDate": {
+          "type": "string",
+          "in": "body",
+          "description": "The end date of the period for the report"
+        },
+        "productId": {
+          "type": "string",
+          "in": "body",
+          "description": "The product identifier"
+        }
+      },
+      "required": [
+        "beginPeriodUtcDate",
+        "endPeriodUtcDate"
+      ]
+    },
+    {
+      "name": "get_tracking_status",
+      "description": "Get the global synchronization status of clicks and orders",
+      "method": "GET",
+      "path": "/v2/user/analytics/tracking/status",
+      "params": {}
+    },
+    {
+      "name": "optimise_all",
+      "description": "Optimise all products (POST /v2/user/analytics/{storeId}/optimisations/all/{actionName})",
+      "method": "POST",
+      "path": "/v2/user/analytics/{storeId}/optimisations/all/{actionName}",
+      "body": "json",
+      "params": {
+        "storeId": {
+          "type": "string",
+          "in": "path",
+          "description": "Your store identifier"
+        },
+        "actionName": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "storeId",
+        "actionName"
+      ]
+    },
+    {
+      "name": "get_report_filters",
+      "description": "Get report filter list for the given store",
+      "method": "GET",
+      "path": "/v2/user/analytics/{storeId}/reports/filters",
+      "params": {
+        "storeId": {
+          "type": "string",
+          "in": "path",
+          "description": "Your store identifier"
+        }
+      },
+      "required": [
+        "storeId"
+      ]
+    }
+  ]
+}

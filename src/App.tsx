@@ -17,6 +17,11 @@ import { LeftSidebar } from "@/components/LeftSidebar";
 import { CodePane } from "@/components/CodePane";
 import { AgentChatPanel } from "@/components/AgentChatPanel";
 import MemoryPane from "@/components/MemoryPane";
+import { AssistantView } from "@/components/AssistantView";
+import { AssistantGuide } from "@/components/AssistantGuide";
+import { getMode, setMode, useViewMode } from "@/lib/ea";
+import { useEaRuntime } from "@/lib/eaRuntime";
+import { useEaRemote } from "@/lib/useEaRemote";
 import { ComputerColumn } from "@/components/ComputerColumn";
 
 import { usePagerChat } from "@/lib/usePagerChat";
@@ -186,6 +191,13 @@ function loadLayouts(): Record<string, Layout> {
 }
 
 export default function App() {
+  // Even's two doors: the Assistant (full-screen chat, the front door) and the
+  // Workspace below it. The workspace stays mounted under the Assistant so
+  // terminals, agents and browser tabs keep running.
+  const viewMode = useViewMode();
+  useEaRuntime();
+  // The assistant on the phone and in Telegram: mirrors of its one thread.
+  useEaRemote();
   const view0 = loadView();
   const [leftVisible, setLeftVisible] = useState(view0.leftVisible ?? true);
   const [centerVisible, setCenterVisible] = useState(view0.centerVisible ?? true);
@@ -437,13 +449,20 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
+  // The assistant's guide reuses each tour step's `before` (opens the panel a
+  // feature lives in) when it points at the same target.
+  const guideBefores = useMemo(
+    () => Object.fromEntries(tourSteps.map((s) => [s.key, s.before])) as Record<string, (() => void | Promise<void>) | undefined>,
+    [tourSteps]
+  );
 
   // Auto-start the tour on the very first launch, once the UI has painted.
   // (The old Windows skip is gone: the "tour freezes a fresh profile" symptom
   // was the WebView2 add_child hang in nbrowser_new freezing the app beneath
   // the tour dim — fixed by making the webview-creating commands async.)
   useEffect(() => {
-    if (tourSeen()) return;
+    // In the Assistant view, the assistant shows new users around itself.
+    if (tourSeen() || getMode() === "assistant") return;
     const t = setTimeout(() => startTour(), 900);
     return () => clearTimeout(t);
   }, []);
@@ -724,8 +743,20 @@ export default function App() {
   // browser column; the primary BrowserPane opens the tab. See openInEvenBrowser.
   useEffect(() => {
     const reveal = () => setBrowserVisible(true);
+    // Select a folder from outside the sidebar (the assistant opening a
+    // company's context). detail = absolute path.
+    const select = (e: Event) => {
+      const p = (e as CustomEvent<string>).detail;
+      if (p) setCwd(p);
+    };
+    window.addEventListener("even:select-folder", select);
     window.addEventListener("even:open-url", reveal);
-    return () => window.removeEventListener("even:open-url", reveal);
+    window.addEventListener("even:browser-show-tab", reveal);
+    return () => {
+      window.removeEventListener("even:open-url", reveal);
+      window.removeEventListener("even:browser-show-tab", reveal);
+      window.removeEventListener("even:select-folder", select);
+    };
   }, []);
 
   // The top-bar git chip / CI-panel git line opens source control in-app: reveal
@@ -1354,6 +1385,7 @@ export default function App() {
       return;
     }
     switch (id) {
+      case "toggle-assistant": setMode(getMode() === "assistant" ? "workspace" : "assistant"); break;
       case "toggle-left": setLeftVisible((v) => !v); break;
       case "toggle-terminal": setCenterVisible((v) => !v); break;
       case "open-code": setCodeVisible((v) => !v); break;
@@ -1976,6 +2008,7 @@ export default function App() {
 
       <UpdateBanner />
 
+      {viewMode === "assistant" && <AssistantView />}
       {gates.length > 0 && (
         <div ref={gatesRef} className="fixed bottom-4 right-4 z-50 flex w-96 max-w-[90vw] flex-col gap-2">
           {gates.map((g) => {
@@ -2052,6 +2085,7 @@ export default function App() {
                   variant="ghost"
                   size="sm"
                   onClick={() => decideGate(g.gateId, false, "Denied in Even")}
+                  data-even-ui="gate-deny"
                 >
                   Deny
                 </Button>
@@ -2099,6 +2133,7 @@ export default function App() {
       )}
 
       <Tour steps={tourSteps} />
+      <AssistantGuide befores={guideBefores} />
     </TooltipProvider>
   );
 }

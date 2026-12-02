@@ -1,0 +1,389 @@
+{
+  "id": "fulfillment",
+  "name": "Fulfillment.com APIv2",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.fulfillment.com/v2",
+  "docs": "https://fulfillment.github.io/api",
+  "use_case": "Welcome to our current iteration of our REST API.",
+  "domain": "fulfillment.com",
+  "aliases": [
+    "ecommerce",
+    "fulfillment",
+    "com",
+    "apiv2"
+  ],
+  "key_guide": {
+    "url": "https://fulfillment.github.io/api",
+    "steps": [
+      "Sign in to Fulfillment.com APIv2 and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_inventory"
+  },
+  "connect_prompt": "Connect Fulfillment.com APIv2 to Even: call connect_begin(\"fulfillment\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FULFILLMENT_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_accounting",
+      "description": "List Order Accounting (GET /accounting)",
+      "method": "GET",
+      "path": "/accounting",
+      "params": {
+        "fromDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Orders invoice date. Date-time in ISO 8601 format for selecting orders after, or at, the specified time"
+        },
+        "toDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Orders invoice date. Date-time in ISO 8601 format for selecting orders before, or at, the specified time"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "A multiplier of the number of items (limit parameter) to skip before returning results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return"
+        },
+        "warehouseIds": {
+          "type": "array",
+          "in": "query",
+          "description": "A CSV of warehouse id, '123' or '1,2,3'"
+        },
+        "orderIds": {
+          "type": "array",
+          "in": "query",
+          "description": "A CSV of FDC order id, '123' or '1,2,3'"
+        },
+        "hydrate": {
+          "type": "array",
+          "in": "query",
+          "description": "Adds additional information to the response, uses a CSV format for multiple values."
+        }
+      },
+      "required": [
+        "fromDate",
+        "toDate",
+        "hydrate"
+      ]
+    },
+    {
+      "name": "get_inventory",
+      "description": "List of Item Inventories",
+      "method": "GET",
+      "path": "/inventory",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "A multiplier of the number of items (limit parameter) to skip before returning results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return"
+        },
+        "merchantIds": {
+          "type": "array",
+          "in": "query",
+          "description": "A CSV of merchant id, '123' or '1,2,3'"
+        },
+        "warehouseIds": {
+          "type": "array",
+          "in": "query",
+          "description": "A CSV of warehouse id, '123' or '1,2,3'"
+        },
+        "externalSkuNames": {
+          "type": "array",
+          "in": "query",
+          "description": "A CSV of sku reference names, 'skuName1' or 'skuName1,skuName2,skuName3'"
+        }
+      }
+    },
+    {
+      "name": "post_oauth_access_token",
+      "description": "Generate an Access Token",
+      "method": "POST",
+      "path": "/oauth/access_token",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_orders",
+      "description": "List of Orders (GET /orders)",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "fromDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Date-time in ISO 8601 format for selecting orders after, or at, the specified time"
+        },
+        "toDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Date-time in ISO 8601 format for selecting orders before, or at, the specified time"
+        },
+        "merchantIds": {
+          "type": "array",
+          "in": "query",
+          "description": "A CSV of merchant id, '123' or '1,2,3'"
+        },
+        "warehouseIds": {
+          "type": "array",
+          "in": "query",
+          "description": "A CSV of warehouse id, '123' or '1,2,3'"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "A multiplier of the number of items (limit parameter) to skip before returning results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return"
+        },
+        "hydrate": {
+          "type": "array",
+          "in": "query",
+          "description": "Adds additional information to the response, uses a CSV format for multiple values.'"
+        }
+      },
+      "required": [
+        "fromDate",
+        "toDate"
+      ]
+    },
+    {
+      "name": "put_orders_id_ship",
+      "description": "Ship an Order (PUT /orders/{id}/ship)",
+      "method": "PUT",
+      "path": "/orders/{id}/ship",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The FDC order Id"
+        },
+        "trackingNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "Tracking number of package"
+        },
+        "weightOverride": {
+          "type": "number",
+          "in": "body",
+          "description": "Override predicted weight of package"
+        }
+      },
+      "required": [
+        "id",
+        "trackingNumber"
+      ]
+    },
+    {
+      "name": "get_returns",
+      "description": "List Returns (GET /returns)",
+      "method": "GET",
+      "path": "/returns",
+      "params": {
+        "fromDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Date-time in ISO 8601 format for selecting orders after, or at, the specified time"
+        },
+        "toDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Date-time in ISO 8601 format for selecting orders before, or at, the specified time"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "A multiplier of the number of items (limit parameter) to skip before returning results"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The numbers of items to return"
+        }
+      },
+      "required": [
+        "fromDate",
+        "toDate"
+      ]
+    },
+    {
+      "name": "get_track",
+      "description": "Tracking (GET /track)",
+      "method": "GET",
+      "path": "/track",
+      "params": {
+        "trackingNumber": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "get_users_me",
+      "description": "About Me (GET /users/me)",
+      "method": "GET",
+      "path": "/users/me",
+      "params": {}
+    },
+    {
+      "name": "get_order",
+      "description": "Order Details (GET /orders/{id})",
+      "method": "GET",
+      "path": "/orders/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The FDC order Id"
+        },
+        "merchantId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Providing your merchantId indicates the id is your merchantOrderId. Although it is not necessary to provide this it will speed up your results when using"
+        },
+        "hydrate": {
+          "type": "array",
+          "in": "query",
+          "description": "Adds additional information to the response, uses a CSV format for multiple values.'"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "put_orders_id_status",
+      "description": "Update Order Status (PUT /orders/{id}/status)",
+      "method": "PUT",
+      "path": "/orders/{id}/status",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "The FDC order Id"
+        },
+        "reason": {
+          "type": "string",
+          "in": "body",
+          "description": "Human-readable description"
+        },
+        "status": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "id",
+        "reason",
+        "status"
+      ]
+    },
+    {
+      "name": "put_returns",
+      "description": "Inform us of an RMA (PUT /returns)",
+      "method": "PUT",
+      "path": "/returns",
+      "body": "json",
+      "params": {
+        "items": {
+          "type": "array",
+          "in": "body"
+        },
+        "merchantOrderId": {
+          "type": "string",
+          "in": "body"
+        },
+        "recipient": {
+          "type": "string",
+          "in": "body"
+        },
+        "rmaNumber": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "items",
+        "recipient",
+        "rmaNumber"
+      ]
+    },
+    {
+      "name": "post_orders",
+      "description": "New Order (POST /orders)",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "integrator": {
+          "type": "string",
+          "in": "body",
+          "description": "Use of this property requires special permission and must be discussed with your account executive; values are restricted while custom values need to be accepte"
+        },
+        "items": {
+          "type": "array",
+          "in": "body"
+        },
+        "merchantId": {
+          "type": "integer",
+          "in": "body",
+          "description": "Necessary if you have a multitenancy account, otherwise we will associate the order with your account"
+        },
+        "merchantOrderId": {
+          "type": "string",
+          "in": "body",
+          "description": "Unique ID provided by the merchant"
+        },
+        "notes": {
+          "type": "string",
+          "in": "body"
+        },
+        "recipient": {
+          "type": "object",
+          "in": "body"
+        },
+        "shippingMethod": {
+          "type": "string",
+          "in": "body",
+          "description": "Custom for you, it will be mapped to an actual method within the OMS UI"
+        },
+        "warehouse": {
+          "type": "object",
+          "in": "body",
+          "description": "We automatically select a warehouse based on inventory availability, requested carrier and delivery schedule, and carrier cost. You may however override this pr"
+        }
+      },
+      "required": [
+        "items",
+        "merchantOrderId",
+        "recipient",
+        "shippingMethod"
+      ]
+    }
+  ]
+}

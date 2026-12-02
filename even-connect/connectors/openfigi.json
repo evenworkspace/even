@@ -1,0 +1,142 @@
+{
+  "id": "openfigi",
+  "name": "OpenFIGI",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.openfigi.com",
+  "docs": "https://www.openfigi.com/api",
+  "use_case": "Map tickers, ISINs and CUSIPs to Bloomberg FIGI identifiers, search instruments by keyword, and filter securities by exchange, type or currency.",
+  "domain": "openfigi.com",
+  "aliases": [
+    "figi",
+    "symbology",
+    "ticker mapping",
+    "isin",
+    "cusip",
+    "securities"
+  ],
+  "key_guide": {
+    "url": "https://www.openfigi.com/user/signup",
+    "steps": [
+      "Sign up for a free OpenFIGI account at https://www.openfigi.com/user/signup.",
+      "Log in and open your account page to create or view your API key.",
+      "Copy the key. It is optional, but it raises your rate limit."
+    ],
+    "key_hint": "UUID-style OpenFIGI API key"
+  },
+  "connect_prompt": "Connect OpenFIGI to Even: call connect_begin(\"openfigi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENFIGI_API_KEY",
+    "in": "header",
+    "header": "X-OPENFIGI-APIKEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "map_identifier",
+      "description": "Map an identifier such as a ticker or ISIN to FIGI instrument records (v3 mapping).",
+      "method": "POST",
+      "path": "/v3/mapping",
+      "body": "json",
+      "params": {
+        "idType": {
+          "type": "string",
+          "in": "body",
+          "description": "Identifier type, for example TICKER, ID_ISIN or ID_CUSIP."
+        },
+        "idValue": {
+          "type": "string",
+          "in": "body",
+          "description": "The identifier value, for example AAPL or US0378331005."
+        },
+        "exchCode": {
+          "type": "string",
+          "in": "body",
+          "description": "Exchange code to narrow the match, for example US."
+        }
+      },
+      "required": [
+        "idType",
+        "idValue"
+      ]
+    },
+    {
+      "name": "search_instruments",
+      "description": "Search FIGI instruments by keywords, with optional filters and pagination.",
+      "method": "POST",
+      "path": "/v3/search",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "Keywords to search for."
+        },
+        "start": {
+          "type": "string",
+          "in": "body",
+          "description": "Pagination token from a previous next value."
+        },
+        "exchCode": {
+          "type": "string",
+          "in": "body",
+          "description": "Exchange code filter, for example US."
+        },
+        "marketSecDes": {
+          "type": "string",
+          "in": "body",
+          "description": "Market sector filter, for example Equity."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "filter_instruments",
+      "description": "Filter FIGI instruments by exchange, market sector, security type or currency (v3 filter).",
+      "method": "POST",
+      "path": "/v3/filter",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "Keywords to match."
+        },
+        "exchCode": {
+          "type": "string",
+          "in": "body",
+          "description": "Exchange code filter."
+        },
+        "marketSecDes": {
+          "type": "string",
+          "in": "body",
+          "description": "Market sector filter, for example Equity."
+        },
+        "currency": {
+          "type": "string",
+          "in": "body",
+          "description": "Currency filter, for example USD."
+        }
+      }
+    },
+    {
+      "name": "get_mapping_values",
+      "description": "List the allowed values for a mapping field such as idType, exchCode or micCode.",
+      "method": "GET",
+      "path": "/v3/mapping/values/{key}",
+      "params": {
+        "key": {
+          "type": "string",
+          "in": "path",
+          "description": "Field name: idType, exchCode, micCode, currency, marketSecDes, securityType, securityType2 or stateCode."
+        }
+      },
+      "required": [
+        "key"
+      ]
+    }
+  ]
+}

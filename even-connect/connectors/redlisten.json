@@ -1,0 +1,166 @@
+{
+  "id": "redlisten",
+  "name": "Redlisten",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.redlisten.com",
+  "docs": "https://redlisten.com",
+  "use_case": "Search public Reddit posts and comments, pull live feeds of new posts, read a subreddit's newest posts, and fetch a user's history.",
+  "domain": "redlisten.com",
+  "aliases": [
+    "reddit",
+    "reddit search",
+    "subreddit",
+    "reddit feed",
+    "reddit alerts"
+  ],
+  "key_guide": {
+    "url": "https://app.redlisten.com/?signup=1",
+    "steps": [
+      "Sign up for a free Redlisten account using the Get a free key link.",
+      "Open the dashboard at app.redlisten.com to copy your API key.",
+      "Paste the key here. It is sent in the X-API-Key header."
+    ],
+    "key_hint": "API key sent as X-API-Key"
+  },
+  "verify": {
+    "tool": "list_live_posts"
+  },
+  "connect_prompt": "Connect Redlisten to Even: call connect_begin(\"redlisten\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REDLISTEN_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_reddit",
+      "description": "Full-text search over public Reddit posts and comments, supporting subreddit: and author: operators.",
+      "method": "GET",
+      "path": "/search.json",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query. Supports AND, OR, NOT, quotes, subreddit: and author:."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "link, comment or link,comment."
+        },
+        "t": {
+          "type": "string",
+          "in": "query",
+          "description": "Time range: hour, day, week, month or year."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result limit, max 100."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "list_subreddit_new",
+      "description": "List the newest posts in a subreddit, in Reddit's listing format.",
+      "method": "GET",
+      "path": "/r/{subreddit}/new.json",
+      "params": {
+        "subreddit": {
+          "type": "string",
+          "in": "path",
+          "description": "Subreddit name. Use all for everything, or a+b for several."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result limit, max 100."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination token."
+        }
+      },
+      "required": [
+        "subreddit"
+      ]
+    },
+    {
+      "name": "get_comments",
+      "description": "Get a Reddit post and its comment tree by post id.",
+      "method": "GET",
+      "path": "/comments/{id}.json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Post id."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Comment sort: new, old or top."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of comments, max 2000."
+        },
+        "depth": {
+          "type": "integer",
+          "in": "query",
+          "description": "Comment tree depth."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_user_history",
+      "description": "Get a Reddit user's recent posts and comments.",
+      "method": "GET",
+      "path": "/user/{name}.json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "Reddit username."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "list_live_posts",
+      "description": "Read the live feed of new Reddit posts from a cursor or start time.",
+      "method": "GET",
+      "path": "/v1/posts",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Next-page cursor, or latest to start from now."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 8601 start time. Ignored when cursor is set."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page size, 1 to 1000, capped by plan."
+        }
+      }
+    }
+  ]
+}

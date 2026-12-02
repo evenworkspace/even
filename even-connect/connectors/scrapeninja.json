@@ -1,0 +1,148 @@
+{
+  "id": "scrapeninja",
+  "name": "ScrapeNinja",
+  "version": "0.1.0",
+  "category": "Development",
+  "base_url": "https://scrapeninja.apiroad.net",
+  "docs": "https://scrapeninja.net/docs/",
+  "use_case": "Scrape web pages with real Chrome fingerprints, rotating proxies, and JS extractors, returning JSON or Markdown.",
+  "domain": "scrapeninja.net",
+  "aliases": [
+    "web scraping",
+    "scraper",
+    "html",
+    "screenshot",
+    "proxy"
+  ],
+  "key_guide": {
+    "url": "https://apiroad.net/marketplace/apis/scrapeninja",
+    "steps": [
+      "Go to the ScrapeNinja page on APIRoad and subscribe (there is a free plan).",
+      "Copy your APIRoad API key.",
+      "Send it in the X-Apiroad-Key header on every request.",
+      "Point requests at the APIRoad base URL scrapeninja.apiroad.net."
+    ],
+    "key_hint": "APIRoad key sent as X-Apiroad-Key (or X-RapidAPI-Key on the RapidAPI host)"
+  },
+  "connect_prompt": "Connect ScrapeNinja to Even: call connect_begin(\"scrapeninja\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCRAPENINJA_API_KEY",
+    "in": "header",
+    "header": "X-Apiroad-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape",
+      "description": "Scrape a page with the fast Chrome-fingerprint engine (no JavaScript).",
+      "method": "POST",
+      "path": "/scrape",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Target page URL."
+        },
+        "geo": {
+          "type": "string",
+          "in": "body",
+          "description": "Proxy location: us, eu, de, fr, br, or mix."
+        },
+        "extractor": {
+          "type": "string",
+          "in": "body",
+          "description": "JavaScript extractor function using cheerio."
+        },
+        "extractorPreset": {
+          "type": "string",
+          "in": "body",
+          "description": "Preset such as markdown or markdown_content."
+        },
+        "outputBody": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Whether to include the raw HTML body."
+        },
+        "retryNum": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of retries after the first attempt."
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "body",
+          "description": "Timeout in seconds for each attempt."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "scrape_js",
+      "description": "Scrape with a real Chrome browser that runs JavaScript and waits for elements.",
+      "method": "POST",
+      "path": "/scrape-js",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Target page URL."
+        },
+        "geo": {
+          "type": "string",
+          "in": "body",
+          "description": "Proxy location: us, eu, de, fr, br, or mix."
+        },
+        "waitForSelector": {
+          "type": "string",
+          "in": "body",
+          "description": "CSS selector to wait for before returning."
+        },
+        "extractor": {
+          "type": "string",
+          "in": "body",
+          "description": "JavaScript extractor function using cheerio."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "scrape_js_v2",
+      "description": "Scrape with the v2 browser endpoint: JavaScript, browser steps, and screenshots.",
+      "method": "POST",
+      "path": "/v2/scrape-js",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Target page URL."
+        },
+        "waitForSelector": {
+          "type": "string",
+          "in": "body",
+          "description": "CSS selector to wait for before returning."
+        },
+        "browserSteps": {
+          "type": "array",
+          "in": "body",
+          "description": "Steps to click, type, and wait in the browser."
+        },
+        "screenshot": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture a screenshot of the rendered page."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

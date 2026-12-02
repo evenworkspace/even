@@ -1852,6 +1852,92 @@ pub fn codex_credential_deny_args(allow_network: bool) -> Vec<String> {
     args
 }
 
+/// Even's own MCP servers, as registered in every agent CLI's config.
+pub const EVEN_MCP_SERVERS: &[&str] = &["even", "even-memory", "even-connect"];
+
+/// Risky by name: the same words the gate hook's RISKY_MCP pattern pauses on
+/// (even-gate.mjs). Matched as whole `_`-separated words of the tool name.
+pub fn risky_mcp_name(name: &str) -> bool {
+    const WORDS: &[&str] = &[
+        "delete", "drop", "destroy", "deploy", "reset", "truncate", "execute_sql",
+        "apply_migration", "merge_branch", "pause", "restore", "forget", "wipe",
+    ];
+    let n = format!("_{}_", name.to_ascii_lowercase());
+    WORDS.iter().any(|w| n.contains(&format!("_{w}_")))
+}
+
+/// Even's own tools that are risky by name, per server. Codex runs no hooks, so
+/// these get Codex's "prompt" mode, which a headless run refuses. A test in
+/// agents.rs checks this list against the servers' sources.
+pub const EVEN_RISKY_MCP_TOOLS: &[(&str, &str)] = &[("even", "even_computer_delete"), ("even-memory", "memory_forget")];
+
+/// Codex 0.14x cancels every MCP tool call in a headless run unless the server
+/// (or tool) is set to auto-approve, even with approval_policy="never". These
+/// `-c` overrides approve what Even would let through: with no grant snapshot
+/// (the assistant, phone chats, auto mode, legacy records) Even's own servers;
+/// with grants, only the granted servers and tools. Risky-by-name tools are
+/// never approved. Only servers present in Codex's config are named, since an
+/// override for a missing server would define a broken one.
+pub fn codex_mcp_approval_args(configured: &std::collections::BTreeSet<String>, grants: Option<&PolicyGrants>) -> Vec<String> {
+    let mut args: Vec<String> = Vec::new();
+    let mut push = |k: String, v: &str| {
+        args.push("-c".to_string());
+        args.push(format!("{k}=\"{v}\""));
+    };
+    let key = |server: &str| format!("mcp_servers.{}", toml_key(server));
+    let mut whole: Vec<String> = Vec::new();
+    let mut single: Vec<(String, String)> = Vec::new();
+    match grants {
+        None => whole.extend(EVEN_MCP_SERVERS.iter().map(|s| s.to_string())),
+        Some(g) => {
+            for t in &g.mcp_tools {
+                if t.method == "*" || t.method.is_empty() {
+                    whole.push(t.server.clone());
+                } else if !risky_mcp_name(&t.method) {
+                    single.push((t.server.clone(), t.method.clone()));
+                }
+            }
+        }
+    }
+    whole.sort();
+    whole.dedup();
+    for server in whole.iter().filter(|s| configured.contains(*s)) {
+        push(format!("{}.default_tools_approval_mode", key(server)), "approve");
+        for (s, tool) in EVEN_RISKY_MCP_TOOLS {
+            if s == server {
+                push(format!("{}.tools.{}.approval_mode", key(server), toml_key(tool)), "prompt");
+            }
+        }
+    }
+    for (server, tool) in single.iter().filter(|(s, _)| configured.contains(s)) {
+        push(format!("{}.tools.{}.approval_mode", key(server), toml_key(tool)), "approve");
+    }
+    args
+}
+
+/// Codex starts MCP servers with a scrubbed environment, so the variables that
+/// tie a call to its Even run (which bridge, which run, which agent, the run's
+/// token) never reach Even's own servers. Forward them by name.
+pub fn codex_even_mcp_env_args(configured: &std::collections::BTreeSet<String>) -> Vec<String> {
+    let vars = ["EVEN_BRIDGE_FILE", "EVEN_AGENT_RUN", "EVEN_AGENT_IDENTITY", crate::even_agents::run_tokens::TOKEN_ENV];
+    let list = vars.iter().map(|v| format!("\"{v}\"")).collect::<Vec<_>>().join(",");
+    let mut args = Vec::new();
+    for server in EVEN_MCP_SERVERS.iter().filter(|s| configured.contains(**s)) {
+        args.push("-c".to_string());
+        args.push(format!("mcp_servers.{}.env_vars=[{list}]", toml_key(server)));
+    }
+    args
+}
+
+/// A TOML dotted-key segment: bare when it can be, quoted otherwise.
+fn toml_key(k: &str) -> String {
+    if !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+        k.to_string()
+    } else {
+        format!("\"{}\"", k.replace('\\', "\\\\").replace('"', "\\\""))
+    }
+}
+
 /// The deny-by-default SecretPolicy the broker runs before releasing any secret,
 /// backed by the install's declared capabilities. Replaces PermissiveDevPolicy.
 pub struct CapabilitySecretPolicy;
@@ -2407,6 +2493,19 @@ pub fn effective_policy(callee: &InstallRecord, caller: Option<&PolicyInvocation
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn codex_mcp_approvals_follow_even_posture() {
+        let cfg: std::collections::BTreeSet<String> = ["even", "even-memory", "github"].iter().map(|s| s.to_string()).collect();
+        let a = codex_mcp_approval_args(&cfg, None);
+        let joined = a.join(" ");
+        assert!(joined.contains(r#"mcp_servers.even.default_tools_approval_mode="approve""#));
+        assert!(joined.contains(r#"mcp_servers.even.tools.even_computer_delete.approval_mode="prompt""#));
+        assert!(joined.contains(r#"mcp_servers.even-memory.tools.memory_forget.approval_mode="prompt""#));
+        // not configured -> not named; not Even's -> not approved
+        assert!(!joined.contains("even-connect") && !joined.contains("github"));
+        assert!(risky_mcp_name("even_docker_volume_delete") && risky_mcp_name("execute_sql") && !risky_mcp_name("even_todo_list"));
+    }
+
     use super::*;
     use crate::even_agents::installer::{InstallRecord, InstallState, RequiredSecretRecord};
 
@@ -3760,7 +3859,7 @@ mod tests {
         assert!(report.computed_compatible, "unexpected downgrades: {:?}", report.downgraded);
     }
 
-    // ---------------- real-CLI verification (codex 0.155.1, opencode 1.18.31) ----------------
+    // ---------------- real-CLI verification (codex 0.172.0, opencode 1.18.31) ----------------
     //
     // Substring assertions on the generated strings are exactly how B1 shipped
     // green: `joined.contains("~/.ssh/**")` is true for invalid TOML too. These
@@ -3836,8 +3935,10 @@ mod tests {
                 )
             });
             let load = &v["checks"]["config.load"];
-            assert_eq!(
-                load["status"], "ok",
+            // Codex 0.17x reports a successful load as "warning" when the
+            // user's own config has notes (its summary still says loaded).
+            assert!(
+                load["status"] == "ok" || (load["status"] == "warning" && load["summary"] == "config loaded"),
                 "the real codex binary rejected the {name} profile: {} ({})",
                 load["summary"], stdout
             );

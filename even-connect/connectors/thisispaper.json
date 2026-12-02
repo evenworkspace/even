@@ -1,0 +1,97 @@
+{
+  "id": "thisispaper",
+  "name": "Thisispaper",
+  "version": "0.1.0",
+  "category": "art-design",
+  "base_url": "https://www.thisispaper.com/intelligence/api/v1",
+  "docs": "https://www.thisispaper.com/intelligence/api-docs",
+  "use_case": "Search curated architecture, design, photography and art projects, read one project's metadata and find visually similar projects.",
+  "domain": "thisispaper.com",
+  "aliases": [
+    "architecture projects",
+    "design inspiration",
+    "art projects",
+    "photography",
+    "visual similarity"
+  ],
+  "key_guide": {
+    "url": "https://www.thisispaper.com/intelligence/api-docs",
+    "steps": [
+      "Open the Paper Intelligence API docs and create an API key with the key form.",
+      "Copy the key, which starts with tip_live_.",
+      "Store it as THISISPAPER_API_KEY and send it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "tip_live_... key"
+  },
+  "verify": {
+    "tool": "search_projects"
+  },
+  "connect_prompt": "Connect Thisispaper to Even: call connect_begin(\"thisispaper\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THISISPAPER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_projects",
+      "description": "Lexical search over curated architecture, design, photography and art projects.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_project",
+      "description": "Get the full metadata for one project by its slug, including taste dimensions.",
+      "method": "GET",
+      "path": "/project/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project slug."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "find_similar_projects",
+      "description": "Find projects visually and semantically similar to a given project slug.",
+      "method": "GET",
+      "path": "/similar/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Project slug to find neighbours for."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of similar projects to return."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    }
+  ]
+}

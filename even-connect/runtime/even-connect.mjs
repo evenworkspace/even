@@ -788,7 +788,12 @@ rebuildRegistry();
 // resource_targets gets an error, never a silent allow.
 
 const AGENT_RUN = process.env.EVEN_AGENT_RUN || "";
-const AGENT_INSTALL_ID = AGENT_RUN.startsWith("chat:") ? AGENT_RUN.slice(5) : null;
+// The user's executive assistant (install "ea") acts for the user and is not
+// an installed package, so it has no grant record to scope by: like the user's
+// own terminal session it is unmanaged here. What it does on the user's behalf
+// still goes through Even's approval gates.
+const AGENT_INSTALL_ID =
+  AGENT_RUN.startsWith("chat:") && AGENT_RUN.slice(5) !== "ea" ? AGENT_RUN.slice(5) : null;
 let GRANTS_CACHE = null; // { at, data }
 // Once this session reads from a service named in an untrusted input's blocked
 // crossings, that input's ref lands here and its crossings are refused.
@@ -914,7 +919,8 @@ async function ensureGranted(manifest, tool) {
     // to every connected service the moment its run id changed shape. An empty
     // EVEN_AGENT_RUN is still untouched, by design: that is the user, and the
     // user is trusted. A set-but-unparseable one now fails closed.
-    if (AGENT_RUN) {
+    // The user's assistant is the user's proxy (see AGENT_INSTALL_ID above).
+    if (AGENT_RUN && AGENT_RUN !== "chat:ea") {
       throw scopeDeny(
         `${manifest.id}:${tool.name}`,
         `EVEN_AGENT_RUN is set to "${AGENT_RUN}" but names no install; refusing (fail closed)`

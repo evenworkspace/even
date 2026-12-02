@@ -1,0 +1,108 @@
+{
+  "id": "recipeapi",
+  "name": "RecipeAPI",
+  "version": "0.1.0",
+  "category": "food-and-drink",
+  "base_url": "https://recipeapi.io/api/v1",
+  "docs": "https://recipeapi.io/docs/api-reference/",
+  "use_case": "Search and fetch recipes with ingredients, nutrition and cooking instructions, plus look up ingredient details.",
+  "domain": "recipeapi.io",
+  "aliases": [
+    "recipes",
+    "cooking",
+    "ingredients",
+    "nutrition",
+    "meals"
+  ],
+  "key_guide": {
+    "url": "https://recipeapi.io/register",
+    "steps": [
+      "Register for a RecipeAPI account at recipeapi.io/register (the Free plan includes 500 requests per month).",
+      "Open the dashboard at recipeapi.io/dashboard and generate an API key.",
+      "Copy the key; it starts with sk_live_ and is shown in full only once."
+    ],
+    "key_hint": "sk_live_... (RecipeAPI key)"
+  },
+  "verify": {
+    "tool": "get_random_recipe"
+  },
+  "connect_prompt": "Connect RecipeAPI to Even: call connect_begin(\"recipeapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RECIPEAPI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_recipes",
+      "description": "List or search recipes, optionally by search term or by ingredients.",
+      "method": "GET",
+      "path": "/recipes",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term, for example pasta."
+        },
+        "ingredients": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated ingredients to filter by, for example tomato,basil."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, default 10, capped at the plan maximum."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Content language: en (default), fr or es. Non-English needs a paid plan."
+        }
+      }
+    },
+    {
+      "name": "get_random_recipe",
+      "description": "Get a random recipe.",
+      "method": "GET",
+      "path": "/recipes/random",
+      "params": {
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Content language: en (default), fr or es."
+        }
+      }
+    },
+    {
+      "name": "list_ingredients",
+      "description": "List ingredients in the RecipeAPI database.",
+      "method": "GET",
+      "path": "/ingredients",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, default 10, capped at the plan maximum."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Content language: en (default), fr or es."
+        }
+      }
+    }
+  ]
+}

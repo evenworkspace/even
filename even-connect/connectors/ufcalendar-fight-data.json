@@ -1,0 +1,227 @@
+{
+  "id": "ufcalendar-fight-data",
+  "name": "UFCalendar Fight Data",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://api.ufcalendar.com/v1",
+  "docs": "https://api.ufcalendar.com/docs",
+  "use_case": "Look up UFC, PFL, OKTAGON, BKFC and RIZIN events, fight results, round stats, fighter profiles and ranking history.",
+  "domain": "ufcalendar.com",
+  "aliases": [
+    "ufc",
+    "mma",
+    "fights",
+    "fighters",
+    "rankings"
+  ],
+  "key_guide": {
+    "url": "https://www.ufcalendar.com/account/api?trial=1",
+    "steps": [
+      "Open ufcalendar.com/account/api?trial=1 to get a free key (no card needed, 100 requests a month).",
+      "Your keys are managed at ufcalendar.com/account/api.",
+      "Copy the key and keep it private."
+    ],
+    "key_hint": "API key from ufcalendar.com/account/api"
+  },
+  "verify": {
+    "tool": "list_orgs"
+  },
+  "connect_prompt": "Connect UFCalendar Fight Data to Even: call connect_begin(\"ufcalendar-fight-data\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UFCALENDAR_FIGHT_DATA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_orgs",
+      "description": "List the MMA promotions covered by UFCalendar.",
+      "method": "GET",
+      "path": "/orgs",
+      "params": {}
+    },
+    {
+      "name": "list_events",
+      "description": "List fight events, filtered by promotion, status and date range.",
+      "method": "GET",
+      "path": "/events",
+      "params": {
+        "org": {
+          "type": "string",
+          "in": "query",
+          "description": "Promotion slug such as ufc, pfl, oktagon, bkfc, rizin or ksw."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "One of announced, scheduled, live, upcoming, completed, cancelled or postponed."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date in YYYY-MM-DD format (UTC)."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date in YYYY-MM-DD format (UTC)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of events to return."
+        }
+      }
+    },
+    {
+      "name": "get_event",
+      "description": "Get one fight event by id or slug, with optional odds and early token data.",
+      "method": "GET",
+      "path": "/events/{idOrSlug}",
+      "params": {
+        "idOrSlug": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id or slug."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated extras: eta, odds."
+        }
+      },
+      "required": [
+        "idOrSlug"
+      ]
+    },
+    {
+      "name": "get_fight",
+      "description": "Get one fight by id with its bout details and result.",
+      "method": "GET",
+      "path": "/fights/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Fight id."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to odds to include betting odds."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_fight_rounds",
+      "description": "Get round-by-round statistics for one fight.",
+      "method": "GET",
+      "path": "/fights/{id}/rounds",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Fight id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search_fights",
+      "description": "Search past and upcoming fights. Needs at least one filter such as title_only, method, division, fighter, winner or a date range.",
+      "method": "GET",
+      "path": "/fights/search",
+      "params": {
+        "org": {
+          "type": "string",
+          "in": "query",
+          "description": "Promotion slug such as ufc, pfl or bkfc."
+        },
+        "title_only": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return title fights only."
+        },
+        "method": {
+          "type": "string",
+          "in": "query",
+          "description": "Finish method: ko, sub, dec, finish or any."
+        },
+        "division": {
+          "type": "string",
+          "in": "query",
+          "description": "Weight division name or slug."
+        },
+        "fighter": {
+          "type": "string",
+          "in": "query",
+          "description": "Fighter slug or id."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date in YYYY-MM-DD format."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date in YYYY-MM-DD format."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of fights to return."
+        }
+      }
+    },
+    {
+      "name": "get_fighter",
+      "description": "Get a fighter profile by id or slug, with optional bonus and credential data.",
+      "method": "GET",
+      "path": "/fighters/{idOrSlug}",
+      "params": {
+        "idOrSlug": {
+          "type": "string",
+          "in": "path",
+          "description": "Fighter id or slug."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated extras: bonuses, credentials."
+        }
+      },
+      "required": [
+        "idOrSlug"
+      ]
+    },
+    {
+      "name": "get_rankings",
+      "description": "Get the official fighter rankings for a promotion, optionally as of a past date.",
+      "method": "GET",
+      "path": "/rankings/{org}",
+      "params": {
+        "org": {
+          "type": "string",
+          "in": "path",
+          "description": "Promotion slug such as ufc or pfl."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format for historical rankings."
+        }
+      },
+      "required": [
+        "org"
+      ]
+    }
+  ]
+}

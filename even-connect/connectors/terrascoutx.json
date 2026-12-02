@@ -1,0 +1,126 @@
+{
+  "id": "terrascoutx",
+  "name": "TerraScoutX",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.terrascoutx.com",
+  "docs": "https://terrascoutx.com/developers/",
+  "use_case": "Look up US property records by address or parcel: owner, appraised value, valuation history, flood zone context and nearby schools.",
+  "domain": "terrascoutx.com",
+  "aliases": [
+    "property records",
+    "parcel",
+    "real estate",
+    "appraisal",
+    "tax records"
+  ],
+  "key_guide": {
+    "url": "https://terrascoutx.com/developers/",
+    "steps": [
+      "Open the Free API page on the TerraScoutX developers site.",
+      "In the Get your free API key section, create a key. No card is required.",
+      "Copy the key right away, because it is shown only once.",
+      "Store it as TERRASCOUTX_API_KEY. It is sent in the X-Api-Key header."
+    ],
+    "key_hint": "tsx_live_... key"
+  },
+  "verify": {
+    "tool": "list_coverage"
+  },
+  "connect_prompt": "Connect TerraScoutX to Even: call connect_begin(\"terrascoutx\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TERRASCOUTX_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "suggest_properties",
+      "description": "Search US properties by street address or parcel number and return matching suggestions.",
+      "method": "GET",
+      "path": "/v1/suggest",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Street address or parcel ID, max 200 characters. A city or state narrows results."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results, 1 to 20, default 8."
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter state code, for example TX."
+        },
+        "county": {
+          "type": "string",
+          "in": "query",
+          "description": "county_key from list_coverage, for example hcad."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_property",
+      "description": "Get the full record for one property by its id.",
+      "method": "GET",
+      "path": "/v1/property/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Property id from suggest_properties."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_valuation_history",
+      "description": "Get market, assessed and taxable values for a property by tax year.",
+      "method": "GET",
+      "path": "/v1/property/{id}/valuation-history",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Property id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_nearby_schools",
+      "description": "List public schools near a property.",
+      "method": "GET",
+      "path": "/v1/property/{id}/nearby-schools",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Property id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_coverage",
+      "description": "List the counties covered by TerraScoutX and their county_key values.",
+      "method": "GET",
+      "path": "/v1/coverage",
+      "params": {}
+    }
+  ]
+}

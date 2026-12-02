@@ -1,0 +1,74 @@
+{
+  "id": "degenscan-intel",
+  "name": "Degenscan Intel",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://intel.degenscan.io",
+  "docs": "https://intel.degenscan.io/carry",
+  "use_case": "Read Hyperliquid perpetual funding rates across dexes, cross-dex funding spreads, spot versus perp carry and market health data.",
+  "domain": "degenscan.io",
+  "aliases": [
+    "hyperliquid",
+    "funding rates",
+    "perps",
+    "carry trade",
+    "crypto data"
+  ],
+  "key_guide": {
+    "url": "https://intel.degenscan.io/carry",
+    "steps": [
+      "Open the Carry page linked above.",
+      "Click the free test key button. The free key allows 200 calls over 7 days and needs no card.",
+      "Copy the key when it is shown. Keys start with dsi_carry_.",
+      "Paste the key here. It is sent in the X-API-KEY header."
+    ],
+    "key_hint": "dsi_carry_... (Degenscan Carry API key)"
+  },
+  "verify": {
+    "tool": "get_funding_matrix"
+  },
+  "connect_prompt": "Connect Degenscan Intel to Even: call connect_begin(\"degenscan-intel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEGENSCAN_INTEL_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_funding_matrix",
+      "description": "Get current annualized funding for all perpetuals across all dexes, with open interest, volume and spot where available.",
+      "method": "GET",
+      "path": "/v1/carry/funding-matrix"
+    },
+    {
+      "name": "get_xdex_spread",
+      "description": "Get the funding spread for an asset listed on two or more HIP-3 dexes, with 14-day history, basis and liquidity.",
+      "method": "GET",
+      "path": "/v1/carry/xdex"
+    },
+    {
+      "name": "get_spot_perp_carry",
+      "description": "Get spot versus perp carry on the main dex, with funding now and over 14 days, basis and liquidity of both legs.",
+      "method": "GET",
+      "path": "/v1/carry/spot-perp"
+    },
+    {
+      "name": "get_coin_history",
+      "description": "Get the hourly funding, premium, mark, open interest and volume series for one coin since collection began.",
+      "method": "GET",
+      "path": "/v1/carry/history/{coin}",
+      "params": {
+        "coin": {
+          "type": "string",
+          "in": "path",
+          "description": "Coin symbol. HIP-3 markets use a prefix, such as xyz:NBIS."
+        }
+      },
+      "required": [
+        "coin"
+      ]
+    }
+  ]
+}

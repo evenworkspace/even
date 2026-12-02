@@ -1,0 +1,142 @@
+{
+  "id": "best-buy",
+  "name": "Best Buy",
+  "version": "0.1.0",
+  "category": "Shopping",
+  "base_url": "https://api.bestbuy.com/v1",
+  "docs": "https://bestbuyapis.github.io/api-documentation/",
+  "use_case": "Search Best Buy products, read product details and warranties, check in-store availability, and browse categories and recommendations.",
+  "domain": "bestbuy.com",
+  "aliases": [
+    "electronics",
+    "products",
+    "store availability",
+    "retail",
+    "prices"
+  ],
+  "key_guide": {
+    "url": "https://bestbuyapis.github.io/api-documentation/",
+    "steps": [
+      "Open the Best Buy API documentation and follow its link to request a key.",
+      "Copy the API key once it is issued.",
+      "Paste it into Even; it is sent as the apiKey query parameter."
+    ]
+  },
+  "verify": {
+    "tool": "list_categories"
+  },
+  "connect_prompt": "Connect Best Buy to Even: call connect_begin(\"best-buy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BEST_BUY_API_KEY",
+    "in": "query",
+    "query": "apiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_products",
+      "description": "List Best Buy products with paging and a choice of fields to show.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format, use json."
+        },
+        "show": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated product fields to return, for example sku,name,salePrice."
+        },
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, maximum 100."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      }
+    },
+    {
+      "name": "get_product",
+      "description": "Get the details of one Best Buy product by its SKU.",
+      "method": "GET",
+      "path": "/products/{sku}.json",
+      "params": {
+        "sku": {
+          "type": "string",
+          "in": "path",
+          "description": "Product SKU."
+        },
+        "show": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return."
+        }
+      },
+      "required": [
+        "sku"
+      ]
+    },
+    {
+      "name": "get_product_store_availability",
+      "description": "Check in-store availability of a product near a postal code or at one store.",
+      "method": "GET",
+      "path": "/products/{sku}/stores.json",
+      "params": {
+        "sku": {
+          "type": "string",
+          "in": "path",
+          "description": "Product SKU."
+        },
+        "postalCode": {
+          "type": "string",
+          "in": "query",
+          "description": "Postal code to search near."
+        },
+        "storeId": {
+          "type": "string",
+          "in": "query",
+          "description": "Specific store ID."
+        }
+      },
+      "required": [
+        "sku"
+      ]
+    },
+    {
+      "name": "get_also_viewed",
+      "description": "List products that shoppers also viewed alongside a given SKU.",
+      "method": "GET",
+      "path": "/products/{sku}/alsoViewed",
+      "params": {
+        "sku": {
+          "type": "string",
+          "in": "path",
+          "description": "Product SKU."
+        }
+      },
+      "required": [
+        "sku"
+      ]
+    },
+    {
+      "name": "list_categories",
+      "description": "List Best Buy product categories and their IDs.",
+      "method": "GET",
+      "path": "/categories",
+      "params": {
+        "show": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated category fields, for example id,name."
+        }
+      }
+    }
+  ]
+}

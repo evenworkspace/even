@@ -1,0 +1,149 @@
+{
+  "id": "transcriptyt",
+  "name": "TranscriptYT",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://transcript-yt.com",
+  "docs": "https://transcript-yt.com/docs",
+  "use_case": "Fetch YouTube video transcripts as JSON, text, SRT or VTT in 150+ languages, search YouTube, and read video, channel and usage details.",
+  "domain": "transcript-yt.com",
+  "aliases": [
+    "youtube transcript",
+    "video captions",
+    "youtube subtitles",
+    "srt",
+    "video search"
+  ],
+  "key_guide": {
+    "url": "https://transcript-yt.com/docs",
+    "steps": [
+      "Open the TranscriptYT docs at transcript-yt.com/docs.",
+      "Sign in to the TranscriptYT dashboard and open the API keys section.",
+      "Create a key. Keys start with ts_live_.",
+      "Copy the key. It is sent as Authorization: Bearer."
+    ]
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect TranscriptYT to Even: call connect_begin(\"transcriptyt\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRANSCRIPTYT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_transcript",
+      "description": "Get the transcript of a YouTube video, optionally translated, as JSON, text, SRT, VTT, CSV or Markdown.",
+      "method": "GET",
+      "path": "/v1/transcript",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "YouTube URL or 11-character video ID."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "BCP-47 caption language code, for example es or pt-BR."
+        },
+        "translate_to": {
+          "type": "string",
+          "in": "query",
+          "description": "BCP-47 target language to translate the transcript into."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json (default), text, srt, vtt, csv or md."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Return only transcript lines matching this text."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "search_youtube",
+      "description": "Search YouTube videos by query, optionally limited to a channel and upload date.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query."
+        },
+        "channel": {
+          "type": "string",
+          "in": "query",
+          "description": "Channel link or @handle to limit the search."
+        },
+        "upload_date": {
+          "type": "string",
+          "in": "query",
+          "description": "One of hour, today, week, month, year."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to return, default 20, max 100."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_video_details",
+      "description": "Get metadata for a YouTube video, including chapters, without the transcript.",
+      "method": "GET",
+      "path": "/v1/video",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "YouTube video URL."
+        },
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "YouTube video ID, instead of url."
+        }
+      }
+    },
+    {
+      "name": "get_channel",
+      "description": "Get YouTube channel details and its 15 newest uploads.",
+      "method": "GET",
+      "path": "/v1/channel",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "Channel @handle."
+        },
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "Channel URL, instead of handle."
+        }
+      }
+    },
+    {
+      "name": "get_usage",
+      "description": "Get the current plan, credit balance and rate limit for the TranscriptYT account.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    }
+  ]
+}

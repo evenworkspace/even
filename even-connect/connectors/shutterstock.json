@@ -1,0 +1,334 @@
+{
+  "id": "shutterstock",
+  "name": "Shutterstock",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.shutterstock.com",
+  "docs": "https://api-explorer.shutterstock.com",
+  "use_case": "The Shutterstock API provides access to Shutterstock's library of media, as well as information about customers' accounts and the contributors that provide the media.",
+  "domain": "shutterstock.com",
+  "aliases": [
+    "media",
+    "shutterstock"
+  ],
+  "key_guide": {
+    "url": "https://api-explorer.shutterstock.com",
+    "steps": [
+      "Sign in to Shutterstock and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_custom_descriptors"
+  },
+  "connect_prompt": "Connect Shutterstock to Even: call connect_begin(\"shutterstock\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SHUTTERSTOCK_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "list_custom_descriptors",
+      "description": "List computer audio descriptors",
+      "method": "GET",
+      "path": "/v2/ai/audio/descriptors",
+      "params": {
+        "render_speed_over": {
+          "type": "number",
+          "in": "query",
+          "description": "Show descriptors with an average render speed that is greater than or equal to the specified value"
+        },
+        "band_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Show descriptors that contain the specified band (case-sentsitive)"
+        },
+        "band_name": {
+          "type": "string",
+          "in": "query",
+          "description": "Show descriptors with the specified band name (case-sensitive)"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page"
+        },
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "Show descriptors with the specified IDs (case-sensitive)"
+        },
+        "instrument_name": {
+          "type": "string",
+          "in": "query",
+          "description": "Show descriptors with the specified instrument name (case-sensitive)"
+        },
+        "instrument_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Show descriptors with the specified instrument ID (case-sensitive)"
+        },
+        "tempo": {
+          "type": "number",
+          "in": "query",
+          "description": "Show descriptors whose tempo range includes the specified tempo in beats per minute"
+        },
+        "tempo_to": {
+          "type": "number",
+          "in": "query",
+          "description": "Show descriptors with a tempo that is less than or equal to the specified number"
+        },
+        "tempo_from": {
+          "type": "number",
+          "in": "query",
+          "description": "Show descriptors that have a tempo range that includes the specified tempo in beats per minute"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Show descriptors with the specified name (case-sensitive)"
+        },
+        "tag": {
+          "type": "string",
+          "in": "query",
+          "description": "Show descriptors with the specified tag, such as Cinematic or Roomy (case-sensitive)"
+        }
+      }
+    },
+    {
+      "name": "get_track_list",
+      "description": "List audio tracks (GET /v2/audio)",
+      "method": "GET",
+      "path": "/v2/audio",
+      "params": {
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "One or more audio IDs"
+        },
+        "view": {
+          "type": "string",
+          "in": "query",
+          "description": "Amount of detail to render in the response"
+        },
+        "search_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The ID of the search that is related to this request"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_image_list",
+      "description": "List images (GET /v2/images)",
+      "method": "GET",
+      "path": "/v2/images",
+      "params": {
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "One or more image IDs"
+        },
+        "view": {
+          "type": "string",
+          "in": "query",
+          "description": "Amount of detail to render in the response"
+        },
+        "search_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The ID of the search that is related to this request"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_collections",
+      "description": "List catalog collections",
+      "method": "GET",
+      "path": "/v2/catalog/collections",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort by"
+        },
+        "shared": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to omit collections that you own and return only collections that are shared with you"
+        }
+      }
+    },
+    {
+      "name": "get_contributor_list",
+      "description": "Get details about multiple contributors",
+      "method": "GET",
+      "path": "/v2/contributors",
+      "params": {
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "One or more contributor IDs"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_keywords",
+      "description": "List suggested keywords (GET /v2/cv/keywords)",
+      "method": "GET",
+      "path": "/v2/cv/keywords",
+      "params": {
+        "asset_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The asset ID or upload ID to suggest keywords for"
+        }
+      },
+      "required": [
+        "asset_id"
+      ]
+    },
+    {
+      "name": "list_editorial_image_categories",
+      "description": "List editorial categories",
+      "method": "GET",
+      "path": "/v2/editorial/images/categories",
+      "params": {}
+    },
+    {
+      "name": "list_editorial_video_categories",
+      "description": "List editorial video categories",
+      "method": "GET",
+      "path": "/v2/editorial/videos/categories",
+      "params": {}
+    },
+    {
+      "name": "authorize",
+      "description": "Authorize applications (GET /v2/oauth/authorize)",
+      "method": "GET",
+      "path": "/v2/oauth/authorize",
+      "params": {
+        "client_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Client ID (Consumer Key) of your application"
+        },
+        "realm": {
+          "type": "string",
+          "in": "query",
+          "description": "User type to be authorized (usually 'customer')"
+        },
+        "redirect_uri": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback URI to send the request to after authorization; must use a host name that is registered with your application"
+        },
+        "response_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of temporary authorization code that will be used to generate an access code; the only valid value is 'code'"
+        },
+        "scope": {
+          "type": "string",
+          "in": "query",
+          "description": "Space-separated list of scopes to be authorized"
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Unique value used by the calling app to verify the request"
+        }
+      },
+      "required": [
+        "client_id",
+        "redirect_uri",
+        "response_type",
+        "state"
+      ]
+    },
+    {
+      "name": "get_sfx_list_details",
+      "description": "List details about sound effects",
+      "method": "GET",
+      "path": "/v2/sfx",
+      "params": {
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "One or more sound effect IDs"
+        },
+        "view": {
+          "type": "string",
+          "in": "query",
+          "description": "Amount of detail to render in the response"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language for the keywords and categories in the response"
+        },
+        "library": {
+          "type": "string",
+          "in": "query",
+          "description": "Which library to fetch from"
+        },
+        "search_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The ID of the search that is related to this request"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "echo",
+      "description": "Echo text (GET /v2/test)",
+      "method": "GET",
+      "path": "/v2/test",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Text to echo"
+        }
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get user details (GET /v2/user)",
+      "method": "GET",
+      "path": "/v2/user",
+      "params": {}
+    }
+  ]
+}

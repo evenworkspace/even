@@ -1,0 +1,103 @@
+{
+  "id": "veriport",
+  "name": "Veriport",
+  "version": "0.1.0",
+  "category": "data-validation",
+  "base_url": "https://veriport.io/api/v1",
+  "docs": "https://veriport.io/docs",
+  "use_case": "Validate EU VAT numbers against VIES, look up EU VAT rates, validate IBANs and check account status and usage.",
+  "domain": "veriport.io",
+  "aliases": [
+    "eu vat",
+    "vat validation",
+    "vies",
+    "iban check",
+    "vat rates"
+  ],
+  "key_guide": {
+    "url": "https://veriport.io/signup",
+    "steps": [
+      "Sign up for a free account at veriport.io/signup.",
+      "Copy the bearer key when it is shown. It is shown only once.",
+      "Keys start with vp_live_. A revoked key cannot be restored.",
+      "Send it as Authorization: Bearer."
+    ]
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect Veriport to Even: call connect_begin(\"veriport\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VERIPORT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "validate_vat_number",
+      "description": "Validate an EU VAT number through VIES and return the registered company details when valid.",
+      "method": "GET",
+      "path": "/vat/validate",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "query",
+          "description": "VAT number, with or without the country prefix, 2 to 20 characters."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO member state code, for example DE. Optional if number has the prefix."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "get_vat_rates",
+      "description": "Get EU VAT rates, optionally for a product category such as ebooks or restaurant.",
+      "method": "GET",
+      "path": "/vat/rates",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "One of digital_services, ebooks, printed_books, foodstuffs, hotel_accommodation, restaurant, newspapers."
+        }
+      }
+    },
+    {
+      "name": "validate_iban",
+      "description": "Validate an IBAN in electronic or paper form.",
+      "method": "GET",
+      "path": "/iban/validate",
+      "params": {
+        "iban": {
+          "type": "string",
+          "in": "query",
+          "description": "IBAN, 5 to 42 characters, for example DE89 3704 0044 0532 0130 00."
+        }
+      },
+      "required": [
+        "iban"
+      ]
+    },
+    {
+      "name": "get_me",
+      "description": "Get the account details and plan for the Veriport key in use.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "get_status",
+      "description": "Get Veriport service status.",
+      "method": "GET",
+      "path": "/status",
+      "params": {}
+    }
+  ]
+}

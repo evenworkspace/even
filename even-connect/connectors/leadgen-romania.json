@@ -1,0 +1,204 @@
+{
+  "id": "leadgen-romania",
+  "name": "Leadgen Romania",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://leadgen-api.adrianhomelab.com",
+  "docs": "https://leadgen.adrianhomelab.com/docs",
+  "use_case": "Look up Romanian companies in the ONRC registry, check ANAF VAT status and read financial statements and ratios.",
+  "domain": "adrianhomelab.com",
+  "aliases": [
+    "romania company",
+    "onrc",
+    "anaf",
+    "cui",
+    "romanian registry"
+  ],
+  "key_guide": {
+    "url": "https://leadgen-api.adrianhomelab.com/en/start",
+    "steps": [
+      "Open the Leadgen start page and request a free key for an email address.",
+      "Copy the key, which starts with lg_.",
+      "Send it as the X-API-Key header on every request.",
+      "The free key allows 50 lookups a day, reset at midnight Romania time."
+    ],
+    "key_hint": "lg_... (Leadgen API key)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Leadgen Romania to Even: call connect_begin(\"leadgen-romania\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LEADGEN_ROMANIA_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_business",
+      "description": "Search Romanian companies by name or CUI and return registry profiles.",
+      "method": "GET",
+      "path": "/lookup_business",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name or all-digit CUI to search for."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of matching companies to return."
+        },
+        "county": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional Romanian county to narrow the search."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated fields to return, for a compact answer."
+        },
+        "compact": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return a compact summary instead of the full profile."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "lookup_director",
+      "description": "Find companies linked to a director or legal representative by name.",
+      "method": "GET",
+      "path": "/lookup_director",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Name of the director or legal representative."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of companies to return."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "lookup_by_category",
+      "description": "Build a Romanian company lead list by CAEN activity code or curated topic.",
+      "method": "GET",
+      "path": "/lookup_by_category",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "CAEN code, comma-separated codes, or a curated topic such as software."
+        },
+        "county": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional Romanian county to filter the list."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of companies to return."
+        },
+        "active_only": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return only active companies when true."
+        }
+      },
+      "required": [
+        "category"
+      ]
+    },
+    {
+      "name": "get_financials",
+      "description": "Return every annual financial statement on record for one Romanian company.",
+      "method": "GET",
+      "path": "/financials/{cui}",
+      "params": {
+        "cui": {
+          "type": "string",
+          "in": "path",
+          "description": "Romanian company CUI, with or without the RO prefix."
+        }
+      },
+      "required": [
+        "cui"
+      ]
+    },
+    {
+      "name": "get_financial_ratios",
+      "description": "Return financial ratios, a health score and peer percentiles for a company.",
+      "method": "GET",
+      "path": "/financials/{cui}/ratios",
+      "params": {
+        "cui": {
+          "type": "string",
+          "in": "path",
+          "description": "Romanian company CUI, with or without the RO prefix."
+        }
+      },
+      "required": [
+        "cui"
+      ]
+    },
+    {
+      "name": "check_vat",
+      "description": "Check whether a Romanian company has a live VAT number in the EU VIES register.",
+      "method": "GET",
+      "path": "/check_vat",
+      "params": {
+        "cui": {
+          "type": "string",
+          "in": "query",
+          "description": "Romanian company CUI to check against VIES."
+        }
+      },
+      "required": [
+        "cui"
+      ]
+    },
+    {
+      "name": "get_company_history",
+      "description": "List registry changes for one company week by week, newest first.",
+      "method": "GET",
+      "path": "/company_history",
+      "params": {
+        "cui": {
+          "type": "string",
+          "in": "query",
+          "description": "Romanian company CUI to read history for."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of history entries to return."
+        }
+      },
+      "required": [
+        "cui"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Show how many lookups the current key has left today.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "id": "mxverify",
+  "name": "mxverify",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://mxverify.uk",
+  "docs": "https://bklink.uk/docs/api",
+  "use_case": "Look up the dollar value of one followed backlink from any website, in bulk or one at a time.",
+  "domain": "mxverify.uk",
+  "aliases": [
+    "backlink",
+    "backlinks",
+    "seo",
+    "link value",
+    "domain authority"
+  ],
+  "key_guide": {
+    "url": "https://bklink.uk/api-keys",
+    "steps": [
+      "Sign in at bklink.uk/sign-up.",
+      "Open API keys and create a key.",
+      "Copy the key (shown once, format mxk_...).",
+      "Send it as Authorization: Bearer <key>."
+    ],
+    "key_hint": "mxk_... (mxverify API key)"
+  },
+  "connect_prompt": "Connect mxverify to Even: call connect_begin(\"mxverify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MXVERIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_bv",
+      "description": "Get the BV score (dollar value of one followed backlink) for a single site.",
+      "method": "GET",
+      "path": "/api/v1/bv/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain to value, e.g. google.com."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "lookup_bv_bulk",
+      "description": "Value up to 100 sites in a single request.",
+      "method": "POST",
+      "path": "/api/v1/bv",
+      "body": "json",
+      "params": {
+        "domains": {
+          "type": "array",
+          "in": "body",
+          "description": "List of domains to value, up to 100 items."
+        }
+      },
+      "required": [
+        "domains"
+      ]
+    },
+    {
+      "name": "create_valuation_job",
+      "description": "Start a bulk valuation job of up to 1,000 sites. Partner keys only.",
+      "method": "POST",
+      "path": "/api/v1/bv/valuations",
+      "body": "json",
+      "params": {
+        "domains": {
+          "type": "array",
+          "in": "body",
+          "description": "List of domains to value, up to 1,000 items."
+        }
+      },
+      "required": [
+        "domains"
+      ]
+    },
+    {
+      "name": "get_valuation_job",
+      "description": "Get a bulk valuation job's progress and results. Partner keys only.",
+      "method": "GET",
+      "path": "/api/v1/bv/valuations/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Valuation job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

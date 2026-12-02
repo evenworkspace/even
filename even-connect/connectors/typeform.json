@@ -1,0 +1,109 @@
+{
+  "id": "typeform",
+  "name": "Typeform",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.typeform.com",
+  "docs": "https://www.typeform.com/developers/",
+  "use_case": "List your typeforms, pull form responses with date and response-type filters, and search forms by name within a workspace.",
+  "domain": "typeform.com",
+  "aliases": [
+    "forms",
+    "surveys",
+    "responses",
+    "typeform",
+    "quiz"
+  ],
+  "key_guide": {
+    "url": "https://www.typeform.com/developers/get-started/personal-access-token/",
+    "steps": [
+      "Log in at typeform.com and open the menu under your username in the upper-left corner, then click Account.",
+      "In the left menu, click Personal tokens (or go to https://admin.typeform.com/user/tokens).",
+      "Click 'Generate a new token' and give it a name.",
+      "Copy the token (it starts with tfp_) and paste it into Even."
+    ],
+    "key_hint": "tfp_... (Typeform personal access token)"
+  },
+  "verify": {
+    "tool": "list_forms"
+  },
+  "connect_prompt": "Connect Typeform to Even: call connect_begin(\"typeform\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TYPEFORM_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_forms",
+      "description": "List the typeforms in the account, optionally filtered by name or workspace.",
+      "method": "GET",
+      "path": "/forms",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Return forms whose name contains this string."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page of results, starting at 1."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (default 10, max 200)."
+        },
+        "workspace_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return forms in this workspace."
+        }
+      }
+    },
+    {
+      "name": "list_form_responses",
+      "description": "List responses submitted to a typeform, with optional date range and response type filters.",
+      "method": "GET",
+      "path": "/forms/{form_id}/responses",
+      "params": {
+        "form_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The form's unique id, found in the form URL."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of responses per page."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Only responses submitted on or after this time (ISO 8601 UTC or Unix seconds)."
+        },
+        "until": {
+          "type": "string",
+          "in": "query",
+          "description": "Only responses submitted on or before this time (ISO 8601 UTC or Unix seconds)."
+        },
+        "response_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated response types such as completed,partial (default completed)."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search for an exact phrase in answer values."
+        }
+      },
+      "required": [
+        "form_id"
+      ]
+    }
+  ]
+}

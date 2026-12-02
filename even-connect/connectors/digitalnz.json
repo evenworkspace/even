@@ -1,0 +1,267 @@
+{
+  "id": "digitalnz",
+  "name": "DigitalNZ",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.digitalnz.org",
+  "docs": "https://api.swaggerhub.com/apis/DigitalNZ/Records/3",
+  "use_case": "OpenAPI specification of DigitalNZ's Record API.",
+  "domain": "digitalnz.org",
+  "aliases": [
+    "open data",
+    "digitalnz"
+  ],
+  "key_guide": {
+    "url": "https://api.swaggerhub.com/apis/DigitalNZ/Records/3",
+    "steps": [
+      "Sign in to DigitalNZ and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect DigitalNZ to Even: call connect_begin(\"digitalnz\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DIGITALNZ_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_records_format",
+      "description": "Run queries against DigitalNZ metadata search service.",
+      "method": "GET",
+      "path": "/records.{format}",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Note - There is a small difference with some field names in the response between JSON and XML."
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "This field enables queries based on one or more search terms and provides the functionality of the main search box on digitalnz.org. Se"
+        },
+        "and[category][]": {
+          "type": "string",
+          "in": "query",
+          "description": "These are the same categories that are used across the tabs in digitalnz.org"
+        },
+        "and[content_partner][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Allows filtering for records from a particular Content Partner."
+        },
+        "and[primary_collection][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Allows filtering for records from a particular primarycollection."
+        },
+        "and[collection][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Allows filtering for records from a particular Collection. Collections can be thought of as sub-collections or groupings under PrimaryCollections."
+        },
+        "and[usage][]": {
+          "type": "string",
+          "in": "query"
+        },
+        "and[subject][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Examples: \"Cats\" \"Weddings\" \"climb\""
+        },
+        "and[dc_type][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Examples: \"Conference item\" \"Magazines\""
+        },
+        "and[format][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Examples: \"Photolithographs\" \"Glass\""
+        },
+        "and[placename][]": {
+          "type": "string",
+          "in": "query",
+          "description": "This field can be used for text-based location search. For a more advanced coordinate-based search, see the \"geobbox\" field below."
+        },
+        "and[creator][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Examples: \"Revelle Jackson\" \"Nicholas Chevalier\" \"Rita Angus\""
+        },
+        "and[title][]": {
+          "type": "string",
+          "in": "query",
+          "description": "Examples: \"Pukeko\" \"Club\" \"Break\"\""
+        },
+        "and[date]": {
+          "type": "string",
+          "in": "query",
+          "description": "This field can be useful for querying and sorting (see the 'sort' param further down). But it should be noted that, as with some other fields, not all records"
+        },
+        "and[year]": {
+          "type": "string",
+          "in": "query",
+          "description": "This field allows searching specifically by year. The metadata is derived from the same date information that is searchable and returned in the date field. It i"
+        },
+        "and[decade]": {
+          "type": "string",
+          "in": "query",
+          "description": "This field allows searching specifically by decade. The metadata is derived from the same date information that is searchable and returned in the date field."
+        },
+        "and[century]": {
+          "type": "string",
+          "in": "query",
+          "description": "This field allows searching specifically by century. The metadata is derived from the same date information that is searchable and returned in the date field."
+        },
+        "without[{filter_field}]": {
+          "type": "string",
+          "in": "query",
+          "description": "All of the above and filters in this document are also able to be used with this syntax to exclude specific matches. For example to exclude Papers Past"
+        },
+        "and[or][{filter_field}][]": {
+          "type": "string",
+          "in": "query",
+          "description": "All of the above and filters in this document are also able to be used with the andor syntax to allow multi-select OR queries within one f"
+        },
+        "and[is_commercial_use]": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Some DigitalNZ partners offer their metadata for use in commercial applications. This content can be identified through the iscommercialuse flag. Only API r"
+        },
+        "and[has_large_thumbnail_url]": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results to only those records that have an image available in the largethumbnailurl field."
+        },
+        "and[has_lat_lng]": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Filters results to only those records that have latitude and longitude coordinates present in the metadata."
+        },
+        "geo_bbox": {
+          "type": "string",
+          "in": "query",
+          "description": "A geographic bounding box scoping a search to a geographic region. Order of latitude-longitude coordinates is north, west, south, east. For example, filtering"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated whitelist of fields to be returned. The syntax \"&fields=verbose\" can be used to return the bulk of the fields, or you can customise which fiel"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to control the order of the results in conjunction with the direction field."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "Used in conjunction with sort to order the results"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Specify which page of results to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of records to return per page of search results."
+        },
+        "facets": {
+          "type": "array",
+          "in": "query",
+          "description": "Shows a breakdown of record counts for the specified facets based on the current result set. In the DigitalNZ search interface"
+        },
+        "facets_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "This value specifies which page of facet results to return. Allowing pagination through large lists of facet values."
+        },
+        "facets_per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of facets to return per page of facet results."
+        },
+        "exclude_filters_from_facets": {
+          "type": "boolean",
+          "in": "query",
+          "description": "This field can be used when filtering into some facets, to maintain the context of the wider facet values. A common use case is to allow the results of a search"
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "get_records_record_id_format",
+      "description": "View metadata associated with a single record.",
+      "method": "GET",
+      "path": "/records/{record_id}.{format}",
+      "params": {
+        "record_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Every record has a unique, persistent recordid."
+        },
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Note - There is a small difference with some field names in the response between JSON and XML."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated whitelist of fields to be returned. The syntax \"&fields=verbose\" can be used to return the bulk of the fields, or you can customise which fiel"
+        }
+      },
+      "required": [
+        "record_id",
+        "format"
+      ]
+    },
+    {
+      "name": "get_records_record_id_more_like_this_format",
+      "description": "The \"More Like This\" call returns similar records to the specified ID.",
+      "method": "GET",
+      "path": "/records/{record_id}/more_like_this.{format}",
+      "params": {
+        "record_id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Every record has a unique, persistent recordid."
+        },
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Note - There is a small difference with some field names in the response between JSON and XML."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated whitelist of fields to be returned. The syntax \"&fields=verbose\" can be used to return the bulk of the fields, or you can customise which fiel"
+        },
+        "mlt_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list of fields used to evaluate relatedness. Available fields to compare are title and subject, eg &mltfields=title,subject or &mltfiel"
+        },
+        "filtering": {
+          "type": "string",
+          "in": "query",
+          "description": "More Like This (MLT) queries can be filtered in the same ways as regular searches, using the same syntax outined in the GET /records call above. This enables th"
+        }
+      },
+      "required": [
+        "record_id",
+        "format"
+      ]
+    }
+  ]
+}

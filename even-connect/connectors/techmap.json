@@ -1,0 +1,171 @@
+{
+  "id": "techmap",
+  "name": "Techmap",
+  "version": "0.1.0",
+  "category": "jobs",
+  "base_url": "https://daily-international-job-postings.p.rapidapi.com",
+  "docs": "https://api.techmap.io/jobs-api",
+  "use_case": "Search and count international job postings by title, skills, company, country, city, date and salary, and list distinct or statistical values for job fields.",
+  "domain": "techmap.io",
+  "aliases": [
+    "jobs",
+    "job postings",
+    "techmap",
+    "international jobs",
+    "job search"
+  ],
+  "key_guide": {
+    "url": "https://api.techmap.io/jobs-api",
+    "steps": [
+      "Subscribe to the Basic plan for the API on RapidAPI (no hard monthly limit).",
+      "Open the API listing on RapidAPI and the Endpoints tab.",
+      "Copy the value of X-RapidAPI-Key from the code snippet; there is one key per RapidAPI application.",
+      "Paste it into Even; it is sent as the X-RapidAPI-Key header."
+    ],
+    "key_hint": "X-RapidAPI-Key from RapidAPI"
+  },
+  "connect_prompt": "Connect Techmap to Even: call connect_begin(\"techmap\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TECHMAP_API_KEY",
+    "in": "header",
+    "header": "X-RapidAPI-Key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "X-RapidAPI-Host": "daily-international-job-postings.p.rapidapi.com"
+  },
+  "tools": [
+    {
+      "name": "search_job_postings",
+      "description": "Search job postings by title, skills, company, country, city, creation date or salary, with paging and sorting.",
+      "method": "GET",
+      "path": "/api/v2/jobs/search",
+      "params": {
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "Job title; supports comma for OR, %2B for AND, - for NOT and double quotes for phrases."
+        },
+        "skills": {
+          "type": "string",
+          "in": "query",
+          "description": "Skills to match."
+        },
+        "company": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name."
+        },
+        "countryCode": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "City name."
+        },
+        "dateCreated": {
+          "type": "string",
+          "in": "query",
+          "description": "YYYY-MM-DD or YYYY-MM."
+        },
+        "minSalary": {
+          "type": "number",
+          "in": "query",
+          "description": "Minimum salary."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "oldest (default) or newest."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format: json, csv, rss, atom, xml or parquet; default json."
+        }
+      }
+    },
+    {
+      "name": "count_job_postings",
+      "description": "Count job postings matching the same search filters, without returning the postings.",
+      "method": "GET",
+      "path": "/api/v2/jobs/count",
+      "params": {
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "Job title filter."
+        },
+        "skills": {
+          "type": "string",
+          "in": "query",
+          "description": "Skills filter."
+        },
+        "company": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name filter."
+        },
+        "countryCode": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166-1 alpha-2 country code."
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "City filter."
+        },
+        "dateCreated": {
+          "type": "string",
+          "in": "query",
+          "description": "YYYY-MM-DD or YYYY-MM."
+        }
+      }
+    },
+    {
+      "name": "list_distinct_job_values",
+      "description": "List the distinct values of a job field. Requires the Pro plan.",
+      "method": "GET",
+      "path": "/api/v2/meta/jobs/distinct",
+      "params": {
+        "field": {
+          "type": "string",
+          "in": "query",
+          "description": "Name of the job field to list values for."
+        }
+      },
+      "required": [
+        "field"
+      ]
+    },
+    {
+      "name": "get_job_field_statistics",
+      "description": "Get value counts and percentages for a job field. Requires the Pro plan.",
+      "method": "GET",
+      "path": "/api/v2/meta/jobs/statistics",
+      "params": {
+        "field": {
+          "type": "string",
+          "in": "query",
+          "description": "Name of the job field to summarize."
+        }
+      },
+      "required": [
+        "field"
+      ]
+    }
+  ],
+  "verify": {
+    "tool": "search_job_postings"
+  }
+}

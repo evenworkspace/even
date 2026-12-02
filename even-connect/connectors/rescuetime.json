@@ -1,0 +1,127 @@
+{
+  "id": "rescuetime",
+  "name": "RescueTime",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://www.rescuetime.com",
+  "docs": "https://www.rescuetime.com/apidoc",
+  "use_case": "Pull time-tracking analytics, the daily productivity summary, alerts, highlights and focus session history from RescueTime.",
+  "domain": "rescuetime.com",
+  "aliases": [
+    "time tracking",
+    "productivity",
+    "focus",
+    "analytics",
+    "screen time"
+  ],
+  "key_guide": {
+    "url": "https://www.rescuetime.com/anapi/manage",
+    "steps": [
+      "Sign in to RescueTime and open the API key management page.",
+      "Create a new key.",
+      "Copy the key; it is sent as a Bearer token in the Authorization header.",
+      "You can revoke keys at any time from the same page."
+    ]
+  },
+  "verify": {
+    "tool": "get_daily_summary"
+  },
+  "connect_prompt": "Connect RescueTime to Even: call connect_begin(\"rescuetime\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RESCUETIME_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_analytic_data",
+      "description": "Query RescueTime analytic data by perspective, kind and date range.",
+      "method": "GET",
+      "path": "/anapi/data",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format: json or csv."
+        },
+        "perspective": {
+          "type": "string",
+          "in": "query",
+          "description": "rank (default, ordered by time spent) or interval (ordered by calendar time)."
+        },
+        "resolution_time": {
+          "type": "string",
+          "in": "query",
+          "description": "Bucket size for interval reports: month, week, day, hour (default) or minute."
+        },
+        "restrict_begin": {
+          "type": "string",
+          "in": "query",
+          "description": "Start day, inclusive, YYYY-MM-DD."
+        },
+        "restrict_end": {
+          "type": "string",
+          "in": "query",
+          "description": "End day, inclusive, YYYY-MM-DD."
+        },
+        "restrict_kind": {
+          "type": "string",
+          "in": "query",
+          "description": "category, activity, productivity, document (efficiency also allowed for interval)."
+        },
+        "restrict_thing": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter to one category, activity, application or website name."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "get_daily_summary",
+      "description": "Get the daily productivity summary feed for the account.",
+      "method": "GET",
+      "path": "/anapi/daily_summary_feed"
+    },
+    {
+      "name": "get_alerts",
+      "description": "Get triggered alerts, or list the alerts defined on the account.",
+      "method": "GET",
+      "path": "/anapi/alerts_feed",
+      "params": {
+        "op": {
+          "type": "string",
+          "in": "query",
+          "description": "status (default, triggered alerts) or list (defined alerts)."
+        },
+        "alert_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter results to one alert id."
+        }
+      }
+    },
+    {
+      "name": "get_highlights",
+      "description": "Get the highlights feed of notable productive activity.",
+      "method": "GET",
+      "path": "/anapi/highlights_feed"
+    },
+    {
+      "name": "get_focus_sessions_started",
+      "description": "Get the feed of focus sessions that were started.",
+      "method": "GET",
+      "path": "/anapi/focustime_started_feed"
+    },
+    {
+      "name": "get_focus_sessions_ended",
+      "description": "Get the feed of focus sessions that ended.",
+      "method": "GET",
+      "path": "/anapi/focustime_ended_feed"
+    }
+  ]
+}

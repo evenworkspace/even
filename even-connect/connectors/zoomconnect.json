@@ -1,0 +1,313 @@
+{
+  "id": "zoomconnect",
+  "name": "ZoomConnect SMS",
+  "version": "0.1.0",
+  "category": "messaging",
+  "base_url": "https://www.zoomconnect.com/app",
+  "docs": "https://www.zoomconnect.com/zoom/api-docs",
+  "use_case": "The world's greatest SMS API",
+  "domain": "zoomconnect.com",
+  "aliases": [
+    "messaging",
+    "marketing",
+    "www",
+    "zoomconnect",
+    "com"
+  ],
+  "key_guide": {
+    "url": "https://www.zoomconnect.com/zoom/api-docs",
+    "steps": [
+      "Sign in to ZoomConnect SMS and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_balance"
+  },
+  "connect_prompt": "Connect ZoomConnect SMS to Even: call connect_begin(\"zoomconnect\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ZOOMCONNECT_API_KEY",
+    "in": "header",
+    "header": "email",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "balance (GET /api/rest/v1/account/balance)",
+      "method": "GET",
+      "path": "/api/rest/v1/account/balance",
+      "params": {}
+    },
+    {
+      "name": "get_api_rest_v1_contacts_all",
+      "description": "all (GET /api/rest/v1/contacts/all)",
+      "method": "GET",
+      "path": "/api/rest/v1/contacts/all",
+      "params": {}
+    },
+    {
+      "name": "get_api_rest_v1_groups_all",
+      "description": "all (GET /api/rest/v1/groups/all)",
+      "method": "GET",
+      "path": "/api/rest/v1/groups/all",
+      "params": {}
+    },
+    {
+      "name": "get_api_rest_v1_messages_all",
+      "description": "all (GET /api/rest/v1/messages/all)",
+      "method": "GET",
+      "path": "/api/rest/v1/messages/all",
+      "params": {
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of elements to return at a time"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "page number"
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "filter by message type"
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "filter by message status"
+        },
+        "fromDateTimeSent": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: yyyyMMdd"
+        },
+        "toDateTimeSent": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: yyyyMMdd"
+        },
+        "fromDateTimeReceived": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: yyyyMMdd"
+        },
+        "toDateTimeReceived": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: yyyyMMdd"
+        },
+        "fromNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "phone number the message was sent from"
+        },
+        "toNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "phone number the message was sent to"
+        },
+        "message": {
+          "type": "string",
+          "in": "query",
+          "description": "search matching message text"
+        },
+        "campaign": {
+          "type": "string",
+          "in": "query",
+          "description": "search by campaign"
+        },
+        "dataField": {
+          "type": "string",
+          "in": "query",
+          "description": "search by data field"
+        },
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "return only deleted / not deleted messages"
+        },
+        "read": {
+          "type": "boolean",
+          "in": "query",
+          "description": "return only read / unread messages (inbox messages only)"
+        },
+        "repliesToMessageId": {
+          "type": "string",
+          "in": "query",
+          "description": "return only inbox messages which are a reply to the message with the given message id"
+        }
+      }
+    },
+    {
+      "name": "get_api_rest_v1_sms_send",
+      "description": "send (GET /api/rest/v1/sms/send)",
+      "method": "GET",
+      "path": "/api/rest/v1/sms/send",
+      "params": {}
+    },
+    {
+      "name": "get_api_rest_v1_templates_all",
+      "description": "all (GET /api/rest/v1/templates/all)",
+      "method": "GET",
+      "path": "/api/rest/v1/templates/all",
+      "params": {}
+    },
+    {
+      "name": "get_api_rest_v1_voice_all",
+      "description": "all (GET /api/rest/v1/voice/all)",
+      "method": "GET",
+      "path": "/api/rest/v1/voice/all",
+      "params": {
+        "pageSize": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of elements to return at a time"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "page number"
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "filter by message status"
+        },
+        "fromDateTimeSent": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: yyyyMMdd"
+        },
+        "toDateTimeSent": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: yyyyMMdd"
+        },
+        "toNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "phone number the message was sent to"
+        },
+        "message": {
+          "type": "string",
+          "in": "query",
+          "description": "search matching message text"
+        },
+        "campaign": {
+          "type": "string",
+          "in": "query",
+          "description": "search by campaign"
+        },
+        "dataField": {
+          "type": "string",
+          "in": "query",
+          "description": "search by data field"
+        },
+        "deleted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "return only deleted / not deleted messages"
+        }
+      }
+    },
+    {
+      "name": "get_statistics",
+      "description": "statistics (GET /api/rest/v1/account/statistics)",
+      "method": "GET",
+      "path": "/api/rest/v1/account/statistics",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: dd-MM-yyyy"
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "date format: dd-MM-yyyy"
+        },
+        "userEmailAddress": {
+          "type": "string",
+          "in": "query",
+          "description": "optional email address of user to return statistics for a single user, default is to return statistics for all users if administrator, or statistics for your ow"
+        },
+        "campaign": {
+          "type": "string",
+          "in": "query",
+          "description": "optional campaign name"
+        },
+        "includeRefundedAndOptout": {
+          "type": "boolean",
+          "in": "query",
+          "description": "optionally include refunded and optout counts, default is false"
+        },
+        "calculateCreditValue": {
+          "type": "boolean",
+          "in": "query",
+          "description": "optionally calculate using credit value rather than message count, default is false"
+        }
+      }
+    },
+    {
+      "name": "get_api_rest_v1_contacts_contact_id",
+      "description": "get (GET /api/rest/v1/contacts/{contactId})",
+      "method": "GET",
+      "path": "/api/rest/v1/contacts/{contactId}",
+      "params": {
+        "contactId": {
+          "type": "string",
+          "in": "path",
+          "description": "contactId"
+        }
+      },
+      "required": [
+        "contactId"
+      ]
+    },
+    {
+      "name": "get_api_rest_v1_groups_group_id",
+      "description": "get (GET /api/rest/v1/groups/{groupId})",
+      "method": "GET",
+      "path": "/api/rest/v1/groups/{groupId}",
+      "params": {
+        "groupId": {
+          "type": "string",
+          "in": "path",
+          "description": "groupId"
+        }
+      },
+      "required": [
+        "groupId"
+      ]
+    },
+    {
+      "name": "get_api_rest_v1_messages_message_id",
+      "description": "get (GET /api/rest/v1/messages/{messageId})",
+      "method": "GET",
+      "path": "/api/rest/v1/messages/{messageId}",
+      "params": {
+        "messageId": {
+          "type": "string",
+          "in": "path",
+          "description": "messageId"
+        }
+      },
+      "required": [
+        "messageId"
+      ]
+    },
+    {
+      "name": "get_api_rest_v1_sms_send_bulk",
+      "description": "send-bulk (GET /api/rest/v1/sms/send-bulk)",
+      "method": "GET",
+      "path": "/api/rest/v1/sms/send-bulk",
+      "params": {}
+    }
+  ]
+}

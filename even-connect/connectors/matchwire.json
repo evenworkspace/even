@@ -1,0 +1,133 @@
+{
+  "id": "matchwire",
+  "name": "matchwire.win",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.matchwire.win",
+  "docs": "https://matchwire.win/docs/",
+  "use_case": "List matched prediction-market games and odds rows across Kalshi, Polymarket and Predict.fun, check service status, and report mismatched matches.",
+  "domain": "matchwire.win",
+  "aliases": [
+    "prediction markets",
+    "kalshi",
+    "polymarket",
+    "market matching",
+    "odds"
+  ],
+  "key_guide": {
+    "url": "https://matchwire.win/dashboard/",
+    "steps": [
+      "Start a plan on the matchwire.win pricing page. A key is issued with your plan.",
+      "Open the dashboard to find your API key.",
+      "Paste the key here. It is sent in the x-api-key header."
+    ],
+    "key_hint": "API key sent as x-api-key"
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect matchwire.win to Even: call connect_begin(\"matchwire\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MATCHWIRE_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_rows",
+      "description": "List matched prediction-market game rows, filterable by sport, venue, bet type, league and status.",
+      "method": "GET",
+      "path": "/api/v1/rows",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list of sports."
+        },
+        "venue": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated venues: kalshi, poly, polyintl, predictfun."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated bet types: winner, total, handicap, map_winner, score, event."
+        },
+        "league": {
+          "type": "string",
+          "in": "query",
+          "description": "League code, for example MLB."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "One of scheduled, live, ended."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "The seq value from a prior response, to fetch only newer rows."
+        }
+      }
+    },
+    {
+      "name": "list_sports",
+      "description": "List the sports covered by matchwire with their game counts.",
+      "method": "GET",
+      "path": "/api/v1/sports",
+      "params": {}
+    },
+    {
+      "name": "get_status",
+      "description": "Get matchwire service status, last update time and venue health.",
+      "method": "GET",
+      "path": "/api/v1/status",
+      "params": {}
+    },
+    {
+      "name": "submit_report",
+      "description": "Report a missing or wrong match or data problem to matchwire.",
+      "method": "POST",
+      "path": "/api/v1/report",
+      "body": "json",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "Description of the problem."
+        },
+        "kind": {
+          "type": "string",
+          "in": "body",
+          "description": "One of missing_match, wrong_match, missing_game, wrong_data, other."
+        },
+        "rowId": {
+          "type": "string",
+          "in": "body",
+          "description": "The row this report is about, if any."
+        },
+        "venue": {
+          "type": "string",
+          "in": "body",
+          "description": "Venue the report is about."
+        },
+        "marketId": {
+          "type": "string",
+          "in": "body",
+          "description": "Market id on the venue."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Link to the market, if any."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  ]
+}

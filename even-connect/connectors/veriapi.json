@@ -1,0 +1,133 @@
+{
+  "id": "veriapi",
+  "name": "VeriApi",
+  "version": "0.1.0",
+  "category": "currency-exchange",
+  "base_url": "https://api.veriapi.pro",
+  "docs": "https://veriapi.pro/dokumantasyon",
+  "use_case": "Get Turkish live and central bank exchange rates, currency conversion, recent earthquakes, prayer times and public holidays.",
+  "domain": "veriapi.pro",
+  "aliases": [
+    "turkish lira",
+    "exchange rates",
+    "try",
+    "earthquakes",
+    "holidays"
+  ],
+  "key_guide": {
+    "url": "https://veriapi.pro/panel#anahtarlar",
+    "steps": [
+      "Create a free account at veriapi.pro/panel/kayit with email or Google.",
+      "Open the API keys section of the panel linked above.",
+      "Click New key. The key starts with va_ and is shown only once.",
+      "Paste the key here. It is sent in the X-API-Key header."
+    ],
+    "key_hint": "va_... (VeriApi key)"
+  },
+  "verify": {
+    "tool": "list_recent_earthquakes"
+  },
+  "connect_prompt": "Connect VeriApi to Even: call connect_begin(\"veriapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VERIAPI_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_exchange_rates",
+      "description": "Get live Turkish lira exchange rates for currency codes, or the central bank reference rate with tur=referans.",
+      "method": "GET",
+      "path": "/v1/doviz",
+      "params": {
+        "kod": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes, such as USD,EUR,GBP."
+        },
+        "tur": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to referans for the central bank reference rate."
+        }
+      }
+    },
+    {
+      "name": "convert_currency",
+      "description": "Convert an amount between two currencies at the live rate.",
+      "method": "GET",
+      "path": "/v1/cevir/doviz",
+      "params": {
+        "miktar": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount to convert."
+        },
+        "kaynak": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code, such as USD."
+        },
+        "hedef": {
+          "type": "string",
+          "in": "query",
+          "description": "Target currency code, such as TRY."
+        }
+      }
+    },
+    {
+      "name": "get_exchange_rate_history",
+      "description": "Get central bank buy and sell history for a currency, up to 5 years.",
+      "method": "GET",
+      "path": "/v1/doviz/gecmis",
+      "params": {
+        "kod": {
+          "type": "string",
+          "in": "query",
+          "description": "Currency code, such as USD."
+        },
+        "gun": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of days of history."
+        }
+      }
+    },
+    {
+      "name": "list_recent_earthquakes",
+      "description": "List recent earthquakes with the nearest province and district and the distance from it.",
+      "method": "GET",
+      "path": "/v1/deprem/son",
+      "params": {
+        "min_buyukluk": {
+          "type": "number",
+          "in": "query",
+          "description": "Minimum magnitude to include, such as 3."
+        },
+        "yurtici": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to limit results to earthquakes in Turkey."
+        }
+      }
+    },
+    {
+      "name": "get_public_holidays",
+      "description": "Get the official public holidays and religious holidays for a year.",
+      "method": "GET",
+      "path": "/v1/takvim/tatiller",
+      "params": {
+        "yil": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year, such as 2027."
+        }
+      },
+      "required": [
+        "yil"
+      ]
+    }
+  ]
+}

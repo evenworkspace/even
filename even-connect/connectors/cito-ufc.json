@@ -1,0 +1,125 @@
+{
+  "id": "cito-ufc",
+  "name": "Cito UFC API",
+  "version": "0.1.0",
+  "category": "Sports & Fitness",
+  "base_url": "https://api.citoapi.com/api/v1",
+  "docs": "https://citoapi.com/ufc-api/",
+  "use_case": "Look up UFC events and cards, fighter profiles and stats, bout round stats, and divisional rankings.",
+  "domain": "citoapi.com",
+  "aliases": [
+    "ufc",
+    "mma",
+    "fights",
+    "fighters",
+    "rankings"
+  ],
+  "key_guide": {
+    "url": "https://citoapi.com/onboarding/?game=ufc",
+    "steps": [
+      "Open the 'Get a free API key' link on citoapi.com, which goes to the UFC onboarding page.",
+      "Complete the onboarding steps to receive your key.",
+      "Store the key safely, for example in a CITO_API_KEY environment variable.",
+      "Keys are sent in the x-api-key header."
+    ],
+    "key_hint": "Cito API key (free tier includes 500 requests per month)"
+  },
+  "verify": {
+    "tool": "list_upcoming_events"
+  },
+  "connect_prompt": "Connect Cito UFC API to Even: call connect_begin(\"cito-ufc\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CITO_UFC_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_upcoming_events",
+      "description": "List upcoming UFC events and their cards.",
+      "method": "GET",
+      "path": "/ufc/events/upcoming",
+      "params": {}
+    },
+    {
+      "name": "list_events",
+      "description": "List UFC events with pagination, optionally only events that have fight stats.",
+      "method": "GET",
+      "path": "/ufc/events",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of events per page (for example 50)."
+        },
+        "hasStats": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to return only events with stats."
+        }
+      }
+    },
+    {
+      "name": "get_event_bouts",
+      "description": "List the bouts on one UFC event by event ID or slug.",
+      "method": "GET",
+      "path": "/ufc/events/{eventIdOrSlug}/bouts",
+      "params": {
+        "eventIdOrSlug": {
+          "type": "string",
+          "in": "path",
+          "description": "Event ID or event slug."
+        }
+      },
+      "required": [
+        "eventIdOrSlug"
+      ]
+    },
+    {
+      "name": "search_fighters",
+      "description": "Search UFC fighters by name.",
+      "method": "GET",
+      "path": "/ufc/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Fighter name to search for."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_fighter",
+      "description": "Get a UFC fighter profile by fighter slug.",
+      "method": "GET",
+      "path": "/ufc/fighters/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Fighter slug, for example jon-jones."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "get_rankings",
+      "description": "Get the meta rankings for all UFC divisions.",
+      "method": "GET",
+      "path": "/ufc/rankings",
+      "params": {}
+    }
+  ]
+}

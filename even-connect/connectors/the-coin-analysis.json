@@ -1,0 +1,109 @@
+{
+  "id": "the-coin-analysis",
+  "name": "The Coin Analysis",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://www.thecoinanalysis.com/api/public/v1",
+  "docs": "https://www.thecoinanalysis.com/developers",
+  "use_case": "List live cryptocurrency prices, get one token's live price, and read its historical price series.",
+  "domain": "thecoinanalysis.com",
+  "aliases": [
+    "crypto prices",
+    "bitcoin price",
+    "market cap",
+    "volatility",
+    "coin prices"
+  ],
+  "key_guide": {
+    "url": "https://www.thecoinanalysis.com/developers",
+    "steps": [
+      "Open the developers page at thecoinanalysis.com/developers and get an API key.",
+      "Store the key as THE_COIN_ANALYSIS_API_KEY.",
+      "Send it raw in the x-api-key header. The free tier allows 3 requests per hour per endpoint."
+    ],
+    "key_hint": "Raw API key"
+  },
+  "verify": {
+    "tool": "list_prices"
+  },
+  "connect_prompt": "Connect The Coin Analysis to Even: call connect_begin(\"the-coin-analysis\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THE_COIN_ANALYSIS_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_prices",
+      "description": "List live cryptocurrency token prices, paginated and searchable.",
+      "method": "GET",
+      "path": "/prices",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "perPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, max 250."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text for a token name."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated token symbols."
+        }
+      }
+    },
+    {
+      "name": "get_price",
+      "description": "Get the live price detail for one token by its symbol.",
+      "method": "GET",
+      "path": "/prices/{symbol}",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Token symbol, for example BTC."
+        }
+      },
+      "required": [
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_price_history",
+      "description": "Get the historical price series for one token.",
+      "method": "GET",
+      "path": "/prices/{symbol}/history",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Token symbol, for example BTC."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of days of history, max 365."
+        },
+        "maxPoints": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum data points, max 500."
+        }
+      },
+      "required": [
+        "symbol"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "lexifina-global-law",
+  "name": "Global law",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://app.lexifina.com/api/v1",
+  "docs": "https://lexifina.com/api/global-law",
+  "use_case": "Find legislation of 200+ countries by citation, read a provision as of a given date, and search the law by words or phrase.",
+  "domain": "lexifina.com",
+  "aliases": [
+    "legislation",
+    "law",
+    "statutes",
+    "legal",
+    "citation"
+  ],
+  "key_guide": {
+    "url": "https://lexifina.com/api/global-law",
+    "steps": [
+      "Sign in to your Lexifina account.",
+      "Open Settings, then the API section.",
+      "Create an API key with the Law permission (law:read).",
+      "Copy the key and paste it into Even. It is sent as a Bearer token."
+    ],
+    "key_hint": "Lexifina API key with law:read"
+  },
+  "connect_prompt": "Connect Global law to Even: call connect_begin(\"lexifina-global-law\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LEXIFINA_GLOBAL_LAW_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "find_provision",
+      "description": "Find a legal provision by its citation or name.",
+      "method": "GET",
+      "path": "/law/provisions/find",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "A citation or the name of the provision."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "read_provision",
+      "description": "Read a legal provision by its path in the record, as it was in force on a given date.",
+      "method": "GET",
+      "path": "/law/provisions",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "query",
+          "description": "The provision's path in the record."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date to read the provision as in force (YYYY-MM-DD)."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "search_law",
+      "description": "Search legislation of a jurisdiction by words or a phrase, with context snippets.",
+      "method": "GET",
+      "path": "/law/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Words or a phrase to search for."
+        },
+        "jurisdiction": {
+          "type": "string",
+          "in": "query",
+          "description": "Jurisdiction to search in."
+        },
+        "max_results": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per call (default 30, max 50)."
+        },
+        "matches_offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset for paging through matches."
+        },
+        "context": {
+          "type": "integer",
+          "in": "query",
+          "description": "Context snippet size, 0 to 3 (default 1)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

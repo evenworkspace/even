@@ -1,0 +1,143 @@
+{
+  "id": "ffmpeg-micro",
+  "name": "FFmpeg Micro",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://api.ffmpeg-micro.com",
+  "docs": "https://www.ffmpeg-micro.com/docs",
+  "use_case": "Check hosted FFmpeg transcode jobs and their download links, and poll speech-to-text subtitle jobs that run on uploaded media.",
+  "domain": "ffmpeg-micro.com",
+  "aliases": [
+    "ffmpeg",
+    "video transcode",
+    "video compress",
+    "subtitles",
+    "media processing"
+  ],
+  "key_guide": {
+    "url": "https://www.ffmpeg-micro.com/docs",
+    "steps": [
+      "Open the FFmpeg Micro docs at ffmpeg-micro.com/docs.",
+      "Get an API key for your account.",
+      "Copy the key. It is sent as Authorization: Bearer.",
+      "Media files are uploaded with a presigned URL, which needs no API key."
+    ]
+  },
+  "verify": {
+    "tool": "health_check"
+  },
+  "connect_prompt": "Connect FFmpeg Micro to Even: call connect_begin(\"ffmpeg-micro\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FFMPEG_MICRO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "health_check",
+      "description": "Check FFmpeg Micro uptime and health.",
+      "method": "GET",
+      "path": "/health-check",
+      "params": {}
+    },
+    {
+      "name": "list_transcodes",
+      "description": "List transcode jobs, filtered by status and date, with pagination.",
+      "method": "GET",
+      "path": "/v1/transcodes",
+      "params": {
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Job status filter."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Only jobs created since this date."
+        },
+        "until": {
+          "type": "string",
+          "in": "query",
+          "description": "Only jobs created until this date."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, default 20, max 100."
+        }
+      }
+    },
+    {
+      "name": "get_transcode",
+      "description": "Get the status and details of one transcode job by id.",
+      "method": "GET",
+      "path": "/v1/transcodes/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Transcode job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_transcode_download",
+      "description": "Get a signed download URL for the output of a finished transcode job.",
+      "method": "GET",
+      "path": "/v1/transcodes/{id}/download",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Transcode job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_transcribe_job",
+      "description": "Get the status of a speech-to-text subtitle job. Poll until status is completed or failed.",
+      "method": "GET",
+      "path": "/v1/transcribe/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Transcribe job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_transcribe_download",
+      "description": "Get a signed SRT download URL (valid 10 minutes) for a completed transcribe job.",
+      "method": "GET",
+      "path": "/v1/transcribe/{id}/download",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Transcribe job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

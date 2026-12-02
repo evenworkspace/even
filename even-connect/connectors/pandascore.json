@@ -1,0 +1,428 @@
+{
+  "id": "pandascore",
+  "name": "PandaScore",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://api.pandascore.co",
+  "docs": "https://pandascore.co",
+  "use_case": "Introduction Whether you're looking to build an official Pandascore integration for your service, or you just want to build something awesome, we can help you get started(/home).",
+  "domain": "pandascore.co",
+  "aliases": [
+    "entertainment",
+    "pandascore"
+  ],
+  "key_guide": {
+    "url": "https://pandascore.co",
+    "steps": [
+      "Sign in to PandaScore and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_additions"
+  },
+  "connect_prompt": "Connect PandaScore to Even: call connect_begin(\"pandascore\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PANDASCORE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_additions",
+      "description": "List additions (GET /additions)",
+      "method": "GET",
+      "path": "/additions",
+      "params": {
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        },
+        "type": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by result type(s)"
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter out older results"
+        },
+        "videogame": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by videogame(s)"
+        }
+      }
+    },
+    {
+      "name": "get_leagues",
+      "description": "List leagues (GET /leagues)",
+      "method": "GET",
+      "path": "/leagues",
+      "params": {
+        "search": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to search results"
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Options to sort results"
+        },
+        "range": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to select results within ranges"
+        },
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to filter results. String fields are case sensitive"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    },
+    {
+      "name": "get_lives",
+      "description": "List lives matches (GET /lives)",
+      "method": "GET",
+      "path": "/lives",
+      "params": {
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    },
+    {
+      "name": "get_players",
+      "description": "List players (GET /players)",
+      "method": "GET",
+      "path": "/players",
+      "params": {
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to filter results. String fields are case sensitive"
+        },
+        "search": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to search results"
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Options to sort results"
+        },
+        "range": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to select results within ranges"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    },
+    {
+      "name": "get_series",
+      "description": "List series (GET /series)",
+      "method": "GET",
+      "path": "/series",
+      "params": {
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to filter results. String fields are case sensitive"
+        },
+        "search": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to search results"
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Options to sort results"
+        },
+        "range": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to select results within ranges"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    },
+    {
+      "name": "get_teams",
+      "description": "List teams (GET /teams)",
+      "method": "GET",
+      "path": "/teams",
+      "params": {
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to filter results. String fields are case sensitive"
+        },
+        "search": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to search results"
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Options to sort results"
+        },
+        "range": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to select results within ranges"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    },
+    {
+      "name": "get_tournaments",
+      "description": "List tournaments (GET /tournaments)",
+      "method": "GET",
+      "path": "/tournaments",
+      "params": {
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to filter results. String fields are case sensitive"
+        },
+        "search": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to search results"
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Options to sort results"
+        },
+        "range": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to select results within ranges"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    },
+    {
+      "name": "get_tournaments_tournament_id_or_slug_teams",
+      "description": "Get teams for a tournament",
+      "method": "GET",
+      "path": "/tournaments/{tournament_id_or_slug}/teams",
+      "params": {
+        "tournament_id_or_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "A tournament ID or slug"
+        },
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to filter results. String fields are case sensitive"
+        },
+        "search": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to search results"
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Options to sort results"
+        },
+        "range": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to select results within ranges"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      },
+      "required": [
+        "tournament_id_or_slug"
+      ]
+    },
+    {
+      "name": "get_videogames",
+      "description": "List videogames (GET /videogames)",
+      "method": "GET",
+      "path": "/videogames",
+      "params": {
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    },
+    {
+      "name": "get_changes",
+      "description": "List changes (GET /changes)",
+      "method": "GET",
+      "path": "/changes",
+      "params": {
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        },
+        "type": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by result type(s)"
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter out older results"
+        },
+        "videogame": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by videogame(s)"
+        }
+      }
+    },
+    {
+      "name": "get_leagues_league_id_or_slug",
+      "description": "Get a league (GET /leagues/{league_id_or_slug})",
+      "method": "GET",
+      "path": "/leagues/{league_id_or_slug}",
+      "params": {
+        "league_id_or_slug": {
+          "type": "string",
+          "in": "path",
+          "description": "A league ID or slug"
+        }
+      },
+      "required": [
+        "league_id_or_slug"
+      ]
+    },
+    {
+      "name": "get_matches",
+      "description": "List matches (GET /matches)",
+      "method": "GET",
+      "path": "/matches",
+      "params": {
+        "filter": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to filter results. String fields are case sensitive"
+        },
+        "search": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to search results"
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Options to sort results"
+        },
+        "range": {
+          "type": "object",
+          "in": "query",
+          "description": "Options to select results within ranges"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination in the form of page=2 or pagesize=30&amp;pagenumber=2"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Equivalent to pagesize"
+        }
+      }
+    }
+  ]
+}

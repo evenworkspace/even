@@ -1,0 +1,130 @@
+{
+  "id": "transavia",
+  "name": "Transavia Airports",
+  "version": "0.1.0",
+  "category": "transport",
+  "base_url": "https://api.transavia.com/v2/airports",
+  "docs": "https://developer.transavia.com/docs/services/58d8bca5a9e6241bac7e89d8/export?DocumentFormat=Swagger",
+  "use_case": "Returns all airports",
+  "domain": "transavia.com",
+  "aliases": [
+    "transport",
+    "airports",
+    "transavia"
+  ],
+  "key_guide": {
+    "url": "https://developer.transavia.com/docs/services/58d8bca5a9e6241bac7e89d8/export?DocumentFormat=Swagger",
+    "steps": [
+      "Sign in to Transavia Airports and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "58d8bcb7a9e6240e200cff24"
+  },
+  "connect_prompt": "Connect Transavia Airports to Even: call connect_begin(\"transavia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRANSAVIA_API_KEY",
+    "in": "header",
+    "header": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "58d8bcb7a9e6240e200cff24",
+      "description": "All airports (GET /)",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "58d8bcb8a9e6240e200cff27",
+      "description": "Nearest airport(s) by geo coordinates.",
+      "method": "GET",
+      "path": "/nearest",
+      "params": {
+        "latitude": {
+          "type": "string",
+          "in": "query",
+          "description": "Latitude in decimals, lower than -90.0 and higher than 90.0 is not allowed."
+        },
+        "longitude": {
+          "type": "string",
+          "in": "query",
+          "description": "Longitude in decimals, lower than -180.0 and higher than 180.0 is not allowed."
+        },
+        "maxDistanceInKm": {
+          "type": "string",
+          "in": "query",
+          "description": "Maximum distance in kilometers, lower than 1 and higher than 500 is not allowed. If not set, max value is applied."
+        },
+        "limit": {
+          "type": "string",
+          "in": "query",
+          "description": "Limits the result, lower than 0 is not allowed. If not set, the result is not limited."
+        }
+      }
+    },
+    {
+      "name": "58d8bcb7a9e6240e200cff25",
+      "description": "Airport by id. (GET /{id})",
+      "method": "GET",
+      "path": "/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Airport code (3-character IATA code)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "58d8bcb8a9e6240e200cff26",
+      "description": "Airport(s) by country code.",
+      "method": "GET",
+      "path": "/countrycode/{countryCode}",
+      "params": {
+        "countryCode": {
+          "type": "string",
+          "in": "path",
+          "description": "Comma-separated list of country codes (2-character ISO 3166-1). More than 3 country codes is not allowed."
+        }
+      },
+      "required": [
+        "countryCode"
+      ]
+    },
+    {
+      "name": "58d8bcb8a9e6240e200cff28",
+      "description": "Nearest airport(s) by airport id.",
+      "method": "GET",
+      "path": "/nearest/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Airport (IATA code) to search nearest airports for."
+        },
+        "maxDistanceInKm": {
+          "type": "string",
+          "in": "query",
+          "description": "Maximum distance in kilometers, lower than 1 and higher than 500 is not allowed. If not set, max value is applied."
+        },
+        "limit": {
+          "type": "string",
+          "in": "query",
+          "description": "Limits the result, lower than 0 is not allowed. If not set, the result is not limited."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

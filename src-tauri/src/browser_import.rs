@@ -386,7 +386,7 @@ mod cookies {
 
 // host portion of a URL, normalized ("https://www.github.com/login" ->
 // "github.com"), so a saved login matches the site regardless of a "www." prefix.
-fn url_host(u: &str) -> String {
+pub(crate) fn url_host(u: &str) -> String {
     let after = u.split("://").nth(1).unwrap_or(u);
     let hostport = after.split(['/', '?', '#']).next().unwrap_or("");
     let host = hostport.rsplit('@').next().unwrap_or(hostport); // drop userinfo
@@ -400,7 +400,11 @@ fn url_host(u: &str) -> String {
 // Registrable domain ("mail.google.com" / "accounts.google.com" -> "google.com")
 // so a saved login matches the site across its subdomains, like a password
 // manager. Uses a small table for common two-level public suffixes (co.uk, …).
-fn reg_domain(host: &str) -> String {
+pub(crate) fn reg_domain(host: &str) -> String {
+    // An IP address is its own site (127.0.0.1 and 10.0.0.1 must not match).
+    if host.parse::<std::net::IpAddr>().is_ok() || host.starts_with('[') {
+        return host.to_string();
+    }
     let labels: Vec<&str> = host.split('.').filter(|s| !s.is_empty()).collect();
     let n = labels.len();
     if n <= 2 {
@@ -424,7 +428,7 @@ fn reg_domain(host: &str) -> String {
 /// access. The UI can ask which usernames exist for a site; the password itself
 /// only leaves the backend to be typed into a login form (`password_fill`), so
 /// it never enters the webview's JS.
-mod passwords {
+pub(crate) mod passwords {
     use std::sync::{Mutex, OnceLock};
 
     use serde::{Deserialize, Serialize};
@@ -571,6 +575,22 @@ mod passwords {
         use security_framework::passwords as kc;
         const SVC: &str = "Even Saved Passwords";
         const ACC: &str = "Even";
+        // Dev sandbox (EVEN_MEMORY_NO_KEYCHAIN, as Memory and Passkeys use): a
+        // 0600 key file beside the vault instead of the login keychain.
+        if std::env::var_os("EVEN_MEMORY_NO_KEYCHAIN").is_some() {
+            let f = dir()?.join("passwords.key");
+            if let Ok(k) = std::fs::read(&f) {
+                if k.len() == 32 {
+                    let mut a = [0u8; 32];
+                    a.copy_from_slice(&k);
+                    return Some(a);
+                }
+            }
+            let mut k = [0u8; 32];
+            getrandom::getrandom(&mut k).ok()?;
+            write_0600(&f, &k).ok()?;
+            return Some(k);
+        }
         if let Ok(k) = kc::get_generic_password(SVC, ACC) {
             if k.len() == 32 {
                 let mut a = [0u8; 32];

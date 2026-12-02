@@ -1,0 +1,79 @@
+{
+  "id": "football-leagues",
+  "name": "Football Leagues",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://football-leagues1.p.rapidapi.com",
+  "docs": "https://football-api.yuvron.online/reference",
+  "use_case": "Read live European football scores, match details, league standings and top scorers across 11 competitions.",
+  "domain": "football-api.yuvron.online",
+  "aliases": [
+    "soccer",
+    "football scores",
+    "standings",
+    "live scores",
+    "premier league"
+  ],
+  "key_guide": {
+    "url": "https://football-api.yuvron.online/reference",
+    "steps": [
+      "Subscribe to the Football Leagues API on RapidAPI.",
+      "Copy your RapidAPI key from your RapidAPI account.",
+      "Store it as FOOTBALL_LEAGUES_API_KEY. It is sent in the X-RapidAPI-Key header."
+    ],
+    "key_hint": "RapidAPI key"
+  },
+  "verify": {
+    "tool": "list_live_matches"
+  },
+  "connect_prompt": "Connect Football Leagues to Even: call connect_begin(\"football-leagues\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FOOTBALL_LEAGUES_API_KEY",
+    "in": "header",
+    "header": "X-RapidAPI-Key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "X-RapidAPI-Host": "football-leagues1.p.rapidapi.com"
+  },
+  "tools": [
+    {
+      "name": "list_live_matches",
+      "description": "List football matches that are currently in play.",
+      "method": "GET",
+      "path": "/matches/live",
+      "params": {}
+    },
+    {
+      "name": "get_match",
+      "description": "Get full details for one football match by id.",
+      "method": "GET",
+      "path": "/matches/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Match id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_standings",
+      "description": "Get the league table (standings) for a competition and season.",
+      "method": "GET",
+      "path": "/standings",
+      "params": {}
+    },
+    {
+      "name": "list_top_scorers",
+      "description": "List players ranked by goals scored in a competition.",
+      "method": "GET",
+      "path": "/stats/top-scorers",
+      "params": {}
+    }
+  ]
+}

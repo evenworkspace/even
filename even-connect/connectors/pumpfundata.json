@@ -1,0 +1,81 @@
+{
+  "id": "pumpfundata",
+  "name": "PumpFunData",
+  "version": "0.1.0",
+  "category": "Cryptocurrency",
+  "base_url": "https://api.pumpfundata.com",
+  "docs": "https://pumpfundata.com/docs",
+  "use_case": "Check the available date range for Pump.fun and PumpSwap AMM swap data, and download hourly swap files.",
+  "domain": "pumpfundata.com",
+  "aliases": [
+    "pump.fun",
+    "pumpswap",
+    "solana",
+    "memecoin",
+    "swap data"
+  ],
+  "key_guide": {
+    "url": "https://pumpfundata.com/docs",
+    "steps": [
+      "Open the PumpFunData account page and connect a wallet.",
+      "Generate an API key from the account page.",
+      "Copy the key (it starts with pfd_).",
+      "Paste it into Even. It is sent in the X-API-Key header."
+    ],
+    "key_hint": "pfd_... (API key sent as X-API-Key)"
+  },
+  "connect_prompt": "Connect PumpFunData to Even: call connect_begin(\"pumpfundata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PUMPFUNDATA_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_range",
+      "description": "Get the available date range and file count for an exchange, as JSON.",
+      "method": "GET",
+      "path": "/range",
+      "params": {
+        "exchange": {
+          "type": "string",
+          "in": "query",
+          "description": "pump_fun or pump_amm."
+        }
+      },
+      "required": [
+        "exchange"
+      ]
+    },
+    {
+      "name": "download_hourly_swaps",
+      "description": "Download the hourly swap data file for an exchange as Parquet. Each download costs 1 credit.",
+      "method": "GET",
+      "path": "/download",
+      "params": {
+        "exchange": {
+          "type": "string",
+          "in": "query",
+          "description": "Exchange name, e.g. pump_fun or pump_amm."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "hour": {
+          "type": "string",
+          "in": "query",
+          "description": "Hour in HH format."
+        }
+      },
+      "required": [
+        "exchange",
+        "date",
+        "hour"
+      ]
+    }
+  ]
+}

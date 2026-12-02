@@ -1,0 +1,135 @@
+{
+  "id": "boxerbook",
+  "name": "Boxerbook",
+  "version": "0.1.0",
+  "category": "sports",
+  "base_url": "https://boxerbook.com",
+  "docs": "https://boxerbook.com/developers",
+  "use_case": "Look up professional boxing schedules, recent results, boxer records, bouts, events and division rankings.",
+  "domain": "boxerbook.com",
+  "aliases": [
+    "boxing",
+    "boxers",
+    "bouts",
+    "fight results",
+    "rankings"
+  ],
+  "key_guide": {
+    "url": "https://boxerbook.com/developers/account",
+    "steps": [
+      "Open the Boxerbook developer account page linked above.",
+      "Sign in with GitHub or Google.",
+      "Get a free key. The free key is for personal, non-commercial and testing use.",
+      "Paste the key here. It is sent as a Bearer token."
+    ],
+    "key_hint": "Boxerbook API key"
+  },
+  "connect_prompt": "Connect Boxerbook to Even: call connect_begin(\"boxerbook\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BOXERBOOK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_schedule",
+      "description": "Get the upcoming professional boxing schedule for up to 30 days, with start times in UTC.",
+      "method": "GET",
+      "path": "/v1/schedule",
+      "params": {
+        "when": {
+          "type": "string",
+          "in": "query",
+          "description": "Time window, such as weekend."
+        }
+      }
+    },
+    {
+      "name": "get_results",
+      "description": "Get recent boxing results for up to 14 days, with sources.",
+      "method": "GET",
+      "path": "/v1/results",
+      "params": {
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of days back to include, up to 14."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter country code, such as GB."
+        }
+      }
+    },
+    {
+      "name": "search_boxers",
+      "description": "Search boxers by name. Returns up to 20 matches.",
+      "method": "GET",
+      "path": "/v1/boxers/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Boxer name to search for, such as inoue."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_boxer",
+      "description": "Get a boxer's card by boxer id.",
+      "method": "GET",
+      "path": "/v1/boxers/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Boxer id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_bout",
+      "description": "Get one bout by its id.",
+      "method": "GET",
+      "path": "/v1/bouts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bout id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_event",
+      "description": "Get one boxing event by its id.",
+      "method": "GET",
+      "path": "/v1/events/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ],
+  "verify": {
+    "tool": "get_schedule"
+  }
+}

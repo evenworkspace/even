@@ -1,0 +1,159 @@
+{
+  "id": "surveymonkey",
+  "name": "SurveyMonkey",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.surveymonkey.com/v3",
+  "docs": "https://api.surveymonkey.com/v3/docs",
+  "use_case": "List and search surveys, look up the current user, and browse groups, group members and group activity.",
+  "domain": "surveymonkey.com",
+  "aliases": [
+    "surveys",
+    "survey monkey",
+    "polls",
+    "forms",
+    "survey responses"
+  ],
+  "key_guide": {
+    "url": "https://api.surveymonkey.com/v3/docs",
+    "steps": [
+      "Sign in to SurveyMonkey and open your app under MY APPS.",
+      "Open the app's Settings.",
+      "Copy the access token generated for the app and use it as your API key."
+    ],
+    "key_hint": "Access token from the app Settings page"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect SurveyMonkey to Even: call connect_begin(\"surveymonkey\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SURVEYMONKEY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_current_user",
+      "description": "Get the profile of the user that owns the access token.",
+      "method": "GET",
+      "path": "/users/me",
+      "params": {}
+    },
+    {
+      "name": "list_surveys",
+      "description": "List surveys in the account with optional title filter and sorting.",
+      "method": "GET",
+      "path": "/surveys",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, default 50."
+        },
+        "title": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return surveys whose title matches this text."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "One of title, date_modified, num_responses."
+        },
+        "sort_order": {
+          "type": "string",
+          "in": "query",
+          "description": "ASC or DESC."
+        }
+      }
+    },
+    {
+      "name": "list_groups",
+      "description": "List the groups (teams) in the account.",
+      "method": "GET",
+      "path": "/groups",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, default 50."
+        }
+      }
+    },
+    {
+      "name": "list_group_members",
+      "description": "List the members of a group, optionally filtered by division.",
+      "method": "GET",
+      "path": "/groups/{group_id}/members",
+      "params": {
+        "group_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Group id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, default 50."
+        }
+      },
+      "required": [
+        "group_id"
+      ]
+    },
+    {
+      "name": "list_group_activities",
+      "description": "List the activity log for a group between optional start and end dates.",
+      "method": "GET",
+      "path": "/groups/{group_id}/activities",
+      "params": {
+        "group_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Group id."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date filter."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result offset for paging."
+        }
+      },
+      "required": [
+        "group_id"
+      ]
+    }
+  ]
+}

@@ -85,7 +85,7 @@ export function CollapsibleSection({
   }, [label, aliasKey, storeKey]);
 
   return (
-    <div ref={ref} className="border-b border-border/50">
+    <div ref={ref} data-tour-section className="border-b border-border/50">
       <div
         data-tour={`section-${norm(label)}`}
         className="group/sec flex items-center gap-1 px-1.5 py-1.5 hover:bg-accent/30"

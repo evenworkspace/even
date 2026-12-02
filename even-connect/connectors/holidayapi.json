@@ -1,0 +1,125 @@
+{
+  "id": "holidayapi",
+  "name": "Holiday API",
+  "version": "0.1.0",
+  "category": "calendar",
+  "base_url": "https://holidayapi.com/v1",
+  "docs": "https://holidayapi.com/docs",
+  "use_case": "Look up public and historical holidays by country and year, list supported countries and languages, and count workdays between dates.",
+  "domain": "holidayapi.com",
+  "aliases": [
+    "holidays",
+    "public holidays",
+    "calendar",
+    "workdays",
+    "bank holidays"
+  ],
+  "key_guide": {
+    "url": "https://holidayapi.com/signup",
+    "steps": [
+      "Open holidayapi.com/signup and sign up for a free key. No waiting, no credit card.",
+      "Copy the API key shown after signup.",
+      "Use it as the key query parameter."
+    ],
+    "key_hint": "API key from your Holiday API account"
+  },
+  "verify": {
+    "tool": "list_countries"
+  },
+  "connect_prompt": "Connect Holiday API to Even: call connect_begin(\"holidayapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HOLIDAYAPI_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_holidays",
+      "description": "List holidays for a country and year, optionally filtered by month, day or public status.",
+      "method": "GET",
+      "path": "/holidays",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 two letter country code, for example US."
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year, for example 2026."
+        },
+        "month": {
+          "type": "integer",
+          "in": "query",
+          "description": "Month number from 1 to 12."
+        },
+        "public": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set true to return only public holidays."
+        }
+      },
+      "required": [
+        "country",
+        "year"
+      ]
+    },
+    {
+      "name": "list_countries",
+      "description": "List the countries supported by Holiday API.",
+      "method": "GET",
+      "path": "/countries",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text for a country name."
+        }
+      }
+    },
+    {
+      "name": "list_languages",
+      "description": "List the languages that holiday names are available in.",
+      "method": "GET",
+      "path": "/languages",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text for a language name."
+        }
+      }
+    },
+    {
+      "name": "get_workdays",
+      "description": "Count workdays for a country between a start and end date.",
+      "method": "GET",
+      "path": "/workdays",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 two letter country code."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End date."
+        }
+      },
+      "required": [
+        "country",
+        "start",
+        "end"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "id": "barcode-lookup",
+  "name": "Barcode Lookup",
+  "version": "0.1.0",
+  "category": "shopping",
+  "base_url": "https://api-barcode-lookup.dataandapis.com/v1",
+  "docs": "https://dataandapis.com/apis/barcode-lookup",
+  "use_case": "Look up product name, brand, ingredients, Nutri-Score and nutrition for EAN, UPC and GTIN barcodes, and search the product catalogue.",
+  "domain": "dataandapis.com",
+  "aliases": [
+    "barcode",
+    "upc",
+    "ean",
+    "gtin",
+    "product lookup",
+    "nutrition"
+  ],
+  "key_guide": {
+    "url": "https://dataandapis.com/sign-up",
+    "steps": [
+      "Sign up for a free account. No card is required and the free key includes 500 tokens per month.",
+      "Find your API key in your account after sign-up.",
+      "Paste the key here. It is sent in the X-Api-Key header."
+    ],
+    "key_hint": "API key sent as X-Api-Key"
+  },
+  "verify": {
+    "tool": "get_product_stats"
+  },
+  "connect_prompt": "Connect Barcode Lookup to Even: call connect_begin(\"barcode-lookup\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BARCODE_LOOKUP_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_product_stats",
+      "description": "Get catalogue statistics for the Barcode Lookup product database.",
+      "method": "GET",
+      "path": "/products/stats",
+      "params": {}
+    },
+    {
+      "name": "lookup_barcode",
+      "description": "Look up a product by its EAN, UPC or GTIN barcode.",
+      "method": "GET",
+      "path": "/products/{barcode}",
+      "params": {
+        "barcode": {
+          "type": "string",
+          "in": "path",
+          "description": "EAN, UPC or GTIN barcode number."
+        }
+      },
+      "required": [
+        "barcode"
+      ]
+    },
+    {
+      "name": "search_products",
+      "description": "Search products by free text, brand, category, country, Nutri-Score or NOVA group.",
+      "method": "GET",
+      "path": "/products",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Free-text search, for example nutella."
+        },
+        "brand": {
+          "type": "string",
+          "in": "query",
+          "description": "Brand filter, for example Ferrero."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Category filter, for example Chocolate."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country filter, for example France."
+        },
+        "nutriscore": {
+          "type": "string",
+          "in": "query",
+          "description": "Nutri-Score grade filter."
+        },
+        "nova": {
+          "type": "string",
+          "in": "query",
+          "description": "NOVA group filter, 1 to 4."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      }
+    },
+    {
+      "name": "get_random_products",
+      "description": "Return a number of random products from the catalogue.",
+      "method": "GET",
+      "path": "/products/random",
+      "params": {
+        "amount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of random products to return."
+        }
+      }
+    },
+    {
+      "name": "list_sources",
+      "description": "List the data sources that feed the Barcode Lookup catalogue.",
+      "method": "GET",
+      "path": "/sources",
+      "params": {}
+    }
+  ]
+}

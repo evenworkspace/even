@@ -1,0 +1,106 @@
+{
+  "id": "wealthnow",
+  "name": "Wealthnow",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://firm.wealthnow.io",
+  "docs": "https://app.wealthnow.io/docs/introduction",
+  "use_case": "Get real-time and historical stock and crypto prices, fundamentals snapshots, SEC filings, news sentiment and stock screeners.",
+  "domain": "wealthnow.io",
+  "aliases": [
+    "stock prices",
+    "fundamentals",
+    "sec filings",
+    "market data",
+    "crypto prices"
+  ],
+  "key_guide": {
+    "url": "https://app.wealthnow.io/docs/introduction",
+    "steps": [
+      "Sign up for a Wealthnow account from the Wealthnow app.",
+      "In the dashboard, open Developers, then API Keys.",
+      "Create a new key. Keys start with wn_.",
+      "Paste the key into Even when connecting Wealthnow."
+    ],
+    "key_hint": "wn_... (Wealthnow API key)"
+  },
+  "verify": {
+    "tool": "get_capabilities"
+  },
+  "connect_prompt": "Connect Wealthnow to Even: call connect_begin(\"wealthnow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WEALTHNOW_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_capabilities",
+      "description": "List the Wealthnow API capabilities. This endpoint needs no key and can confirm the base URL is reachable.",
+      "method": "GET",
+      "path": "/api/capabilities"
+    },
+    {
+      "name": "get_price_snapshot",
+      "description": "Get a fundamentals price snapshot for a stock ticker.",
+      "method": "GET",
+      "path": "/api/v3/fundamentals/price_snapshot",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "query",
+          "description": "Stock ticker, for example AAPL."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_live_quote",
+      "description": "Get the live market quote for a ticker.",
+      "method": "GET",
+      "path": "/api/market/quote/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Ticker symbol, for example AAPL."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_full_fundamentals",
+      "description": "Get the full fundamentals record for a ticker.",
+      "method": "GET",
+      "path": "/api/v3/fundamentals/full/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Ticker symbol, for example AAPL."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_latest_news",
+      "description": "Get the latest market news with sentiment.",
+      "method": "GET",
+      "path": "/api/v3/news/latest"
+    },
+    {
+      "name": "list_sec_filings",
+      "description": "List SEC filings for the fundamentals data set.",
+      "method": "GET",
+      "path": "/api/v3/fundamentals/sec_filings"
+    }
+  ]
+}

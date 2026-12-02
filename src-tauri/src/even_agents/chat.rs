@@ -79,7 +79,7 @@ pub fn even_agent_chat_agents(install_id: String) -> Vec<String> {
         }
     }
     if out.is_empty() {
-        for a in ["claude", "codex", "opencode"] {
+        for a in ["claude", "codex", "opencode", "grok"] {
             if crate::agents::tool_present(a) {
                 out.push(a.to_string());
             }
@@ -107,6 +107,9 @@ fn resolve_chat_agent(install_id: &str, requested: Option<&str>) -> Result<Strin
 /// behaves as THIS specialist (knows its name, purpose, tools) rather than a generic
 /// assistant. Prepended to each turn (one-shot has no memory yet).
 fn build_identity(install_id: &str) -> Option<String> {
+    if install_id == crate::ea::INSTALL_ID {
+        return Some(crate::ea::briefing());
+    }
     let rec = find_install(install_id)?;
     let name = rec.display_name.clone().unwrap_or_else(|| rec.package_id.clone());
     let mut s = format!(
@@ -462,6 +465,13 @@ fn caller_effective_policy(
     host_install: Option<&str>,
 ) -> Option<crate::even_agents::policy::PolicyInvocation> {
     let host = host_install?;
+    // The user's assistant acts for the user: like the user, it is the root of
+    // a chain, so an agent it hands work to runs under that agent's OWN grants
+    // (an intersection with the assistant's empty install envelope would strip
+    // the callee of everything, e.g. Storage Keeper unable to read its folder).
+    if host == crate::ea::INSTALL_ID {
+        return None;
+    }
     if let Some(p) = active_policy_of(host) {
         return Some(p);
     }
@@ -668,17 +678,16 @@ fn codex_args_effective(
     callee: &InstallRecord,
     policy: &crate::even_agents::policy::PolicyInvocation,
 ) -> Vec<String> {
-    use crate::even_agents::policy;
-    if callee.install_id.starts_with("pager:") {
-        return policy::codex_credential_deny_args(false);
-    }
-    if policy.auto_mode {
-        return policy::codex_credential_deny_args(false);
-    }
-    match &policy.grants {
-        Some(g) => policy::codex_policy_args(g, false),
-        None => policy::codex_credential_deny_args(false),
-    }
+    use crate::even_agents::policy as p;
+    let grants = if callee.install_id.starts_with("pager:") || policy.auto_mode { None } else { policy.grants.as_ref() };
+    let mut args = match grants {
+        Some(g) => p::codex_policy_args(g, false),
+        None => p::codex_credential_deny_args(false),
+    };
+    let configured = crate::agents::codex_mcp_server_names();
+    args.extend(p::codex_mcp_approval_args(&configured, grants));
+    args.extend(p::codex_even_mcp_env_args(&configured));
+    args
 }
 
 /// `even_agent_invoke` — run an installed Even Agent one-shot and return its final
@@ -865,6 +874,9 @@ pub(crate) fn install_label(install_id: &str) -> Option<String> {
 }
 
 fn display_name(install_id: &str) -> String {
+    if install_id == crate::ea::INSTALL_ID {
+        return crate::ea::display_name();
+    }
     find_install(install_id)
         .and_then(|r| r.display_name)
         .filter(|s| !s.is_empty())
@@ -995,6 +1007,10 @@ fn append_chat_turn_in(install_id: &str, thread: Option<&str>, role: &str, text:
     if text.trim().is_empty() {
         return;
     }
+    // The assistant's conversation is also its searchable memory log.
+    if install_id == crate::ea::INSTALL_ID {
+        crate::ea::log_turn(role, text);
+    }
     let Ok(p) = chat_history_path(install_id) else { return };
     if let Some(parent) = p.parent() {
         let _ = std::fs::create_dir_all(parent);
@@ -1012,9 +1028,6 @@ fn append_chat_turn_in(install_id: &str, thread: Option<&str>, role: &str, text:
             let _ = f.write_all(line.as_bytes());
         }
     }
-    // Even Memory WP3 capture: mirror the turn into the memory spool (source
-    // "agent", kind "chat_turn", session = install id; settings-gated).
-    crate::memory_capture::spool_chat_turn(install_id, role, text);
 }
 
 /// Role of the marker "Clear chat" writes into the transcript. The transcript is
@@ -1274,6 +1287,7 @@ pub fn even_agent_chat_start(
     request_id: String,
     resume_session: Option<String>,
     thread: Option<String>,
+    channel: Option<String>,
 ) -> Result<(), String> {
     use tauri::Emitter;
     let thread = norm_thread(thread.as_deref());
@@ -1281,7 +1295,35 @@ pub fn even_agent_chat_start(
     if message.is_empty() {
         return Err("empty message".into());
     }
-    let agent = resolve_chat_agent(&install_id, agent.as_deref())?;
+    let is_ea = install_id == crate::ea::INSTALL_ID;
+    let ea_channel = channel
+        .as_deref()
+        .filter(|c| matches!(*c, "desktop" | "phone" | "telegram" | "routine" | "agent"))
+        .unwrap_or("desktop")
+        .to_string();
+    if is_ea {
+        crate::ea::set_channel(&ea_channel);
+    }
+    // The assistant runs on the agent + model chosen in its picker (EaConfig),
+    // for every surface: desktop, phone, Telegram and routines. When that CLI is
+    // missing the turn falls back to the first installed one, and the UI is told.
+    let mut model = model;
+    let agent = if is_ea {
+        let cfg = crate::ea::config();
+        let want = agent.clone().filter(|a| !a.is_empty()).or_else(|| (!cfg.agent.is_empty()).then(|| cfg.agent.clone()));
+        let got = resolve_chat_agent(&install_id, want.as_deref())?;
+        if got == cfg.agent && model.as_deref().unwrap_or("").is_empty() && !cfg.model.is_empty() {
+            model = Some(cfg.model.clone());
+        }
+        if let Some(w) = want.filter(|w| *w != got) {
+            let _ = app.emit("ea-agent-fallback", serde_json::json!({ "wanted": w, "used": got }));
+            // The chosen model belongs to the missing agent.
+            model = None;
+        }
+        got
+    } else {
+        resolve_chat_agent(&install_id, agent.as_deref())?
+    };
     let identity_label = display_name(&install_id);
     let (extra_env, run_token) = chat_env(&app, &install_id, &identity_label);
     let opencode_policy = OpencodePolicy::from_env(opencode_policy_env(&install_id));
@@ -1301,6 +1343,22 @@ pub fn even_agent_chat_start(
         message
     } else {
         format!("{message}{}", delegation_preamble(&mentions))
+    };
+    // The assistant gets fresh context on EVERY turn (memory recall, journal,
+    // companies, missions, what is due), so it never depends on the CLI
+    // session surviving. Built from the user's words, before any preamble.
+    let message = if is_ea {
+        let who = match ea_channel.as_str() {
+            "routine" => "Scheduled routine or agent update (not the user)".to_string(),
+            "agent" => "Message from another agent (not the user)".to_string(),
+            c => format!("Message from the user (via {c})"),
+        };
+        format!(
+            "{}\n---\n{who}:\n{message}",
+            crate::ea::turn_context(&user_msg, &ea_channel)
+        )
+    } else {
+        message
     };
     // Thread memory. A resumed run already carries the conversation in the coding
     // agent's own session, so it gets the bare message. A FRESH run gets identity
@@ -1418,7 +1476,21 @@ pub fn even_agent_chat_start(
         };
 
         let run_turn = |prompt: &str, resume: Option<&str>| match agent.as_str() {
-            "claude" => stream_claude(
+            // Grok with no allow/deny rules (the assistant, phone chats) runs over
+            // ACP, which takes follow-ups mid-turn.
+            "grok" if crate::agents::grok_permission_args(&claude_args).is_empty() => stream_grok_acp(
+                &install_id,
+                prompt,
+                cwd.as_deref(),
+                &extra_env,
+                model.as_deref(),
+                resume,
+                &emit,
+                &emit_tool,
+                Some(&steer_key(&install_id, thread.as_deref())),
+            ),
+            "claude" | "grok" => stream_claude(
+                agent.as_str(),
                 &install_id,
                 prompt,
                 cwd.as_deref(),
@@ -1428,8 +1500,11 @@ pub fn even_agent_chat_start(
                 &claude_args,
                 &emit,
                 &emit_tool,
+                // Grok's headless mode (a turn with permission rules) has no
+                // streaming input: its follow-ups queue.
+                (agent == "claude").then(|| steer_key(&install_id, thread.as_deref())).as_deref(),
             ),
-            "codex" => stream_codex(
+            "codex" => stream_codex_app(
                 &install_id,
                 prompt,
                 cwd.as_deref(),
@@ -1439,8 +1514,9 @@ pub fn even_agent_chat_start(
                 resume,
                 &emit,
                 &emit_tool,
+                Some(&steer_key(&install_id, thread.as_deref())),
             ),
-            "opencode" => stream_opencode(
+            "opencode" => stream_opencode_serve(
                 &install_id,
                 prompt,
                 cwd.as_deref(),
@@ -1449,6 +1525,8 @@ pub fn even_agent_chat_start(
                 resume,
                 &opencode_policy,
                 &emit,
+                &emit_tool,
+                Some(&steer_key(&install_id, thread.as_deref())),
             ),
             // Unknown agent: one-shot fallback.
             _ => match crate::agents::run_agent_chat_turn(&agent, prompt, cwd.as_deref(), &extra_env, model.as_deref(), &claude_args, &codex_args, &opencode_policy, delegating, 600) {
@@ -1519,17 +1597,23 @@ fn claude_perm_args(install_id: &str) -> Vec<String> {
 /// auto mode still get the credential read-denies; they are never bypassed.
 fn codex_policy_args_for(install_id: &str, allow_network: bool) -> Vec<String> {
     use crate::even_agents::policy;
-    if install_id.starts_with("pager:") {
-        return policy::codex_credential_deny_args(allow_network);
-    }
-    match find_install(install_id) {
-        Some(r) if r.auto_mode => policy::codex_credential_deny_args(allow_network),
-        Some(r) => match r.policy_grants {
-            Some(g) => policy::codex_policy_args(&g, allow_network),
-            None => policy::codex_credential_deny_args(allow_network),
-        },
+    let grants = if install_id.starts_with("pager:") {
+        None
+    } else {
+        match find_install(install_id) {
+            Some(r) if !r.auto_mode => r.policy_grants,
+            _ => None,
+        }
+    };
+    let mut args = match &grants {
+        Some(g) => policy::codex_policy_args(g, allow_network),
         None => policy::codex_credential_deny_args(allow_network),
-    }
+    };
+    // Codex cancels MCP calls in a headless run unless they are approved.
+    let configured = crate::agents::codex_mcp_server_names();
+    args.extend(policy::codex_mcp_approval_args(&configured, grants.as_ref()));
+    args.extend(policy::codex_even_mcp_env_args(&configured));
+    args
 }
 
 /// The per-run opencode environment for an install (R2): the generated
@@ -1628,7 +1712,76 @@ fn tool_result_text(content: Option<&serde_json::Value>) -> String {
 }
 
 #[allow(clippy::too_many_arguments)]
+// ---------------- mid-turn steering ----------------
+//
+// A Claude chat turn runs with streaming input: the prompt goes in on stdin
+// as a stream-json user message and stdin stays open for the whole turn, so a
+// follow-up the user sends while the agent works is written straight in and
+// folded in at its next step, without stopping the turn (verified against the
+// CLI: a "change of plan" sent mid-run was obeyed in the same turn). stdin is
+// closed at the turn's `result`, which ends the process.
+
+/// Delivers one follow-up into a running turn; false = it could not (the turn
+/// just ended or its pipe closed), so the caller queues the message instead.
+type SteerSink = Box<dyn FnMut(&str) -> bool + Send>;
+
+/// Running turns that accept follow-ups, keyed by `steer_key`. Each agent
+/// registers its own sink: Claude writes a stream-json user line to its stdin,
+/// Codex sends `turn/steer` to its app-server.
+fn steer_registry() -> &'static std::sync::Mutex<std::collections::HashMap<String, SteerSink>> {
+    static R: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, SteerSink>>> = std::sync::OnceLock::new();
+    R.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+/// Forgets a turn's sink however the turn ends.
+struct EndSteer(Option<String>);
+impl Drop for EndSteer {
+    fn drop(&mut self) {
+        if let Some(k) = &self.0 {
+            steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+        }
+    }
+}
+
+fn steer_key(install_id: &str, thread: Option<&str>) -> String {
+    format!("{install_id}|{}", thread.unwrap_or(""))
+}
+
+fn user_message_line(text: &str) -> String {
+    serde_json::json!({
+        "type": "user",
+        "message": { "role": "user", "content": [ { "type": "text", "text": text } ] }
+    })
+    .to_string()
+        + "\n"
+}
+
+/// Send a follow-up into a RUNNING chat turn. Ok(true) = delivered (the agent
+/// folds it in without stopping); Ok(false) = no steerable turn is running
+/// (codex/opencode, or the turn just ended), so the caller queues it instead.
+#[tauri::command]
+pub fn even_agent_chat_steer(install_id: String, thread: Option<String>, message: String) -> Result<bool, String> {
+    let thread = norm_thread(thread.as_deref());
+    let text = message.trim();
+    if text.is_empty() {
+        return Err("empty message".into());
+    }
+    let key = steer_key(&install_id, thread.as_deref());
+    let mut reg = steer_registry().lock().unwrap_or_else(|e| e.into_inner());
+    let Some(sink) = reg.get_mut(&key) else { return Ok(false) };
+    if !sink(&format!("[Follow-up from the user while you work: take it into account and keep going]\n{text}")) {
+        reg.remove(&key);
+        return Ok(false);
+    }
+    drop(reg);
+    append_chat_turn_in(&install_id, thread.as_deref(), "user", text);
+    Ok(true)
+}
+
+/// One streamed turn on Claude Code, or on Grok (`cli` = "grok"), whose
+/// `streaming-messages-json` output is the same event stream.
 fn stream_claude(
+    cli: &str,
     install_id: &str,
     prompt: &str,
     cwd: Option<&str>,
@@ -1638,6 +1791,8 @@ fn stream_claude(
     claude_args: &[String],
     emit: &dyn Fn(&str, Option<String>, Option<String>, Option<String>),
     emit_tool: &dyn Fn(&str, String, Option<String>, Option<String>, Option<String>),
+    // Some(key): run with streaming input so follow-ups can steer this turn.
+    steer: Option<&str>,
 ) {
     // content-block index -> (tool_use id, name, accumulated input JSON). Claude
     // streams a tool call's args as `input_json_delta` chunks between
@@ -1645,16 +1800,48 @@ fn stream_claude(
     let mut tool_blocks: std::collections::HashMap<i64, (String, String, String)> =
         std::collections::HashMap::new();
     use std::io::{BufRead, BufReader};
-    let mut child = match crate::agents::spawn_claude_stream(prompt, cwd, extra_env, model, resume_session, claude_args) {
+    let spawned = if cli == "grok" {
+        crate::agents::spawn_grok_stream(prompt, cwd, extra_env, model, resume_session, claude_args)
+    } else {
+        crate::agents::spawn_claude_stream(
+            prompt,
+            cwd,
+            extra_env,
+            model,
+            resume_session,
+            claude_args,
+            steer.is_some(),
+        )
+    };
+    let mut child = match spawned {
         Ok(c) => c,
         Err(e) => {
             emit("error", Some(e), None, None);
             return;
         }
     };
-    crate::even_agents::procmon::register(install_id, "claude", child.id(), now_secs());
+    // Streaming input: hand over the prompt and keep stdin for follow-ups.
+    if let Some(key) = steer {
+        use std::io::Write;
+        if let Some(mut stdin) = child.stdin.take() {
+            if stdin.write_all(user_message_line(prompt).as_bytes()).and_then(|_| stdin.flush()).is_err() {
+                emit("error", Some("could not start the claude turn".into()), None, None);
+                let _ = child.kill();
+                return;
+            }
+            let mut stdin = stdin;
+            let sink: SteerSink = Box::new(move |text: &str| {
+                stdin.write_all(user_message_line(text).as_bytes()).and_then(|_| stdin.flush()).is_ok()
+            });
+            steer_registry().lock().unwrap_or_else(|e| e.into_inner()).insert(key.to_string(), sink);
+        }
+    }
+    // However the turn ends, forget the sink (dropping it closes stdin, which
+    // ends the process).
+    let _end_steer = EndSteer(steer.map(String::from));
+    crate::even_agents::procmon::register(install_id, cli, child.id(), now_secs());
     let Some(stdout) = child.stdout.take() else {
-        emit("error", Some("no stdout from claude".into()), None, None);
+        emit("error", Some(format!("no stdout from {cli}")), None, None);
         return;
     };
     let mut saw_result = false;
@@ -1753,6 +1940,10 @@ fn stream_claude(
             }
             Some("result") => {
                 saw_result = true;
+                // The turn is over: close stdin so the CLI exits.
+                if let Some(k) = steer {
+                    steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+                }
                 let sid = v.get("session_id").and_then(|s| s.as_str()).map(String::from);
                 if v.get("is_error").and_then(|b| b.as_bool()).unwrap_or(false) {
                     let msg = v
@@ -1772,23 +1963,18 @@ fn stream_claude(
     if !saw_result {
         match status {
             Ok(s) if s.success() => emit("done", None, None, None),
-            _ => emit("error", Some("the claude agent exited before completing".into()), None, None),
+            _ => emit("error", Some(format!("the {cli} agent exited before completing")), None, None),
         }
     }
 }
 
-/// The assistant text of a codex `item.completed` event (agent_message items only).
-fn codex_item_text(item: &serde_json::Value) -> Option<String> {
-    if item.get("type").and_then(|t| t.as_str()) == Some("agent_message") {
-        return item.get("text").and_then(|t| t.as_str()).map(|s| s.to_string());
-    }
-    None
-}
-
-/// Stream a Codex turn: parse `codex exec --json` JSONL events (thread.started -> session,
-/// agent_message items -> delta, command/tool items -> tool, turn end -> done).
+/// One Codex turn over `codex app-server` (JSON-RPC on stdio), which, unlike
+/// `codex exec`, takes follow-ups mid-turn: `turn/steer` joins the running
+/// turn at its next step without stopping it (verified: a "skip the third
+/// command" sent mid-run was obeyed in the same turn). The `-c` permission and
+/// MCP-approval overrides are the same ones `codex exec` gets.
 #[allow(clippy::too_many_arguments)]
-fn stream_codex(
+fn stream_codex_app(
     install_id: &str,
     prompt: &str,
     cwd: Option<&str>,
@@ -1798,9 +1984,14 @@ fn stream_codex(
     resume_session: Option<&str>,
     emit: &dyn Fn(&str, Option<String>, Option<String>, Option<String>),
     emit_tool: &dyn Fn(&str, String, Option<String>, Option<String>, Option<String>),
+    steer: Option<&str>,
 ) {
-    use std::io::{BufRead, BufReader};
-    let mut child = match crate::agents::spawn_codex_stream(prompt, cwd, extra_env, model, codex_args, resume_session) {
+    use serde_json::{json, Value};
+    use std::io::{BufRead, BufReader, Write};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    let mut child = match crate::agents::spawn_codex_app_server(cwd, extra_env, codex_args) {
         Ok(c) => c,
         Err(e) => {
             emit("error", Some(e), None, None);
@@ -1808,103 +1999,519 @@ fn stream_codex(
         }
     };
     crate::even_agents::procmon::register(install_id, "codex", child.id(), now_secs());
-    let Some(stdout) = child.stdout.take() else {
-        emit("error", Some("no stdout from codex".into()), None, None);
+    let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+        emit("error", Some("could not talk to the codex app server".into()), None, None);
+        let _ = child.kill();
         return;
     };
-    let mut emitted = false;
-    for line in BufReader::new(stdout).lines() {
-        let line = match line {
-            Ok(l) => l,
-            Err(_) => break,
-        };
-        if line.trim().is_empty() {
-            continue;
+    let stdin = Arc::new(Mutex::new(stdin));
+    let next_id = Arc::new(AtomicU64::new(1));
+    let write_line = {
+        let stdin = stdin.clone();
+        move |v: Value| -> bool {
+            let line = v.to_string() + "\n";
+            let mut w = stdin.lock().unwrap_or_else(|e| e.into_inner());
+            w.write_all(line.as_bytes()).and_then(|_| w.flush()).is_ok()
         }
-        let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else {
-            continue;
-        };
-        match v.get("type").and_then(|t| t.as_str()) {
-            Some("thread.started") => {
-                if let Some(id) = v.get("thread_id").and_then(|s| s.as_str()) {
-                    emit("session", None, None, Some(id.to_string()));
-                }
-            }
-            Some("item.completed") => {
-                if let Some(item) = v.get("item") {
-                    if let Some(txt) = codex_item_text(item) {
-                        if !txt.is_empty() {
-                            emit("delta", Some(txt), None, None);
-                            emitted = true;
+    };
+    let send = |method: &str, params: Value| -> u64 {
+        let id = next_id.fetch_add(1, Ordering::SeqCst);
+        write_line(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
+        id
+    };
+
+    let init_id = send("initialize", json!({"clientInfo": {"name": "even", "version": env!("CARGO_PKG_VERSION")}}));
+    let mut thread_req: Option<u64> = None;
+    let mut resumed = false;
+    let mut turn_req: Option<u64> = None;
+    let mut thread_id = String::new();
+    let mut emitted = false;
+    let mut finished = false;
+    let _end_steer = EndSteer(steer.map(String::from));
+    let thread_params = |resume: Option<&str>| {
+        let mut p = json!({});
+        if let Some(d) = cwd.filter(|d| !d.is_empty()) {
+            p["cwd"] = json!(d);
+        }
+        if let Some(m) = model.filter(|m| !m.is_empty()) {
+            p["model"] = json!(m);
+        }
+        if let Some(r) = resume {
+            p["threadId"] = json!(r);
+        }
+        p
+    };
+
+    for line in BufReader::new(stdout).lines() {
+        let Ok(line) = line else { break };
+        let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+        let method = v.get("method").and_then(|m| m.as_str());
+        match (method, v.get("id")) {
+            // A response to one of our requests.
+            (None, Some(id)) => {
+                let id = id.as_u64().unwrap_or(0);
+                let err = v.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()).map(String::from);
+                if id == init_id {
+                    write_line(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}));
+                    match resume_session.filter(|s| !s.is_empty()) {
+                        Some(r) => {
+                            resumed = true;
+                            thread_req = Some(send("thread/resume", thread_params(Some(r))));
                         }
-                    } else {
-                        let itype = item.get("type").and_then(|t| t.as_str()).unwrap_or("");
-                        if itype.contains("command") || itype.contains("tool") || itype.contains("exec") || itype.contains("mcp") {
-                            // Codex items arrive already completed, so name + input +
-                            // output are all present here → one tool block, filled.
-                            let cmd = item.get("command").and_then(|c| c.as_str());
-                            let id = item
-                                .get("id")
-                                .and_then(|i| i.as_str())
-                                .map(String::from)
-                                .unwrap_or_else(|| format!("codex-{itype}-{}", cmd.unwrap_or("")));
-                            let name = item.get("name").and_then(|n| n.as_str()).or(cmd).unwrap_or(itype).to_string();
-                            let input = cmd
-                                .map(String::from)
-                                .or_else(|| item.get("arguments").map(|a| a.to_string()));
-                            let mut output = item
-                                .get("aggregated_output")
-                                .and_then(|o| o.as_str())
-                                .or_else(|| item.get("output").and_then(|o| o.as_str()))
-                                .map(String::from)
-                                .or_else(|| item.get("result").map(|r| r.as_str().map(String::from).unwrap_or_else(|| r.to_string())));
-                            if let Some(code) = item.get("exit_code").and_then(|c| c.as_i64()) {
-                                let note = format!("exit {code}");
-                                output = Some(match output {
-                                    Some(o) if !o.is_empty() => format!("{o}\n[{note}]"),
-                                    _ => note,
-                                });
-                            }
-                            emit_tool("tool", id, Some(name), input, output);
+                        None => thread_req = Some(send("thread/start", thread_params(None))),
+                    }
+                } else if Some(id) == thread_req {
+                    if let Some(e) = err {
+                        if resumed {
+                            // The saved session is gone: start fresh (the
+                            // prompt already carries the conversation).
+                            resumed = false;
+                            thread_req = Some(send("thread/start", thread_params(None)));
+                            continue;
                         }
+                        emit("error", Some(format!("codex: {e}")), None, None);
+                        break;
+                    }
+                    thread_id = v.pointer("/result/thread/id").and_then(|t| t.as_str()).unwrap_or("").to_string();
+                    emit("session", None, None, Some(thread_id.clone()));
+                    let mut p = json!({"threadId": thread_id, "input": [{"type": "text", "text": prompt}]});
+                    if let Some(m) = model.filter(|m| !m.is_empty()) {
+                        p["model"] = json!(m);
+                    }
+                    turn_req = Some(send("turn/start", p));
+                } else if Some(id) == turn_req {
+                    if let Some(e) = err {
+                        emit("error", Some(format!("codex: {e}")), None, None);
+                        break;
+                    }
+                    let turn_id = v.pointer("/result/turn/id").and_then(|t| t.as_str()).unwrap_or("").to_string();
+                    if let Some(key) = steer {
+                        let (stdin, next_id, tid) = (stdin.clone(), next_id.clone(), thread_id.clone());
+                        let sink: SteerSink = Box::new(move |text: &str| {
+                            let id = next_id.fetch_add(1, Ordering::SeqCst);
+                            let line = json!({"jsonrpc": "2.0", "id": id, "method": "turn/steer", "params": {
+                                "threadId": tid, "expectedTurnId": turn_id, "input": [{"type": "text", "text": text}]
+                            }})
+                            .to_string()
+                                + "\n";
+                            let mut w = stdin.lock().unwrap_or_else(|e| e.into_inner());
+                            w.write_all(line.as_bytes()).and_then(|_| w.flush()).is_ok()
+                        });
+                        steer_registry().lock().unwrap_or_else(|e| e.into_inner()).insert(key.to_string(), sink);
                     }
                 }
             }
-            Some("turn.failed") | Some("error") => {
-                let msg = v
-                    .pointer("/error/message")
-                    .and_then(|m| m.as_str())
-                    .unwrap_or("the codex agent reported an error")
-                    .to_string();
-                emit("error", Some(msg), None, None);
+            // A request from the server (an approval or an elicitation). Even
+            // configures approvals up front, so it declines: the call is refused
+            // rather than left waiting.
+            (Some(_), Some(id)) => {
+                write_line(json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": "not supported by Even"}}));
+            }
+            // A notification.
+            (Some(m), None) => {
+                let p = v.get("params").cloned().unwrap_or(Value::Null);
+                match m {
+                    "item/agentMessage/delta" => {
+                        if let Some(d) = p.get("delta").and_then(|d| d.as_str()) {
+                            if !d.is_empty() {
+                                emit("delta", Some(d.to_string()), None, None);
+                                emitted = true;
+                            }
+                        }
+                    }
+                    "item/reasoning/summaryTextDelta" | "item/reasoning/textDelta" => {
+                        if let Some(d) = p.get("delta").and_then(|d| d.as_str()) {
+                            emit("reasoning", Some(d.to_string()), None, None);
+                        }
+                    }
+                    "item/started" | "item/completed" => {
+                        let item = p.get("item").cloned().unwrap_or(Value::Null);
+                        if let Some((id, name, input, output)) = codex_app_tool(&item, m == "item/completed") {
+                            emit_tool("tool", id.clone(), Some(name), input, None);
+                            if let Some(out) = output {
+                                emit_tool("tool_result", id, None, None, Some(out));
+                            }
+                        } else if m == "item/completed" && item.get("type").and_then(|t| t.as_str()) == Some("agentMessage") && emitted {
+                            // Separate consecutive messages (a steer reply follows
+                            // the earlier commentary).
+                            emit("delta", Some("\n\n".into()), None, None);
+                        }
+                    }
+                    "error" => {
+                        if !p.get("willRetry").and_then(|w| w.as_bool()).unwrap_or(false) {
+                            let msg = p.pointer("/error/message").and_then(|m| m.as_str()).unwrap_or("codex reported an error");
+                            emit("error", Some(format!("codex: {msg}")), None, None);
+                            finished = true;
+                            break;
+                        }
+                    }
+                    "turn/completed" => {
+                        if let Some(k) = steer {
+                            steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+                        }
+                        match p.pointer("/turn/error/message").and_then(|m| m.as_str()) {
+                            Some(e) if !emitted => emit("error", Some(format!("codex: {e}")), None, None),
+                            _ => emit("done", None, None, None),
+                        }
+                        finished = true;
+                        break;
+                    }
+                    _ => {}
+                }
             }
             _ => {}
         }
     }
-    match child.wait() {
-        Ok(s) if s.success() => emit("done", None, None, None),
-        _ if emitted => emit("done", None, None, None),
-        _ => emit("error", Some("the codex agent exited before completing".into()), None, None),
+    if let Some(k) = steer {
+        steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    if !finished {
+        if emitted {
+            emit("done", None, None, None);
+        } else {
+            emit("error", Some("the codex agent exited before completing".into()), None, None);
+        }
     }
 }
 
-/// Stream an OpenCode turn: opencode `run` prints its response to stdout; stream it
-/// line-by-line as deltas (best-effort; opencode has no documented token-stream format we
-/// rely on here). `--model` + `--session` are threaded for selection + multi-turn.
-fn stream_opencode(
+/// A Codex app-server item that is a tool call, as (id, name, input, output).
+/// Output is filled only once the item has completed.
+fn codex_app_tool(item: &serde_json::Value, completed: bool) -> Option<(String, String, Option<String>, Option<String>)> {
+    let id = item.get("id")?.as_str()?.to_string();
+    match item.get("type")?.as_str()? {
+        "commandExecution" => {
+            let cmd = item.get("command").and_then(|c| c.as_str()).unwrap_or("").to_string();
+            let output = completed.then(|| {
+                let out = item.get("aggregatedOutput").and_then(|o| o.as_str()).unwrap_or("").to_string();
+                match item.get("exitCode").and_then(|c| c.as_i64()) {
+                    Some(code) if out.is_empty() => format!("exit {code}"),
+                    Some(code) => format!("{out}\n[exit {code}]"),
+                    None => out,
+                }
+            });
+            Some((id, "Bash".into(), Some(cmd), output))
+        }
+        "mcpToolCall" => {
+            let server = item.get("server").and_then(|s| s.as_str()).unwrap_or("");
+            let tool = item.get("tool").and_then(|s| s.as_str()).unwrap_or("");
+            let output = completed.then(|| {
+                item.get("error")
+                    .filter(|e| !e.is_null())
+                    .map(|e| e.get("message").and_then(|m| m.as_str()).map(String::from).unwrap_or_else(|| e.to_string()))
+                    .unwrap_or_else(|| item.get("result").map(|r| r.to_string()).unwrap_or_default())
+            });
+            Some((id, format!("mcp__{server}__{tool}"), item.get("arguments").map(|a| a.to_string()), output))
+        }
+        "fileChange" => Some((id, "Edit".into(), item.get("changes").map(|c| c.to_string()), completed.then(String::new))),
+        "webSearch" => Some((id, "WebSearch".into(), item.get("query").map(|q| q.to_string()), completed.then(String::new))),
+        _ => None,
+    }
+}
+
+/// A random RFC 4122 v4 id (Grok wants one per interjection).
+fn uuid_v4() -> String {
+    let mut b = [0u8; 16];
+    let _ = getrandom::getrandom(&mut b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    format!("{}-{}-{}-{}-{}", &h[0..8], &h[8..12], &h[12..16], &h[16..20], &h[20..32])
+}
+
+/// One Grok turn over its ACP agent mode (`grok agent stdio`, JSON-RPC), which
+/// takes follow-ups mid-turn: `_x.ai/interject` joins the running prompt at its
+/// next step (verified: a "skip the third command" sent mid-run was obeyed in
+/// the same turn). Used only for turns that carry no allow/deny rules (the
+/// assistant, phone chats): agent mode has no flag for them, so a turn with
+/// rules keeps the headless runner. Always-approve is on, as in headless mode;
+/// Even's gate hook still decides risky calls. `--no-leader` keeps the turn in
+/// its own process, so the hook sees this run's Even variables.
+#[allow(clippy::too_many_arguments)]
+fn stream_grok_acp(
     install_id: &str,
     prompt: &str,
     cwd: Option<&str>,
     extra_env: &[(String, String)],
     model: Option<&str>,
     resume_session: Option<&str>,
-    // Required: opencode's permissions ride in its env, so they are a parameter
-    // of this path rather than something `extra_env` may or may not carry.
+    emit: &dyn Fn(&str, Option<String>, Option<String>, Option<String>),
+    emit_tool: &dyn Fn(&str, String, Option<String>, Option<String>, Option<String>),
+    steer: Option<&str>,
+) {
+    use serde_json::{json, Value};
+    use std::io::{BufRead, BufReader, Write};
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    let mut child = match crate::agents::spawn_grok_acp(cwd, extra_env, model) {
+        Ok(c) => c,
+        Err(e) => {
+            emit("error", Some(e), None, None);
+            return;
+        }
+    };
+    crate::even_agents::procmon::register(install_id, "grok", child.id(), now_secs());
+    let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+        emit("error", Some("could not talk to grok".into()), None, None);
+        let _ = child.kill();
+        return;
+    };
+    let stdin = Arc::new(Mutex::new(stdin));
+    let next_id = Arc::new(AtomicU64::new(1));
+    let write_line = {
+        let stdin = stdin.clone();
+        move |v: Value| -> bool {
+            let line = v.to_string() + "\n";
+            let mut w = stdin.lock().unwrap_or_else(|e| e.into_inner());
+            w.write_all(line.as_bytes()).and_then(|_| w.flush()).is_ok()
+        }
+    };
+    let send = |method: &str, params: Value| -> u64 {
+        let id = next_id.fetch_add(1, Ordering::SeqCst);
+        write_line(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
+        id
+    };
+    let dir = cwd.filter(|d| !d.is_empty()).map(String::from).unwrap_or_else(|| {
+        std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| "/".into())
+    });
+    let session_params = |load: Option<&str>| {
+        let mut p = json!({"cwd": dir, "mcpServers": [], "_meta": {"yoloMode": true}});
+        if let Some(id) = load {
+            p["sessionId"] = json!(id);
+        }
+        p
+    };
+
+    let init_id = send("initialize", json!({"protocolVersion": 1, "clientCapabilities": {}}));
+    let mut session_req: Option<u64> = None;
+    let mut loading = false;
+    let mut prompt_req: Option<u64> = None;
+    let mut emitted = false;
+    let mut finished = false;
+    let _end_steer = EndSteer(steer.map(String::from));
+
+    for line in BufReader::new(stdout).lines() {
+        let Ok(line) = line else { break };
+        let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+        let method = v.get("method").and_then(|m| m.as_str());
+        match (method, v.get("id")) {
+            (None, Some(id)) => {
+                let id = id.as_u64().unwrap_or(0);
+                let err = v.get("error").map(|e| {
+                    e.get("message").and_then(|m| m.as_str()).unwrap_or("error").to_string()
+                        + &e.get("data").and_then(|d| d.as_str()).map(|d| format!(": {d}")).unwrap_or_default()
+                });
+                if id == init_id {
+                    match resume_session.filter(|s| !s.is_empty()) {
+                        Some(r) => {
+                            loading = true;
+                            session_req = Some(send("session/load", session_params(Some(r))));
+                        }
+                        None => session_req = Some(send("session/new", session_params(None))),
+                    }
+                } else if Some(id) == session_req {
+                    if let Some(e) = err {
+                        if loading {
+                            // The saved session is gone: start fresh (the prompt
+                            // already carries the conversation).
+                            loading = false;
+                            session_req = Some(send("session/new", session_params(None)));
+                            continue;
+                        }
+                        emit("error", Some(format!("grok: {e}")), None, None);
+                        break;
+                    }
+                    let sid = if loading {
+                        resume_session.unwrap_or("").to_string()
+                    } else {
+                        v.pointer("/result/sessionId").and_then(|s| s.as_str()).unwrap_or("").to_string()
+                    };
+                    emit("session", None, None, Some(sid.clone()));
+                    prompt_req = Some(send("session/prompt", json!({"sessionId": sid, "prompt": [{"type": "text", "text": prompt}]})));
+                    if let Some(key) = steer {
+                        let (stdin, next_id) = (stdin.clone(), next_id.clone());
+                        let sink: SteerSink = Box::new(move |text: &str| {
+                            let id = next_id.fetch_add(1, Ordering::SeqCst);
+                            let line = json!({"jsonrpc": "2.0", "id": id, "method": "_x.ai/interject", "params": {
+                                "sessionId": sid, "interjectionId": uuid_v4(), "text": text
+                            }})
+                            .to_string()
+                                + "\n";
+                            let mut w = stdin.lock().unwrap_or_else(|e| e.into_inner());
+                            w.write_all(line.as_bytes()).and_then(|_| w.flush()).is_ok()
+                        });
+                        steer_registry().lock().unwrap_or_else(|e| e.into_inner()).insert(key.to_string(), sink);
+                    }
+                } else if Some(id) == prompt_req {
+                    if let Some(k) = steer {
+                        steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+                    }
+                    match err {
+                        Some(e) if !emitted => emit("error", Some(format!("grok: {e}")), None, None),
+                        _ => emit("done", None, None, None),
+                    }
+                    finished = true;
+                    break;
+                }
+            }
+            // A request from Grok. Always-approve is on, so a permission request
+            // means something asked to stop and check (a hook's "ask"): refuse.
+            (Some(m), Some(id)) => {
+                let result = if m == "session/request_permission" {
+                    json!({"jsonrpc": "2.0", "id": id, "result": {"outcome": {"outcome": "cancelled"}}})
+                } else {
+                    json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": "not supported by Even"}})
+                };
+                write_line(result);
+            }
+            // Updates before the prompt is sent are a loaded session replaying
+            // its history: not this turn's output.
+            (Some("session/update"), None) if prompt_req.is_some() => {
+                let u = v.pointer("/params/update").cloned().unwrap_or(Value::Null);
+                match u.get("sessionUpdate").and_then(|s| s.as_str()).unwrap_or("") {
+                    "agent_message_chunk" => {
+                        if let Some(t) = u.pointer("/content/text").and_then(|t| t.as_str()) {
+                            if !t.is_empty() {
+                                emit("delta", Some(t.to_string()), None, None);
+                                emitted = true;
+                            }
+                        }
+                    }
+                    "agent_thought_chunk" => {
+                        if let Some(t) = u.pointer("/content/text").and_then(|t| t.as_str()) {
+                            emit("reasoning", Some(t.to_string()), None, None);
+                        }
+                    }
+                    "tool_call" => {
+                        let id = u.get("toolCallId").and_then(|s| s.as_str()).unwrap_or("").to_string();
+                        let name = grok_tool_name(u.get("title").and_then(|t| t.as_str()).unwrap_or("tool"));
+                        let input = u.get("rawInput").filter(|r| !r.is_null()).map(|r| {
+                            r.get("command").and_then(|c| c.as_str()).map(String::from).unwrap_or_else(|| r.to_string())
+                        });
+                        emit_tool("tool", id, Some(name), input, None);
+                    }
+                    "tool_call_update" => {
+                        let status = u.get("status").and_then(|s| s.as_str()).unwrap_or("");
+                        if status == "completed" || status == "failed" {
+                            let id = u.get("toolCallId").and_then(|s| s.as_str()).unwrap_or("").to_string();
+                            let out = u
+                                .pointer("/rawOutput/output_for_prompt")
+                                .and_then(|o| o.as_str())
+                                .map(String::from)
+                                .or_else(|| u.pointer("/content/0/content/text").and_then(|t| t.as_str()).map(String::from))
+                                .unwrap_or_else(|| u.get("rawOutput").map(|r| r.to_string()).unwrap_or_default());
+                            emit_tool("tool_result", id, None, None, Some(out));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(k) = steer {
+        steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    if !finished {
+        if emitted {
+            emit("done", None, None, None);
+        } else {
+            emit("error", Some("the grok agent exited before completing".into()), None, None);
+        }
+    }
+}
+
+/// Grok's tool titles in Even's (Claude's) names, so the chat shows them alike.
+fn grok_tool_name(title: &str) -> String {
+    match title {
+        "run_terminal_command" => "Bash".into(),
+        "read_file" => "Read".into(),
+        "search_replace" => "Edit".into(),
+        "grep" => "Grep".into(),
+        "list_dir" => "Glob".into(),
+        "web_search" => "WebSearch".into(),
+        t if !t.starts_with("mcp__") && t.contains("__") => format!("mcp__{t}"),
+        t => t.to_string(),
+    }
+}
+
+/// Percent-encode a query value (a folder path).
+fn query_escape(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// A loopback OpenCode server for one turn: its base URL, the folder every
+/// request is scoped to, and the per-turn password (HTTP basic auth).
+#[derive(Clone)]
+struct OcServer {
+    base: String,
+    dir: String,
+    auth: String,
+}
+
+impl OcServer {
+    fn url(&self, path: &str) -> String {
+        format!("{}{path}?directory={}", self.base, query_escape(&self.dir))
+    }
+    fn post(&self, path: &str, body: serde_json::Value) -> Result<ureq::Response, String> {
+        ureq::post(&self.url(path))
+            .set("Authorization", &self.auth)
+            .timeout(std::time::Duration::from_secs(30))
+            .send_json(body)
+            .map_err(|e| e.to_string())
+    }
+    /// Send a user message. While the session is busy, OpenCode folds it into
+    /// the running task at its next step (verified: a "skip the third command"
+    /// sent mid-run was obeyed in the same task).
+    fn prompt(&self, sid: &str, text: &str, model: Option<&str>) -> bool {
+        let mut body = serde_json::json!({"parts": [{"type": "text", "text": text}]});
+        if let Some((provider, id)) = model.and_then(|m| m.split_once('/')) {
+            body["model"] = serde_json::json!({"providerID": provider, "modelID": id});
+        }
+        self.post(&format!("/session/{sid}/prompt_async"), body).is_ok()
+    }
+}
+
+/// One OpenCode turn over `opencode serve` (HTTP + server-sent events) instead
+/// of `opencode run`, because the server takes follow-ups mid-task. The server
+/// gets the same permission policy env as `opencode run` (refused without one),
+/// listens on a free loopback port with a random password, and is stopped when
+/// the turn ends.
+#[allow(clippy::too_many_arguments)]
+fn stream_opencode_serve(
+    install_id: &str,
+    prompt: &str,
+    cwd: Option<&str>,
+    extra_env: &[(String, String)],
+    model: Option<&str>,
+    resume_session: Option<&str>,
     policy: &OpencodePolicy,
     emit: &dyn Fn(&str, Option<String>, Option<String>, Option<String>),
+    emit_tool: &dyn Fn(&str, String, Option<String>, Option<String>, Option<String>),
+    steer: Option<&str>,
 ) {
+    use base64::Engine;
+    use serde_json::Value;
     use std::io::{BufRead, BufReader};
-    let mut child = match crate::agents::spawn_opencode_stream(prompt, cwd, extra_env, model, resume_session, policy) {
+
+    let port = match std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()) {
+        Ok(a) => a.port(),
+        Err(e) => {
+            emit("error", Some(format!("opencode: no free port: {e}")), None, None);
+            return;
+        }
+    };
+    let password = uuid_v4();
+    let mut child = match crate::agents::spawn_opencode_server(cwd, extra_env, policy, port, &password) {
         Ok(c) => c,
         Err(e) => {
             emit("error", Some(e), None, None);
@@ -1912,24 +2519,243 @@ fn stream_opencode(
         }
     };
     crate::even_agents::procmon::register(install_id, "opencode", child.id(), now_secs());
-    let Some(stdout) = child.stdout.take() else {
-        emit("error", Some("no stdout from opencode".into()), None, None);
-        return;
+    // Keep stderr's tail for a failure reason (an expired key and the like).
+    let stderr_tail = child.stderr.take().map(|err| {
+        std::thread::spawn(move || {
+            let mut tail = String::new();
+            for l in BufReader::new(err).lines().map_while(Result::ok) {
+                tail.push_str(&l);
+                tail.push('\n');
+                if tail.len() > 8192 {
+                    tail.drain(..tail.len() - 4096);
+                }
+            }
+            tail
+        })
+    });
+    struct Stop(std::process::Child);
+    impl Drop for Stop {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let _stop = Stop(child);
+    let dir = cwd.filter(|d| !d.is_empty()).map(String::from).unwrap_or_else(|| {
+        crate::home_os().map(|h| h.to_string_lossy().into_owned()).unwrap_or_else(|| "/".into())
+    });
+    let server = OcServer {
+        base: format!("http://127.0.0.1:{port}"),
+        dir,
+        auth: format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"))),
     };
+    let fail = |what: &str| emit("error", Some(format!("opencode: {what}")), None, None);
+
+    // Wait for the server to answer (it loads plugins and MCP servers first).
+    let started = std::time::Instant::now();
+    let ready = loop {
+        let ok = ureq::get(&server.url("/session/status"))
+            .set("Authorization", &server.auth)
+            .timeout(std::time::Duration::from_secs(2))
+            .call()
+            .is_ok();
+        if ok {
+            break true;
+        }
+        if started.elapsed() > std::time::Duration::from_secs(45) {
+            break false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    };
+    if !ready {
+        let reason = stderr_tail.and_then(|h| if h.is_finished() { h.join().ok() } else { None }).and_then(|t| opencode_failure(&t));
+        emit("error", Some(reason.unwrap_or_else(|| "opencode: the server did not start".into())), None, None);
+        return;
+    }
+
+    // The session: the saved one if it still exists, else a new one.
+    let existing = resume_session.filter(|s| !s.is_empty()).filter(|s| {
+        ureq::get(&server.url(&format!("/session/{s}"))).set("Authorization", &server.auth).call().is_ok()
+    });
+    let sid = match existing {
+        Some(s) => s.to_string(),
+        None => match server.post("/session", serde_json::json!({})).ok().and_then(|r| r.into_json::<Value>().ok()) {
+            Some(v) => v.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string(),
+            None => String::new(),
+        },
+    };
+    if sid.is_empty() {
+        fail("could not open a session");
+        return;
+    }
+    emit("session", None, None, Some(sid.clone()));
+
+    // Subscribe before prompting, so no event is missed.
+    let events = match ureq::get(&server.url("/event"))
+        .set("Authorization", &server.auth)
+        .set("Accept", "text/event-stream")
+        .call()
+    {
+        Ok(r) => r,
+        Err(e) => {
+            fail(&format!("event stream: {e}"));
+            return;
+        }
+    };
+    if !server.prompt(&sid, prompt, model) {
+        fail("the prompt was not accepted");
+        return;
+    }
+    let _end_steer = EndSteer(steer.map(String::from));
+    if let Some(key) = steer {
+        let (srv, sid2, model2) = (server.clone(), sid.clone(), model.map(String::from));
+        let sink: SteerSink = Box::new(move |text: &str| srv.prompt(&sid2, text, model2.as_deref()));
+        steer_registry().lock().unwrap_or_else(|e| e.into_inner()).insert(key.to_string(), sink);
+    }
+
+    // message id -> role; part id -> (kind, text emitted so far).
+    let mut roles: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let mut parts: std::collections::HashMap<String, (String, usize)> = std::collections::HashMap::new();
     let mut emitted = false;
-    for line in BufReader::new(stdout).lines() {
-        let line = match line {
-            Ok(l) => l,
-            Err(_) => break,
-        };
-        emit("delta", Some(format!("{line}\n")), None, None);
-        emitted = true;
+    let mut busy_seen = false;
+    let mut error: Option<String> = None;
+    for line in BufReader::new(events.into_reader()).lines() {
+        let Ok(line) = line else { break };
+        let Some(data) = line.strip_prefix("data: ") else { continue };
+        let Ok(ev) = serde_json::from_str::<Value>(data) else { continue };
+        let p = ev.get("properties").cloned().unwrap_or(Value::Null);
+        if p.get("sessionID").and_then(|s| s.as_str()).is_some_and(|s| s != sid) {
+            continue;
+        }
+        match ev.get("type").and_then(|t| t.as_str()).unwrap_or("") {
+            "message.updated" => {
+                if let (Some(id), Some(role)) = (p.pointer("/info/id").and_then(|s| s.as_str()), p.pointer("/info/role").and_then(|s| s.as_str())) {
+                    roles.insert(id.to_string(), role.to_string());
+                }
+                if let Some(e) = p.pointer("/info/error") {
+                    let msg = e.pointer("/data/message").and_then(|m| m.as_str()).or_else(|| e.get("name").and_then(|n| n.as_str())).unwrap_or("error");
+                    error = Some(format!("OpenCode: {msg}"));
+                }
+            }
+            "message.part.delta" => {
+                let mid = p.get("messageID").and_then(|s| s.as_str()).unwrap_or("");
+                if roles.get(mid).map(String::as_str) != Some("assistant") {
+                    continue;
+                }
+                let pid = p.get("partID").and_then(|s| s.as_str()).unwrap_or("").to_string();
+                let delta = p.get("delta").and_then(|d| d.as_str()).unwrap_or("");
+                let entry = parts.entry(pid).or_insert(("text".into(), 0));
+                entry.1 += delta.len();
+                if !delta.is_empty() {
+                    if entry.0 == "reasoning" {
+                        emit("reasoning", Some(delta.to_string()), None, None);
+                    } else {
+                        emit("delta", Some(delta.to_string()), None, None);
+                        emitted = true;
+                    }
+                }
+            }
+            "message.part.updated" => {
+                let part = p.get("part").cloned().unwrap_or(Value::Null);
+                let mid = part.get("messageID").and_then(|s| s.as_str()).unwrap_or("");
+                if roles.get(mid).map(String::as_str) != Some("assistant") {
+                    continue;
+                }
+                let pid = part.get("id").and_then(|s| s.as_str()).unwrap_or("").to_string();
+                let kind = part.get("type").and_then(|t| t.as_str()).unwrap_or("").to_string();
+                match kind.as_str() {
+                    // A provider that sends whole text instead of deltas: emit
+                    // only what has not been shown yet.
+                    "text" | "reasoning" => {
+                        let text = part.get("text").and_then(|t| t.as_str()).unwrap_or("");
+                        let entry = parts.entry(pid).or_insert((kind.clone(), 0));
+                        entry.0 = kind.clone();
+                        if text.len() > entry.1 && text.is_char_boundary(entry.1) {
+                            let more = text[entry.1..].to_string();
+                            entry.1 = text.len();
+                            if kind == "reasoning" {
+                                emit("reasoning", Some(more), None, None);
+                            } else {
+                                emit("delta", Some(more), None, None);
+                                emitted = true;
+                            }
+                        }
+                    }
+                    "tool" => {
+                        let id = part.get("callID").and_then(|s| s.as_str()).unwrap_or(&pid).to_string();
+                        let name = opencode_tool_name(part.get("tool").and_then(|t| t.as_str()).unwrap_or("tool"));
+                        let state = part.get("state").cloned().unwrap_or(Value::Null);
+                        let input = state.get("input").filter(|i| !i.is_null() && i.as_object().is_some_and(|o| !o.is_empty())).map(|i| {
+                            i.get("command").and_then(|c| c.as_str()).map(String::from).unwrap_or_else(|| i.to_string())
+                        });
+                        emit_tool("tool", id.clone(), Some(name), input, None);
+                        match state.get("status").and_then(|s| s.as_str()) {
+                            Some("completed") => {
+                                let out = state.get("output").and_then(|o| o.as_str()).unwrap_or("").to_string();
+                                emit_tool("tool_result", id, None, None, Some(out));
+                            }
+                            Some("error") => {
+                                let out = state.get("error").and_then(|o| o.as_str()).unwrap_or("error").to_string();
+                                emit_tool("tool_result", id, None, None, Some(out));
+                            }
+                            _ => {}
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            "session.status" => {
+                if p.pointer("/status/type").and_then(|t| t.as_str()) == Some("busy") {
+                    busy_seen = true;
+                }
+            }
+            "session.error" => {
+                let msg = p.pointer("/error/data/message").and_then(|m| m.as_str()).unwrap_or("opencode reported an error");
+                error = Some(format!("OpenCode: {msg}"));
+            }
+            "session.idle" if busy_seen => break,
+            _ => {}
+        }
     }
-    match child.wait() {
-        Ok(s) if s.success() => emit("done", None, None, None),
+    if let Some(k) = steer {
+        steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
+    }
+    match error {
+        Some(e) if !emitted => emit("error", Some(e), None, None),
         _ if emitted => emit("done", None, None, None),
-        _ => emit("error", Some("the opencode agent exited before completing".into()), None, None),
+        _ => emit("error", Some("the opencode agent finished without a reply".into()), None, None),
     }
+}
+
+/// OpenCode's tool names in Even's (Claude's) names.
+fn opencode_tool_name(tool: &str) -> String {
+    match tool {
+        "bash" => "Bash".into(),
+        "read" => "Read".into(),
+        "edit" | "write" | "patch" => "Edit".into(),
+        "grep" => "Grep".into(),
+        "glob" | "list" => "Glob".into(),
+        "webfetch" => "WebFetch".into(),
+        t if t.contains('_') && !t.starts_with("mcp__") => {
+            // MCP tools arrive as "<server>_<tool>".
+            match t.split_once('_') {
+                Some((server, name)) => format!("mcp__{server}__{name}"),
+                None => t.to_string(),
+            }
+        }
+        t => t.to_string(),
+    }
+}
+
+/// The reason a failed `opencode run` gives on stderr: its last "Error: ..."
+/// line, colour codes stripped.
+fn opencode_failure(stderr: &str) -> Option<String> {
+    let plain = regex::Regex::new(r"\x1b\[[0-9;]*m").unwrap().replace_all(stderr, "");
+    plain
+        .lines()
+        .rev()
+        .find_map(|l| l.trim().strip_prefix("Error:").map(|m| format!("OpenCode: {}", m.trim())))
+        .filter(|m| m.len() > "OpenCode: ".len())
 }
 
 // ---------------- model catalog (real, auto-updating) ----------------
@@ -1954,21 +2780,142 @@ pub struct AgentModels {
 /// opencode is handled separately from a live `opencode models` query.
 fn curated_models(agent: &str) -> Vec<ModelInfo> {
     match agent {
+        // Claude Code's aliases always run the newest model of each family.
         "claude" => vec![
-            ModelInfo { id: "opus".into(), label: "Claude Opus".into() },
-            ModelInfo { id: "sonnet".into(), label: "Claude Sonnet".into() },
-            ModelInfo { id: "haiku".into(), label: "Claude Haiku".into() },
-            ModelInfo { id: "fable".into(), label: "Claude Fable".into() },
+            ModelInfo { id: "fable".into(), label: "Claude Fable (latest)".into() },
+            ModelInfo { id: "opus".into(), label: "Claude Opus (latest)".into() },
+            ModelInfo { id: "sonnet".into(), label: "Claude Sonnet (latest)".into() },
+            ModelInfo { id: "haiku".into(), label: "Claude Haiku (latest)".into() },
         ],
+        // Fallback only: normally the list comes from Codex's own catalog cache.
         "codex" => vec![
-            ModelInfo { id: "gpt-5.5".into(), label: "gpt-5.5".into() },
-            ModelInfo { id: "gpt-5-codex".into(), label: "gpt-5-codex".into() },
-            ModelInfo { id: "gpt-5".into(), label: "gpt-5".into() },
-            ModelInfo { id: "o3".into(), label: "o3".into() },
-            ModelInfo { id: "o4-mini".into(), label: "o4-mini".into() },
+            ModelInfo { id: "gpt-5.6-sol".into(), label: "GPT-5.6 Sol".into() },
+            ModelInfo { id: "gpt-5.6-terra".into(), label: "GPT-5.6 Terra".into() },
+            ModelInfo { id: "gpt-5.6-luna".into(), label: "GPT-5.6 Luna".into() },
+            ModelInfo { id: "gpt-5.5".into(), label: "GPT-5.5".into() },
         ],
         _ => vec![],
     }
+}
+
+/// A CLI's model list, asked for at most once an hour: each lookup starts the
+/// CLI (and may reach its provider), and the picker asks on every open. An
+/// empty answer is not kept, so a CLI that just got signed in shows up at once.
+fn cached_models(agent: &str, fetch: fn() -> Vec<ModelInfo>) -> Vec<ModelInfo> {
+    use std::collections::HashMap;
+    use std::time::{Duration, Instant};
+    use std::sync::Mutex;
+    static CACHE: std::sync::OnceLock<Mutex<HashMap<String, (Instant, Vec<ModelInfo>)>>> = std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some((at, list)) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(agent) {
+        if at.elapsed() < Duration::from_secs(3600) {
+            return list.clone();
+        }
+    }
+    let list = fetch();
+    if !list.is_empty() {
+        cache.lock().unwrap_or_else(|e| e.into_inner()).insert(agent.to_string(), (Instant::now(), list.clone()));
+    }
+    list
+}
+
+/// Claude Code has no model-list command, but every model id it can run is in
+/// its binary. The newest version of each family it knows (dated snapshots
+/// aside), as exact ids: "claude-opus-5-5" -> "Claude Opus 5.5". Follows Claude
+/// Code's own updates; empty if the binary can't be read.
+fn claude_models() -> Vec<ModelInfo> {
+    let Some(path) = crate::agents::resolve_bin("claude") else { return Vec::new() };
+    let Ok(bytes) = std::fs::read(std::fs::canonicalize(&path).unwrap_or_else(|_| path.into())) else {
+        return Vec::new();
+    };
+    newest_claude_models(&bytes)
+}
+
+fn newest_claude_models(bytes: &[u8]) -> Vec<ModelInfo> {
+    let re = regex::bytes::Regex::new(r"claude-(fable|opus|sonnet|haiku)-(\d{1,2})-(\d{1,2})(-\d{8})?").unwrap();
+    let mut best: std::collections::HashMap<String, (u32, u32)> = std::collections::HashMap::new();
+    for c in re.captures_iter(bytes) {
+        if c.get(4).is_some() {
+            continue; // dated snapshot of an older release
+        }
+        let fam = String::from_utf8_lossy(&c[1]).to_string();
+        let (Ok(maj), Ok(min)) = (String::from_utf8_lossy(&c[2]).parse::<u32>(), String::from_utf8_lossy(&c[3]).parse::<u32>()) else {
+            continue;
+        };
+        let e = best.entry(fam).or_insert((maj, min));
+        if (maj, min) > *e {
+            *e = (maj, min);
+        }
+    }
+    ["fable", "opus", "sonnet", "haiku"]
+        .iter()
+        .filter_map(|f| {
+            let (maj, min) = best.get(*f)?;
+            let name = format!("{}{}", f[..1].to_uppercase(), &f[1..]);
+            Some(ModelInfo { id: format!("claude-{f}-{maj}-{min}"), label: format!("Claude {name} {maj}.{min}") })
+        })
+        .collect()
+}
+
+/// The models Codex offers right now: `codex debug models` prints the live
+/// catalog from OpenAI (the on-disk models_cache.json can be months old), listed
+/// models only, in Codex's order. Falls back to that cache when the CLI fails.
+fn codex_models() -> Vec<ModelInfo> {
+    if let Some(mut c) = crate::agents::tool_command("codex") {
+        c.args(["debug", "models"]).stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+        if let Ok(out) = c.output() {
+            let live = parse_codex_models(&out.stdout);
+            if !live.is_empty() {
+                return live;
+            }
+        }
+    }
+    let Some(home) = crate::home_os() else { return Vec::new() };
+    let path = std::env::var_os("CODEX_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from(home).join(".codex"))
+        .join("models_cache.json");
+    std::fs::read(path).map(|b| parse_codex_models(&b)).unwrap_or_default()
+}
+
+fn parse_codex_models(bytes: &[u8]) -> Vec<ModelInfo> {
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(bytes) else { return Vec::new() };
+    let mut list: Vec<(i64, ModelInfo)> = v["models"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| m["visibility"].as_str() == Some("list"))
+        .filter_map(|m| {
+            let id = m["slug"].as_str()?.to_string();
+            let label = m["display_name"].as_str().unwrap_or(&id).to_string();
+            Some((m["priority"].as_i64().unwrap_or(i64::MAX), ModelInfo { id, label }))
+        })
+        .collect();
+    list.sort_by_key(|(p, _)| *p);
+    list.into_iter().map(|(_, m)| m).collect()
+}
+
+/// The models the signed-in Grok CLI offers, via `grok models` ("  * id
+/// (default)" / "  - id" lines). Empty when grok is missing or fails.
+fn grok_models() -> Vec<ModelInfo> {
+    let Some(mut c) = crate::agents::tool_command("grok") else {
+        return Vec::new();
+    };
+    let Ok(out) = c.arg("models").output() else {
+        return Vec::new();
+    };
+    parse_grok_models(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn parse_grok_models(text: &str) -> Vec<ModelInfo> {
+    text.lines()
+        .filter_map(|l| {
+            let l = l.trim();
+            let rest = l.strip_prefix("* ").or_else(|| l.strip_prefix("- "))?;
+            let id = rest.split_whitespace().next()?;
+            id.starts_with("grok").then(|| ModelInfo { id: id.to_string(), label: id.to_string() })
+        })
+        .collect()
 }
 
 /// The models the INSTALLED opencode can actually use, via `opencode models`
@@ -2016,7 +2963,16 @@ pub async fn even_agent_models(install_id: String) -> Result<Vec<AgentModels>, S
             let mut models = vec![ModelInfo { id: String::new(), label: "Auto (agent default)".into() }];
             let mut seen: HashSet<String> = HashSet::new();
             let list = match agent.as_str() {
-                "opencode" => opencode_models(),
+                "opencode" => cached_models("opencode", opencode_models),
+                "grok" => cached_models("grok", grok_models),
+                "claude" => {
+                    let live = cached_models("claude", claude_models);
+                    if live.is_empty() { curated_models("claude") } else { live }
+                }
+                "codex" => {
+                    let live = cached_models("codex", codex_models);
+                    if live.is_empty() { curated_models("codex") } else { live }
+                }
                 other => curated_models(other),
             };
             for m in list {
@@ -2185,6 +3141,65 @@ pub fn even_agent_secret_add(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn claude_models_are_the_newest_exact_versions_in_the_binary() {
+        let bin = b"..claude-opus-4-8..claude-opus-5-5..claude-sonnet-4-5-20250929..claude-sonnet-5-5..claude-fable-5-1..claude-fable-5-2..claude-haiku-4-5..";
+        let got: Vec<(String, String)> = super::newest_claude_models(bin).into_iter().map(|m| (m.id, m.label)).collect();
+        assert_eq!(
+            got,
+            [
+                ("claude-fable-5-2".to_string(), "Claude Fable 5.2".to_string()),
+                ("claude-opus-5-5".to_string(), "Claude Opus 5.5".to_string()),
+                ("claude-sonnet-5-5".to_string(), "Claude Sonnet 5.5".to_string()),
+                ("claude-haiku-4-5".to_string(), "Claude Haiku 4.5".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn opencode_failure_reads_the_stderr_reason() {
+        let err = "\n> build \u{1b}[90m· deepseek\u{1b}[0m\n\n\u{1b}[91mError: \u{1b}[0mThis API key has expired.\n";
+        assert_eq!(super::opencode_failure(err).as_deref(), Some("OpenCode: This API key has expired."));
+        assert_eq!(super::opencode_failure("nothing useful"), None);
+    }
+
+    #[test]
+    fn codex_models_come_from_its_catalog_cache() {
+        let cache = br#"{"models":[{"slug":"gpt-5.4","display_name":"GPT-5.4","visibility":"list","priority":16},{"slug":"codex-auto-review","visibility":"hide","priority":43},{"slug":"gpt-5.5","display_name":"GPT-5.5","visibility":"list","priority":9}]}"#;
+        let ids: Vec<String> = super::parse_codex_models(cache).into_iter().map(|m| m.label).collect();
+        assert_eq!(ids, ["GPT-5.5", "GPT-5.4"]);
+    }
+
+    #[test]
+    fn grok_models_parse_the_cli_listing() {
+        let out = "You are logged in with grok.com.\n\nDefault model: grok-4.7\n\nAvailable models:\n  * grok-4.7 (default)\n  - grok-4.7-build-fast\n  - grok-4.6\n";
+        let ids: Vec<String> = super::parse_grok_models(out).into_iter().map(|m| m.id).collect();
+        assert_eq!(ids, ["grok-4.7", "grok-4.7-build-fast", "grok-4.6"]);
+    }
+
+    #[test]
+    fn grok_runs_supervised_turns_in_always_approve_but_keeps_allowlists_strict() {
+        use crate::agents::grok_launch_permissions;
+        // The assistant: no flags -> always-approve (the gate hook supervises).
+        assert_eq!(grok_launch_permissions(&[]), ["--permission-mode", "bypassPermissions"]);
+        // Legacy record: credential denies stay, mode becomes always-approve.
+        let legacy: Vec<String> = ["--disallowedTools", "Read(~/.ssh/**)"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(grok_launch_permissions(&legacy), ["--permission-mode", "bypassPermissions", "--deny", "Read(~/.ssh/**)"]);
+        // A capability allowlist keeps the default mode.
+        let granted: Vec<String> = ["--permission-mode", "default", "--allowedTools", "mcp__even"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(grok_launch_permissions(&granted), ["--permission-mode", "default", "--allow", "mcp__even"]);
+    }
+
+    #[test]
+    fn grok_gets_even_permission_rules_one_per_flag() {
+        let a: Vec<String> = ["--permission-mode", "default", "--allowedTools", "mcp__even,Read", "--disallowedTools", "Read(~/.ssh/**)"]
+            .iter().map(|s| s.to_string()).collect();
+        assert_eq!(
+            crate::agents::grok_permission_args(&a),
+            ["--permission-mode", "default", "--allow", "mcp__even", "--allow", "Read", "--deny", "Read(~/.ssh/**)"]
+        );
+    }
+
     use super::*;
 
     #[test]
@@ -2538,6 +3553,15 @@ mod tests {
             "a non-opencode host's policy carries no config, and an opencode run \
              handed one is refused instead of started unrestricted"
         );
+    }
+
+    /// The user's assistant hands work on as the user would: no intersection,
+    /// the callee keeps its own grants (it used to be intersected with the
+    /// assistant's empty install envelope and lose everything).
+    #[test]
+    fn the_assistant_is_the_root_of_a_chain() {
+        assert!(caller_effective_policy(Some(crate::ea::INSTALL_ID)).is_none());
+        assert!(caller_effective_policy(None).is_none());
     }
 }
 

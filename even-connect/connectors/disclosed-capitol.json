@@ -1,0 +1,106 @@
+{
+  "id": "disclosed-capitol",
+  "name": "Disclosed Capitol",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://api.disclosedcapitol.com",
+  "docs": "https://www.disclosedcapitol.com/data-files/api",
+  "use_case": "Look up US congressional and executive branch stock trade disclosures, politician portfolios and trades by ticker.",
+  "domain": "disclosedcapitol.com",
+  "aliases": [
+    "congress trades",
+    "stock act",
+    "politician trading",
+    "insider trades",
+    "disclosures"
+  ],
+  "key_guide": {
+    "url": "https://www.disclosedcapitol.com/signup?next=/welcome",
+    "steps": [
+      "Go to disclosedcapitol.com and use the 'Get API Key' link to create an account. A new account includes free credits.",
+      "Open Account, then API Keys.",
+      "Create a key and copy it.",
+      "Send it in the DC-API-Key request header."
+    ],
+    "key_hint": "dc_... (DC-API-Key header)"
+  },
+  "verify": {
+    "tool": "get_credits_balance"
+  },
+  "connect_prompt": "Connect Disclosed Capitol to Even: call connect_begin(\"disclosed-capitol\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DISCLOSED_CAPITOL_API_KEY",
+    "in": "header",
+    "header": "DC-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_trades",
+      "description": "List the latest congressional and executive branch stock trade disclosures, with a limit on the number of results.",
+      "method": "GET",
+      "path": "/trades",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of trades to return, for example 5."
+        }
+      }
+    },
+    {
+      "name": "list_politicians",
+      "description": "List the politicians and officials whose trade disclosures are tracked.",
+      "method": "GET",
+      "path": "/politicians",
+      "params": {}
+    },
+    {
+      "name": "get_politician",
+      "description": "Get one tracked politician by their ID.",
+      "method": "GET",
+      "path": "/politicians/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Politician ID from list_politicians."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_ticker_trades",
+      "description": "List the disclosed trades for one stock ticker symbol.",
+      "method": "GET",
+      "path": "/tickers/{ticker}/trades",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Stock ticker symbol, for example NVDA."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_top_tickers",
+      "description": "List the stock tickers that politicians trade most often.",
+      "method": "GET",
+      "path": "/tickers/top",
+      "params": {}
+    },
+    {
+      "name": "get_credits_balance",
+      "description": "Return the remaining API credits on the account.",
+      "method": "GET",
+      "path": "/credits/balance",
+      "params": {}
+    }
+  ]
+}

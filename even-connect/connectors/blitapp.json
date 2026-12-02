@@ -1,0 +1,140 @@
+{
+  "id": "blitapp",
+  "name": "Blitapp",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://blitapp.com/api",
+  "docs": "https://blitapp.com/api/",
+  "use_case": "Schedule website screenshots, run captures and retrieve screenshot history and images.",
+  "domain": "blitapp.com",
+  "aliases": [
+    "screenshots",
+    "scheduled captures",
+    "web capture",
+    "thumbnails",
+    "blit"
+  ],
+  "key_guide": {
+    "url": "https://blitapp.com/app/signup",
+    "steps": [
+      "Create a Blitapp account at blitapp.com/app/signup.",
+      "Generate an API key from your account settings.",
+      "Send it as the Api-key header or the key query parameter on every call."
+    ],
+    "key_hint": "Blitapp API key"
+  },
+  "verify": {
+    "tool": "list_scheduled_captures"
+  },
+  "connect_prompt": "Connect Blitapp to Even: call connect_begin(\"blitapp\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BLITAPP_API_KEY",
+    "in": "header",
+    "header": "Api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_scheduled_captures",
+      "description": "Retrieve all scheduled captures for your account.",
+      "method": "GET",
+      "path": "/scheduledcapture",
+      "params": {}
+    },
+    {
+      "name": "get_scheduled_capture",
+      "description": "Retrieve a single scheduled capture by id.",
+      "method": "GET",
+      "path": "/scheduledcapture/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "ID of the scheduled capture to retrieve."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_capture_history",
+      "description": "Get your entire capture history page by page.",
+      "method": "GET",
+      "path": "/capturehistory",
+      "params": {
+        "captureId": {
+          "type": "string",
+          "in": "query",
+          "description": "Get history for a specific scheduled capture."
+        },
+        "pageIndex": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number to return."
+        },
+        "tags": {
+          "type": "string",
+          "in": "query",
+          "description": "List of tags to filter by."
+        }
+      }
+    },
+    {
+      "name": "get_screenshot",
+      "description": "Retrieve a screenshot image by file id.",
+      "method": "GET",
+      "path": "/capturehistory/image/{fileId}",
+      "params": {
+        "fileId": {
+          "type": "string",
+          "in": "path",
+          "description": "ID of the screenshot to retrieve."
+        }
+      },
+      "required": [
+        "fileId"
+      ]
+    },
+    {
+      "name": "get_latest_thumbnail",
+      "description": "Retrieve the latest thumbnail for a scheduled capture.",
+      "method": "GET",
+      "path": "/capturehistory/image/thumbnail/{scheduledCaptureId}",
+      "params": {
+        "scheduledCaptureId": {
+          "type": "string",
+          "in": "path",
+          "description": "ID of the scheduled capture."
+        }
+      },
+      "required": [
+        "scheduledCaptureId"
+      ]
+    },
+    {
+      "name": "list_apps",
+      "description": "Retrieve all your connected Apps.",
+      "method": "GET",
+      "path": "/apps/all",
+      "params": {}
+    },
+    {
+      "name": "run_capture",
+      "description": "Run a scheduled web capture immediately by id.",
+      "method": "GET",
+      "path": "/webcapture/capture/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "ID of the scheduled capture to run."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

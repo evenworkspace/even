@@ -52,6 +52,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, layouts: &[String]) -> tauri::Resul
 
     let view = SubmenuBuilder::new(app, "View")
         .item(&mi(app, "command-palette", "Command Palette…", "CmdOrCtrl+Shift+P")?)
+        .item(&mi(app, "toggle-assistant", "Switch Assistant / Workspace", "CmdOrCtrl+Shift+J")?)
         .item(&PredefinedMenuItem::separator(app)?)
         .item(&mi(app, "toggle-left", "Toggle Left Sidebar", "CmdOrCtrl+B")?)
         .item(&mi(app, "toggle-terminal", "Toggle Terminal", "CmdOrCtrl+J")?)

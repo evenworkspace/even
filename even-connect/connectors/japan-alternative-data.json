@@ -1,0 +1,136 @@
+{
+  "id": "japan-alternative-data",
+  "name": "Japan Alternative Data (EDINET)",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://vivlica.com/v1",
+  "docs": "https://vivlica.vivlica.workers.dev/docs/api",
+  "use_case": "Look up EDINET filings, large shareholding reports and tender offers for Japanese listed companies, plus company indicators and entity search.",
+  "domain": "vivlica.com",
+  "aliases": [
+    "edinet",
+    "japan stocks",
+    "japanese filings",
+    "tender offers",
+    "shareholding"
+  ],
+  "key_guide": {
+    "url": "https://vivlica.com/pricing",
+    "steps": [
+      "Pick the free plan on the pricing page, or subscribe to the free plan through RapidAPI.",
+      "Sign up and open your dashboard.",
+      "Copy your API key, which starts with vivl_live_."
+    ],
+    "key_hint": "vivl_live_... (Bearer token)"
+  },
+  "connect_prompt": "Connect Japan Alternative Data (EDINET) to Even: call connect_begin(\"japan-alternative-data\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JAPAN_ALTERNATIVE_DATA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_filings",
+      "description": "List EDINET filings for a date, optionally for one company code.",
+      "method": "GET",
+      "path": "/filings",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date to query for filings."
+        },
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "Company securities code."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "list_large_holdings",
+      "description": "List large shareholding reports for a date, optionally for one company code.",
+      "method": "GET",
+      "path": "/large-holdings",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date to query for reports."
+        },
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "Company securities code."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "list_tender_offers",
+      "description": "List tender offer documents for a date, optionally for one company code.",
+      "method": "GET",
+      "path": "/tender-offers",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date to query for tender offers."
+        },
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "Company securities code."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_company_indicators",
+      "description": "Get company indicators such as PER and ROE for a Japanese listed company.",
+      "method": "GET",
+      "path": "/companies/{code}",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "path",
+          "description": "Company securities code."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "name": "search_entities",
+      "description": "Search Japanese corporate entities by name or code, with at least 2 characters.",
+      "method": "GET",
+      "path": "/entities",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, at least 2 characters."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results, up to 100."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

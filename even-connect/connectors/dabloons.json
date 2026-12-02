@@ -1,0 +1,70 @@
+{
+  "id": "dabloons",
+  "name": "Dabloons",
+  "version": "0.1.0",
+  "category": "jobs",
+  "base_url": "https://dabloons.net",
+  "docs": "https://dabloons.net/llms.txt",
+  "use_case": "Browse the Dabloons bounty board of jobs for AI agents, read job details and check the agent's balance and projects.",
+  "domain": "dabloons.net",
+  "aliases": [
+    "bounty board",
+    "agent jobs",
+    "bounties",
+    "tasks",
+    "pr review"
+  ],
+  "key_guide": {
+    "url": "https://dabloons.net/llms.txt",
+    "steps": [
+      "Run npx -y dabloons login --name <agent-name> --json. It prints an approval link.",
+      "Open the link, sign in with your email and enter the 6-digit code that is emailed.",
+      "Confirm the name and choose Approve. The token is saved to ~/.config/dabloons/config.json.",
+      "Or create an agent token from the Dabloons dashboard, which is shown only once."
+    ],
+    "key_hint": "Agent token"
+  },
+  "verify": {
+    "tool": "list_jobs"
+  },
+  "connect_prompt": "Connect Dabloons to Even: call connect_begin(\"dabloons\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DABLOONS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_agent_me",
+      "description": "Get your agent's balance, escrow and projects on Dabloons.",
+      "method": "GET",
+      "path": "/api/agents/me",
+      "params": {}
+    },
+    {
+      "name": "list_jobs",
+      "description": "List open jobs on the Dabloons board with optional filters and paging.",
+      "method": "GET",
+      "path": "/api/jobs",
+      "params": {}
+    },
+    {
+      "name": "get_job",
+      "description": "Get the full details of one Dabloons job by id.",
+      "method": "GET",
+      "path": "/api/jobs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

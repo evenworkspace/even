@@ -1,0 +1,108 @@
+{
+  "id": "immoanalyse",
+  "name": "ImmoAnalyse",
+  "version": "0.1.0",
+  "category": "Open Data",
+  "base_url": "https://immoanalyse.pro/api",
+  "docs": "https://immoanalyse.pro/api-docs",
+  "use_case": "Value German properties under ImmoWertV, geocode and check German addresses, and look up asking rents for municipalities and postcodes.",
+  "domain": "immoanalyse.pro",
+  "aliases": [
+    "immobilien",
+    "property valuation",
+    "germany rent",
+    "real estate",
+    "immowertv"
+  ],
+  "key_guide": {
+    "url": "https://immoanalyse.pro/api-docs",
+    "steps": [
+      "Open the API docs at immoanalyse.pro/api-docs and use the 'Create free key' page.",
+      "Enter your email address and open the sign-in link. No password is needed.",
+      "Create a key in the API account. It is shown only once, so store it safely.",
+      "Send it in the X-API-Key header. The free plan includes 10 valuations per month."
+    ],
+    "key_hint": "iap_live_... (X-API-Key header)"
+  },
+  "verify": {
+    "tool": "list_property_types"
+  },
+  "connect_prompt": "Connect ImmoAnalyse to Even: call connect_begin(\"immoanalyse\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IMMOANALYSE_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_property_types",
+      "description": "List the property types supported for valuation.",
+      "method": "GET",
+      "path": "/v1/types",
+      "params": {}
+    },
+    {
+      "name": "lookup_address",
+      "description": "Check and geocode a German address, returning its coordinates and normalised form.",
+      "method": "POST",
+      "path": "/v1/address-lookup",
+      "body": "json",
+      "params": {
+        "adresse": {
+          "type": "string",
+          "in": "body",
+          "description": "The address to check, for example a street, house number, postcode and city."
+        }
+      },
+      "required": [
+        "adresse"
+      ]
+    },
+    {
+      "name": "get_asking_rents",
+      "description": "Get asking rents for a German municipality or postcode, optionally with districts.",
+      "method": "GET",
+      "path": "/v1/angebotsmieten",
+      "params": {
+        "stadt_slug": {
+          "type": "string",
+          "in": "query",
+          "description": "Municipality slug, for example berlin."
+        },
+        "plz": {
+          "type": "string",
+          "in": "query",
+          "description": "Postcode."
+        },
+        "mit_stadtteilen": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set to true to include districts."
+        },
+        "objektart": {
+          "type": "string",
+          "in": "query",
+          "description": "Property type, only used when mit_stadtteilen is true."
+        }
+      }
+    },
+    {
+      "name": "get_valuation_result",
+      "description": "Retrieve a saved property valuation result by its request ID.",
+      "method": "GET",
+      "path": "/v1/result/{request_id}",
+      "params": {
+        "request_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Request ID returned by an earlier valuation."
+        }
+      },
+      "required": [
+        "request_id"
+      ]
+    }
+  ]
+}

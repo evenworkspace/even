@@ -1,0 +1,315 @@
+{
+  "id": "rbaskets",
+  "name": "Request Baskets",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://rbaskets.in",
+  "docs": "https://raw.githubusercontent.com/darklynx/request-baskets/master/doc",
+  "use_case": "RESTful API of Request Baskets service.",
+  "domain": "rbaskets.in",
+  "aliases": [
+    "developer tools",
+    "monitoring",
+    "request",
+    "baskets",
+    "rbaskets"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/darklynx/request-baskets/master/doc",
+    "steps": [
+      "Sign in to Request Baskets and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_api_baskets"
+  },
+  "connect_prompt": "Connect Request Baskets to Even: call connect_begin(\"rbaskets\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "RBASKETS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_api_baskets",
+      "description": "Get baskets (GET /api/baskets)",
+      "method": "GET",
+      "path": "/api/baskets",
+      "params": {
+        "max": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of basket names to return; default 20"
+        },
+        "skip": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of basket names to skip; default 0"
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Query string to filter result, only those basket names that match the query will be included in response"
+        }
+      }
+    },
+    {
+      "name": "get_api_baskets_name_requests",
+      "description": "Get collected requests (GET /api/baskets/{name}/requests)",
+      "method": "GET",
+      "path": "/api/baskets/{name}/requests",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The basket name"
+        },
+        "max": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of requests to return; default 20"
+        },
+        "skip": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of requests to skip; default 0"
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Query string to filter result, only requests that match the query will be included in response"
+        },
+        "in": {
+          "type": "string",
+          "in": "query",
+          "description": "Defines what is taken into account when filtering is applied: body - search in content body of collected requests,"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_api_baskets_name_responses_method",
+      "description": "Get response settings (GET /api/baskets/{name}/responses/{method})",
+      "method": "GET",
+      "path": "/api/baskets/{name}/responses/{method}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The basket name"
+        },
+        "method": {
+          "type": "string",
+          "in": "path",
+          "description": "The HTTP method this response is configured for"
+        }
+      },
+      "required": [
+        "name",
+        "method"
+      ]
+    },
+    {
+      "name": "get_api_version",
+      "description": "Get service version (GET /api/version)",
+      "method": "GET",
+      "path": "/api/version",
+      "params": {}
+    },
+    {
+      "name": "get_api_stats",
+      "description": "Get baskets statistics (GET /api/stats)",
+      "method": "GET",
+      "path": "/api/stats",
+      "params": {
+        "max": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of basket names to return; default 5"
+        }
+      }
+    },
+    {
+      "name": "delete_api_baskets_name_requests",
+      "description": "Delete all requests (DELETE /api/baskets/{name}/requests)",
+      "method": "DELETE",
+      "path": "/api/baskets/{name}/requests",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The basket name"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "put_api_baskets_name_responses_method",
+      "description": "Update response settings",
+      "method": "PUT",
+      "path": "/api/baskets/{name}/responses/{method}",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The basket name"
+        },
+        "method": {
+          "type": "string",
+          "in": "path",
+          "description": "The HTTP method this response is configured for"
+        },
+        "body": {
+          "type": "string",
+          "in": "body",
+          "description": "Content of response body"
+        },
+        "headers": {
+          "type": "object",
+          "in": "body",
+          "description": "Map of HTTP headers, key represents name, value is array of values"
+        },
+        "is_template": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If set to true the body is treated as HTML template that accepts"
+        },
+        "status": {
+          "type": "integer",
+          "in": "body",
+          "description": "The HTTP status code to reply with"
+        }
+      },
+      "required": [
+        "name",
+        "method"
+      ]
+    },
+    {
+      "name": "get_api_baskets_name",
+      "description": "Get basket settings (GET /api/baskets/{name})",
+      "method": "GET",
+      "path": "/api/baskets/{name}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The basket name"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "post_api_baskets_name",
+      "description": "Create new basket (POST /api/baskets/{name})",
+      "method": "POST",
+      "path": "/api/baskets/{name}",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of new basket"
+        },
+        "capacity": {
+          "type": "integer",
+          "in": "body",
+          "description": "Baskets capacity, defines maximum number of requests to store"
+        },
+        "expand_path": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If set to true the forward URL path will be expanded when original HTTP request contains compound path."
+        },
+        "forward_url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL to forward all incoming requests of the basket, empty value disables forwarding"
+        },
+        "insecure_tls": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If set to true the certificate verification will be disabled if forward URL indicates HTTPS scheme."
+        },
+        "proxy_response": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If set to true this basket behaves as a full proxy: responses from underlying service configured in forwardurl"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "put_api_baskets_name",
+      "description": "Update basket settings (PUT /api/baskets/{name})",
+      "method": "PUT",
+      "path": "/api/baskets/{name}",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The basket name"
+        },
+        "capacity": {
+          "type": "integer",
+          "in": "body",
+          "description": "Baskets capacity, defines maximum number of requests to store"
+        },
+        "expand_path": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If set to true the forward URL path will be expanded when original HTTP request contains compound path."
+        },
+        "forward_url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL to forward all incoming requests of the basket, empty value disables forwarding"
+        },
+        "insecure_tls": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If set to true the certificate verification will be disabled if forward URL indicates HTTPS scheme."
+        },
+        "proxy_response": {
+          "type": "boolean",
+          "in": "body",
+          "description": "If set to true this basket behaves as a full proxy: responses from underlying service configured in forwardurl"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "delete_api_baskets_name",
+      "description": "Delete basket (DELETE /api/baskets/{name})",
+      "method": "DELETE",
+      "path": "/api/baskets/{name}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The basket name"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  ]
+}

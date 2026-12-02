@@ -269,7 +269,17 @@ export type ChatStreamMsg = {
 export const chatStart = (
   installId: string,
   message: string,
-  opts: { requestId: string; cwd?: string; agent?: string; model?: string; resumeSession?: string; thread?: string }
+  opts: {
+    requestId: string;
+    cwd?: string;
+    agent?: string;
+    model?: string;
+    resumeSession?: string;
+    thread?: string;
+    // Where the user is talking from (the assistant only): desktop, phone,
+    // telegram, or routine for its own scheduled turns.
+    channel?: string;
+  }
 ) =>
   invoke<void>("even_agent_chat_start", {
     installId,
@@ -282,7 +292,13 @@ export const chatStart = (
     // Which of the agent's threads this turn belongs to (omitted = the original
     // thread); the backend replays and records only that thread's turns.
     thread: opts.thread,
+    channel: opts.channel,
   });
+
+/// Steer a RUNNING turn: deliver a follow-up into it without stopping it.
+/// Resolves false when no steerable turn is running (queue it instead).
+export const chatSteer = (installId: string, message: string, thread?: string) =>
+  invoke<boolean>("even_agent_chat_steer", { installId, message, thread });
 
 /// The coding agents this install can chat through (installed + registered).
 export const chatAgents = (installId: string) =>

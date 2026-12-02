@@ -1,0 +1,121 @@
+{
+  "id": "justtranscribe",
+  "name": "JustTranscribe",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://justtranscribe.ai/api/v1",
+  "docs": "https://justtranscribe.ai/developers",
+  "use_case": "Create timestamped transcripts with speaker labels from a YouTube, TikTok or other public video link, or from an uploaded audio or video file, then fetch, list and export them.",
+  "domain": "justtranscribe.ai",
+  "aliases": [
+    "transcription",
+    "transcript",
+    "speech to text",
+    "subtitles",
+    "video transcript"
+  ],
+  "key_guide": {
+    "url": "https://justtranscribe.ai/api-keys",
+    "steps": [
+      "Sign up for a free JustTranscribe account (no card required).",
+      "Open the API tab at justtranscribe.ai/api-keys and create a key.",
+      "Paste the key here. It is sent as a Bearer token."
+    ],
+    "key_hint": "jt_live_... (JustTranscribe API key)"
+  },
+  "verify": {
+    "tool": "list_transcripts"
+  },
+  "connect_prompt": "Connect JustTranscribe to Even: call connect_begin(\"justtranscribe\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JUSTTRANSCRIBE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_transcript",
+      "description": "Create a transcript from a public video link, such as YouTube or TikTok, with speaker labels and timestamps.",
+      "method": "POST",
+      "path": "/transcripts",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public video link (YouTube, TikTok, Instagram, Facebook, Pinterest or Google Drive)."
+        },
+        "webhookUrl": {
+          "type": "string",
+          "in": "body",
+          "description": "HTTPS URL that receives the finished transcript once."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_transcript",
+      "description": "Get a transcript by id, including its status and, once complete, the text and timed segments.",
+      "method": "GET",
+      "path": "/transcripts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Transcript id returned by create_transcript."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_transcripts",
+      "description": "List your transcripts, newest first, optionally filtered by status.",
+      "method": "GET",
+      "path": "/transcripts",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 100, default 20."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to skip."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by status, for example complete, failed or pending."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to text to include the plain transcript in each row."
+        }
+      }
+    },
+    {
+      "name": "delete_transcript",
+      "description": "Delete one of your transcripts by id.",
+      "method": "DELETE",
+      "path": "/transcripts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Transcript id to delete."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

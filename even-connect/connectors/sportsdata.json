@@ -1,0 +1,257 @@
+{
+  "id": "sportsdata",
+  "name": "SportsData.io College Basketball",
+  "version": "0.1.0",
+  "category": "entertainment",
+  "base_url": "https://azure-api.sportsdata.io/v3/cbb/scores",
+  "docs": "https://fantasydata.com/downloads/swagger",
+  "use_case": "Work with CBB v3 Scores through its API.",
+  "domain": "sportsdata.io",
+  "aliases": [
+    "entertainment",
+    "cbb",
+    "scores",
+    "sportsdata"
+  ],
+  "key_guide": {
+    "url": "https://fantasydata.com/downloads/swagger",
+    "steps": [
+      "Sign in to SportsData.io College Basketball and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect SportsData.io College Basketball to Even: call connect_begin(\"sportsdata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPORTSDATA_API_KEY",
+    "in": "header",
+    "header": "Ocp-Apim-Subscription-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "are_games_in_progress",
+      "description": "Are Games In Progress (GET /{format}/AreAnyGamesInProgress)",
+      "method": "GET",
+      "path": "/{format}/AreAnyGamesInProgress",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "current_season",
+      "description": "Current Season (GET /{format}/CurrentSeason)",
+      "method": "GET",
+      "path": "/{format}/CurrentSeason",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "injured_players",
+      "description": "Injured Players (GET /{format}/InjuredPlayers)",
+      "method": "GET",
+      "path": "/{format}/InjuredPlayers",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "league_hierarchy",
+      "description": "League Hierarchy (GET /{format}/LeagueHierarchy)",
+      "method": "GET",
+      "path": "/{format}/LeagueHierarchy",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "player_details_by_active",
+      "description": "Player Details by Active",
+      "method": "GET",
+      "path": "/{format}/Players",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "stadiums",
+      "description": "Stadiums (GET /{format}/Stadiums)",
+      "method": "GET",
+      "path": "/{format}/Stadiums",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "teams",
+      "description": "Teams (GET /{format}/teams)",
+      "method": "GET",
+      "path": "/{format}/teams",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        }
+      },
+      "required": [
+        "format"
+      ]
+    },
+    {
+      "name": "schedules",
+      "description": "Schedules (GET /{format}/Games/{season})",
+      "method": "GET",
+      "path": "/{format}/Games/{season}",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        },
+        "season": {
+          "type": "string",
+          "in": "path",
+          "description": "Year of the season (with optional season type). Examples: 2018 , 2018PRE , 2018POST , 2018STAR , 2019</"
+        }
+      },
+      "required": [
+        "format",
+        "season"
+      ]
+    },
+    {
+      "name": "games_by_date",
+      "description": "Games by Date (GET /{format}/GamesByDate/{date})",
+      "method": "GET",
+      "path": "/{format}/GamesByDate/{date}",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        },
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the game(s)."
+        }
+      },
+      "required": [
+        "format",
+        "date"
+      ]
+    },
+    {
+      "name": "player_details_by_player",
+      "description": "Player Details by Player",
+      "method": "GET",
+      "path": "/{format}/Player/{playerid}",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        },
+        "playerid": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique FantasyData Player ID."
+        }
+      },
+      "required": [
+        "format",
+        "playerid"
+      ]
+    },
+    {
+      "name": "player_details_by_team",
+      "description": "Player Details by Team (GET /{format}/Players/{team})",
+      "method": "GET",
+      "path": "/{format}/Players/{team}",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        },
+        "team": {
+          "type": "string",
+          "in": "path",
+          "description": "The abbreviation of the requested team."
+        }
+      },
+      "required": [
+        "format",
+        "team"
+      ]
+    },
+    {
+      "name": "team_game_stats_by_date",
+      "description": "Team Game Stats by Date (GET /{format}/TeamGameStatsByDate/{date})",
+      "method": "GET",
+      "path": "/{format}/TeamGameStatsByDate/{date}",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "path",
+          "description": "Desired response format. Valid entries are XML or JSON ."
+        },
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "The date of the game(s)."
+        }
+      },
+      "required": [
+        "format",
+        "date"
+      ]
+    }
+  ]
+}

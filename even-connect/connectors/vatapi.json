@@ -1,0 +1,347 @@
+{
+  "id": "vatapi",
+  "name": "VAT API",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://vatapi.com/v1",
+  "docs": "https://vatapi.com",
+  "use_case": "A developer friendly API to help your business achieve VAT compliance",
+  "domain": "vatapi.com",
+  "aliases": [
+    "financial",
+    "vat",
+    "vatapi"
+  ],
+  "key_guide": {
+    "url": "https://vatapi.com",
+    "steps": [
+      "Sign in to VAT API and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "api_usage"
+  },
+  "connect_prompt": "Connect VAT API to Even: call connect_begin(\"vatapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VATAPI_API_KEY",
+    "in": "header",
+    "header": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "country_code_check",
+      "description": "Retrieve a countries VAT rates by its 2 digit country code",
+      "method": "GET",
+      "path": "/country-code-check",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "The 2 digit country code"
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "name": "currency_conversion",
+      "description": "Convert a currency (GET /currency-conversion)",
+      "method": "GET",
+      "path": "/currency-conversion",
+      "params": {
+        "currency_from": {
+          "type": "string",
+          "in": "query",
+          "description": "The currency code you are converting from"
+        },
+        "currency_to": {
+          "type": "string",
+          "in": "query",
+          "description": "The currency code you are converting to"
+        },
+        "amount": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional, an amount you are wanting to convert. Leave blank to just get the current rate"
+        }
+      },
+      "required": [
+        "currency_from",
+        "currency_to"
+      ]
+    },
+    {
+      "name": "ip_check",
+      "description": "Retrieve a countries VAT rates from an IP address",
+      "method": "GET",
+      "path": "/ip-check",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "query",
+          "description": "The IP address to search against"
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    {
+      "name": "api_usage",
+      "description": "Check api requests remaining on current subscription plan",
+      "method": "GET",
+      "path": "/usage-check",
+      "params": {}
+    },
+    {
+      "name": "vat_number_validate",
+      "description": "Validate a VAT number (GET /vat-number-check)",
+      "method": "GET",
+      "path": "/vat-number-check",
+      "params": {
+        "vatid": {
+          "type": "string",
+          "in": "query",
+          "description": "The VAT number to validate"
+        }
+      },
+      "required": [
+        "vatid"
+      ]
+    },
+    {
+      "name": "convert_price",
+      "description": "Convert a price to or from VAT price.",
+      "method": "GET",
+      "path": "/vat-price",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "query",
+          "description": "The 2 digit country code"
+        },
+        "country_rate": {
+          "type": "string",
+          "in": "query",
+          "description": "The VAT rate to get the price for. Default: standard"
+        },
+        "price": {
+          "type": "integer",
+          "in": "query",
+          "description": "The price you want converting"
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional, if the price is including VAT set the type to 'incl'. Otherwise the default is assumed as excluding VAT already, 'excl'"
+        }
+      },
+      "required": [
+        "code",
+        "price"
+      ]
+    },
+    {
+      "name": "vat_rates",
+      "description": "Retrieve all current EU VAT rates",
+      "method": "GET",
+      "path": "/vat-rates",
+      "params": {}
+    },
+    {
+      "name": "get_invoice",
+      "description": "Retrieve an invoice (GET /invoice/{id})",
+      "method": "GET",
+      "path": "/invoice/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Enter the invoice id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "create_invoice",
+      "description": "Create a VAT invoice (POST /invoice)",
+      "method": "POST",
+      "path": "/invoice",
+      "body": "json",
+      "params": {
+        "business_address": {
+          "type": "string",
+          "in": "body",
+          "description": "Your business address"
+        },
+        "business_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Your business name"
+        },
+        "conversion_rate": {
+          "type": "integer",
+          "in": "body",
+          "description": "The rate of conversion at time of supply"
+        },
+        "currency_code": {
+          "type": "string",
+          "in": "body",
+          "description": "3 character currency code for invoice"
+        },
+        "currency_code_conversion": {
+          "type": "string",
+          "in": "body",
+          "description": "3 character currency code to be converted from original transaction currency"
+        },
+        "customer_address": {
+          "type": "string",
+          "in": "body",
+          "description": "Your customers address"
+        },
+        "customer_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Your customers name or trading name"
+        },
+        "customer_vat_number": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional customers VAT number"
+        },
+        "date": {
+          "type": "string",
+          "in": "body",
+          "description": "The date the invoice was issued"
+        },
+        "discount_rate": {
+          "type": "string",
+          "in": "body",
+          "description": "The discount rate per item"
+        },
+        "items": {
+          "type": "array",
+          "in": "body",
+          "description": "An array of your invoice items"
+        },
+        "notes": {
+          "type": "string",
+          "in": "body",
+          "description": "Add a note to the invoice."
+        }
+      },
+      "required": [
+        "business_address",
+        "business_name",
+        "currency_code",
+        "items"
+      ]
+    },
+    {
+      "name": "invoice_update",
+      "description": "Update an existing invoice",
+      "method": "PUT",
+      "path": "/invoice/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Enter an invoice id"
+        },
+        "business_address": {
+          "type": "string",
+          "in": "body",
+          "description": "Your business address"
+        },
+        "business_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Your business name"
+        },
+        "conversion_rate": {
+          "type": "integer",
+          "in": "body",
+          "description": "The rate of conversion at time of supply"
+        },
+        "currency_code": {
+          "type": "string",
+          "in": "body",
+          "description": "3 character currency code for invoice"
+        },
+        "currency_code_conversion": {
+          "type": "string",
+          "in": "body",
+          "description": "3 character currency code to be converted from original transaction currency"
+        },
+        "customer_address": {
+          "type": "string",
+          "in": "body",
+          "description": "Your customers address"
+        },
+        "customer_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Your customers name or trading name"
+        },
+        "customervat_number": {
+          "type": "string",
+          "in": "body",
+          "description": "Customers VAT number"
+        },
+        "date": {
+          "type": "string",
+          "in": "body",
+          "description": "The date the invoice was issued"
+        },
+        "discount_rate": {
+          "type": "string",
+          "in": "body",
+          "description": "The discount rate per item"
+        },
+        "items": {
+          "type": "array",
+          "in": "body",
+          "description": "An array of your invoice items"
+        },
+        "logo_url": {
+          "type": "string",
+          "in": "body",
+          "description": "A URL to your logo image. Must be SSL hosted. https://sslimagehost.com is recommended"
+        }
+      },
+      "required": [
+        "id",
+        "business_address",
+        "business_name",
+        "currency_code",
+        "customervat_number",
+        "items"
+      ]
+    },
+    {
+      "name": "invoice_delete",
+      "description": "Delete an invoice (DELETE /invoice/{id})",
+      "method": "DELETE",
+      "path": "/invoice/{id}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Enter an invoice id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "id": "appgoat",
+  "name": "AppGoat",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.appgoat.ai/v1",
+  "docs": "https://docs.appgoat.ai",
+  "use_case": "Look up App Store and Google Play apps, reviews, rankings, keyword metrics and competitors.",
+  "domain": "appgoat.ai",
+  "aliases": [
+    "app store",
+    "google play",
+    "reviews",
+    "rankings",
+    "aso",
+    "competitors"
+  ],
+  "key_guide": {
+    "url": "https://dash.appgoat.ai",
+    "steps": [
+      "Create a free account at dash.appgoat.ai (250 credits a month, no card).",
+      "Open API keys in the dashboard.",
+      "Create a key and copy it; keys start with ag_."
+    ],
+    "key_hint": "ag_... (AppGoat API key)"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect AppGoat to Even: call connect_begin(\"appgoat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APPGOAT_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "Get your plan, remaining credits and limits.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "get_app",
+      "description": "Get metadata, ratings, price and markets for one app.",
+      "method": "GET",
+      "path": "/apps/{app}",
+      "params": {
+        "app": {
+          "type": "string",
+          "in": "path",
+          "description": "App identifier: store id, bundle id, package, URL or name."
+        },
+        "store": {
+          "type": "string",
+          "in": "query",
+          "description": "Disambiguate the identifier: apple or play."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code(s), default us."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma list of extra sections: markets, iap, versions, privacy, estimates, charts."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma list of fields to return."
+        }
+      },
+      "required": [
+        "app"
+      ]
+    },
+    {
+      "name": "list_reviews",
+      "description": "List an app's user reviews with rating and text filters.",
+      "method": "GET",
+      "path": "/apps/{app}/reviews",
+      "params": {
+        "app": {
+          "type": "string",
+          "in": "path",
+          "description": "App identifier: store id, bundle id, package, URL or name."
+        },
+        "rating": {
+          "type": "string",
+          "in": "query",
+          "description": "Star filter like 1-2 or 1,2."
+        },
+        "version": {
+          "type": "string",
+          "in": "query",
+          "description": "Only reviews for this app version."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Case-insensitive text search in title and body."
+        },
+        "sentiment": {
+          "type": "string",
+          "in": "query",
+          "description": "AI sentiment filter: positive, neutral, negative."
+        },
+        "intent": {
+          "type": "string",
+          "in": "query",
+          "description": "AI intent filter, e.g. bug,crash."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code(s), default us."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, max 100."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Next page cursor from meta.next_cursor."
+        }
+      },
+      "required": [
+        "app"
+      ]
+    },
+    {
+      "name": "get_app_history",
+      "description": "Get an app's daily metric history like rating and installs.",
+      "method": "GET",
+      "path": "/apps/{app}/history",
+      "params": {
+        "app": {
+          "type": "string",
+          "in": "path",
+          "description": "App identifier: store id, bundle id, package, URL or name."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date as ISO date."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date as ISO date."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code(s), default us."
+        }
+      },
+      "required": [
+        "app"
+      ]
+    },
+    {
+      "name": "search_apps",
+      "description": "Search the app catalog by name or id.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "App name (2 or more characters) or exact id."
+        },
+        "store": {
+          "type": "string",
+          "in": "query",
+          "description": "apple or play."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Store category name."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, max 100."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_chart",
+      "description": "Get a top chart for a store, country and category.",
+      "method": "GET",
+      "path": "/charts",
+      "params": {
+        "store": {
+          "type": "string",
+          "in": "query",
+          "description": "apple or play, default apple."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code, default us."
+        },
+        "chart": {
+          "type": "string",
+          "in": "query",
+          "description": "free, paid or grossing, default free."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Category id, e.g. 6014 for games."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Chart as of this ISO date."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Entries to return, max 200."
+        }
+      }
+    },
+    {
+      "name": "get_keywords",
+      "description": "Get keyword popularity and difficulty for up to 25 terms.",
+      "method": "GET",
+      "path": "/keywords",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "A single search term."
+        },
+        "qs": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated terms, up to 25."
+        },
+        "store": {
+          "type": "string",
+          "in": "query",
+          "description": "apple or play, required unless app is given."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code, default us."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma list: related, suggestions, top_apps."
+        },
+        "app": {
+          "type": "string",
+          "in": "query",
+          "description": "App identifier to get rank and relevance per term."
+        }
+      }
+    },
+    {
+      "name": "get_developer",
+      "description": "Get a developer's profile, apps and linked store account.",
+      "method": "GET",
+      "path": "/developers/{dev}",
+      "params": {
+        "dev": {
+          "type": "string",
+          "in": "path",
+          "description": "Developer id like apple:324684583, or a website domain."
+        },
+        "store": {
+          "type": "string",
+          "in": "query",
+          "description": "Disambiguate the identifier: apple or play."
+        }
+      },
+      "required": [
+        "dev"
+      ]
+    }
+  ]
+}

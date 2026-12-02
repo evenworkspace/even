@@ -1,0 +1,120 @@
+{
+  "id": "twittrapi",
+  "name": "TwittrAPI",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.twittrapi.com",
+  "docs": "https://www.twittrapi.com/docs",
+  "use_case": "Look up public X/Twitter profiles, read user timelines and single tweets, and list followers by handle or numeric id.",
+  "domain": "twittrapi.com",
+  "aliases": [
+    "twitter",
+    "x api",
+    "tweets",
+    "x profile",
+    "twitter followers"
+  ],
+  "key_guide": {
+    "url": "https://www.twittrapi.com/docs/getting-started",
+    "steps": [
+      "Open the getting started guide at twittrapi.com/docs/getting-started.",
+      "Follow the guide to create an account and generate an API key.",
+      "Copy the key. It is sent in the X-API-KEY header.",
+      "Paste the key into Even when connecting TwittrAPI."
+    ],
+    "key_hint": "TwittrAPI API key"
+  },
+  "verify": {
+    "tool": "get_user_about_by_username"
+  },
+  "connect_prompt": "Connect TwittrAPI to Even: call connect_begin(\"twittrapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TWITTRAPI_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_user_by_username",
+      "description": "Get an X/Twitter user profile, including the numeric id, by username.",
+      "method": "GET",
+      "path": "/user/by/username/{username}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "X username without the at sign, for example jack."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "get_user_about_by_username",
+      "description": "Get the about and account details for an X/Twitter username.",
+      "method": "GET",
+      "path": "/user/about/{username}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "X username without the at sign."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "get_user_tweets",
+      "description": "Get the recent tweets posted by a user, by numeric user id.",
+      "method": "GET",
+      "path": "/user/{userId}/tweets",
+      "params": {
+        "userId": {
+          "type": "string",
+          "in": "path",
+          "description": "Numeric X user id."
+        }
+      },
+      "required": [
+        "userId"
+      ]
+    },
+    {
+      "name": "get_tweet",
+      "description": "Get a single tweet by id without its reply thread.",
+      "method": "GET",
+      "path": "/simpletweet/{tweetId}",
+      "params": {
+        "tweetId": {
+          "type": "string",
+          "in": "path",
+          "description": "Numeric tweet id."
+        }
+      },
+      "required": [
+        "tweetId"
+      ]
+    },
+    {
+      "name": "get_user_followers",
+      "description": "List the followers of a user, newest first, by numeric user id.",
+      "method": "GET",
+      "path": "/user/{userId}/followers",
+      "params": {
+        "userId": {
+          "type": "string",
+          "in": "path",
+          "description": "Numeric X user id."
+        }
+      },
+      "required": [
+        "userId"
+      ]
+    }
+  ]
+}

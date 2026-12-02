@@ -1,0 +1,207 @@
+{
+  "id": "xtrf",
+  "name": "XTRF",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://presentation.s.xtrf.eu/home-api",
+  "docs": "https://presentation.s.xtrf.eu/home-api",
+  "use_case": "XTRF Home Portal API enables you to perform operations on Projects, Quotes, Customers, Vendors etc.",
+  "domain": "xtrf.eu",
+  "aliases": [
+    "xtrf",
+    "home",
+    "portal"
+  ],
+  "key_guide": {
+    "url": "https://presentation.s.xtrf.eu/home-api",
+    "steps": [
+      "Sign in to XTRF and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_all"
+  },
+  "connect_prompt": "Connect XTRF to Even: call connect_begin(\"xtrf\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "XTRF_API_KEY",
+    "in": "header",
+    "header": "X-AUTH-ACCESS-TOKEN",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_all",
+      "description": "Lists all client invoices in all statuses (including not ready and drafts) that have been updated since a specific date.",
+      "method": "GET",
+      "path": "/accounting/customers/invoices",
+      "params": {
+        "updatedSince": {
+          "type": "integer",
+          "in": "query",
+          "description": "only client invoices modified since this timestamp"
+        }
+      }
+    },
+    {
+      "name": "get_all_2",
+      "description": "Lists all vendor invoices in all statuses (including not ready and drafts) that have been updated since a specific date.",
+      "method": "GET",
+      "path": "/accounting/providers/invoices",
+      "params": {
+        "updatedSince": {
+          "type": "integer",
+          "in": "query",
+          "description": "only vendor invoices modified since this timestamp"
+        }
+      }
+    },
+    {
+      "name": "browse_json",
+      "description": "Searches for data (ie. customer, task, etc) and returns it in a tabular form.",
+      "method": "GET",
+      "path": "/browser",
+      "params": {
+        "viewId": {
+          "type": "integer",
+          "in": "query",
+          "description": "view's identifier"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "additionalOrder": {
+          "type": "string",
+          "in": "query"
+        },
+        "useDeferredColumns": {
+          "type": "string",
+          "in": "query"
+        },
+        "maxRows": {
+          "type": "integer",
+          "in": "query",
+          "description": "overrides view's default rows limit, supported values 10 to 1000"
+        }
+      }
+    },
+    {
+      "name": "get_all_names_with_ids",
+      "description": "Returns list of simple clients representations",
+      "method": "GET",
+      "path": "/customers",
+      "params": {
+        "updatedSince": {
+          "type": "integer",
+          "in": "query",
+          "description": "only clients modified since this timestamp"
+        }
+      }
+    },
+    {
+      "name": "get_active",
+      "description": "Returns active dictionary entities for all types.",
+      "method": "GET",
+      "path": "/dictionaries/active",
+      "params": {}
+    },
+    {
+      "name": "get_by_iso_code",
+      "description": "Returns currency exchange rates.",
+      "method": "GET",
+      "path": "/dictionaries/currency/{isoCode}/exchangeRate",
+      "params": {
+        "isoCode": {
+          "type": "string",
+          "in": "path",
+          "description": "iso code, https://www.xe.com/iso4217.php"
+        }
+      },
+      "required": [
+        "isoCode"
+      ]
+    },
+    {
+      "name": "get_job_details",
+      "description": "Returns job details by jobId.",
+      "method": "GET",
+      "path": "/jobs/{jobId}",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "job's internal identifier"
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "get_license",
+      "description": "Returns license content.",
+      "method": "GET",
+      "path": "/license",
+      "params": {}
+    },
+    {
+      "name": "get_all_ids_6",
+      "description": "Returns projects' internal identifiers.",
+      "method": "GET",
+      "path": "/projects/ids",
+      "params": {
+        "updatedSince": {
+          "type": "integer",
+          "in": "query",
+          "description": "only projects modified since this timestamp"
+        }
+      }
+    },
+    {
+      "name": "get_all_ids_5",
+      "description": "Returns providers' internal identifiers.",
+      "method": "GET",
+      "path": "/providers/ids",
+      "params": {
+        "updatedSince": {
+          "type": "integer",
+          "in": "query",
+          "description": "only providers modified since this timestamp"
+        }
+      }
+    },
+    {
+      "name": "get_all_ids_7",
+      "description": "Returns quotes' internal identifiers.",
+      "method": "GET",
+      "path": "/quotes/ids",
+      "params": {
+        "updatedSince": {
+          "type": "integer",
+          "in": "query",
+          "description": "only quotes modified since this timestamp"
+        }
+      }
+    },
+    {
+      "name": "generate_csv",
+      "description": "Generates CSV content for a report.",
+      "method": "GET",
+      "path": "/reports/{reportId}/result/csv",
+      "params": {
+        "reportId": {
+          "type": "integer",
+          "in": "path",
+          "description": "report's internal identifier"
+        }
+      },
+      "required": [
+        "reportId"
+      ]
+    }
+  ]
+}

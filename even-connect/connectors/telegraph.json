@@ -1,0 +1,127 @@
+{
+  "id": "telegraph",
+  "name": "Telegraph",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.telegra.ph",
+  "docs": "https://telegra.ph/api",
+  "use_case": "Read and manage Telegraph pages and account data: list your pages, fetch a page by path, and check page view counts.",
+  "domain": "telegra.ph",
+  "aliases": [
+    "telegraph",
+    "blog",
+    "publish article",
+    "telegraph pages",
+    "page views"
+  ],
+  "key_guide": {
+    "url": "https://api.telegra.ph/createAccount",
+    "steps": [
+      "Call createAccount with a short_name (1 to 32 characters), for example https://api.telegra.ph/createAccount?short_name=even, with a GET request.",
+      "Copy the access_token field from the JSON result. Telegraph returns it only from createAccount and revokeAccessToken.",
+      "Paste the access_token here. It is sent as the access_token query parameter."
+    ],
+    "key_hint": "access_token from createAccount"
+  },
+  "verify": {
+    "tool": "get_page_list"
+  },
+  "connect_prompt": "Connect Telegraph to Even: call connect_begin(\"telegraph\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TELEGRAPH_API_KEY",
+    "in": "query",
+    "query": "access_token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_info",
+      "description": "Get the Telegraph account name, default author details and page count for the token.",
+      "method": "GET",
+      "path": "/getAccountInfo",
+      "params": {
+        "fields": {
+          "type": "array",
+          "in": "query",
+          "description": "Fields to return: short_name, author_name, author_url, auth_url, page_count."
+        }
+      }
+    },
+    {
+      "name": "get_page_list",
+      "description": "List the Telegraph pages published by this account, with paging.",
+      "method": "GET",
+      "path": "/getPageList",
+      "params": {
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Index of the first page to return, default 0."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of pages to return, 0 to 200, default 50."
+        }
+      }
+    },
+    {
+      "name": "get_page",
+      "description": "Get a Telegraph page by its path, optionally including its content.",
+      "method": "GET",
+      "path": "/getPage/{path}",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "path",
+          "description": "Page path, such as Title-12-31."
+        },
+        "return_content": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include the page content in the response. Default false."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    {
+      "name": "get_page_views",
+      "description": "Get the view count for a Telegraph page, optionally for a given year, month, day or hour.",
+      "method": "GET",
+      "path": "/getViews/{path}",
+      "params": {
+        "path": {
+          "type": "string",
+          "in": "path",
+          "description": "Page path, such as Title-12-31."
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year, 2000 to 2100."
+        },
+        "month": {
+          "type": "integer",
+          "in": "query",
+          "description": "Month, 1 to 12. Requires year."
+        },
+        "day": {
+          "type": "integer",
+          "in": "query",
+          "description": "Day, 1 to 31. Requires month."
+        },
+        "hour": {
+          "type": "integer",
+          "in": "query",
+          "description": "Hour, 0 to 24."
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "wistia",
+  "name": "Wistia",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.wistia.com",
+  "docs": "https://docs.wistia.com/docs/making-api-requests",
+  "use_case": "List the videos (medias) in your Wistia account and list folders with sorting options.",
+  "domain": "wistia.com",
+  "aliases": [
+    "video",
+    "video hosting",
+    "media",
+    "videos",
+    "hosting"
+  ],
+  "key_guide": {
+    "url": "https://account.wistia.com/account/api",
+    "steps": [
+      "Sign in to Wistia as the Account Owner and open Account Settings > API.",
+      "Click 'New token' at the top of the page.",
+      "Give the token a nickname and choose its scope.",
+      "Copy the token; use it as the API key in Even."
+    ],
+    "key_hint": "API token from Account Settings > API"
+  },
+  "verify": {
+    "tool": "list_medias"
+  },
+  "connect_prompt": "Connect Wistia to Even: call connect_begin(\"wistia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WISTIA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_medias",
+      "description": "List the videos (medias) in the Wistia account.",
+      "method": "GET",
+      "path": "/v1/medias.json",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number of results."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page."
+        }
+      }
+    },
+    {
+      "name": "list_folders",
+      "description": "List project folders, sorted by a chosen field and direction.",
+      "method": "GET",
+      "path": "/modern/folders",
+      "params": {
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "Field to sort by, e.g. created."
+        },
+        "sort_direction": {
+          "type": "integer",
+          "in": "query",
+          "description": "Sort direction value as used in the docs example (0)."
+        }
+      }
+    }
+  ]
+}

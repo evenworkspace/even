@@ -1,0 +1,129 @@
+{
+  "id": "apillow",
+  "name": "APIllow",
+  "version": "0.1.0",
+  "category": "Open Data",
+  "base_url": "https://api.apillow.co",
+  "docs": "https://apillow.co/docs.html",
+  "use_case": "Start a Zillow property data job by address, ZIP, ZPID or URL, poll for results, and check plan usage.",
+  "domain": "apillow.co",
+  "aliases": [
+    "zillow",
+    "property data",
+    "real estate",
+    "home listings",
+    "comps"
+  ],
+  "key_guide": {
+    "url": "https://apillow.co/docs.html",
+    "steps": [
+      "Open the APIllow docs and sign up for a free account.",
+      "Copy your API key from the account page.",
+      "Keep the key private. It is sent in the X-API-Key header."
+    ]
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect APIllow to Even: call connect_begin(\"apillow\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APILLOW_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "start_property_search",
+      "description": "Start a Zillow property data job for addresses, ZIP codes, ZPIDs, or listing URLs and return a job ID.",
+      "method": "POST",
+      "path": "/v1/properties",
+      "body": "json",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "body",
+          "description": "Free-text query, such as a city."
+        },
+        "addresses": {
+          "type": "array",
+          "in": "body",
+          "description": "Street addresses to look up."
+        },
+        "zipcodes": {
+          "type": "array",
+          "in": "body",
+          "description": "US ZIP codes (integers)."
+        },
+        "zpids": {
+          "type": "array",
+          "in": "body",
+          "description": "Zillow Property IDs (integers)."
+        },
+        "urls": {
+          "type": "array",
+          "in": "body",
+          "description": "Zillow listing or search page URLs."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "all (default), sale, rent, sold or fsbo."
+        },
+        "property_type": {
+          "type": "string",
+          "in": "body",
+          "description": "Property type such as house, condo or land."
+        },
+        "price_min": {
+          "type": "integer",
+          "in": "body",
+          "description": "Minimum price in USD."
+        },
+        "price_max": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum price in USD."
+        },
+        "max_items": {
+          "type": "integer",
+          "in": "body",
+          "description": "Result ceiling, default 200."
+        },
+        "webhook_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public http(s) URL to call when the job completes."
+        }
+      }
+    },
+    {
+      "name": "get_search_results",
+      "description": "Poll a property data job for its status and results, or download CSV once complete.",
+      "method": "GET",
+      "path": "/v1/results/{job_id}",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job ID returned by start_property_search."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to csv to download a CSV file after the job completes."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Return the APIllow plan, monthly quota, and current usage. Does not consume quota.",
+      "method": "GET",
+      "path": "/v1/usage"
+    }
+  ]
+}

@@ -38,6 +38,20 @@ export function usePins() {
     setPins((p) => (p.some((x) => x.path === path) ? p : [...p, { path, name: basename(path) }]));
   }, []);
 
+  // Pins requested from outside the sidebar (the assistant setting up a
+  // company folder): `window.dispatchEvent(new CustomEvent("even:pin-folder",
+  // { detail: { path, name? } }))`.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ path?: string; name?: string }>).detail;
+      if (!d?.path) return;
+      const path = d.path;
+      setPins((p) => (p.some((x) => x.path === path) ? p : [...p, { path, name: d.name || basename(path) }]));
+    };
+    window.addEventListener("even:pin-folder", on);
+    return () => window.removeEventListener("even:pin-folder", on);
+  }, []);
+
   const unpin = useCallback((path: string) => {
     setPins((p) => p.filter((x) => x.path !== path));
   }, []);

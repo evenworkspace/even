@@ -361,7 +361,6 @@ fn remove_worktree(repo: &str, worktree: &str, branch: Option<&str>) {
 const BRIEF_FACT_LIMIT: usize = 20;
 
 /// The window "recent activity" covers, in days.
-const BRIEF_DIGEST_DAYS: i64 = 7;
 
 /// The names a project answers to in the graph: the folder's basename (how
 /// people and extracted facts refer to it, e.g. "Even") and its absolute path
@@ -383,98 +382,45 @@ fn project_aliases(repo_cwd: &str) -> Vec<String> {
     }
 }
 
-/// This project's facts, relevance-ordered and bounded. Staged facts are
-/// EXCLUDED: a staged fact is a claim the pipeline derived (often from a web
-/// page) that the user has not reviewed, and an unreviewed claim must never
-/// reach an agent as established context.
-fn project_fact_lines(conn: &rusqlite::Connection, repo_cwd: &str) -> Vec<String> {
+/// The project's context out of Even Memory: facts the user's assistant holds
+/// about this folder's project or company (never personal profile facts).
+///
+/// Degrades to an empty string, never an error and never a stall: memory turned
+/// off by managed policy is not consulted at all, and an unopenable memory
+/// contributes nothing. An agent launch must never depend on memory.
+fn memory_context(repo_cwd: &str) -> String {
+    if crate::policy::get().memory_disabled {
+        return String::new();
+    }
+    let Ok(conn) = crate::memory::open() else {
+        return String::new();
+    };
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut lines: Vec<String> = Vec::new();
     for name in project_aliases(repo_cwd) {
-        if lines.len() >= BRIEF_FACT_LIMIT {
-            break;
-        }
-        let q = crate::memory::query::FactQuery {
-            entity: Some(name),
-            staged: Some(false),
-            limit: BRIEF_FACT_LIMIT,
+        let q = crate::memory::ListQuery {
+            status: Some("active".into()),
+            query: Some(name),
+            limit: Some(BRIEF_FACT_LIMIT),
             ..Default::default()
         };
-        let Ok(rows) = crate::memory::query::facts(conn, &q) else {
-            continue;
-        };
-        for r in rows {
+        let Ok(rows) = crate::memory::list(&conn, &q) else { continue };
+        for f in rows {
             if lines.len() >= BRIEF_FACT_LIMIT {
                 break;
             }
-            let statement = r.statement.trim().to_string();
-            if statement.is_empty() || !seen.insert(r.id) {
+            if !matches!(f.kind.as_str(), "project" | "company" | "procedure" | "commitment") {
                 continue;
             }
-            // dom/inferred facts are guesses the user never confirmed. Say so
-            // inline, so the agent weighs them as leads rather than as truth.
-            lines.push(match r.trust_tier.as_str() {
-                "user_stated" | "api" => format!("- {statement}"),
-                tier => format!("- {statement} (unverified, from {tier})"),
-            });
+            if seen.insert(f.id.clone()) {
+                lines.push(format!("- {}", f.text.trim()));
+            }
         }
     }
-    lines
-}
-
-/// The digest rendered as briefing bullets. Empty when the window was quiet.
-fn digest_lines(d: &crate::memory::query::Digest) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    if d.episodes > 0 || d.new_facts > 0 {
-        lines.push(format!("- {} events captured, {} new facts.", d.episodes, d.new_facts));
-    }
-    let focus: Vec<&str> = d.top_entities.iter().take(5).map(|e| e.name.as_str()).collect();
-    if !focus.is_empty() {
-        lines.push(format!("- Focus: {}.", focus.join(", ")));
-    }
-    for s in d.open_commitment_statements.iter().take(5) {
-        let s = s.trim();
-        if !s.is_empty() {
-            lines.push(format!("- Still open: {s}"));
-        }
-    }
-    lines
-}
-
-/// The project's context out of Even Memory: what Even knows about this folder,
-/// plus what happened in it lately.
-///
-/// Degrades to an empty string, never an error and never a stall: memory turned
-/// off by managed policy is not consulted at all, an unopenable or empty graph
-/// contributes nothing, and a failed query drops only its own section. An agent
-/// launch must never depend on memory being there.
-fn memory_context(repo_cwd: &str) -> String {
-    if !crate::memory::memory_policy_gate(crate::policy::get()) {
+    if lines.is_empty() {
         return String::new();
     }
-    let Ok(conn) = crate::memory::db::open() else {
-        return String::new();
-    };
-
-    let mut out = String::new();
-    let facts = project_fact_lines(&conn, repo_cwd);
-    if !facts.is_empty() {
-        out.push_str("## Known context (from memory)\n");
-        out.push_str(&facts.join("\n"));
-        out.push_str("\n\n");
-    }
-
-    let now = now_ms();
-    let since = now - BRIEF_DIGEST_DAYS * 24 * 60 * 60 * 1000;
-    if let Ok(d) = crate::memory::query::digest(&conn, since, now) {
-        let recent = digest_lines(&d);
-        if !recent.is_empty() {
-            out.push_str(&format!("## Recent activity (last {BRIEF_DIGEST_DAYS} days)\n"));
-            out.push_str(&recent.join("\n"));
-            out.push_str("\n\n");
-        }
-    }
-    out
+    format!("## Known context (from Even Memory)\n{}\n\n", lines.join("\n"))
 }
 
 /// The agent's CONTEXT, delivered as a system prompt (the task itself rides as
@@ -754,7 +700,6 @@ pub fn agent_launch(
     );
     crate::recorder::record_start(&out.run_id, &out.agent_id, &out.identity, &out.task, &out.cwd, out.branch.as_deref());
     // Even Memory WP3 capture: agent launch lifecycle event (source "agent", kind "tool").
-    crate::memory_capture::spool_agent_event("launch", &out.run_id, &out.agent_id, &out.task, &out.cwd);
     Ok(out)
 }
 
@@ -859,7 +804,7 @@ pub fn agent_stop(termem: State<TermemState>, runs: State<AgentRunState>, run_id
             _ => None,
         }
     };
-    if let Some((agent_id, cwd, identity, task, branch, claim_id)) = info {
+    if let Some((_agent_id, cwd, identity, task, branch, claim_id)) = info {
         let done = match &branch {
             Some(b) => format!("{task} — finished (review branch {b})"),
             None => format!("{task} — finished"),
@@ -879,7 +824,6 @@ pub fn agent_stop(termem: State<TermemState>, runs: State<AgentRunState>, run_id
         // Scoreboard reads the persisted run record back, so this rides after persist.
         crate::scoreboard::note_run_end(&run_id, "stopped");
         // Even Memory WP3 capture: agent stop lifecycle event (source "agent", kind "tool").
-        crate::memory_capture::spool_agent_event("stop", &run_id, &agent_id, &task, &cwd);
         return;
     }
     persist(&runs.0.lock().unwrap_or_else(|e| e.into_inner()));
@@ -978,7 +922,6 @@ pub fn agent_resume(
     );
     crate::recorder::record_resume(&out.run_id);
     // Even Memory WP3 capture: agent resume lifecycle event (source "agent", kind "tool").
-    crate::memory_capture::spool_agent_event("resume", &out.run_id, &out.agent_id, &out.task, &out.cwd);
     Ok(out)
 }
 
@@ -1046,7 +989,6 @@ pub(crate) fn spawn_watchdog(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::memory::db;
     use rusqlite::params;
 
     fn run(id: u64, status: &str) -> AgentRun {
@@ -1085,146 +1027,6 @@ mod tests {
         let mut small = HashMap::new();
         small.insert("run-1".into(), run(1, "ended"));
         assert!(excess_ended(&small).is_empty());
-    }
-
-    /// Point HOME at a throwaway dir so the memory graph under test is this
-    /// test's own, and nothing touches the developer's real `~/.even`.
-    fn sandbox(tag: &str) -> std::path::PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("even-briefing-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::env::set_var("HOME", &dir);
-        dir
-    }
-
-    fn insert_entity(conn: &rusqlite::Connection, id: &str, name: &str) {
-        conn.execute(
-            "INSERT INTO entities(id, type, name, aliases) VALUES (?1, 'project', ?2, ?3)",
-            params![id, name, serde_json::json!([name]).to_string()],
-        )
-        .unwrap();
-    }
-
-    fn insert_fact(
-        conn: &rusqlite::Connection,
-        id: &str,
-        subject: &str,
-        statement: &str,
-        trust_tier: &str,
-        staged: i64,
-    ) {
-        conn.execute(
-            "INSERT INTO facts(id, subject, predicate, object, statement, t_valid, t_invalid,
-                               t_ingested, confidence, trust_tier, actor, decay_class, staged)
-             VALUES (?1, ?2, 'works_on', NULL, ?3, 1, NULL, 1, 0.9, ?4, 'harvester', 'stable', ?5)",
-            params![id, subject, statement, trust_tier, staged],
-        )
-        .unwrap();
-    }
-
-    /// A briefing with no memory to draw on is still a valid briefing: identity
-    /// and control surface, no memory sections, no error.
-    #[test]
-    fn empty_memory_briefs_without_erroring() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox("empty");
-
-        let brief = memory_context("/Users/dev/acme");
-        assert!(brief.is_empty(), "empty graph must contribute nothing, got: {brief}");
-
-        let full = assemble_briefing(
-            &crate::TermemState(Mutex::new(None)),
-            "/Users/dev/acme",
-            "/Users/dev/acme",
-            None,
-            "claude-agent-1",
-        );
-        assert!(full.contains("you are claude-agent-1"), "identity still briefed");
-        assert!(!full.contains("## Known context"));
-        assert!(!full.contains("## Recent activity"));
-    }
-
-    /// A folder Even knows about briefs its facts, whether they hang off the
-    /// project entity or off the raw path, and marks the unverified ones.
-    #[test]
-    fn folder_facts_reach_the_briefing() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox("facts");
-        let conn = db::open().unwrap();
-        insert_entity(&conn, "ent_acme", "acme");
-        insert_fact(&conn, "f_stack", "ent_acme", "acme ships on Tauri + SQLite", "user_stated", 0);
-        insert_fact(&conn, "f_path", "/Users/dev/acme", "the release script lives in ci/", "api", 0);
-        insert_fact(&conn, "f_guess", "ent_acme", "acme may use pnpm", "inferred", 0);
-
-        let brief = assemble_briefing(
-            &crate::TermemState(Mutex::new(None)),
-            "/Users/dev/acme",
-            "/Users/dev/acme",
-            None,
-            "claude-agent-1",
-        );
-        assert!(brief.contains("## Known context (from memory)"), "brief: {brief}");
-        assert!(brief.contains("- acme ships on Tauri + SQLite"));
-        assert!(brief.contains("- the release script lives in ci/"), "path-keyed facts count too");
-        assert!(
-            brief.contains("- acme may use pnpm (unverified, from inferred)"),
-            "an inferred fact must be labelled, not stated as truth"
-        );
-    }
-
-    /// Staged facts are the pipeline's UNREVIEWED claims (often scraped off a
-    /// page). They must never brief an agent as established context.
-    #[test]
-    fn staged_facts_are_excluded() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox("staged");
-        let conn = db::open().unwrap();
-        insert_entity(&conn, "ent_acme", "acme");
-        insert_fact(&conn, "f_ok", "ent_acme", "acme deploys from main", "user_stated", 0);
-        insert_fact(&conn, "f_staged", "ent_acme", "acme was acquired last week", "dom", 1);
-
-        let brief = memory_context("/Users/dev/acme");
-        assert!(brief.contains("acme deploys from main"));
-        assert!(
-            !brief.contains("acquired"),
-            "a staged claim must not reach an agent: {brief}"
-        );
-    }
-
-    /// Managed policy that disables memory means memory is not consulted at
-    /// all: no graph read, nothing in the briefing.
-    #[test]
-    fn disabled_memory_contributes_nothing() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox("disabled");
-        let conn = db::open().unwrap();
-        insert_entity(&conn, "ent_acme", "acme");
-        insert_fact(&conn, "f_ok", "ent_acme", "acme deploys from main", "user_stated", 0);
-        drop(conn);
-
-        let policy = crate::policy::Policy { memory_disabled: true, ..Default::default() };
-        assert!(!crate::memory::memory_policy_gate(&policy), "gate must close when disabled");
-    }
-
-    /// The digest is a real section, and only appears when the window has
-    /// something in it.
-    #[test]
-    fn recent_activity_appears_when_the_window_has_events() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox("digest");
-        let conn = db::open().unwrap();
-        let ts = now_ms() - 60_000;
-        conn.execute(
-            "INSERT INTO episodes(id, ts, source, session, origin, kind, hash, text, attention, meta)
-             VALUES ('ep1', ?1, 'terminal', 's', 'pane-1', 'screen', 'h1h1h1h1h1h1h1h1h1h1', 'built the thing', '{}', '{}')",
-            params![ts],
-        )
-        .unwrap();
-
-        let brief = memory_context("/Users/dev/acme");
-        assert!(brief.contains("## Recent activity (last 7 days)"), "brief: {brief}");
-        assert!(brief.contains("1 events captured"));
     }
 
     #[test]

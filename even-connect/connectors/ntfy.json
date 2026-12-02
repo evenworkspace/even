@@ -1,0 +1,118 @@
+{
+  "id": "ntfy",
+  "name": "ntfy",
+  "version": "0.1.0",
+  "category": "notifications",
+  "base_url": "https://ntfy.sh",
+  "docs": "https://docs.ntfy.sh/publish/",
+  "use_case": "Publish push notifications to a topic, send structured JSON messages with title, priority and tags, and cancel or delete a scheduled message by its sequence id.",
+  "domain": "ntfy.sh",
+  "aliases": [
+    "push notifications",
+    "notify",
+    "alerts",
+    "pubsub",
+    "messages"
+  ],
+  "key_guide": {
+    "url": "https://docs.ntfy.sh/publish/",
+    "steps": [
+      "Open the access tokens section of the ntfy publish docs.",
+      "Create an access token for your ntfy account on the server you use (ntfy.sh or a self-hosted instance).",
+      "Copy the token, which starts with tk_.",
+      "Paste it when Even asks; it is sent as Authorization: Bearer."
+    ],
+    "key_hint": "tk_... (ntfy access token)"
+  },
+  "connect_prompt": "Connect ntfy to Even: call connect_begin(\"ntfy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NTFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "publish_json",
+      "description": "Publish a notification by posting a JSON object to the ntfy root URL, with topic, message, title, priority and tags.",
+      "method": "POST",
+      "path": "/",
+      "body": "json",
+      "params": {
+        "topic": {
+          "type": "string",
+          "in": "body",
+          "description": "Topic name to publish to."
+        },
+        "message": {
+          "type": "string",
+          "in": "body",
+          "description": "Notification body text."
+        },
+        "title": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional notification title."
+        },
+        "priority": {
+          "type": "integer",
+          "in": "body",
+          "description": "Priority from 1 (min) to 5 (max)."
+        },
+        "tags": {
+          "type": "string",
+          "in": "body",
+          "description": "Comma-separated tags or emoji shortcodes."
+        }
+      },
+      "required": [
+        "topic"
+      ]
+    },
+    {
+      "name": "delete_scheduled_message",
+      "description": "Delete a message by its sequence id, which cancels a scheduled message or removes a notification.",
+      "method": "DELETE",
+      "path": "/{topic}/{sequence_id}",
+      "params": {
+        "topic": {
+          "type": "string",
+          "in": "path",
+          "description": "Topic the message was published to."
+        },
+        "sequence_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Sequence id of the message."
+        }
+      },
+      "required": [
+        "topic",
+        "sequence_id"
+      ]
+    },
+    {
+      "name": "clear_message",
+      "description": "Mark a notification with a sequence id as read and dismiss it on subscribed clients.",
+      "method": "PUT",
+      "path": "/{topic}/{sequence_id}/clear",
+      "params": {
+        "topic": {
+          "type": "string",
+          "in": "path",
+          "description": "Topic the message was published to."
+        },
+        "sequence_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Sequence id of the message."
+        }
+      },
+      "required": [
+        "topic",
+        "sequence_id"
+      ]
+    }
+  ]
+}

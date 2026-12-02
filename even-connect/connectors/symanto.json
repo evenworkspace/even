@@ -1,0 +1,122 @@
+{
+  "id": "symanto",
+  "name": "Symanto Text Analytics",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.symanto.net",
+  "docs": "https://api.symanto.net/docs/v1",
+  "use_case": "We aim to provide the deepest understanding of people through psychology & AI",
+  "domain": "symanto.net",
+  "aliases": [
+    "text",
+    "psycholinguistic",
+    "analytics",
+    "symanto"
+  ],
+  "key_guide": {
+    "url": "https://api.symanto.net/docs/v1",
+    "steps": [
+      "Sign in to Symanto Text Analytics and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Symanto Text Analytics to Even: call connect_begin(\"symanto\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SYMANTO_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "communication",
+      "description": "Communication & Tonality",
+      "method": "POST",
+      "path": "/communication",
+      "body": "json",
+      "params": {
+        "all": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "ekman_emotion",
+      "description": "Emotion Analysis (POST /ekman-emotion)",
+      "method": "POST",
+      "path": "/ekman-emotion",
+      "body": "json",
+      "params": {
+        "all": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "emotion",
+      "description": "Emotion Analysis (POST /emotion)",
+      "method": "POST",
+      "path": "/emotion",
+      "body": "json",
+      "params": {
+        "all": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "language_detection",
+      "description": "Language Detection (POST /language-detection)",
+      "method": "POST",
+      "path": "/language-detection",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "personality",
+      "description": "Personality Traits (POST /personality)",
+      "method": "POST",
+      "path": "/personality",
+      "body": "json",
+      "params": {
+        "all": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "sentiment",
+      "description": "Sentiment Analysis (POST /sentiment)",
+      "method": "POST",
+      "path": "/sentiment",
+      "body": "json",
+      "params": {
+        "all": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "topic_sentiment",
+      "description": "Extracts topics and sentiments and relates them.",
+      "method": "POST",
+      "path": "/topic-sentiment",
+      "body": "json",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide analysis domain for better extraction (optional)"
+        }
+      }
+    }
+  ]
+}

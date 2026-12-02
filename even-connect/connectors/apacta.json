@@ -1,0 +1,224 @@
+{
+  "id": "apacta",
+  "name": "Apacta",
+  "version": "0.1.0",
+  "category": "time-management",
+  "base_url": "https://app.apacta.com/api/v1",
+  "docs": "https://apacta.com",
+  "use_case": "API for a tool to craftsmen used to register working hours, material usage and quality assurance.",
+  "domain": "apacta.com",
+  "aliases": [
+    "time management",
+    "project management",
+    "apacta"
+  ],
+  "key_guide": {
+    "url": "https://apacta.com",
+    "steps": [
+      "Sign in to Apacta and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_activities"
+  },
+  "connect_prompt": "Connect Apacta to Even: call connect_begin(\"apacta\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APACTA_API_KEY",
+    "in": "header",
+    "header": "X-Auth-Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_activities",
+      "description": "Get a list of activities",
+      "method": "GET",
+      "path": "/activities",
+      "params": {}
+    },
+    {
+      "name": "get_cities",
+      "description": "Get list of cities supported in Apacta",
+      "method": "GET",
+      "path": "/cities",
+      "params": {
+        "zip_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to search for a city with specific zip code"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to search for a city by name"
+        },
+        "include_all": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Used to search for a city without filtering by country"
+        }
+      }
+    },
+    {
+      "name": "get_clocking_records",
+      "description": "Get a list of clocking records",
+      "method": "GET",
+      "path": "/clocking_records",
+      "params": {
+        "active": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Used to search for active clocking records"
+        }
+      }
+    },
+    {
+      "name": "get_companies",
+      "description": "Get a list of companies (GET /companies)",
+      "method": "GET",
+      "path": "/companies",
+      "params": {}
+    },
+    {
+      "name": "get_compaies_vendors_list",
+      "description": "Get a list of companies vendors",
+      "method": "GET",
+      "path": "/companies_vendors",
+      "params": {}
+    },
+    {
+      "name": "get_compay_settings_list",
+      "description": "Get a list of company settings",
+      "method": "GET",
+      "path": "/company_settings",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by name"
+        },
+        "description": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by description"
+        }
+      }
+    },
+    {
+      "name": "get_contact_custom_field_attributes",
+      "description": "Get a list of contact custom field attributes",
+      "method": "GET",
+      "path": "/contact_custom_field_attributes",
+      "params": {}
+    },
+    {
+      "name": "get_contact_types",
+      "description": "Get list of contact types supported in Apacta",
+      "method": "GET",
+      "path": "/contact_types",
+      "params": {
+        "identifier": {
+          "type": "string",
+          "in": "query",
+          "description": "Search for specific identifier value"
+        }
+      }
+    },
+    {
+      "name": "get_contacts",
+      "description": "Get a list of contacts (GET /contacts)",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to search for a contact with a specific name"
+        },
+        "cvr": {
+          "type": "string",
+          "in": "query",
+          "description": "Search for values in CVR field"
+        },
+        "ean": {
+          "type": "string",
+          "in": "query",
+          "description": "Search for values in EAN field"
+        },
+        "erp_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Search for values in ERP id field"
+        },
+        "contact_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to show only contacts with with one specific ContactType"
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to show only contacts with with one specific City"
+        },
+        "modified_gte": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "get_contacts_contact_id_contact_custom_field_values",
+      "description": "Get a list of contact custom field values",
+      "method": "GET",
+      "path": "/contacts/{contact_id}/contact_custom_field_values",
+      "params": {
+        "contact_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Automatically added"
+        }
+      },
+      "required": [
+        "contact_id"
+      ]
+    },
+    {
+      "name": "get_contact_persons_list",
+      "description": "Get a list of contact people",
+      "method": "GET",
+      "path": "/contacts/{contact_id}/contact_persons",
+      "params": {
+        "contact_id": {
+          "type": "string",
+          "in": "path"
+        },
+        "q": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_gte": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_lte": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "contact_id"
+      ]
+    },
+    {
+      "name": "get_countries",
+      "description": "Get list of countries supported in Apacta",
+      "method": "GET",
+      "path": "/countries",
+      "params": {}
+    }
+  ]
+}

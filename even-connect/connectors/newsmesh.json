@@ -1,0 +1,162 @@
+{
+  "id": "newsmesh",
+  "name": "NewsMesh",
+  "version": "0.1.0",
+  "category": "news",
+  "base_url": "https://api.newsmesh.co",
+  "docs": "https://newsmesh.co/docs",
+  "use_case": "Fetch trending and latest news articles, search articles by keyword and date with source and country filters, and retrieve a single article by ID.",
+  "domain": "newsmesh.co",
+  "aliases": [
+    "news",
+    "articles",
+    "headlines",
+    "trending",
+    "news search"
+  ],
+  "key_guide": {
+    "url": "https://newsmesh.co/signup",
+    "steps": [
+      "Create a free account on the NewsMesh sign-up page (name, email and password).",
+      "Log in at newsmesh.co/login.",
+      "Find your API key in your account; the NewsMesh docs do not say exactly where it is shown.",
+      "Paste the key into Even; it is sent as the apiKey query parameter."
+    ]
+  },
+  "verify": {
+    "tool": "get_trending_articles"
+  },
+  "connect_prompt": "Connect NewsMesh to Even: call connect_begin(\"newsmesh\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NEWSMESH_API_KEY",
+    "in": "query",
+    "query": "apiKey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_trending_articles",
+      "description": "Get trending articles from a curated, cached news feed.",
+      "method": "GET",
+      "path": "/v1/trending",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of articles, default 10, max 10 on Free and Starter, 25 on Growth and Pro."
+        }
+      }
+    },
+    {
+      "name": "get_latest_articles",
+      "description": "Get the latest news articles, filtered by category or country, with cursor pagination.",
+      "method": "GET",
+      "path": "/v1/latest",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of articles, default 10."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated categories, max 10."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Content relevance country, ISO 3166-1 alpha-2 code."
+        },
+        "sourceCountry": {
+          "type": "string",
+          "in": "query",
+          "description": "Country of the outlet, ISO 3166-1 alpha-2 code."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor from the previous response."
+        }
+      }
+    },
+    {
+      "name": "search_articles",
+      "description": "Search news articles by keyword with date, source, country and sort filters.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query; supports \"phrases\", -exclude, AND and OR."
+        },
+        "searchIn": {
+          "type": "string",
+          "in": "query",
+          "description": "Fields to search: title, description."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date, YYYY-MM-DD."
+        },
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated categories."
+        },
+        "sources": {
+          "type": "string",
+          "in": "query",
+          "description": "Include only these domains, e.g. nytimes.com."
+        },
+        "excludeSources": {
+          "type": "string",
+          "in": "query",
+          "description": "Exclude these domains."
+        },
+        "sortBy": {
+          "type": "string",
+          "in": "query",
+          "description": "date_descending (default), date_ascending or relevant."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of articles, default 10."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_article",
+      "description": "Get one news article by its unique article ID.",
+      "method": "GET",
+      "path": "/v1/article/{article_id}",
+      "params": {
+        "article_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique article identifier."
+        }
+      },
+      "required": [
+        "article_id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "id": "jstash",
+  "name": "jstash",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://api.jstash.app",
+  "docs": "https://jstash.app/docs/",
+  "use_case": "Save JSON documents with one request, get a URL to read them from anywhere, and manage private per-user data.",
+  "domain": "jstash.app",
+  "aliases": [
+    "json storage",
+    "json host",
+    "bins",
+    "json api",
+    "save json"
+  ],
+  "key_guide": {
+    "url": "https://app.jstash.app",
+    "steps": [
+      "Sign in at app.jstash.app with GitHub or Google.",
+      "Open the dashboard and create an API key.",
+      "Copy the key; it starts with js_live_ and is shown once."
+    ],
+    "key_hint": "js_live_... (jstash account API key)"
+  },
+  "verify": {
+    "tool": "list_bins"
+  },
+  "connect_prompt": "Connect jstash to Even: call connect_begin(\"jstash\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JSTASH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_bin",
+      "description": "Save a JSON document and return its read URL and edit token.",
+      "method": "POST",
+      "path": "/v1/bins",
+      "body": "json",
+      "params": {
+        "record": {
+          "type": "object",
+          "in": "body",
+          "description": "The JSON value to store, sent as the request body."
+        }
+      },
+      "required": [
+        "record"
+      ]
+    },
+    {
+      "name": "get_bin",
+      "description": "Get a bin's details: version, etag, size and expiry.",
+      "method": "GET",
+      "path": "/v1/bins/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_bin_content",
+      "description": "Read a bin's document fresh from storage. The only way to read a private bin.",
+      "method": "GET",
+      "path": "/v1/bins/{id}/content",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "update_bin",
+      "description": "Replace a bin's whole document. Same URL afterwards.",
+      "method": "PUT",
+      "path": "/v1/bins/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        },
+        "record": {
+          "type": "object",
+          "in": "body",
+          "description": "The new JSON document to store."
+        }
+      },
+      "required": [
+        "id",
+        "record"
+      ]
+    },
+    {
+      "name": "rename_bin",
+      "description": "Rename a bin by setting its name label.",
+      "method": "PATCH",
+      "path": "/v1/bins/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "New name, 1 to 100 characters, or null to clear."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "delete_bin",
+      "description": "Delete a bin; its read URL returns 404 within minutes.",
+      "method": "DELETE",
+      "path": "/v1/bins/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "claim_bin",
+      "description": "Make a trial bin permanent using its edit token.",
+      "method": "POST",
+      "path": "/v1/bins/{id}/claim",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        },
+        "edit_token": {
+          "type": "string",
+          "in": "body",
+          "description": "The trial bin's edit token."
+        }
+      },
+      "required": [
+        "id",
+        "edit_token"
+      ]
+    },
+    {
+      "name": "list_bins",
+      "description": "List your account's bins, most recently updated first.",
+      "method": "GET",
+      "path": "/v1/bins",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results, up to 100."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor from next_cursor."
+        }
+      }
+    },
+    {
+      "name": "get_usage",
+      "description": "Report bins, storage, today's writes and API keys against your limits.",
+      "method": "GET",
+      "path": "/v1/account/usage",
+      "params": {}
+    }
+  ]
+}

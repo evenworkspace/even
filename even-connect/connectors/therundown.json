@@ -1,0 +1,84 @@
+{
+  "id": "therundown",
+  "name": "TheRundown",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://therundown.io/api/v2",
+  "docs": "https://therundown.io/",
+  "use_case": "Fetch sports events with odds, markets and participants for a given day, and read historical line movement for an event.",
+  "domain": "therundown.io",
+  "aliases": [
+    "sports odds",
+    "betting lines",
+    "scores",
+    "sportsbook odds",
+    "events"
+  ],
+  "key_guide": {
+    "url": "https://auth.therundown.io/signup/?next=%2Faccount%2Fdashboard",
+    "steps": [
+      "Sign up at auth.therundown.io. The free plan needs no credit card.",
+      "Open the account dashboard after signing up and copy your API key.",
+      "Store it as THERUNDOWN_API_KEY. It is sent in the X-TheRundown-Key header."
+    ],
+    "key_hint": "API key"
+  },
+  "connect_prompt": "Connect TheRundown to Even: call connect_begin(\"therundown\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THERUNDOWN_API_KEY",
+    "in": "header",
+    "header": "X-TheRundown-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "List events for a sport on a given date with markets, participants, lines and prices.",
+      "method": "GET",
+      "path": "/sports/{id}/events/{date}",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "path",
+          "description": "Sport id, for example 4."
+        },
+        "date": {
+          "type": "string",
+          "in": "path",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset in hours from UTC for the date."
+        },
+        "market_ids": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated market ids to include."
+        }
+      },
+      "required": [
+        "id",
+        "date"
+      ]
+    },
+    {
+      "name": "get_event_line_history",
+      "description": "Get timestamped line movement, opening and closing lines for one event (paid plans).",
+      "method": "GET",
+      "path": "/events/{id}/markets/history",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

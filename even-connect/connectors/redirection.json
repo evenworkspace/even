@@ -1,0 +1,341 @@
+{
+  "id": "redirection",
+  "name": "Redirection.io",
+  "version": "0.1.0",
+  "category": "hosting",
+  "base_url": "https://api.redirection.io",
+  "docs": "https://api.redirection.io",
+  "use_case": "API documentation for redirection.io",
+  "domain": "redirection.io",
+  "aliases": [
+    "hosting",
+    "redirection"
+  ],
+  "key_guide": {
+    "url": "https://api.redirection.io",
+    "steps": [
+      "Sign in to Redirection.io and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_aggregate_log_collection"
+  },
+  "connect_prompt": "Connect Redirection.io to Even: call connect_begin(\"redirection\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REDIRECTION_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "post_agent_flush_aggregate_request_collection",
+      "description": "Creates a AgentFlushAggregateRequest resource.",
+      "method": "POST",
+      "path": "/agent-flush-aggregate-requests",
+      "body": "json",
+      "params": {
+        "instanceName": {
+          "type": "string",
+          "in": "body"
+        },
+        "instanceTime": {
+          "type": "string",
+          "in": "body"
+        },
+        "logs": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "instanceName",
+        "instanceTime",
+        "logs"
+      ]
+    },
+    {
+      "name": "post_agent_flush_requests",
+      "description": "Creates a AgentFlushRequest resource.",
+      "method": "POST",
+      "path": "/agent-flush-requests",
+      "body": "json",
+      "params": {
+        "instanceName": {
+          "type": "string",
+          "in": "body"
+        },
+        "instanceTime": {
+          "type": "integer",
+          "in": "body"
+        },
+        "logs": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "instanceName",
+        "instanceTime",
+        "logs"
+      ]
+    },
+    {
+      "name": "get_instance_collection",
+      "description": "Retrieves the collection of Instance resources.",
+      "method": "GET",
+      "path": "/instances",
+      "params": {
+        "projectId": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "projectId"
+      ]
+    },
+    {
+      "name": "agent_legacy_complex_rule_collection",
+      "description": "Retrieves the collection of Rule resources.",
+      "method": "GET",
+      "path": "/agent-rule-complexes",
+      "params": {
+        "projectId": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "projectId"
+      ]
+    },
+    {
+      "name": "get_aggregate_log_collection",
+      "description": "Retrieves the collection of AggregateLog resources.",
+      "method": "GET",
+      "path": "/aggregate-logs",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The collection page number"
+        },
+        "projectId": {
+          "type": "string",
+          "in": "query"
+        },
+        "createdAt": {
+          "type": "string",
+          "in": "query"
+        },
+        "source": {
+          "type": "string",
+          "in": "query"
+        },
+        "target": {
+          "type": "string",
+          "in": "query"
+        },
+        "statusCode": {
+          "type": "string",
+          "in": "query"
+        },
+        "referrer": {
+          "type": "string",
+          "in": "query"
+        },
+        "userAgent": {
+          "type": "string",
+          "in": "query"
+        },
+        "userAgentType": {
+          "type": "string",
+          "in": "query"
+        },
+        "simplifiedUserAgent": {
+          "type": "string",
+          "in": "query"
+        },
+        "ruleId": {
+          "type": "string",
+          "in": "query"
+        },
+        "instanceName": {
+          "type": "string",
+          "in": "query"
+        },
+        "excludeUrls": {
+          "type": "string",
+          "in": "query"
+        },
+        "excludeEmptyReferrer": {
+          "type": "string",
+          "in": "query"
+        },
+        "createdAt_gt": {
+          "type": "string",
+          "in": "query"
+        },
+        "createdAt_gte": {
+          "type": "string",
+          "in": "query"
+        },
+        "createdAt_lt": {
+          "type": "string",
+          "in": "query"
+        },
+        "createdAt_lte": {
+          "type": "string",
+          "in": "query"
+        },
+        "statusCode_gt": {
+          "type": "string",
+          "in": "query"
+        },
+        "statusCode_gte": {
+          "type": "string",
+          "in": "query"
+        },
+        "statusCode_lt": {
+          "type": "string",
+          "in": "query"
+        },
+        "statusCode_lte": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "get_crawl_url_collection",
+      "description": "Retrieves the collection of CrawlUrl resources.",
+      "method": "GET",
+      "path": "/crawl-urls",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The collection page number"
+        }
+      }
+    },
+    {
+      "name": "get_crawl_collection",
+      "description": "Retrieves the collection of Crawl resources.",
+      "method": "GET",
+      "path": "/crawls",
+      "params": {
+        "projectId": {
+          "type": "string",
+          "in": "query"
+        },
+        "firstUrl": {
+          "type": "string",
+          "in": "query"
+        },
+        "sort[createdAt]": {
+          "type": "string",
+          "in": "query"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The collection page number"
+        }
+      },
+      "required": [
+        "projectId"
+      ]
+    },
+    {
+      "name": "get_explain_url_item",
+      "description": "Retrieves a ExplainUrl resource.",
+      "method": "GET",
+      "path": "/explain-urls/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_impact_rule_change_item",
+      "description": "Retrieves a ImpactRuleChange resource.",
+      "method": "GET",
+      "path": "/impact-rule-changes/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_impact_smart_list_item",
+      "description": "Retrieves a ImpactSmartList resource.",
+      "method": "GET",
+      "path": "/impact-smart-lists/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_import_collection",
+      "description": "Retrieves the collection of Import resources.",
+      "method": "GET",
+      "path": "/imports",
+      "params": {
+        "projectId": {
+          "type": "string",
+          "in": "query"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The collection page number"
+        }
+      },
+      "required": [
+        "projectId"
+      ]
+    },
+    {
+      "name": "get_invitation_collection",
+      "description": "Retrieves the collection of Invitation resources.",
+      "method": "GET",
+      "path": "/invitations",
+      "params": {
+        "targetId": {
+          "type": "string",
+          "in": "query"
+        },
+        "targetType": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "targetId",
+        "targetType"
+      ]
+    }
+  ]
+}

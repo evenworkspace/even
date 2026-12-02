@@ -1,0 +1,57 @@
+{
+  "id": "meducate",
+  "name": "Meducate",
+  "version": "0.1.0",
+  "category": "Health",
+  "base_url": "https://api.meducateapi.com",
+  "docs": "https://meducateapi.com/docs",
+  "use_case": "Search structured MedlinePlus health topics with ICD-11 codes and list the live topic counts per type.",
+  "domain": "meducateapi.com",
+  "aliases": [
+    "health topics",
+    "medlineplus",
+    "icd-11",
+    "medical information",
+    "health"
+  ],
+  "key_guide": {
+    "url": "https://meducateapi.com/docs",
+    "steps": [
+      "Open the Meducate API docs.",
+      "Get an API key from the Meducate API access page linked there.",
+      "Copy the key. It is sent in the X-Api-Key header."
+    ]
+  },
+  "verify": {
+    "tool": "list_topic_types"
+  },
+  "connect_prompt": "Connect Meducate to Even: call connect_begin(\"meducate\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MEDUCATE_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_topics",
+      "description": "Search Meducate health topics by a text query.",
+      "method": "GET",
+      "path": "/api/v1/topics/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, for example diabetes."
+        }
+      }
+    },
+    {
+      "name": "list_topic_types",
+      "description": "Show the live topic count for each health topic type.",
+      "method": "GET",
+      "path": "/api/v1/topics/types"
+    }
+  ]
+}

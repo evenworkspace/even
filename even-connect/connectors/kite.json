@@ -1,0 +1,93 @@
+{
+  "id": "kite",
+  "name": "Kite",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.kite.sa/v1",
+  "docs": "https://platform.kite.sa/docs",
+  "use_case": "Search Saudi Arabia property listings for rent and sale, and read neighborhood market summaries, rental yield and off-plan projects.",
+  "domain": "kite.sa",
+  "aliases": [
+    "saudi property",
+    "real estate",
+    "rentals",
+    "listings",
+    "neighborhood prices"
+  ],
+  "key_guide": {
+    "url": "https://platform.kite.sa/docs",
+    "steps": [
+      "Open the Kite platform documentation at platform.kite.sa/docs.",
+      "Create a data API key on the Kite platform (data keys start with dk_live_ or dk_test_; admin keys are not needed).",
+      "Copy the key once it is shown.",
+      "Paste the key into Even Connect when prompted; it is stored securely."
+    ],
+    "key_hint": "Data keys start with dk_live_ or dk_test_"
+  },
+  "verify": {
+    "tool": "list_cities"
+  },
+  "connect_prompt": "Connect Kite to Even: call connect_begin(\"kite\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KITE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_cities",
+      "description": "List the cities covered by Kite's Saudi property data.",
+      "method": "GET",
+      "path": "/cities",
+      "params": {}
+    },
+    {
+      "name": "list_city_neighborhoods",
+      "description": "List the neighborhoods in a given city covered by Kite.",
+      "method": "GET",
+      "path": "/cities/{city}/neighborhoods",
+      "params": {
+        "city": {
+          "type": "string",
+          "in": "path",
+          "description": "City name or identifier as returned by list_cities."
+        }
+      },
+      "required": [
+        "city"
+      ]
+    },
+    {
+      "name": "search_listings",
+      "description": "Search Saudi property listings for rent and sale.",
+      "method": "GET",
+      "path": "/listings",
+      "params": {}
+    },
+    {
+      "name": "get_listing",
+      "description": "Get one property listing by its id, including its details.",
+      "method": "GET",
+      "path": "/listings/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Listing id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_market_summary",
+      "description": "Get the summary of the property market for Saudi Arabia.",
+      "method": "GET",
+      "path": "/market/summary",
+      "params": {}
+    }
+  ]
+}

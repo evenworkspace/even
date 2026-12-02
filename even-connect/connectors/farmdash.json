@@ -1,0 +1,174 @@
+{
+  "id": "farmdash",
+  "name": "FarmDash",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://www.farmdash.one/api",
+  "docs": "https://www.farmdash.one/agents",
+  "use_case": "Read DeFi agent status, billing history and swap quotes and market estimates, and review past agent swap history.",
+  "domain": "farmdash.one",
+  "aliases": [
+    "defi",
+    "yield",
+    "swap quote",
+    "protocol risk",
+    "crypto agent"
+  ],
+  "key_guide": {
+    "url": "https://www.farmdash.one/agents",
+    "steps": [
+      "Open the FarmDash agents page at farmdash.one/agents.",
+      "Pick a paid tier (Pioneer or Syndicate). The free Scout tier is keyless but rate limited and does not need a key.",
+      "Create a bearer key for the paid tier. Keys start with fd_pio_ or fd_syn_.",
+      "Copy the key. It is sent as Authorization: Bearer."
+    ]
+  },
+  "verify": {
+    "tool": "get_agent_status"
+  },
+  "connect_prompt": "Connect FarmDash to Even: call connect_begin(\"farmdash\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FARMDASH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_agent_status",
+      "description": "Get the live readiness status of the FarmDash agent service.",
+      "method": "GET",
+      "path": "/v1/agent/status",
+      "params": {}
+    },
+    {
+      "name": "get_billing_history",
+      "description": "List billing history entries for the FarmDash agent account.",
+      "method": "GET",
+      "path": "/v1/agent/billing-history",
+      "params": {}
+    },
+    {
+      "name": "get_market_estimate",
+      "description": "Estimate a cross-chain token swap market price between two chains and tokens.",
+      "method": "GET",
+      "path": "/v1/agent/market-estimate",
+      "params": {
+        "fromChainId": {
+          "type": "string",
+          "in": "query",
+          "description": "Source chain id."
+        },
+        "toChainId": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination chain id."
+        },
+        "fromToken": {
+          "type": "string",
+          "in": "query",
+          "description": "Source token address or symbol."
+        },
+        "toToken": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination token address or symbol."
+        },
+        "fromAmount": {
+          "type": "string",
+          "in": "query",
+          "description": "Amount to swap in base units."
+        },
+        "walletAddress": {
+          "type": "string",
+          "in": "query",
+          "description": "Wallet address that would send the swap."
+        }
+      },
+      "required": [
+        "fromChainId",
+        "toChainId",
+        "fromToken",
+        "toToken",
+        "fromAmount"
+      ]
+    },
+    {
+      "name": "get_swap_quote",
+      "description": "Get a swap quote through the Li.Fi or Relay protocol for a cross-chain token swap.",
+      "method": "GET",
+      "path": "/agents/quote",
+      "params": {
+        "fromChainId": {
+          "type": "string",
+          "in": "query",
+          "description": "Source chain id."
+        },
+        "toChainId": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination chain id."
+        },
+        "fromToken": {
+          "type": "string",
+          "in": "query",
+          "description": "Source token address."
+        },
+        "toToken": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination token address."
+        },
+        "fromAmount": {
+          "type": "string",
+          "in": "query",
+          "description": "Amount to swap in base units."
+        },
+        "protocol": {
+          "type": "string",
+          "in": "query",
+          "description": "lifi or relay."
+        },
+        "slippage": {
+          "type": "number",
+          "in": "query",
+          "description": "Slippage percent, from 0.01 to 5."
+        }
+      },
+      "required": [
+        "fromChainId",
+        "toChainId",
+        "fromToken",
+        "toToken",
+        "fromAmount"
+      ]
+    },
+    {
+      "name": "get_swap_history",
+      "description": "List past swap executions for an agent wallet address.",
+      "method": "GET",
+      "path": "/agents/history",
+      "params": {
+        "agentAddress": {
+          "type": "string",
+          "in": "query",
+          "description": "Agent wallet address."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to return, 1 to 200 (default 50)."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to skip, 0 to 10000."
+        }
+      },
+      "required": [
+        "agentAddress"
+      ]
+    }
+  ]
+}

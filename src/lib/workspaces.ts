@@ -121,6 +121,22 @@ function setActiveScope(scope: string, id: string) {
   (activeSubs[scope] ??= new Set()).forEach((f) => f());
 }
 
+/** Ensure a browser Space with this name exists (outside React: the assistant
+ *  setting up a company). Returns its id. Does not change any pane's active Space. */
+export function ensureSpace(name: string): string {
+  const n = name.trim() || "Workspace";
+  const existing = listCache.find((w) => w.name.toLowerCase() === n.toLowerCase());
+  if (existing) return existing.id;
+  const w: Workspace = {
+    id: "ws" + Date.now().toString(36),
+    name: n,
+    color: WS_COLORS[Math.floor(Date.now() / 1000) % WS_COLORS.length],
+    storeId: randStoreId(),
+  };
+  saveList([...listCache, w]);
+  return w.id;
+}
+
 export function useWorkspaces(scope = "a") {
   const workspaces = useSyncExternalStore(
     (f) => {

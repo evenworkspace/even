@@ -1,0 +1,357 @@
+{
+  "id": "interactivebrokers",
+  "name": "Interactive Brokers",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://www.interactivebrokers.com/tradingapi/v1",
+  "docs": "https://www.interactivebrokers.co.uk/webtradingapi",
+  "use_case": "Interactive Brokers Web API for 3rd Party Companies",
+  "domain": "interactivebrokers.com",
+  "aliases": [
+    "financial",
+    "ibkr",
+    "3rd",
+    "party",
+    "web",
+    "interactivebrokers"
+  ],
+  "key_guide": {
+    "url": "https://www.interactivebrokers.co.uk/webtradingapi",
+    "steps": [
+      "Sign in to Interactive Brokers and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_marketdata_exchange_components"
+  },
+  "connect_prompt": "Connect Interactive Brokers to Even: call connect_begin(\"interactivebrokers\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INTERACTIVEBROKERS_API_KEY",
+    "in": "header",
+    "header": "portal",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_accounts",
+      "description": "Brokerage Accounts (GET /accounts)",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "account": {
+          "type": "string",
+          "in": "query",
+          "description": "Account Number"
+        }
+      },
+      "required": [
+        "account"
+      ]
+    },
+    {
+      "name": "post_accounts_account_order_impact",
+      "description": "Return margin impact info",
+      "method": "POST",
+      "path": "/accounts/{account}/order_impact",
+      "body": "json",
+      "params": {
+        "account": {
+          "type": "string",
+          "in": "path",
+          "description": "Account Number"
+        },
+        "Aux Price": {
+          "type": "number",
+          "in": "body",
+          "description": "Required price to support Stop and Stop Limit orders"
+        },
+        "ContractId": {
+          "type": "number",
+          "in": "body",
+          "description": "The internal IB identifier for the trading product specified as an integer (can be obtained in response to /secdef request)"
+        },
+        "Currency": {
+          "type": "string",
+          "in": "body",
+          "description": "The currency in which the FX pair trades (only for InstrumentType=CASH)"
+        },
+        "CustomerOrderId": {
+          "type": "string",
+          "in": "body",
+          "description": "The order ID assigned by the customer."
+        },
+        "InstrumentType": {
+          "type": "string",
+          "in": "body",
+          "description": "The instrument type of the contract"
+        },
+        "ListingExchange": {
+          "type": "string",
+          "in": "body",
+          "description": "The exchange on which the trading product is listed (only for InstrumentType=STK)"
+        },
+        "Order Type": {
+          "type": "number",
+          "in": "body",
+          "description": "Market = '1'"
+        },
+        "Price": {
+          "type": "number",
+          "in": "body",
+          "description": "The order price"
+        },
+        "Quantity": {
+          "type": "number",
+          "in": "body",
+          "description": "The number of units in the order; contracts or shares"
+        },
+        "Side": {
+          "type": "number",
+          "in": "body",
+          "description": "Buy = '1', Sell = '2'"
+        },
+        "Ticker": {
+          "type": "string",
+          "in": "body",
+          "description": "The symbol that identifies the trading product"
+        },
+        "Time in Force": {
+          "type": "number",
+          "in": "body",
+          "description": "Defines order's active lifetime."
+        }
+      },
+      "required": [
+        "account"
+      ]
+    },
+    {
+      "name": "get_accounts_account_orders",
+      "description": "Open Orders (GET /accounts/{account}/orders)",
+      "method": "GET",
+      "path": "/accounts/{account}/orders",
+      "params": {
+        "account": {
+          "type": "string",
+          "in": "path",
+          "description": "Account Number"
+        }
+      },
+      "required": [
+        "account"
+      ]
+    },
+    {
+      "name": "get_accounts_account_trades",
+      "description": "Returns trades in account",
+      "method": "GET",
+      "path": "/accounts/{account}/trades",
+      "body": "json",
+      "params": {
+        "account": {
+          "type": "string",
+          "in": "path",
+          "description": "Account Number"
+        }
+      },
+      "required": [
+        "account"
+      ]
+    },
+    {
+      "name": "get_marketdata_exchange_components",
+      "description": "Exchange Components (GET /marketdata/exchange_components)",
+      "method": "GET",
+      "path": "/marketdata/exchange_components",
+      "params": {}
+    },
+    {
+      "name": "post_oauth_access_token",
+      "description": "Obtain a access token (POST /oauth/access_token)",
+      "method": "POST",
+      "path": "/oauth/access_token",
+      "body": "json",
+      "params": {
+        "oauth_consumer_key": {
+          "type": "string",
+          "in": "body",
+          "description": "The 25-character hexadecimal string that was obtained from Interactive Brokers during the OAuth consumer registration process."
+        },
+        "oauth_nonce": {
+          "type": "string",
+          "in": "body",
+          "description": "A random string uniquely generated for each request."
+        },
+        "oauth_signature": {
+          "type": "string",
+          "in": "body",
+          "description": "The signature for the request generated using the method specified in the oauthsignaturemethod parameter. See section 9 of the OAuth v1.0a specification for m"
+        },
+        "oauth_signature_method": {
+          "type": "string",
+          "in": "body",
+          "description": "The signature method used to sign the request. Currently only 'RSA-SHA256' is supported."
+        },
+        "oauth_timestamp": {
+          "type": "string",
+          "in": "body",
+          "description": "Timestamp expressed in seconds since 1/1/1970 00:00:00 GMT. Must be a positive integer and greater than or equal to any timestamp used in previous requests."
+        },
+        "oauth_token": {
+          "type": "string",
+          "in": "body",
+          "description": "The request token obtained from IB via /requesttoken."
+        },
+        "oauth_verifier": {
+          "type": "string",
+          "in": "body",
+          "description": "The verification code received from IB after the user has granted authorization."
+        }
+      }
+    },
+    {
+      "name": "get_secdef",
+      "description": "Get security definition (GET /secdef)",
+      "method": "GET",
+      "path": "/secdef",
+      "body": "json",
+      "params": {
+        "conid": {
+          "type": "number",
+          "in": "body",
+          "description": "The internal IB identifier for the trading product specified as an integer."
+        },
+        "currency": {
+          "type": "string",
+          "in": "body",
+          "description": "The currency in which the given pair trades."
+        },
+        "exchange": {
+          "type": "string",
+          "in": "body",
+          "description": "The exchange on which the trading product is listed (required for type=STK)."
+        },
+        "symbol": {
+          "type": "string",
+          "in": "body",
+          "description": "The symbol that identifies the trading product."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "The instrument type of the contract (CASH)."
+        }
+      }
+    },
+    {
+      "name": "get_accounts_account_positions",
+      "description": "Account Positions (GET /accounts/{account}/positions)",
+      "method": "GET",
+      "path": "/accounts/{account}/positions",
+      "params": {
+        "account": {
+          "type": "string",
+          "in": "path",
+          "description": "Account Number"
+        }
+      },
+      "required": [
+        "account"
+      ]
+    },
+    {
+      "name": "get_accounts_account_orders_customer_order_id",
+      "description": "Return specific order info",
+      "method": "GET",
+      "path": "/accounts/{account}/orders/{CustomerOrderId}",
+      "params": {
+        "account": {
+          "type": "string",
+          "in": "path",
+          "description": "Account Number"
+        },
+        "CustomerOrderId": {
+          "type": "string",
+          "in": "path",
+          "description": "Customer Order ID"
+        }
+      },
+      "required": [
+        "account",
+        "CustomerOrderId"
+      ]
+    },
+    {
+      "name": "get_marketdata_snapshot",
+      "description": "Market Data Snapshot (GET /marketdata/snapshot)",
+      "method": "GET",
+      "path": "/marketdata/snapshot",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "post_oauth_live_session_token",
+      "description": "Obtain a live session token",
+      "method": "POST",
+      "path": "/oauth/live_session_token",
+      "body": "json",
+      "params": {
+        "diffie_hellman_challenge": {
+          "type": "string",
+          "in": "body",
+          "description": "Challenge value calculated using the Diffie-Hellman prime and generated provided during the registration process. See the \"OAuth at Interactive Brokers\" documen"
+        },
+        "oauth_consumer_key": {
+          "type": "string",
+          "in": "body",
+          "description": "The 25-character hexadecimal string that was obtained from Interactive Brokers during the OAuth consumer registration process."
+        },
+        "oauth_nonce": {
+          "type": "string",
+          "in": "body",
+          "description": "A random string uniquely generated for each request."
+        },
+        "oauth_signature": {
+          "type": "string",
+          "in": "body",
+          "description": "The signature for the request generated using the method specified in the oauthsignaturemethod parameter. See section 9 of the OAuth v1.0a specification for m"
+        },
+        "oauth_signature_method": {
+          "type": "string",
+          "in": "body",
+          "description": "The signature method used to sign the request. Currently only 'RSA-SHA256' is supported."
+        },
+        "oauth_timestamp": {
+          "type": "string",
+          "in": "body",
+          "description": "Timestamp expressed in seconds since 1/1/1970 00:00:00 GMT. Must be a positive integer and greater than or equal to any timestamp used in previous requests."
+        },
+        "oauth_token": {
+          "type": "string",
+          "in": "body",
+          "description": "The request token obtained from IB via /requesttoken."
+        }
+      }
+    },
+    {
+      "name": "get_accounts_account_summary",
+      "description": "Account Values Summary (GET /accounts/{account}/summary)",
+      "method": "GET",
+      "path": "/accounts/{account}/summary",
+      "params": {
+        "account": {
+          "type": "string",
+          "in": "path",
+          "description": "Account Number"
+        }
+      },
+      "required": [
+        "account"
+      ]
+    }
+  ]
+}

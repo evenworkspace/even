@@ -1,0 +1,147 @@
+{
+  "id": "revaddress",
+  "name": "RevAddress",
+  "version": "0.1.0",
+  "category": "Data Validation",
+  "base_url": "https://api.revaddress.com",
+  "docs": "https://revaddress.com/docs/",
+  "use_case": "Standardize US street addresses, look up city and state from ZIP, compare shipping options and service standards, and check API usage.",
+  "domain": "revaddress.com",
+  "aliases": [
+    "address validation",
+    "address standardization",
+    "zip code",
+    "usps",
+    "shipping"
+  ],
+  "key_guide": {
+    "url": "https://revaddress.com/docs/",
+    "steps": [
+      "Sign up for a RevAddress account from the docs page (a free tier is available).",
+      "Create an API key in your account.",
+      "Copy the key, which starts with rv_live_, and paste it into Even."
+    ]
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect RevAddress to Even: call connect_begin(\"revaddress\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REVADDRESS_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "validate_address",
+      "description": "Validate and standardize a US street address and return its congressional and state district data.",
+      "method": "GET",
+      "path": "/api/address/validate",
+      "params": {
+        "streetAddress": {
+          "type": "string",
+          "in": "query",
+          "description": "Street line, for example 1600 Pennsylvania Ave NW."
+        },
+        "secondaryAddress": {
+          "type": "string",
+          "in": "query",
+          "description": "Apartment, suite or unit."
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "City name."
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter state code."
+        },
+        "ZIPCode": {
+          "type": "string",
+          "in": "query",
+          "description": "ZIP code."
+        }
+      },
+      "required": [
+        "streetAddress"
+      ]
+    },
+    {
+      "name": "lookup_city_state",
+      "description": "Look up the city and state for a US ZIP code.",
+      "method": "GET",
+      "path": "/api/address/city-state",
+      "params": {
+        "zip": {
+          "type": "string",
+          "in": "query",
+          "description": "Five-digit US ZIP code."
+        }
+      },
+      "required": [
+        "zip"
+      ]
+    },
+    {
+      "name": "get_shipping_options",
+      "description": "List shipping options and rates between two ZIP codes for a given weight.",
+      "method": "GET",
+      "path": "/api/shipping-options",
+      "params": {
+        "origin_zip": {
+          "type": "string",
+          "in": "query",
+          "description": "Origin ZIP code."
+        },
+        "destination_zip": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination ZIP code."
+        },
+        "weight_oz": {
+          "type": "number",
+          "in": "query",
+          "description": "Package weight in ounces."
+        }
+      },
+      "required": [
+        "origin_zip",
+        "destination_zip",
+        "weight_oz"
+      ]
+    },
+    {
+      "name": "get_service_standards",
+      "description": "Return delivery time standards between two ZIP codes.",
+      "method": "GET",
+      "path": "/api/service-standards",
+      "params": {
+        "origin_zip": {
+          "type": "string",
+          "in": "query",
+          "description": "Origin ZIP code."
+        },
+        "destination_zip": {
+          "type": "string",
+          "in": "query",
+          "description": "Destination ZIP code."
+        }
+      },
+      "required": [
+        "origin_zip",
+        "destination_zip"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Show usage for the current billing period on this API key.",
+      "method": "GET",
+      "path": "/api/my/usage",
+      "params": {}
+    }
+  ]
+}

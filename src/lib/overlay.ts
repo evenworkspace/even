@@ -74,10 +74,23 @@ export function pushOverlay(rect?: OverlayRect | null, freeze = true): OverlayHa
   };
   const handle = release as OverlayHandle;
   handle.update = (r) => {
-    if (!released) {
-      overlays.set(id, { rect: r ?? null, freeze });
-      notify();
-    }
+    if (released) return;
+    // Element-tracking overlays re-measure on EVERY scroll anywhere in the app
+    // (capture listener). An unmoved rect must not trigger a native layout
+    // pass over every browser webview per scroll frame.
+    const cur = overlays.get(id)?.rect ?? null;
+    const next = r ?? null;
+    const same =
+      cur === next ||
+      (!!cur &&
+        !!next &&
+        Math.abs(cur.left - next.left) < 0.5 &&
+        Math.abs(cur.top - next.top) < 0.5 &&
+        Math.abs(cur.right - next.right) < 0.5 &&
+        Math.abs(cur.bottom - next.bottom) < 0.5);
+    if (same) return;
+    overlays.set(id, { rect: next, freeze });
+    notify();
   };
   handle.release = release;
   return handle;

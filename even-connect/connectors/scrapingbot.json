@@ -1,0 +1,197 @@
+{
+  "id": "scrapingbot",
+  "name": "ScrapingBot",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://scrapingbot.io/api/v1",
+  "docs": "https://scrapingbot.io/docs",
+  "use_case": "Scrape rendered web pages and pull structured TikTok, Instagram, Google, Amazon and ChatGPT data as JSON.",
+  "domain": "scrapingbot.io",
+  "aliases": [
+    "web scraping",
+    "tiktok",
+    "instagram",
+    "google search",
+    "amazon"
+  ],
+  "key_guide": {
+    "url": "https://scrapingbot.io/dashboard",
+    "steps": [
+      "Create a free ScrapingBot account to get 100 free credits.",
+      "Copy your API key from the dashboard.",
+      "Send the key in the x-api-key header of every request."
+    ],
+    "key_hint": "ScrapingBot API key from your dashboard"
+  },
+  "connect_prompt": "Connect ScrapingBot to Even: call connect_begin(\"scrapingbot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCRAPINGBOT_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape_page",
+      "description": "Scrape any public web page and return its HTML as JSON, with optional JavaScript rendering.",
+      "method": "GET",
+      "path": "/scrape",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The page URL to scrape."
+        },
+        "render_js": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Load the page in a real browser and run JavaScript (default false)."
+        },
+        "premium_proxy": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Route the request through residential IPs (default false)."
+        },
+        "screenshot": {
+          "type": "string",
+          "in": "query",
+          "description": "Return a base64 PNG: true or full_page."
+        },
+        "ai_query": {
+          "type": "string",
+          "in": "query",
+          "description": "Plain-English description of the data to extract into ai_result."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_job",
+      "description": "Fetch the result of a previous scrape job by its job_id, kept for 24 hours.",
+      "method": "GET",
+      "path": "/job/{job_id}",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The job_id returned by a scrape request."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "tiktok",
+      "description": "Fetch TikTok videos, profiles, posts, sounds, comments and search results as JSON.",
+      "method": "POST",
+      "path": "/tiktok",
+      "body": "json",
+      "params": {
+        "endpoint": {
+          "type": "string",
+          "in": "body",
+          "description": "TikTok endpoint such as /user/info, /user/posts, /music/posts, /comment/list."
+        },
+        "params": {
+          "type": "object",
+          "in": "body",
+          "description": "Endpoint-specific parameters, e.g. {\"unique_id\": \"tiktok\"}."
+        }
+      },
+      "required": [
+        "endpoint",
+        "params"
+      ]
+    },
+    {
+      "name": "instagram",
+      "description": "Fetch Instagram profiles, posts, reels, comments and search results as JSON.",
+      "method": "POST",
+      "path": "/instagram",
+      "body": "json",
+      "params": {
+        "endpoint": {
+          "type": "string",
+          "in": "body",
+          "description": "Instagram endpoint such as /user/by_username, /medias/by_user_id, /search/users_by_keyword."
+        },
+        "params": {
+          "type": "object",
+          "in": "body",
+          "description": "Endpoint-specific parameters, e.g. {\"username\": \"instagram\"}."
+        }
+      },
+      "required": [
+        "endpoint",
+        "params"
+      ]
+    },
+    {
+      "name": "google",
+      "description": "Fetch Google web, images, videos, news, shopping, places, maps and reviews as JSON.",
+      "method": "POST",
+      "path": "/google",
+      "body": "json",
+      "params": {
+        "endpoint": {
+          "type": "string",
+          "in": "body",
+          "description": "Google endpoint such as /search, /images, /videos, /news, /maps, /reviews."
+        },
+        "params": {
+          "type": "object",
+          "in": "body",
+          "description": "Endpoint-specific parameters, e.g. {\"q\": \"espresso machine\", \"gl\": \"us\"}."
+        }
+      },
+      "required": [
+        "endpoint",
+        "params"
+      ]
+    },
+    {
+      "name": "amazon",
+      "description": "Fetch Amazon search results, product details, rankings, sellers and deals as JSON.",
+      "method": "POST",
+      "path": "/amazon",
+      "body": "json",
+      "params": {
+        "endpoint": {
+          "type": "string",
+          "in": "body",
+          "description": "Amazon endpoint such as /search or /product-details."
+        },
+        "params": {
+          "type": "object",
+          "in": "body",
+          "description": "Endpoint-specific parameters, e.g. {\"q\": \"espresso machine\"}."
+        }
+      },
+      "required": [
+        "endpoint",
+        "params"
+      ]
+    },
+    {
+      "name": "chatgpt",
+      "description": "Send a prompt to ChatGPT and get the answer back as text.",
+      "method": "POST",
+      "path": "/chatgpt",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "The prompt to send to ChatGPT."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    }
+  ]
+}

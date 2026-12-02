@@ -1,0 +1,142 @@
+{
+  "id": "kinopipe",
+  "name": "KinoPipe",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://kinopipe.com/api/v1",
+  "docs": "https://kinopipe.com/docs",
+  "use_case": "Upload source video, run typed hosted editing tools such as trim, resize and merge, and poll the resulting jobs for agents and automation.",
+  "domain": "kinopipe.com",
+  "aliases": [
+    "video editing",
+    "video processing",
+    "trim video",
+    "resize video",
+    "video pipeline"
+  ],
+  "key_guide": {
+    "url": "https://kinopipe.com/signup",
+    "steps": [
+      "Create a free account at kinopipe.com, or sign in.",
+      "Create a server-side API key. The raw key is shown only once, so copy it immediately.",
+      "Paste the key here. Keys start with kp_live_."
+    ],
+    "key_hint": "kp_live_... (KinoPipe API key)"
+  },
+  "connect_prompt": "Connect KinoPipe to Even: call connect_begin(\"kinopipe\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KINOPIPE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_upload",
+      "description": "Create a signed upload target for a source video file of up to 300 MB.",
+      "method": "POST",
+      "path": "/uploads",
+      "body": "json",
+      "params": {
+        "filename": {
+          "type": "string",
+          "in": "body",
+          "description": "File name, for example source.mp4."
+        },
+        "contentType": {
+          "type": "string",
+          "in": "body",
+          "description": "MIME type, for example video/mp4."
+        },
+        "byteSize": {
+          "type": "number",
+          "in": "body",
+          "description": "File size in bytes, maximum 300 MB."
+        }
+      },
+      "required": [
+        "filename",
+        "contentType",
+        "byteSize"
+      ]
+    },
+    {
+      "name": "create_job",
+      "description": "Create an editing job from input media and an ordered list of operations such as trim or resize.",
+      "method": "POST",
+      "path": "/jobs",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Job name."
+        },
+        "inputs": {
+          "type": "array",
+          "in": "body",
+          "description": "Input items with id, url and optional filename. The first input is named main."
+        },
+        "operations": {
+          "type": "array",
+          "in": "body",
+          "description": "Ordered operations, each with a type and type-specific fields."
+        },
+        "output": {
+          "type": "object",
+          "in": "body",
+          "description": "Output settings: format and quality."
+        }
+      },
+      "required": [
+        "inputs",
+        "operations",
+        "output"
+      ]
+    },
+    {
+      "name": "get_job",
+      "description": "Get the status of an editing job. Poll until status is succeeded or failed.",
+      "method": "GET",
+      "path": "/jobs/{jobId}",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id returned by create_job."
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "run_tool",
+      "description": "Run a prebuilt editing tool such as trim-video, resize-video or merge-videos on named inputs.",
+      "method": "POST",
+      "path": "/tools/{slug}",
+      "body": "json",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Tool identifier, for example trim-video."
+        },
+        "inputs": {
+          "type": "array",
+          "in": "body",
+          "description": "Named inputs, such as main."
+        },
+        "options": {
+          "type": "object",
+          "in": "body",
+          "description": "Tool-specific options, such as start, end or aspect_ratio."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    }
+  ]
+}

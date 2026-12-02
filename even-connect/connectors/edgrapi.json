@@ -1,0 +1,135 @@
+{
+  "id": "edgrapi",
+  "name": "EDGRAPI",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://api.edgrapi.com",
+  "docs": "https://edgrapi.com/docs",
+  "use_case": "Read US government data as JSON: insider trades, fundamentals, ratios, SEC filings, 8-K events and 13F holdings for a ticker or fund.",
+  "domain": "edgrapi.com",
+  "aliases": [
+    "sec filings",
+    "edgar",
+    "insider trades",
+    "fundamentals",
+    "13f"
+  ],
+  "key_guide": {
+    "url": "https://edgrapi.com/docs",
+    "steps": [
+      "Open the EDGRAPI docs and sign up for an account.",
+      "Create an API key from your account.",
+      "Copy the key. It is sent in the X-API-KEY header."
+    ]
+  },
+  "connect_prompt": "Connect EDGRAPI to Even: call connect_begin(\"edgrapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EDGRAPI_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_insider_trades",
+      "description": "Get recent insider trades (Form 4) for a company ticker.",
+      "method": "GET",
+      "path": "/v1/insider/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Stock ticker, for example AAPL."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_fundamentals",
+      "description": "Get financial statements for a company ticker by period.",
+      "method": "GET",
+      "path": "/v1/fundamentals/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Stock ticker."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "Reporting period, for example annual."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of periods to return."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_ratios",
+      "description": "Get margin, ROE, ROA, leverage and liquidity ratios for a company ticker.",
+      "method": "GET",
+      "path": "/v1/ratios/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Stock ticker."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_filings",
+      "description": "List recent SEC filings for a company ticker, optionally one form type.",
+      "method": "GET",
+      "path": "/v1/filings/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Stock ticker."
+        },
+        "form": {
+          "type": "string",
+          "in": "query",
+          "description": "Form type filter, for example 10-K."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "get_material_events",
+      "description": "Get 8-K material events for a company ticker, optionally only notable ones.",
+      "method": "GET",
+      "path": "/v1/events/{ticker}",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "path",
+          "description": "Stock ticker."
+        },
+        "notable": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return only notable events."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    }
+  ]
+}

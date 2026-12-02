@@ -1,1003 +1,1293 @@
-//! Even Memory — the Even Graph store (WP1).
+//! Even Memory (v2): the memory of the user's executive assistant.
 //!
-//! Local, on-device memory of the user's work in Even, per the design doc
-//! (`docs/even-memory-design.md`) and build-plan contracts C1/C2/C3
-//! (`docs/even-memory-build-plan.md`). This module is the storage spine:
+//! Replaces the old capture-everything graph. The design is "remember little,
+//! remember right, recall well" (docs/even-ea-design.md section 4):
 //!
-//!   - [`db`] — WAL SQLite store at `~/.even/memory/graph.db`, ordered
-//!     incremental `user_version` migrations, every C2 table + the
-//!     `episodes_fts` FTS5 index.
-//!   - [`corrections`] — J4: correction pairs become `agent_behavior` entities
-//!     and, at a threshold, staged skill offers (never auto-applied).
-//!   - [`crypt`] — encryption at rest: the OS-keychain data key that SQLCipher
-//!     uses to encrypt the whole `graph.db` file (WP10, rebuilt in WP17).
-//!   - [`spool`] — drains `~/.even/memory/spool/*.jsonl` C1 events
-//!     (validate, dedupe by hash per source+origin, insert, delete consumed
-//!     files).
-//!   - [`redact`] — the Rust twin of `src/lib/redact.ts` +
-//!     `recorderCore.ts` secret patterns, applied defensively at ingest.
-//!   - [`retention`] — per-source retention sweeps + the C2 deletion cascade.
-//!   - [`export`] — the "yours forever" export (design principle 7): the whole
-//!     graph streamed out to a folder of plain markdown + JSONL.
+//! * **facts**: short sentences about the user, their people, companies,
+//!   preferences, commitments and procedures. Each has a source and a status.
+//! * **episodes**: the EA conversation log, searchable, so "what did we decide
+//!   about X" works.
+//! * **journal**: the EA's own working notes (open loops, promises, baselines).
 //!
-//! `memory::start` runs the ingester + sweeper on a background thread from
-//! `.setup`. The `memory_status` / `memory_settings_get` / `memory_settings_set`
-//! / `memory_wipe` commands are the WP1 slice of the C3 surface trio; retrieval,
-//! the `even-graph` MCP server, grants and audit wiring land in WP7/WP8.
+//! Poisoning defense is mechanical: a fact claimed as `source=user` must quote
+//! words that really appear in one of the user's recent messages, and must be
+//! about those words. Anything else (`observed`, `assistant`, or an ungrounded
+//! claim) is stored `pending` and is never recalled until the user confirms it.
+//!
+//! Storage is one SQLCipher file at `~/.even/memory/even-memory.db`, keyed by a
+//! 32-byte random key held in the OS keychain.
 
-pub(crate) mod cleanup;
-pub(crate) mod corrections;
-pub(crate) mod crypt;
-pub(crate) mod db;
-pub(crate) mod export;
-pub(crate) mod extract;
-#[cfg(test)]
-mod journeys;
-pub(crate) mod pipeline;
-pub(crate) mod query;
-pub(crate) mod redact;
-pub(crate) mod retention;
-pub(crate) mod spool;
-pub(crate) mod sync;
-
-use std::sync::atomic::{AtomicU64, Ordering};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use zeroize::Zeroizing;
 
-use serde::Serialize;
-use serde_json::{json, Value};
-use tauri::AppHandle;
+#[cfg(test)]
+mod eval;
 
-/// Serialises the DB write paths (background ingester, pipeline scheduler,
-/// settings writes, wipe) so they never interleave across connections,
-/// mirroring the todos.rs pattern.
-pub(crate) fn write_lock() -> &'static Mutex<()> {
-    static L: OnceLock<Mutex<()>> = OnceLock::new();
-    L.get_or_init(|| Mutex::new(()))
+pub const KINDS: &[&str] = &[
+    "profile",
+    "preference",
+    "person",
+    "company",
+    "project",
+    "commitment",
+    "procedure",
+    "note",
+];
+const SOURCES: &[&str] = &["user", "assistant", "observed"];
+/// How many of the user's latest messages a `source=user` quote may come from.
+const GROUNDING_WINDOW: usize = 30;
+const JOURNAL_CAP: usize = 12_000;
+const FACT_MAX: usize = 600;
+
+// ---------------------------------------------------------------------------
+// types
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Fact {
+    pub id: String,
+    pub text: String,
+    pub kind: String,
+    pub subject: String,
+    pub scope: String,
+    pub source: String,
+    pub status: String,
+    pub quote: String,
+    pub created_ms: i64,
+    pub updated_ms: i64,
+    pub last_used_ms: i64,
+    pub uses: i64,
+    pub pinned: bool,
+    /// When it happens or is due (unix ms); 0 = timeless.
+    pub due_ms: i64,
+    /// A past event the assistant has already asked about.
+    pub followed_up: bool,
 }
 
-/// Episode ids look like `ep_<hex-ms>-<seq>` (the design doc's `ep_…`).
-pub(crate) fn mint_episode_id() -> String {
-    static SEQ: AtomicU64 = AtomicU64::new(0);
-    let n = SEQ.fetch_add(1, Ordering::Relaxed);
-    format!("ep_{:x}-{:x}", now_ms(), n)
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Episode {
+    pub id: i64,
+    pub ts_ms: i64,
+    pub channel: String,
+    pub role: String,
+    pub text: String,
 }
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NewFact {
+    pub text: String,
+    pub kind: String,
+    pub subject: String,
+    pub scope: String,
+    pub source: String,
+    pub quote: String,
+    pub pinned: bool,
+    /// Id of an existing fact this one supersedes (it is retired).
+    pub replaces: Option<String>,
+    /// When it happens or is due: "YYYY-MM-DD HH:MM" local, a date, or ISO with offset.
+    pub due: String,
+    pub due_ms: Option<i64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Remembered {
+    pub id: String,
+    pub status: String,
+    /// added | updated | exists | pending
+    pub action: String,
+    pub note: String,
+}
+
+#[derive(Clone, Debug, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Recall {
+    pub pinned: Vec<Fact>,
+    pub facts: Vec<Fact>,
+    pub episodes: Vec<Episode>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stats {
+    pub active: i64,
+    pub pending: i64,
+    pub retired: i64,
+    pub past: i64,
+    pub episodes: i64,
+    pub journal_chars: i64,
+    pub path: String,
+    pub encrypted: bool,
+}
+
+// ---------------------------------------------------------------------------
+// paths, key, open
+// ---------------------------------------------------------------------------
+
+fn home() -> PathBuf {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/"))
+}
+
+pub fn dir() -> PathBuf {
+    home().join(".even").join("memory")
+}
+
+pub fn db_path() -> PathBuf {
+    dir().join("even-memory.db")
+}
+
+const KEYCHAIN_SERVICE: &str = "even-memory";
+const KEYCHAIN_ACCOUNT: &str = "store-v2";
+
+fn key_cache() -> &'static Mutex<Option<Zeroizing<Vec<u8>>>> {
+    static C: OnceLock<Mutex<Option<Zeroizing<Vec<u8>>>>> = OnceLock::new();
+    C.get_or_init(|| Mutex::new(None))
+}
+
+/// Key file used only when the OS keychain is unavailable (a headless Linux
+/// server without a Secret Service, a sandboxed test HOME). 0600, next to the
+/// database. Weaker than the keychain and said so in the Memory view.
+fn key_file() -> PathBuf {
+    dir().join(".key")
+}
+
+fn write_key_file(k: &[u8]) -> Result<(), String> {
+    std::fs::create_dir_all(dir()).map_err(|e| e.to_string())?;
+    let p = key_file();
+    std::fs::write(&p, hex(k).as_bytes()).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600));
+    }
+    Ok(())
+}
+
+fn read_key_file() -> Option<Zeroizing<Vec<u8>>> {
+    let s = std::fs::read_to_string(key_file()).ok()?;
+    let s = s.trim();
+    if s.len() != 64 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(32);
+    for i in (0..64).step_by(2) {
+        out.push(u8::from_str_radix(&s[i..i + 2], 16).ok()?);
+    }
+    Some(Zeroizing::new(out))
+}
+
+fn hex(k: &[u8]) -> Zeroizing<String> {
+    let mut s = String::with_capacity(k.len() * 2);
+    for b in k {
+        s.push_str(&format!("{b:02x}"));
+    }
+    Zeroizing::new(s)
+}
+
+/// The data key: keychain first, then the fallback key file, else a fresh key
+/// (stored in the keychain, or the key file when the keychain refuses).
+fn data_key() -> Result<Zeroizing<Vec<u8>>, String> {
+    use crate::even_agents::secrets::{KeychainStore, OsKeychain, SecretError};
+    let mut g = key_cache().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(k) = g.as_ref() {
+        return Ok(k.clone());
+    }
+    if let Some(k) = read_key_file() {
+        *g = Some(k.clone());
+        return Ok(k);
+    }
+    let from_chain = if std::env::var_os("EVEN_MEMORY_NO_KEYCHAIN").is_some() {
+        Err(SecretError::Backend("keychain disabled".into()))
+    } else {
+        OsKeychain.get(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
+    };
+    let key = match from_chain {
+        Ok(k) if k.len() == 32 => k,
+        Ok(_) => return Err("memory key in the keychain has the wrong length".into()),
+        Err(SecretError::NotFound(_)) if !db_path().exists() => {
+            let mut b = vec![0u8; 32];
+            getrandom::getrandom(&mut b).map_err(|e| format!("getrandom: {e}"))?;
+            let k = Zeroizing::new(b);
+            if OsKeychain.set(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, &k).is_err() {
+                write_key_file(&k)?;
+            }
+            k
+        }
+        Err(SecretError::NotFound(_)) => {
+            return Err(format!(
+                "Even Memory is encrypted but its key is missing from the keychain \
+                 (service {KEYCHAIN_SERVICE}, account {KEYCHAIN_ACCOUNT}). Wipe memory to start over."
+            ))
+        }
+        Err(_) if !db_path().exists() => {
+            // No keychain on this machine: use the key file.
+            let mut b = vec![0u8; 32];
+            getrandom::getrandom(&mut b).map_err(|e| format!("getrandom: {e}"))?;
+            let k = Zeroizing::new(b);
+            write_key_file(&k)?;
+            k
+        }
+        Err(e) => return Err(format!("memory key unavailable: {e}")),
+    };
+    *g = Some(key.clone());
+    Ok(key)
+}
+
+/// Open the user's memory (encrypted, migrated).
+pub fn open() -> Result<Connection, String> {
+    let key = data_key()?;
+    open_at(&db_path(), Some(&key))
+}
+
+/// Open a memory database at `path`. `key` None = plaintext (tests only).
+pub fn open_at(path: &Path, key: Option<&[u8]>) -> Result<Connection, String> {
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(|e| format!("create {}: {e}", d.display()))?;
+    }
+    let conn = Connection::open(path).map_err(|e| e.to_string())?;
+    if let Some(k) = key {
+        let h = hex(k);
+        conn.execute_batch(&format!("PRAGMA key = \"x'{}'\";", h.as_str()))
+            .map_err(|e| e.to_string())?;
+    }
+    conn.busy_timeout(std::time::Duration::from_millis(5000))
+        .map_err(|e| e.to_string())?;
+    conn.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get::<_, i64>(0))
+        .map_err(|e| format!("cannot open Even Memory (wrong key or corrupt file): {e}"))?;
+    conn.pragma_update(None, "journal_mode", "WAL").map_err(|e| e.to_string())?;
+    migrate(&conn)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    Ok(conn)
+}
+
+fn migrate(conn: &Connection) -> Result<(), String> {
+    migrate_base(conn)?;
+    // v2: dated facts (events, deadlines) and their follow-up.
+    let cols: Vec<String> = conn
+        .prepare("PRAGMA table_info(facts)")
+        .and_then(|mut st| st.query_map([], |r| r.get::<_, String>(1))?.collect())
+        .map_err(|e| e.to_string())?;
+    if !cols.iter().any(|c| c == "due_ms") {
+        conn.execute_batch(
+            "ALTER TABLE facts ADD COLUMN due_ms INTEGER NOT NULL DEFAULT 0;
+             ALTER TABLE facts ADD COLUMN followed_up INTEGER NOT NULL DEFAULT 0;
+             CREATE INDEX IF NOT EXISTS facts_due ON facts(status, due_ms);",
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn migrate_base(conn: &Connection) -> Result<(), String> {
+    conn.execute_batch(
+        r#"
+CREATE TABLE IF NOT EXISTS facts(
+  id TEXT PRIMARY KEY,
+  text TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  subject TEXT NOT NULL DEFAULT '',
+  scope TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL,
+  status TEXT NOT NULL,
+  quote TEXT NOT NULL DEFAULT '',
+  created_ms INTEGER NOT NULL,
+  updated_ms INTEGER NOT NULL,
+  last_used_ms INTEGER NOT NULL DEFAULT 0,
+  uses INTEGER NOT NULL DEFAULT 0,
+  pinned INTEGER NOT NULL DEFAULT 0,
+  replaced_by TEXT
+);
+CREATE INDEX IF NOT EXISTS facts_status ON facts(status, kind);
+CREATE VIRTUAL TABLE IF NOT EXISTS facts_fts USING fts5(
+  text, subject, content='facts', content_rowid='rowid', tokenize='porter unicode61'
+);
+CREATE TRIGGER IF NOT EXISTS facts_ai AFTER INSERT ON facts BEGIN
+  INSERT INTO facts_fts(rowid, text, subject) VALUES (new.rowid, new.text, new.subject);
+END;
+CREATE TRIGGER IF NOT EXISTS facts_ad AFTER DELETE ON facts BEGIN
+  INSERT INTO facts_fts(facts_fts, rowid, text, subject) VALUES ('delete', old.rowid, old.text, old.subject);
+END;
+CREATE TRIGGER IF NOT EXISTS facts_au AFTER UPDATE OF text, subject ON facts BEGIN
+  INSERT INTO facts_fts(facts_fts, rowid, text, subject) VALUES ('delete', old.rowid, old.text, old.subject);
+  INSERT INTO facts_fts(rowid, text, subject) VALUES (new.rowid, new.text, new.subject);
+END;
+
+CREATE TABLE IF NOT EXISTS episodes(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts_ms INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  role TEXT NOT NULL,
+  text TEXT NOT NULL
+);
+CREATE VIRTUAL TABLE IF NOT EXISTS episodes_fts USING fts5(
+  text, content='episodes', content_rowid='id', tokenize='porter unicode61'
+);
+CREATE TRIGGER IF NOT EXISTS episodes_ai AFTER INSERT ON episodes BEGIN
+  INSERT INTO episodes_fts(rowid, text) VALUES (new.id, new.text);
+END;
+CREATE TRIGGER IF NOT EXISTS episodes_ad AFTER DELETE ON episodes BEGIN
+  INSERT INTO episodes_fts(episodes_fts, rowid, text) VALUES ('delete', old.id, old.text);
+END;
+
+CREATE TABLE IF NOT EXISTS journal(
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  text TEXT NOT NULL,
+  updated_ms INTEGER NOT NULL
+);
+"#,
+    )
+    .map_err(|e| e.to_string())
+}
+
+// ---------------------------------------------------------------------------
+// text helpers
+// ---------------------------------------------------------------------------
 
 pub(crate) fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0)
 }
 
-// ---------- background worker ----------
-
-/// Managed-policy gate for the memory worker. False when a fleet admin set
-/// `memory_disabled`; [`start`] then refuses to run ingest, retention, or the
-/// pipeline (and skips the capture-source projection so capture stays off).
-/// Existing data is left untouched. Extracted so the gate is unit-testable.
-pub(crate) fn memory_policy_gate(policy: &crate::policy::Policy) -> bool {
-    !policy.memory_disabled
-}
-
-/// Start the background memory worker: drains the spool, runs retention
-/// sweeps, and (every 5 min) runs one graph-pipeline batch when enabled.
-/// Called once from `.setup`, mirroring `bridge::start`. Best-effort: any
-/// failure is logged and retried next loop.
-pub fn start(_app: AppHandle) {
-    if !memory_policy_gate(crate::policy::get()) {
-        eprintln!("[memory] disabled by managed policy (memory_disabled); ingest/pipeline not started");
-        return;
+fn new_id() -> String {
+    let mut b = [0u8; 8];
+    let _ = getrandom::getrandom(&mut b);
+    let mut s = String::from("f_");
+    for x in b {
+        s.push_str(&format!("{x:02x}"));
     }
-    std::thread::spawn(|| {
-        // Reflect the settings table into the producers' settings.json once at
-        // boot, so the capture gate matches the table even if the file was
-        // deleted or edited while Even was closed.
-        {
-            let _g = write_lock().lock().unwrap_or_else(|e| e.into_inner());
-            match db::open() {
-                Ok(conn) => {
-                    if let Err(e) = project_capture_json(&conn) {
-                        eprintln!("[memory] settings projection failed: {e}");
-                    }
+    s
+}
+
+const STOP: &[&str] = &[
+    "a", "an", "the", "and", "or", "but", "if", "of", "to", "in", "on", "at", "for", "with", "by",
+    "from", "as", "is", "are", "was", "were", "be", "been", "being", "it", "its", "this", "that",
+    "these", "those", "i", "me", "my", "mine", "we", "our", "us", "you", "your", "he", "she",
+    "him", "her", "his", "they", "them", "their", "what", "which", "who", "whom", "when",
+    "where", "why", "how", "do", "does", "did", "done", "have", "has", "had", "will", "would",
+    "should", "can", "could", "may", "might", "must", "shall", "about", "into", "over", "than",
+    "then", "so", "not", "no", "yes", "just", "also", "very", "too", "all", "any", "some",
+    "there", "here", "up", "out", "again", "user", "users", "s", "t", "am", "pm", "please",
+    "know", "remember", "tell", "said", "says", "say", "like", "want", "wants", "get", "got",
+    "now", "always", "never", "one", "thing", "things", "ok", "okay",
+];
+
+fn is_stop(w: &str) -> bool {
+    STOP.contains(&w)
+}
+
+/// Crude, deterministic stemmer for overlap checks (FTS5 does its own porter).
+fn stem(w: &str) -> String {
+    let w = w.to_lowercase();
+    for suf in ["ings", "ing", "edly", "ed", "ies", "es", "s", "ly"] {
+        if w.len() > suf.len() + 3 && w.ends_with(suf) {
+            let base = &w[..w.len() - suf.len()];
+            return if suf == "ies" { format!("{base}y") } else { base.to_string() };
+        }
+    }
+    w
+}
+
+fn words(s: &str) -> Vec<String> {
+    s.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(|w| w.to_lowercase())
+        .collect()
+}
+
+/// Content stems of a text: lowercase words minus stopwords, stemmed.
+fn stems(s: &str) -> HashSet<String> {
+    words(s)
+        .into_iter()
+        .filter(|w| !is_stop(w) && (w.len() > 1 || w.chars().all(|c| c.is_ascii_digit())))
+        .map(|w| stem(&w))
+        .collect()
+}
+
+fn norm(s: &str) -> String {
+    words(s).join(" ")
+}
+
+/// Synonym groups for query expansion. Lexical recall over short sentences is
+/// strong when the vocabulary gap is bridged for the everyday words people use
+/// interchangeably about their own lives and work.
+const SYNONYMS: &[&[&str]] = &[
+    &["wife", "husband", "spouse", "partner"],
+    &["kid", "kids", "child", "children", "son", "daughter"],
+    &["boss", "manager", "supervisor"],
+    &["email", "emails", "mail", "inbox", "gmail"],
+    &["meeting", "meetings", "call", "calls", "sync", "standup"],
+    &["invoice", "invoices", "bill", "billing", "payment", "payments", "pay", "paid"],
+    &["company", "companies", "business", "startup", "firm", "org", "organization"],
+    &["birthday", "born", "birth"],
+    &["phone", "number", "mobile", "cell"],
+    &["address", "live", "lives", "home", "house"],
+    &["flight", "flights", "fly", "flies", "flying", "travel", "trip", "airline", "airlines", "airways"],
+    &["doctor", "dentist", "clinic", "appointment"],
+    &["coffee", "drink", "tea"],
+    &["food", "eat", "diet", "vegetarian", "vegan", "allergic", "allergy"],
+    &["favorite", "favourite", "prefer", "prefers", "preference", "like", "likes"],
+    &["hate", "hates", "dislike", "dislikes", "avoid"],
+    &["morning", "mornings", "early", "wake"],
+    &["night", "evening", "late"],
+    &["deadline", "due", "launch", "ship", "release"],
+    &["customer", "customers", "client", "clients", "account"],
+    &["cofounder", "co-founder", "founder", "partner"],
+    &["accountant", "bookkeeper", "finance", "accounting", "tax", "taxes", "vat", "itax", "kra", "irs"],
+    &["lawyer", "legal", "attorney", "contract", "contracts"],
+    &["investor", "investors", "funding", "raise", "vc", "fundraising"],
+    &["hire", "hiring", "recruit", "recruiting", "candidate"],
+    &["marketing", "growth", "ads", "campaign", "seo"],
+    &["password", "login", "credentials", "account"],
+    &["gym", "workout", "exercise", "training", "fitness"],
+    &["car", "vehicle", "drive"],
+    &["bank", "banking", "account"],
+    &["timezone", "time", "zone", "tz"],
+    &["write", "writing", "tone", "style", "voice"],
+    &["short", "brief", "concise"],
+    &["long", "detailed", "thorough"],
+];
+
+fn expand(stem_or_word: &str) -> Vec<String> {
+    let mut out = vec![stem_or_word.to_string()];
+    for g in SYNONYMS {
+        if g.iter().any(|w| *w == stem_or_word || stem(w) == stem_or_word) {
+            for w in *g {
+                let w = w.replace('-', "");
+                if !out.contains(&w) {
+                    out.push(w);
                 }
-                Err(e) => eprintln!("[memory] db open failed: {e}"),
             }
         }
-        loop {
-            let _g = write_lock().lock().unwrap_or_else(|e| e.into_inner());
-            match db::open() {
-                Ok(conn) => {
-                    match spool::ingest_spool(&conn) {
-                        Ok(r) => {
-                            if r.inserted + r.duplicates + r.malformed + r.files_consumed > 0 {
-                                eprintln!("[memory] ingest: {r:?}");
-                            }
-                            *last_ingest().lock().unwrap_or_else(|e| e.into_inner()) = IngestStats {
-                                at_ms: now_ms(),
-                                files_consumed: r.files_consumed,
-                                inserted: r.inserted,
-                                duplicates: r.duplicates,
-                                malformed: r.malformed,
-                            };
-                        }
-                        Err(e) => eprintln!("[memory] ingest error: {e}"),
-                    }
-                    match retention::sweep_retention(&conn) {
-                        Ok(r) => {
-                            if r.episodes_deleted + r.facts_deleted + r.fact_sources_deleted > 0 {
-                                eprintln!("[memory] sweep: {r:?}");
-                            }
-                            *last_sweep().lock().unwrap_or_else(|e| e.into_inner()) = SweepStats {
-                                at_ms: now_ms(),
-                                episodes_deleted: r.episodes_deleted,
-                                facts_deleted: r.facts_deleted,
-                                fact_sources_deleted: r.fact_sources_deleted,
-                            };
-                        }
-                        Err(e) => eprintln!("[memory] sweep error: {e}"),
-                    }
-                }
-                Err(e) => eprintln!("[memory] db open failed: {e}"),
-            }
-            drop(_g);
-            std::thread::sleep(Duration::from_secs(5));
+    }
+    out
+}
+
+/// An FTS5 MATCH expression: OR of every content word (and its synonyms),
+/// each quoted so user text can never inject FTS syntax.
+fn fts_query(q: &str) -> Option<String> {
+    let mut terms: Vec<String> = Vec::new();
+    let ws = words(q);
+    // Adjacent pairs joined ("work out" -> "workout", "e mail" -> "email"):
+    // people write compounds both ways, and only the joined form is a word.
+    let joined: Vec<String> = ws.windows(2).map(|p| format!("{}{}", p[0], p[1])).collect();
+    for w in ws.into_iter().chain(joined.into_iter().filter(|j| SYNONYMS.iter().any(|g| g.contains(&j.as_str())))) {
+        if is_stop(&w) {
+            continue;
         }
-    });
-    // WP5: the graph pipeline. Slower cadence (5 min) than ingest — it is a
-    // consolidation pass, never per-keystroke (design §3).
-    std::thread::spawn(pipeline::scheduler_loop);
-    // WP19: encrypted multi-device sync. Its own thread so a slow or hanging
-    // server delays only sync, never ingest or consolidation. It does nothing
-    // at all until the user turns `sync.enabled` on AND signs in.
-    std::thread::spawn(sync::scheduler_loop);
+        for t in expand(&w).into_iter().chain(std::iter::once(stem(&w))) {
+            let t: String = t.chars().filter(|c| c.is_alphanumeric()).collect();
+            if !t.is_empty() && !terms.contains(&t) {
+                terms.push(t);
+            }
+        }
+    }
+    if terms.is_empty() {
+        None
+    } else {
+        Some(terms.iter().map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(" OR "))
+    }
 }
 
-// ---------- observable state ----------
-
-#[derive(Clone, Default, Serialize)]
-pub(crate) struct IngestStats {
-    pub at_ms: i64,
-    pub files_consumed: u64,
-    pub inserted: u64,
-    pub duplicates: u64,
-    pub malformed: u64,
-}
-
-#[derive(Clone, Default, Serialize)]
-pub(crate) struct SweepStats {
-    pub at_ms: i64,
-    pub episodes_deleted: u64,
-    pub facts_deleted: u64,
-    pub fact_sources_deleted: u64,
-}
-
-fn last_ingest() -> &'static Mutex<IngestStats> {
-    static S: OnceLock<Mutex<IngestStats>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(IngestStats::default()))
-}
-
-fn last_sweep() -> &'static Mutex<SweepStats> {
-    static S: OnceLock<Mutex<SweepStats>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(SweepStats::default()))
-}
-
-// ---------- C3 commands (WP1 slice) ----------
-
-#[derive(Serialize)]
-pub struct MemoryStatus {
-    pub db_path: String,
-    /// Size of the database file on disk, for the "on disk" figure in the UI.
-    pub db_bytes: u64,
-    pub schema_version: u32,
-    pub counts: Value,
-    pub last_ingest: IngestStats,
-    pub last_sweep: SweepStats,
-    pub spool_pending_files: u64,
-}
-
-/// Mark every episode unprocessed so the pipeline distils them again.
-///
-/// Facts are derived data: the episodes are the record. So when extraction
-/// improves, or when facts are lost while their episodes survive, the honest
-/// repair is to re-derive rather than to mourn. Returns how many episodes were
-/// queued; the pipeline picks them up on its next idle pass.
-#[tauri::command]
-pub fn memory_reprocess() -> Result<Value, String> {
-    let _g = write_lock().lock().unwrap_or_else(|e| e.into_inner());
-    let conn = db::open()?;
-    let queued = conn
-        .execute("UPDATE episodes SET processed = 0 WHERE processed = 1", [])
-        .map_err(|e| format!("reprocess: {e}"))?;
-    Ok(json!({ "ok": true, "episodes_queued": queued }))
-}
-
-#[tauri::command]
-pub fn memory_status() -> Result<MemoryStatus, String> {
-    let conn = db::open()?;
-    Ok(MemoryStatus {
-        db_path: db::db_path().display().to_string(),
-        db_bytes: std::fs::metadata(db::db_path()).map(|m| m.len()).unwrap_or(0),
-        schema_version: db::current_version(&conn).unwrap_or(0),
-        counts: table_counts(&conn)?,
-        last_ingest: last_ingest().lock().unwrap_or_else(|e| e.into_inner()).clone(),
-        last_sweep: last_sweep().lock().unwrap_or_else(|e| e.into_inner()).clone(),
-        spool_pending_files: spool::pending_files().unwrap_or(0),
+fn row_fact(r: &rusqlite::Row) -> rusqlite::Result<Fact> {
+    Ok(Fact {
+        id: r.get("id")?,
+        text: r.get("text")?,
+        kind: r.get("kind")?,
+        subject: r.get("subject")?,
+        scope: r.get("scope")?,
+        source: r.get("source")?,
+        status: r.get("status")?,
+        quote: r.get("quote")?,
+        created_ms: r.get("created_ms")?,
+        updated_ms: r.get("updated_ms")?,
+        last_used_ms: r.get("last_used_ms")?,
+        uses: r.get("uses")?,
+        pinned: r.get::<_, i64>("pinned")? != 0,
+        due_ms: r.get("due_ms")?,
+        followed_up: r.get::<_, i64>("followed_up")? != 0,
     })
 }
 
-#[tauri::command]
-pub fn memory_settings_get() -> Result<Value, String> {
-    let conn = db::open()?;
-    let mut out = serde_json::Map::new();
-    let mut stmt = conn
-        .prepare("SELECT key, value FROM settings")
-        .map_err(|e| e.to_string())?;
-    let rows = stmt
-        .query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, rusqlite::types::Value>(1)?))
-        })
-        .map_err(|e| e.to_string())?;
-    for row in rows {
-        let (k, raw) = row.map_err(|e| e.to_string())?;
-        if let Some(val) = sqlite_value_to_json(raw) {
-            out.insert(k, val);
-        }
-    }
-    Ok(Value::Object(out))
+const FACT_COLS: &str =
+    "id, text, kind, subject, scope, source, status, quote, created_ms, updated_ms, last_used_ms, uses, pinned, due_ms, followed_up";
+
+pub fn get(conn: &Connection, id: &str) -> Result<Option<Fact>, String> {
+    conn.query_row(&format!("SELECT {FACT_COLS} FROM facts WHERE id=?1"), [id], row_fact)
+        .optional()
+        .map_err(|e| e.to_string())
 }
 
-/// Rehydrate a `settings.value` cell to JSON. The column is declared `JSON`,
-/// which gives it NUMERIC affinity: bare numbers come back as INTEGER/REAL
-/// while objects and quoted strings stay TEXT — handle every shape.
-fn sqlite_value_to_json(raw: rusqlite::types::Value) -> Option<Value> {
-    match raw {
-        rusqlite::types::Value::Integer(i) => Some(json!(i)),
-        rusqlite::types::Value::Real(f) => Some(json!(f)),
-        rusqlite::types::Value::Text(s) => serde_json::from_str(&s).ok(),
-        rusqlite::types::Value::Null => Some(Value::Null),
-        rusqlite::types::Value::Blob(_) => None,
-    }
-}
+// ---------------------------------------------------------------------------
+// episodes + grounding
+// ---------------------------------------------------------------------------
 
-/// Read one settings row as JSON (`None` when the key is absent).
-pub(crate) fn read_setting_json(conn: &rusqlite::Connection, key: &str) -> Result<Option<Value>, String> {
-    let mut stmt = conn
-        .prepare("SELECT value FROM settings WHERE key = ?1")
-        .map_err(|e| e.to_string())?;
-    let mut rows = stmt
-        .query_map(rusqlite::params![key], |r| r.get::<_, rusqlite::types::Value>(0))
-        .map_err(|e| e.to_string())?;
-    if let Some(row) = rows.next() {
-        return Ok(sqlite_value_to_json(row.map_err(|e| e.to_string())?));
+pub fn log_episode(conn: &Connection, channel: &str, role: &str, text: &str) -> Result<(), String> {
+    let t = text.trim();
+    if t.is_empty() {
+        return Ok(());
     }
-    Ok(None)
-}
-
-/// Whether encryption-at-rest is currently enabled (settings table, default
-/// OFF). When on, new writes to the sensitive text columns are AES-256-GCM
-/// encrypted and reads transparently decrypt via the sniff (see [`crypt`]).
-pub(crate) fn encrypt_at_rest_enabled(conn: &rusqlite::Connection) -> Result<bool, String> {
-    Ok(read_setting_json(conn, "encrypt_at_rest")?
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false))
-}
-
-/// Upsert one settings row. Table names come from our own schema (never user
-/// input), so no SQL injection surface.
-#[tauri::command]
-pub fn memory_settings_set(key: String, value: Value) -> Result<(), String> {
-    let key = key.trim();
-    if key.is_empty() {
-        return Err("settings key must be non-empty".into());
-    }
-    if key == "retention_days" || key.starts_with("retention_days.") {
-        let n = value.as_i64().or_else(|| value.as_f64().map(|f| f as i64));
-        match n {
-            Some(n) if n >= 1 => {}
-            _ => return Err("retention_days must be a number >= 1".into()),
-        }
-    }
-    // WP11: sync is off until the user says otherwise, and a managed fleet can
-    // forbid it outright. Validated here so the flag can never be a string or a
-    // number that `sync_enabled`'s `as_bool` would quietly read as "off" (or,
-    // worse, that some later reader would read as "on").
-    if key == "sync.enabled" {
-        let on = value.as_bool().ok_or("sync.enabled must be a boolean")?;
-        if on && !sync::sync_policy_gate(crate::policy::get()) {
-            return Err("memory sync is disabled by your organization's policy".into());
-        }
-    }
-    // WP10: enabling encryption-at-rest materializes the data key FIRST (so no
-    // write can ever hit a state where the flag is on but no key exists).
-    // Disabling stops NEW encryption only; existing ciphertext stays encrypted
-    // and keeps reading via the sniff, so the toggle is non-destructive.
-    // WP17: `encrypt_at_rest` now means the WHOLE FILE, so the toggle is no
-    // longer symmetric and the two directions are handled separately.
-    //
-    // ON materializes the data key first (no write may ever land in a state
-    // where the flag is on but no key exists), then converts the file below.
-    //
-    // OFF is REFUSED while the file is encrypted. There is no in-place reverse
-    // conversion, and accepting the write anyway would leave the setting saying
-    // "off" over a database that is still ciphertext and still needs the
-    // keychain to open — the UI would be reporting a security property that is
-    // not true. Refusing keeps the setting honest and names the way out.
-    let mut encrypt_now = false;
-    if key == "encrypt_at_rest" {
-        let on = value.as_bool().ok_or("encrypt_at_rest must be a boolean")?;
-        if on {
-            crypt::ensure_key()?;
-            encrypt_now = true;
-        } else if db::file_state(&db::db_path()) == db::FileState::Encrypted {
-            return Err(
-                "the memory database file is encrypted, and turning encrypt_at_rest off cannot \
-                 decrypt it in place: the key is what opens the file at all. To go back to a \
-                 plaintext graph, export it first (Export in the Memory pane), then run a wipe \
-                 (which destroys the key and starts a fresh unencrypted database), then re-import \
-                 the export. The setting has been left ON."
-                    .into(),
-            );
-        }
-    }
-    let _g = write_lock().lock().unwrap_or_else(|e| e.into_inner());
-    let conn = db::open()?;
+    let t: String = t.chars().take(8000).collect();
     conn.execute(
-        "INSERT INTO settings(key, value) VALUES (?1, ?2)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        rusqlite::params![key, value.to_string()],
+        "INSERT INTO episodes(ts_ms, channel, role, text) VALUES (?1, ?2, ?3, ?4)",
+        params![now_ms(), channel, role, t],
     )
     .map_err(|e| e.to_string())?;
-    if key == "sources" || key.starts_with("sources.") || key == "browser" {
-        project_capture_json(&conn)?;
+    Ok(())
+}
+
+fn recent_user_messages(conn: &Connection, n: usize) -> Result<Vec<String>, String> {
+    let mut st = conn
+        .prepare(
+            "SELECT text FROM episodes WHERE role='user' AND channel NOT IN ('routine', 'system', 'agent') \
+             ORDER BY id DESC LIMIT ?1",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = st
+        .query_map([n as i64], |r| r.get::<_, String>(0))
+        .map_err(|e| e.to_string())?;
+    Ok(rows.filter_map(Result::ok).collect())
+}
+
+/// Why a `source=user` claim is (not) grounded. Ok(()) = grounded.
+pub(crate) fn grounding(conn: &Connection, text: &str, subject: &str, quote: &str) -> Result<(), String> {
+    let q = norm(quote);
+    let qstems = stems(quote);
+    if q.len() < 3 || qstems.is_empty() {
+        return Err("no quote of the user's own words was given".into());
     }
-    // Convert here, at the explicit moment the user asked for it, rather than
-    // leaving it to whichever background pass opens the DB next: this is where
-    // a failure can be reported to the person who can act on it. Still holding
-    // the write lock, so no other writer can commit into the plaintext file
-    // between the export and the swap and have its rows dropped. `db::open`
-    // retries the conversion anyway, so a crash in the middle self-heals.
-    if encrypt_now {
-        drop(conn);
-        db::encrypt_in_place(&db::db_path())?;
+    let msgs = recent_user_messages(conn, GROUNDING_WINDOW)?;
+    if !msgs.iter().any(|m| norm(m).contains(&q)) {
+        return Err("the quote does not appear in the user's recent messages".into());
+    }
+    let mut fstems = stems(text);
+    for s in stems(subject) {
+        fstems.remove(&s);
+    }
+    if fstems.is_empty() {
+        return Ok(());
+    }
+    // Every fact word may be bridged by a synonym of a quote word.
+    let mut qexp: HashSet<String> = HashSet::new();
+    for s in &qstems {
+        for e in expand(s) {
+            qexp.insert(stem(&e));
+        }
+        qexp.insert(s.clone());
+    }
+    let hit = fstems.iter().filter(|s| qexp.contains(*s)).count();
+    if (hit as f64) / (fstems.len() as f64) < 0.5 {
+        return Err("the fact says more than the quoted words support".into());
     }
     Ok(())
 }
 
-/// Project the capture policy from the settings table to
-/// `~/.even/memory/settings.json` `{"sources":{...},"browser":{...}}`, which
-/// the capture producers poll (`memory_capture::source_enabled` and
-/// `memory_capture::browser_capture_decision`). The table is the source of
-/// truth and the JSON file is only ever this projection of it. Written
-/// atomically (temp file + rename) so a producer never reads a torn file.
-/// A `sources` object row is applied first, then `sources.<name>` rows
-/// overlay it; values coerce to bool (anything non-bool fails closed).
-///
-/// `browser` (mode + allowlist/blocklist) MUST be projected alongside: the
-/// capture-controls pane writes it as a settings row, and the producer reads
-/// its allowlist only from this file. Projecting `sources` alone rewrote the
-/// file without it, so every browser page failed the consent check no matter
-/// what the user allowlisted, and browser capture never fired (caught by the
-/// J1/J7 journeys). Non-object values are dropped so the producer's
-/// fail-closed default (allowlist mode, empty allowlist) stands.
-fn project_capture_json(conn: &rusqlite::Connection) -> Result<(), String> {
-    let mut sources = serde_json::Map::new();
-    let mut stmt = conn
-        .prepare("SELECT key, value FROM settings WHERE key = 'sources' OR key LIKE 'sources.%' ORDER BY key")
+// ---------------------------------------------------------------------------
+// writing
+// ---------------------------------------------------------------------------
+
+fn jaccard(a: &HashSet<String>, b: &HashSet<String>) -> f64 {
+    if a.is_empty() && b.is_empty() {
+        return 1.0;
+    }
+    let i = a.intersection(b).count() as f64;
+    let u = a.union(b).count() as f64;
+    if u == 0.0 {
+        0.0
+    } else {
+        i / u
+    }
+}
+
+/// A near-duplicate of `text` (same kind and scope, not retired), if any.
+fn find_duplicate(conn: &Connection, text: &str, kind: &str, scope: &str) -> Result<Option<Fact>, String> {
+    let Some(q) = fts_query(text) else { return Ok(None) };
+    let mut st = conn
+        .prepare(&format!(
+            "SELECT {} FROM facts_fts JOIN facts f ON f.rowid = facts_fts.rowid \
+             WHERE facts_fts MATCH ?1 AND f.status != 'retired' AND f.kind = ?2 AND f.scope = ?3 \
+             ORDER BY bm25(facts_fts) LIMIT 10",
+            FACT_COLS.split(", ").map(|c| format!("f.{c}")).collect::<Vec<_>>().join(", ")
+        ))
         .map_err(|e| e.to_string())?;
-    let rows = stmt
-        .query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, rusqlite::types::Value>(1)?))
-        })
-        .map_err(|e| e.to_string())?;
-    for row in rows {
-        let (k, raw) = row.map_err(|e| e.to_string())?;
-        let Some(val) = sqlite_value_to_json(raw) else { continue };
-        if k == "sources" {
-            if let Value::Object(map) = val {
-                for (name, v) in map {
-                    sources.insert(name, json!(v.as_bool().unwrap_or(false)));
-                }
-            }
-        } else if let Some(name) = k.strip_prefix("sources.") {
-            sources.insert(name.to_string(), json!(val.as_bool().unwrap_or(false)));
+    let rows: Vec<Fact> = st
+        .query_map(params![q, kind, scope], row_fact)
+        .map_err(|e| e.to_string())?
+        .filter_map(Result::ok)
+        .collect();
+    let mine = stems(text);
+    let nt = norm(text);
+    Ok(rows
+        .into_iter()
+        .find(|f| norm(&f.text) == nt || jaccard(&mine, &stems(&f.text)) >= 0.75))
+}
+
+/// Remember a fact. `from_ui` = the user typed it into the Memory view, which
+/// is grounded by definition.
+pub fn remember(conn: &Connection, nf: &NewFact, from_ui: bool) -> Result<Remembered, String> {
+    let text = nf.text.trim();
+    if text.is_empty() {
+        return Err("empty fact".into());
+    }
+    if text.chars().count() > FACT_MAX {
+        return Err(format!("a fact is one short sentence (max {FACT_MAX} characters)"));
+    }
+    let kind = if nf.kind.is_empty() { "note" } else { nf.kind.as_str() };
+    if !KINDS.contains(&kind) {
+        return Err(format!("unknown kind '{kind}' (use one of: {})", KINDS.join(", ")));
+    }
+    let source = if from_ui {
+        "user"
+    } else if nf.source.is_empty() {
+        "assistant"
+    } else {
+        nf.source.as_str()
+    };
+    if !SOURCES.contains(&source) {
+        return Err(format!("unknown source '{source}' (use user, assistant or observed)"));
+    }
+    let scope = nf.scope.trim();
+    let subject = nf.subject.trim();
+    let due_ms = match nf.due_ms {
+        Some(ms) => ms.max(0),
+        None if !nf.due.trim().is_empty() => parse_due(&nf.due, local_offset_secs())
+            .ok_or_else(|| format!("could not read the date '{}' (use YYYY-MM-DD HH:MM)", nf.due))?,
+        None => 0,
+    };
+
+    // Decide the status: grounded user claims are active; everything else waits.
+    let (status, note) = if from_ui {
+        ("active", String::new())
+    } else if source == "user" {
+        match grounding(conn, text, subject, &nf.quote) {
+            Ok(()) => ("active", String::new()),
+            Err(why) => (
+                "pending",
+                format!("Stored as pending ({why}). Ask the user to confirm it."),
+            ),
+        }
+    } else {
+        (
+            "pending",
+            "Stored as pending: facts not stated by the user wait for their confirmation.".to_string(),
+        )
+    };
+
+    let now = now_ms();
+    if let Some(old) = find_duplicate(conn, text, kind, scope)? {
+        // Re-stating something already known: refresh it, never grow the table.
+        if old.status == "active" || status == "active" {
+            conn.execute(
+                "UPDATE facts SET text=?2, subject=CASE WHEN ?3 != '' THEN ?3 ELSE subject END, \
+                 status=?4, updated_ms=?5, pinned=MAX(pinned, ?6), \
+                 quote=CASE WHEN ?7 != '' THEN ?7 ELSE quote END, \
+                 source=CASE WHEN ?4='active' AND status!='active' THEN ?8 ELSE source END, \
+                 due_ms=CASE WHEN ?9 > 0 THEN ?9 ELSE due_ms END \
+                 WHERE id=?1",
+                params![
+                    old.id,
+                    if status == "active" { text } else { old.text.as_str() },
+                    subject,
+                    if old.status == "active" { "active" } else { status },
+                    now,
+                    nf.pinned as i64,
+                    if status == "active" { nf.quote.as_str() } else { "" },
+                    source,
+                    due_ms
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+            let action = if old.status == "active" && status != "active" { "exists" } else { "updated" };
+            return Ok(Remembered {
+                id: old.id,
+                status: if old.status == "active" { "active".into() } else { status.into() },
+                action: action.into(),
+                note: if action == "exists" {
+                    "Already known; nothing changed.".into()
+                } else {
+                    String::new()
+                },
+            });
+        }
+        return Ok(Remembered {
+            id: old.id,
+            status: old.status,
+            action: "exists".into(),
+            note: "Already waiting for the user's confirmation.".into(),
+        });
+    }
+
+    let id = new_id();
+    conn.execute(
+        "INSERT INTO facts(id, text, kind, subject, scope, source, status, quote, created_ms, updated_ms, pinned, due_ms) \
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?9,?10,?11)",
+        params![id, text, kind, subject, scope, source, status, nf.quote.trim(), now, nf.pinned as i64, due_ms],
+    )
+    .map_err(|e| e.to_string())?;
+    if status == "active" {
+        if let Some(old) = nf.replaces.as_deref().filter(|s| !s.is_empty()) {
+            conn.execute(
+                "UPDATE facts SET status='retired', replaced_by=?2, updated_ms=?3 WHERE id=?1",
+                params![old, id, now],
+            )
+            .map_err(|e| e.to_string())?;
         }
     }
-    let mut projection = serde_json::Map::new();
-    projection.insert("sources".to_string(), Value::Object(sources));
-    if let Some(browser @ Value::Object(_)) = read_setting_json(conn, "browser")? {
-        projection.insert("browser".to_string(), browser);
+    Ok(Remembered {
+        id,
+        status: status.into(),
+        action: if status == "active" { "added".into() } else { "pending".into() },
+        note,
+    })
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FactPatch {
+    pub text: Option<String>,
+    pub kind: Option<String>,
+    pub subject: Option<String>,
+    pub scope: Option<String>,
+    pub pinned: Option<bool>,
+    /// New date ("YYYY-MM-DD HH:MM"); empty string clears it.
+    pub due: Option<String>,
+    pub followed_up: Option<bool>,
+}
+
+pub fn update(conn: &Connection, id: &str, p: &FactPatch) -> Result<Fact, String> {
+    let f = get(conn, id)?.ok_or("no such fact")?;
+    let text = p.text.clone().unwrap_or(f.text);
+    let kind = p.kind.clone().unwrap_or(f.kind);
+    if !KINDS.contains(&kind.as_str()) {
+        return Err(format!("unknown kind '{kind}'"));
     }
-    let dir = db::memory_dir();
-    std::fs::create_dir_all(&dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
-    let tmp = dir.join("settings.json.tmp");
-    let body = Value::Object(projection).to_string();
-    std::fs::write(&tmp, body).map_err(|e| format!("write {}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, dir.join("settings.json"))
-        .map_err(|e| format!("publish settings.json: {e}"))?;
+    let due_ms = match p.due.as_deref() {
+        None => f.due_ms,
+        Some(d) if d.trim().is_empty() => 0,
+        Some(d) => parse_due(d, local_offset_secs()).ok_or_else(|| format!("could not read the date '{d}'"))?,
+    };
+    // Moving a past event to a future date brings it back.
+    let status = if f.status == "past" && due_ms > now_ms() { "active".to_string() } else { f.status.clone() };
+    conn.execute(
+        "UPDATE facts SET text=?2, kind=?3, subject=?4, scope=?5, pinned=?6, updated_ms=?7, due_ms=?8, \
+         followed_up=?9, status=?10 WHERE id=?1",
+        params![
+            id,
+            text.trim(),
+            kind,
+            p.subject.clone().unwrap_or(f.subject),
+            p.scope.clone().unwrap_or(f.scope),
+            p.pinned.unwrap_or(f.pinned) as i64,
+            now_ms(),
+            due_ms,
+            p.followed_up.unwrap_or(f.followed_up) as i64,
+            status
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+    get(conn, id)?.ok_or_else(|| "fact vanished".into())
+}
+
+/// Confirm (pending -> active, it becomes the user's) or reject (deleted).
+pub fn confirm(conn: &Connection, id: &str, accept: bool) -> Result<(), String> {
+    if accept {
+        conn.execute(
+            "UPDATE facts SET status='active', source='user', updated_ms=?2 WHERE id=?1 AND status='pending'",
+            params![id, now_ms()],
+        )
+        .map_err(|e| e.to_string())?;
+    } else {
+        conn.execute("DELETE FROM facts WHERE id=?1 AND status='pending'", [id])
+            .map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
-/// Wipe all recorded memory: episodes (and their FTS index), facts, entities,
-/// edges, embeddings, quarantine, and every not-yet-ingested spool file (both
-/// `.jsonl` and claimed `.jsonl.consuming`) — otherwise wiped content would
-/// re-materialise on the next sweep. Capture preferences (`settings`) are kept
-/// so the user isn't force-logged-out of their own choices.
-///
-/// WP10: the data key is destroyed too, so wiped ciphertext is unrecoverable
-/// even from file slack. If the `encrypt_at_rest` setting stays on, the next
-/// write lazily recreates a fresh key for future data.
-///
-/// WP11: pass `endpoint` when the user is signed in and the graph has been
-/// synced. Clearing the local tables while a complete encrypted copy sits in
-/// `memory_sync_blobs` — openable by a DEK this machine still holds, and ready
-/// to be pulled back the next time sync runs — is not forgetting anything. The
-/// result says exactly what happened to that copy:
-///
-///   - `cloud.cleared: true`  — the server confirmed the delete.
-///   - `cloud.cleared: false` with an `error` — the copy is STILL THERE. The
-///     local wipe went through, the remote one did not, and the caller is told
-///     so rather than shown a green tick.
-///   - `cloud.skipped: true`  — no endpoint was passed, so nothing was tried.
-///
-/// It does not wipe the OTHER devices. Another machine that still holds the
-/// graph will republish it on its next push, which is the honest behaviour: a
-/// wipe is about this device and the copy it put in the cloud.
-#[tauri::command]
-pub async fn memory_wipe(endpoint: Option<sync::SyncEndpoint>) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || memory_wipe_blocking(endpoint))
-        .await
-        .map_err(|e| e.to_string())?
+/// Forget = delete for good (the user's right). Retired facts are history.
+pub fn forget(conn: &Connection, id: &str) -> Result<bool, String> {
+    let n = conn.execute("DELETE FROM facts WHERE id=?1", [id]).map_err(|e| e.to_string())?;
+    Ok(n > 0)
 }
 
-fn memory_wipe_blocking(endpoint: Option<sync::SyncEndpoint>) -> Result<Value, String> {
-    let _g = write_lock().lock().unwrap_or_else(|e| e.into_inner());
-    let conn = db::open()?;
-    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
-    let tables = [
-        "episodes_fts", "episodes", "fact_sources", "facts", "entities", "edges",
-        "embeddings", "quarantine",
-    ];
-    for table in tables {
-        tx.execute_batch(&format!("DELETE FROM {table}"))
-            .map_err(|e| format!("wipe {table}: {e}"))?;
+// ---------------------------------------------------------------------------
+// reading
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ListQuery {
+    pub status: Option<String>,
+    pub kind: Option<String>,
+    pub scope: Option<String>,
+    pub query: Option<String>,
+    pub limit: Option<usize>,
+}
+
+pub fn list(conn: &Connection, q: &ListQuery) -> Result<Vec<Fact>, String> {
+    sweep_past(conn)?;
+    let limit = q.limit.unwrap_or(500).min(5000) as i64;
+    if let Some(text) = q.query.as_deref().filter(|s| !s.trim().is_empty()) {
+        let Some(m) = fts_query(text) else { return Ok(vec![]) };
+        let cols = FACT_COLS.split(", ").map(|c| format!("f.{c}")).collect::<Vec<_>>().join(", ");
+        let mut st = conn
+            .prepare(&format!(
+                "SELECT {cols} FROM facts_fts JOIN facts f ON f.rowid=facts_fts.rowid WHERE facts_fts MATCH ?1 \
+                 ORDER BY bm25(facts_fts) LIMIT ?2"
+            ))
+            .map_err(|e| e.to_string())?;
+        let rows: Vec<Fact> = st
+            .query_map(params![m, limit], row_fact)
+            .map_err(|e| e.to_string())?
+            .filter_map(Result::ok)
+            .filter(|f| q.status.as_deref().map_or(f.status != "retired", |s| f.status == s))
+            .filter(|f| q.kind.as_deref().map_or(true, |k| f.kind == k))
+            .filter(|f| q.scope.as_deref().map_or(true, |s| f.scope == s))
+            .collect();
+        return Ok(rows);
     }
-    tx.commit().map_err(|e| e.to_string())?;
-    let mut spool_files_deleted = 0u64;
-    if let Ok(rd) = std::fs::read_dir(db::spool_dir()) {
-        for path in rd.filter_map(|e| e.ok()).map(|e| e.path()) {
-            if !path.is_file() {
+    let mut st = conn
+        .prepare(&format!(
+            "SELECT {FACT_COLS} FROM facts WHERE \
+             (?1 IS NULL AND status != 'retired' OR status = ?1) AND (?2 IS NULL OR kind = ?2) \
+             AND (?3 IS NULL OR scope = ?3) ORDER BY pinned DESC, updated_ms DESC LIMIT ?4"
+        ))
+        .map_err(|e| e.to_string())?;
+    let rows = st
+        .query_map(params![q.status, q.kind, q.scope, limit], row_fact)
+        .map_err(|e| e.to_string())?
+        .filter_map(Result::ok)
+        .collect();
+    Ok(rows)
+}
+
+fn kind_weight(kind: &str) -> f64 {
+    match kind {
+        "profile" | "commitment" => 0.6,
+        "preference" | "person" | "company" => 0.4,
+        "procedure" | "project" => 0.3,
+        _ => 0.0,
+    }
+}
+
+/// Recall what matters for `query`. `scope`: the company the conversation is
+/// about, if known; facts from another company are pushed down, never mixed in
+/// at the top by accident.
+pub fn recall(conn: &Connection, query: &str, k: usize, scope: Option<&str>) -> Result<Recall, String> {
+    sweep_past(conn)?;
+    let now = now_ms();
+    let scope = scope.unwrap_or("").trim();
+    // 1. Always-on: pinned and profile facts (small).
+    let mut st = conn
+        .prepare(&format!(
+            "SELECT {FACT_COLS} FROM facts WHERE status='active' AND (pinned=1 OR kind='profile') \
+             AND (scope='' OR scope=?1) ORDER BY pinned DESC, updated_ms DESC LIMIT 16"
+        ))
+        .map_err(|e| e.to_string())?;
+    let pinned: Vec<Fact> = st
+        .query_map([scope], row_fact)
+        .map_err(|e| e.to_string())?
+        .filter_map(Result::ok)
+        .collect();
+    let pinned_ids: HashSet<String> = pinned.iter().map(|f| f.id.clone()).collect();
+
+    // 2. Ranked facts.
+    let mut facts: Vec<(f64, Fact)> = Vec::new();
+    if let Some(m) = fts_query(query) {
+        let cols = FACT_COLS.split(", ").map(|c| format!("f.{c}")).collect::<Vec<_>>().join(", ");
+        let mut st = conn
+            .prepare(&format!(
+                "SELECT {cols}, bm25(facts_fts, 1.0, 0.6) AS r FROM facts_fts \
+                 JOIN facts f ON f.rowid = facts_fts.rowid \
+                 WHERE facts_fts MATCH ?1 AND f.status='active' ORDER BY r LIMIT 60"
+            ))
+            .map_err(|e| e.to_string())?;
+        let qst = stems(query);
+        let rows = st
+            .query_map([m], |r| Ok((row_fact(r)?, r.get::<_, f64>("r")?)))
+            .map_err(|e| e.to_string())?;
+        for (f, r) in rows.filter_map(Result::ok) {
+            if pinned_ids.contains(&f.id) {
                 continue;
             }
-            match std::fs::remove_file(&path) {
-                Ok(()) => spool_files_deleted += 1,
-                Err(e) => eprintln!("[memory] wipe could not delete {}: {e}", path.display()),
+            let fst = stems(&format!("{} {}", f.text, f.subject));
+            let direct = qst.iter().filter(|s| fst.contains(*s)).count() as f64;
+            let age_days = ((now - f.updated_ms).max(0) as f64) / 86_400_000.0;
+            let mut score = -r + 0.35 * direct + kind_weight(&f.kind)
+                + 0.15 * ((1 + f.uses) as f64).ln()
+                + if age_days < 30.0 { 0.2 } else { 0.0 };
+            if !scope.is_empty() {
+                if f.scope == scope {
+                    score += 1.0;
+                } else if !f.scope.is_empty() {
+                    score -= 2.0;
+                }
             }
+            facts.push((score, f));
         }
     }
-    // Destroying the key is the point of a wipe: it makes anything the deleted
-    // rows left behind in file slack unrecoverable. Under whole-file encryption
-    // that has a consequence the old column-level scheme did not have — the
-    // file itself stops being openable. So carry the settings out first, drop
-    // the now-unopenable file, and rebuild an empty database around them. What
-    // the user asked for (their memory is gone, and gone irrecoverably) holds,
-    // and Even still has a working store on the next open.
-    // `value` is declared JSON, which gives it NUMERIC affinity: bare numbers
-    // come back INTEGER/REAL while objects and quoted strings stay TEXT. Carry
-    // the raw `Value` across rather than a String, so `retention_days` survives
-    // a wipe instead of failing the type conversion.
-    let settings: Vec<(String, rusqlite::types::Value)> = {
-        let mut stmt = conn.prepare("SELECT key, value FROM settings").map_err(|e| e.to_string())?;
-        let rows = stmt
-            .query_map([], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, rusqlite::types::Value>(1)?))
+    facts.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    let facts: Vec<Fact> = facts.into_iter().take(k).map(|(_, f)| f).collect();
+
+    // 3. Past conversation.
+    let mut episodes = Vec::new();
+    if let Some(m) = fts_query(query) {
+        let mut st = conn
+            .prepare(
+                "SELECT e.id, e.ts_ms, e.channel, e.role, e.text FROM episodes_fts \
+                 JOIN episodes e ON e.id = episodes_fts.rowid \
+                 WHERE episodes_fts MATCH ?1 AND e.ts_ms < ?2 ORDER BY bm25(episodes_fts) LIMIT 4",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = st
+            .query_map(params![m, now - 120_000], |r| {
+                Ok(Episode {
+                    id: r.get(0)?,
+                    ts_ms: r.get(1)?,
+                    channel: r.get(2)?,
+                    role: r.get(3)?,
+                    text: {
+                        let t: String = r.get(4)?;
+                        t.chars().take(320).collect()
+                    },
+                })
             })
             .map_err(|e| e.to_string())?;
-        rows.collect::<Result<_, _>>().map_err(|e| e.to_string())?
-    };
-    let was_encrypted = db::file_state(&db::db_path()) == db::FileState::Encrypted;
-    drop(conn);
-
-    let key_destroyed = crypt::destroy_key().is_ok();
-
-    if was_encrypted {
-        db::discard_database(&db::db_path());
-        // A fresh plaintext database, then the settings back into it. If
-        // `encrypt_at_rest` is among them it is still on, so this open converts
-        // the new file under a NEWLY minted key — encryption survives the wipe,
-        // and the key that could read the old bytes does not.
-        let conn = db::open()?;
-        for (k, v) in &settings {
-            conn.execute(
-                "INSERT INTO settings(key, value) VALUES (?1, ?2)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                rusqlite::params![k, v],
-            )
-            .map_err(|e| format!("restore setting '{k}' after wipe: {e}"))?;
-        }
-        drop(conn);
-        let re_encrypt = settings.iter().any(|(k, v)| {
-            k == "encrypt_at_rest" && matches!(v, rusqlite::types::Value::Text(s) if s.trim() == "true")
-        });
-        if re_encrypt {
-            crypt::ensure_key()?;
-            db::encrypt_in_place(&db::db_path())?;
-        }
+        episodes = rows.filter_map(Result::ok).collect();
     }
-    // The cloud half. Reported honestly: a wipe that silently left a full
-    // encrypted copy on the server would be the worst kind of green tick.
-    //
-    // Opens its own connection: the encrypted branch above discards and
-    // recreates the database, so the handle this function started with may no
-    // longer refer to the live file.
-    let cloud = match endpoint {
-        Some(endpoint) => {
-            let conn = db::open()?;
-            let transport = sync::SupabaseTransport::new(endpoint);
-            let report = sync::forget(&conn, &transport)?;
-            json!({
-                "skipped": false,
-                "cleared": report.cloud_cleared,
-                "blobs_deleted": report.blobs_deleted,
-                "error": report.error,
-            })
-        }
-        None => json!({
-            "skipped": true,
-            "cleared": false,
-            "reason": "not signed in, so the synced copy (if any) was not touched",
-        }),
-    };
-    let ok = cloud["skipped"].as_bool() == Some(true) || cloud["cleared"].as_bool() == Some(true);
 
-    Ok(json!({
-        // False when the local wipe succeeded but the cloud copy survived, so a
-        // caller that only looks at `ok` still cannot be told a comfortable lie.
-        "ok": ok,
-        "tables_cleared": tables.len(),
-        "spool_files_deleted": spool_files_deleted,
-        "settings_kept": true,
-        "key_destroyed": key_destroyed,
-        "cloud": cloud,
-        "database_recreated": was_encrypted,
-    }))
+    for f in pinned.iter().chain(facts.iter()) {
+        let _ = conn.execute(
+            "UPDATE facts SET uses = uses + 1, last_used_ms = ?2 WHERE id = ?1",
+            params![f.id, now],
+        );
+    }
+    Ok(Recall { pinned, facts, episodes })
 }
 
-/// Make sure the graph database FILE is encrypted, converting it if it is not.
-/// Idempotent: on an already-encrypted database it reports and does nothing.
-///
-/// This used to walk every row encrypting three text columns. Under whole-file
-/// encryption there is nothing for a per-row pass to do — converting the file
-/// carries every existing row across with it, indexes and the `episodes_fts`
-/// mirror included, in one `sqlcipher_export`. So the command keeps its name
-/// and its place in the C3 surface but now drives (and reports on) the file
-/// conversion, which is the only "encrypt what is already there" step left.
-///
-/// REFUSES when `encrypt_at_rest` is off, unchanged: the setting is the gate,
-/// and converting the file behind a setting that says "not encrypted" would
-/// leave the UI lying in the other direction.
+pub fn episodes_recent(conn: &Connection, limit: usize) -> Result<Vec<Episode>, String> {
+    let mut st = conn
+        .prepare("SELECT id, ts_ms, channel, role, text FROM episodes ORDER BY id DESC LIMIT ?1")
+        .map_err(|e| e.to_string())?;
+    let rows = st
+        .query_map([limit as i64], |r| {
+            Ok(Episode { id: r.get(0)?, ts_ms: r.get(1)?, channel: r.get(2)?, role: r.get(3)?, text: r.get(4)? })
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(rows.filter_map(Result::ok).collect())
+}
+
+// ---------------------------------------------------------------------------
+// journal
+// ---------------------------------------------------------------------------
+
+pub fn journal_get(conn: &Connection) -> Result<String, String> {
+    Ok(conn
+        .query_row("SELECT text FROM journal WHERE id=1", [], |r| r.get::<_, String>(0))
+        .optional()
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default())
+}
+
+pub fn journal_set(conn: &Connection, text: &str) -> Result<(), String> {
+    let mut t = text.to_string();
+    if t.chars().count() > JOURNAL_CAP {
+        // Keep the newest end: drop whole lines from the top.
+        let chars: Vec<char> = t.chars().collect();
+        let cut: String = chars[chars.len() - JOURNAL_CAP..].iter().collect();
+        t = match cut.find('\n') {
+            Some(i) => cut[i + 1..].to_string(),
+            None => cut,
+        };
+    }
+    conn.execute(
+        "INSERT INTO journal(id, text, updated_ms) VALUES (1, ?1, ?2) \
+         ON CONFLICT(id) DO UPDATE SET text=excluded.text, updated_ms=excluded.updated_ms",
+        params![t, now_ms()],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub fn journal_append(conn: &Connection, line: &str) -> Result<String, String> {
+    let mut j = journal_get(conn)?;
+    if !j.is_empty() && !j.ends_with('\n') {
+        j.push('\n');
+    }
+    j.push_str(line.trim());
+    j.push('\n');
+    journal_set(conn, &j)?;
+    journal_get(conn)
+}
+
+pub fn stats(conn: &Connection) -> Result<Stats, String> {
+    let c = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap_or(0);
+    Ok(Stats {
+        active: c("SELECT count(*) FROM facts WHERE status='active'"),
+        pending: c("SELECT count(*) FROM facts WHERE status='pending'"),
+        retired: c("SELECT count(*) FROM facts WHERE status='retired'"),
+        past: c("SELECT count(*) FROM facts WHERE status='past'"),
+        episodes: c("SELECT count(*) FROM episodes"),
+        journal_chars: c("SELECT coalesce(length(text),0) FROM journal WHERE id=1"),
+        path: db_path().display().to_string(),
+        encrypted: true,
+    })
+}
+
+/// Text block for an agent prompt: what the EA knows that bears on `query`.
+pub fn context_block(conn: &Connection, query: &str, scope: Option<&str>) -> Result<String, String> {
+    let r = recall(conn, query, 10, scope)?;
+    let mut s = String::new();
+    let line = |f: &Fact| {
+        let mut l = format!("- [{}] {}", f.id, f.text);
+        if !f.scope.is_empty() {
+            l.push_str(&format!(" (company: {})", f.scope));
+        }
+        l
+    };
+    if !r.pinned.is_empty() {
+        s.push_str("About the user (always true unless they say otherwise):\n");
+        for f in &r.pinned {
+            s.push_str(&line(f));
+            s.push('\n');
+        }
+    }
+    if !r.facts.is_empty() {
+        s.push_str("Memories that may bear on this message:\n");
+        for f in &r.facts {
+            s.push_str(&line(f));
+            s.push('\n');
+        }
+    }
+    let off = local_offset_secs();
+    let soon = upcoming(conn, 7 * 86_400_000)?;
+    if !soon.is_empty() {
+        s.push_str("Coming up (offer a reminder if none is set):\n");
+        for f in &soon {
+            s.push_str(&format!("- {} {}\n", fmt_local(f.due_ms, off), line(f).trim_start_matches("- ")));
+        }
+    }
+    let ask = past_to_follow_up(conn, 3 * 86_400_000)?;
+    if !ask.is_empty() {
+        s.push_str(
+            "Recently past, not yet followed up (ask how it went when it fits, remember the outcome, \
+             then memory_update followedUp=true):\n",
+        );
+        for f in &ask {
+            s.push_str(&format!("- {} {}\n", fmt_local(f.due_ms, off), line(f).trim_start_matches("- ")));
+        }
+    }
+    if !r.episodes.is_empty() {
+        s.push_str("Earlier in your conversations:\n");
+        for e in &r.episodes {
+            let when = fmt_day(e.ts_ms);
+            s.push_str(&format!("- {when}, {}: {}\n", e.role, e.text.replace('\n', " ")));
+        }
+    }
+    Ok(s)
+}
+
+/// How long after its date an event stays current (a late-running meeting,
+/// a deadline at the end of the day) before it becomes history.
+const PAST_GRACE_MS: i64 = 12 * 3_600_000;
+
+/// Move dated facts whose time has passed into history. They stay searchable
+/// (status `past`) but leave current context.
+pub fn sweep_past(conn: &Connection) -> Result<usize, String> {
+    conn.execute(
+        "UPDATE facts SET status='past', updated_ms=?1 WHERE status='active' AND due_ms > 0 AND due_ms < ?2",
+        params![now_ms(), now_ms() - PAST_GRACE_MS],
+    )
+    .map_err(|e| e.to_string())
+}
+
+/// Dated facts still ahead (or within the grace window), soonest first.
+pub fn upcoming(conn: &Connection, within_ms: i64) -> Result<Vec<Fact>, String> {
+    let now = now_ms();
+    let mut st = conn
+        .prepare(&format!(
+            "SELECT {FACT_COLS} FROM facts WHERE status='active' AND due_ms > 0 AND due_ms <= ?1 \
+             ORDER BY due_ms LIMIT 20"
+        ))
+        .map_err(|e| e.to_string())?;
+    let rows = st.query_map([now + within_ms], row_fact).map_err(|e| e.to_string())?;
+    Ok(rows.filter_map(Result::ok).collect())
+}
+
+/// Events that ended within `within_ms` and nobody asked about yet.
+pub fn past_to_follow_up(conn: &Connection, within_ms: i64) -> Result<Vec<Fact>, String> {
+    let now = now_ms();
+    let mut st = conn
+        .prepare(&format!(
+            "SELECT {FACT_COLS} FROM facts WHERE status='past' AND followed_up=0 AND due_ms >= ?1 \
+             AND kind IN ('commitment', 'note', 'project', 'person', 'company') ORDER BY due_ms LIMIT 10"
+        ))
+        .map_err(|e| e.to_string())?;
+    let rows = st.query_map([now - within_ms], row_fact).map_err(|e| e.to_string())?;
+    Ok(rows.filter_map(Result::ok).collect())
+}
+
+pub(crate) fn local_offset_secs() -> i64 {
+    crate::ea::local_offset_secs()
+}
+
+/// "Wed 2026-12-02 12:00" in local time.
+pub(crate) fn fmt_local(ms: i64, off_secs: i64) -> String {
+    let l = ms + off_secs * 1000;
+    let days = l.div_euclid(86_400_000);
+    let mins = l.div_euclid(60_000).rem_euclid(1440);
+    let wd = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"][days.rem_euclid(7) as usize];
+    format!("{wd} {} {:02}:{:02}", fmt_day(l), mins / 60, mins % 60)
+}
+
+/// Days since 1970-01-01 for a civil date (inverse of `civil`).
+fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m as i64 + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Parse a due date: "YYYY-MM-DD", "YYYY-MM-DD HH:MM[:SS]", "YYYY-MM-DDTHH:MM",
+/// optionally ending in "Z" or "+HH:MM"/"-HH:MM". Without an offset it is local
+/// time. A date alone means the end of that day.
+pub fn parse_due(s: &str, local_off_secs: i64) -> Option<i64> {
+    let s = s.trim();
+    let (date, rest) = (s.get(..10)?, s.get(10..).unwrap_or(""));
+    let mut it = date.split('-');
+    let y: i64 = it.next()?.parse().ok()?;
+    let mo: u32 = it.next()?.parse().ok()?;
+    let d: u32 = it.next()?.parse().ok()?;
+    if !(1..=12).contains(&mo) || !(1..=31).contains(&d) {
+        return None;
+    }
+    let rest = rest.trim_start_matches(['T', ' ']);
+    let (time, tz) = match rest.find(['Z', '+']).or_else(|| rest.get(1..).and_then(|r| r.find('-').map(|i| i + 1))) {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, ""),
+    };
+    let (h, mi, sec) = if time.is_empty() {
+        (23, 59, 0)
+    } else {
+        let mut t = time.split(':');
+        let h: i64 = t.next()?.trim().parse().ok()?;
+        let mi: i64 = t.next().unwrap_or("0").trim().parse().ok()?;
+        let sec: i64 = t.next().map(|x| x.trim().split('.').next().unwrap_or("0").parse().unwrap_or(0)).unwrap_or(0);
+        if h > 23 || mi > 59 {
+            return None;
+        }
+        (h, mi, sec)
+    };
+    let off = if tz.is_empty() {
+        local_off_secs
+    } else if tz == "Z" {
+        0
+    } else {
+        let sign = if tz.starts_with('-') { -1 } else { 1 };
+        let mut t = tz[1..].split(':');
+        let oh: i64 = t.next()?.parse().ok()?;
+        let om: i64 = t.next().unwrap_or("0").parse().ok()?;
+        sign * (oh * 3600 + om * 60)
+    };
+    let days = days_from_civil(y, mo, d);
+    Some((days * 86_400 + h * 3600 + mi * 60 + sec - off) * 1000)
+}
+
+pub(crate) fn fmt_day(ms: i64) -> String {
+    let days = ms.div_euclid(86_400_000);
+    let (y, m, d) = civil(days);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// Days since 1970-01-01 to a civil date (Howard Hinnant's algorithm).
+fn civil(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+// ---------------------------------------------------------------------------
+// Tauri commands (the Memory view; the user is the caller)
+// ---------------------------------------------------------------------------
+
 #[tauri::command]
-pub fn memory_encrypt_existing() -> Result<Value, String> {
-    let _g = write_lock().lock().unwrap_or_else(|e| e.into_inner());
-    let conn = db::open()?;
-    if !encrypt_at_rest_enabled(&conn)? {
-        return Err(
-            "encrypt_at_rest is off: turn encryption at rest on first. Converting the database file \
-             while the setting says encryption is off would leave the two disagreeing about a \
-             security property"
-                .into(),
-        );
-    }
-    let path = db::db_path();
-    let already = db::file_state(&path) == db::FileState::Encrypted;
-    drop(conn);
-    db::encrypt_in_place(&path)?;
-    let counts = {
-        let conn = db::open()?;
-        table_counts(&conn)?
-    };
-    Ok(json!({
-        "whole_file_encrypted": true,
-        "already_encrypted": already,
-        "converted": !already,
-        // Every row is inside the encrypted file — no per-table split to report
-        // any more, because no row is left out of the coverage.
-        "rows": counts,
-    }))
+pub fn memory_list(query: Option<ListQuery>) -> Result<Vec<Fact>, String> {
+    list(&open()?, &query.unwrap_or_default())
 }
 
-fn table_counts(conn: &rusqlite::Connection) -> Result<Value, String> {
-    let mut out = serde_json::Map::new();
-    for table in ["episodes", "entities", "facts", "fact_sources", "edges", "embeddings", "quarantine"] {
-        let n: i64 = conn
-            .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
-            .unwrap_or(0);
-        out.insert(table.to_string(), json!(n));
-    }
-    // WP5 additions: pipeline queue depth and staged (awaiting user review) facts.
-    out.insert(
-        "episodes_unprocessed".to_string(),
-        json!(conn
-            .query_row("SELECT COUNT(*) FROM episodes WHERE processed = 0", [], |r| r.get(0))
-            .unwrap_or(0)),
-    );
-    out.insert(
-        "staged_facts".to_string(),
-        json!(conn
-            .query_row("SELECT COUNT(*) FROM facts WHERE staged = 1", [], |r| r.get(0))
-            .unwrap_or(0)),
-    );
-    Ok(Value::Object(out))
+#[tauri::command]
+pub fn memory_add(fact: NewFact) -> Result<Remembered, String> {
+    remember(&open()?, &fact, true)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::test_env_lock;
-
-    fn sandbox() -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("even-memory-cmds-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::env::set_var("HOME", &dir);
-        dir
-    }
-
-    /// The seeded fact statement. Long and distinctive on purpose: the
-    /// encryption tests assert the plaintext is ABSENT from the stored cell,
-    /// and a short needle matches base64 by chance (a 2-character needle hits
-    /// roughly 1% of the time in ~40 base64 characters).
-    const SEED_STATEMENT: &str = "amos shipped the oauth redirect fix on Thursday";
-
-    fn seed(conn: &rusqlite::Connection) {
-        conn.execute(
-            "INSERT INTO episodes(id, ts, source, session, origin, kind, hash, text, attention, meta)
-             VALUES ('e1', 1, 'terminal', 's', 'o', 'output', 'h', 't', '{}', '{}')",
-            [],
-        )
-        .unwrap();
-        conn.execute(
-            "INSERT INTO facts(id, subject, predicate, statement, t_ingested, confidence, trust_tier, actor, decay_class)
-             VALUES ('f1', 's', 'p', ?1, 1, 0.9, 'api', 'user', 'ephemeral')",
-            rusqlite::params![SEED_STATEMENT],
-        )
-        .unwrap();
-        conn.execute("INSERT INTO fact_sources(fact_id, episode_id) VALUES ('f1', 'e1')", [])
-            .unwrap();
-    }
-
-    #[test]
-    fn settings_roundtrip_and_validation() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        memory_settings_set("retention_days".into(), json!(45)).unwrap();
-        memory_settings_set("retention_days.terminal".into(), json!(30)).unwrap();
-        memory_settings_set("capture_mode".into(), json!("allowlist")).unwrap();
-
-        let got = memory_settings_get().unwrap();
-        assert_eq!(got["retention_days"], 45);
-        assert_eq!(got["retention_days.terminal"], 30);
-        assert_eq!(got["capture_mode"], "allowlist");
-
-        assert!(memory_settings_set("".into(), json!(1)).is_err(), "empty key rejected");
-        assert!(memory_settings_set("retention_days".into(), json!("soon")).is_err());
-        assert!(memory_settings_set("retention_days".into(), json!(0)).is_err());
-        // Update in place.
-        memory_settings_set("retention_days".into(), json!(365)).unwrap();
-        assert_eq!(memory_settings_get().unwrap()["retention_days"], 365);
-    }
-
-    #[test]
-    fn status_reports_counts_and_schema() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        let conn = db::open().unwrap();
-        seed(&conn);
-        let status = memory_status().unwrap();
-        assert_eq!(status.schema_version, db::SCHEMA_VERSION);
-        assert_eq!(status.counts["episodes"], 1);
-        assert_eq!(status.counts["facts"], 1);
-        assert_eq!(status.counts["fact_sources"], 1);
-        // WP5 additions: pipeline queue depth + staged count.
-        assert_eq!(status.counts["episodes_unprocessed"], 1, "seeded episode is unprocessed");
-        assert_eq!(status.counts["staged_facts"], 0);
-        assert_eq!(status.spool_pending_files, 0);
-        assert!(status.db_path.contains("graph.db"));
-    }
-
-    #[test]
-    fn wipe_clears_data_but_keeps_settings() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        let conn = db::open().unwrap();
-        seed(&conn);
-        conn.execute("INSERT INTO settings(key, value) VALUES ('capture_mode', '\"allowlist\"')", [])
-            .unwrap();
-        assert_eq!(table_counts(&conn).unwrap()["episodes"], 1);
-        // Not-yet-ingested spool files (fresh and mid-claim) go with the wipe.
-        std::fs::create_dir_all(db::spool_dir()).unwrap();
-        std::fs::write(db::spool_dir().join("terminal.jsonl"), "pending\n").unwrap();
-        std::fs::write(db::spool_dir().join("agent.jsonl.consuming"), "claimed\n").unwrap();
-
-        let out = memory_wipe_blocking(None).unwrap();
-        assert_eq!(out["ok"], true);
-        assert_eq!(out["spool_files_deleted"], 2);
-        assert!(
-            std::fs::read_dir(db::spool_dir()).unwrap().next().is_none(),
-            "wipe empties the spool dir"
-        );
-        // With no session there is nothing to reach the server with, and the
-        // result says that rather than implying the cloud copy is gone.
-        assert_eq!(out["cloud"]["skipped"], true);
-        assert_eq!(out["cloud"]["cleared"], false);
-        assert!(out["cloud"]["reason"].is_string(), "a skip must explain itself");
-
-        let counts = table_counts(&db::open().unwrap()).unwrap();
-        for t in ["episodes", "facts", "fact_sources", "entities", "edges", "embeddings", "quarantine"] {
-            assert_eq!(counts[t], 0, "{t} not cleared");
-        }
-        let settings = memory_settings_get().unwrap();
-        assert_eq!(settings["capture_mode"], "allowlist", "wipe keeps capture settings");
-    }
-
-    #[test]
-    fn settings_set_projects_sources_to_the_capture_json() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        memory_settings_set("sources".into(), json!({"terminal": true, "browser": false})).unwrap();
-        let path = db::memory_dir().join("settings.json");
-        let got: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        assert_eq!(got, json!({"sources": {"terminal": true, "browser": false}}));
-
-        // Per-source keys overlay the sources object in the projection.
-        memory_settings_set("sources.todo".into(), json!(true)).unwrap();
-        let got: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        assert_eq!(got["sources"]["todo"], true);
-        assert_eq!(got["sources"]["terminal"], true);
-        assert_eq!(got["sources"]["browser"], false);
-
-        // Boot-time projection reflects the table even after the file is gone.
-        std::fs::remove_file(&path).unwrap();
-        project_capture_json(&db::open().unwrap()).unwrap();
-        let got: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        assert_eq!(got["sources"]["terminal"], true);
-        assert_eq!(got["sources"]["todo"], true);
-    }
-
-    #[test]
-    fn mint_episode_ids_are_unique_and_prefixed() {
-        let mut seen = std::collections::HashSet::new();
-        for _ in 0..100 {
-            let id = mint_episode_id();
-            assert!(id.starts_with("ep_"), "id must carry the ep_ prefix for the fact shape");
-            assert!(seen.insert(id), "ids must be unique");
-        }
-    }
-
-    #[test]
-    fn policy_gate_blocks_memory_start() {
-        use crate::policy::Policy;
-        // Unmanaged: memory runs.
-        assert!(!Policy::default().memory_disabled);
-        // Managed fleet: the start() gate refuses.
-        let blocked = Policy { memory_disabled: true, ..Policy::default() };
-        assert!(!memory_policy_gate(&blocked), "memory_disabled must block the worker");
-    }
-
-    /// Turning `encrypt_at_rest` on converts the EXISTING database, carrying
-    /// every row across, and `memory_encrypt_existing` is the idempotent
-    /// re-run of that same conversion.
-    #[test]
-    fn enabling_encryption_converts_the_existing_database_and_is_idempotent() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        let _key = crypt::install_test_key();
-
-        // Seed a PLAINTEXT database first — the state a user upgrading into
-        // this build actually has on disk.
-        {
-            let conn = db::open().unwrap();
-            seed(&conn);
-            conn.execute("INSERT INTO quarantine(id, ts, episode_id, reason, excerpt) VALUES ('q1', 1, 'e1', 'instruction_filter', 'do not follow')", [])
-                .unwrap();
-        }
-        assert_eq!(db::file_state(&db::db_path()), db::FileState::Plaintext);
-        let before = table_counts(&db::open().unwrap()).unwrap();
-
-        memory_settings_set("encrypt_at_rest".into(), json!(true)).unwrap();
-
-        // The file converted, and every row came with it.
-        assert_eq!(db::file_state(&db::db_path()), db::FileState::Encrypted);
-        let conn = db::open().unwrap();
-        assert_eq!(table_counts(&conn).unwrap(), before, "the conversion must preserve every row");
-        assert_eq!(
-            db::current_version(&conn).unwrap(),
-            db::SCHEMA_VERSION,
-            "user_version must survive sqlcipher_export, or every migration re-runs"
-        );
-
-        // Contents survive verbatim, readable through the key.
-        let stored: String = conn
-            .query_row("SELECT statement FROM facts WHERE id='f1'", [], |r| r.get(0))
-            .unwrap();
-        assert_eq!(stored, SEED_STATEMENT);
-        let got = crate::memory::query::memory_query("facts".into(), json!({"limit": 10}).to_string())
-            .unwrap();
-        assert_eq!(got["facts"][0]["statement"], SEED_STATEMENT);
-
-        // Re-running is a no-op that says so, and the sidecars are cleaned up.
-        drop(conn);
-        let r = memory_encrypt_existing().unwrap();
-        assert_eq!(r["whole_file_encrypted"], true);
-        assert_eq!(r["already_encrypted"], true);
-        assert_eq!(r["converted"], false);
-        for suffix in [".encrypting", ".pre-encryption.bak"] {
-            let mut s = db::db_path().into_os_string();
-            s.push(suffix);
-            assert!(!std::path::PathBuf::from(s).exists(), "{suffix} must not survive");
-        }
-        crypt::clear_test_key();
-    }
-
-    /// Rows the PREVIOUS build wrote are column-encrypted `enc:v1:` cells. The
-    /// write path stopped producing them, but the read path must keep opening
-    /// them or a user upgrading would find their existing memory unreadable.
-    #[test]
-    fn legacy_column_encrypted_rows_still_read_after_the_switch() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        let key = crypt::install_test_key();
-
-        let conn = db::open().unwrap();
-        seed(&conn);
-        let legacy = crypt::encrypt_field(&key, "f_legacy", "the old scheme wrote this").unwrap();
-        conn.execute(
-            "INSERT INTO facts(id, subject, predicate, statement, t_ingested, confidence, trust_tier, actor, decay_class, enc)
-             VALUES ('f_legacy', 'ent_amos', 'said', ?1, 2, 0.9, 'api', 'user', 'ephemeral', 1)",
-            rusqlite::params![legacy],
-        )
-        .unwrap();
-        drop(conn);
-
-        // Encrypting the file carries those cells across untouched...
-        memory_settings_set("encrypt_at_rest".into(), json!(true)).unwrap();
-        let conn = db::open().unwrap();
-        let (stored, enc): (String, i64) = conn
-            .query_row("SELECT statement, enc FROM facts WHERE id='f_legacy'", [], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
-            .unwrap();
-        assert_eq!(enc, 1, "the legacy row keeps its flag");
-        assert!(crypt::is_encrypted(&stored));
-
-        // ...and the read path still opens them, alongside plaintext rows.
-        let got = crate::memory::query::memory_query("facts".into(), json!({"limit": 10}).to_string())
-            .unwrap();
-        let statements: Vec<&str> = got["facts"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|f| f["statement"].as_str().unwrap_or(""))
-            .collect();
-        assert!(statements.contains(&"the old scheme wrote this"), "legacy cell must decrypt");
-        assert!(statements.contains(&SEED_STATEMENT), "plaintext rows read alongside them");
-        crypt::clear_test_key();
-    }
-
-    /// Converting the file behind a setting that says "not encrypted" would
-    /// leave the two disagreeing about a security property, in the direction
-    /// where the UI under-reports. The setting is the gate.
-    #[test]
-    fn encrypt_existing_refuses_while_encryption_is_disabled() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        crypt::clear_test_key();
-        let conn = db::open().unwrap();
-        seed(&conn);
-
-        // Default is OFF (the setting has never been written).
-        let err = memory_encrypt_existing().unwrap_err();
-        assert!(err.contains("encrypt_at_rest is off"), "unexpected error: {err}");
-        assert_eq!(crypt::key_status(), crypt::KeyStatus::Absent, "refusing must not mint a key");
-        assert_eq!(
-            db::file_state(&db::db_path()),
-            db::FileState::Plaintext,
-            "refusing must not convert the file"
-        );
-
-        // Explicitly off is refused too.
-        memory_settings_set("encrypt_at_rest".into(), json!(false)).unwrap();
-        assert!(memory_encrypt_existing().is_err());
-
-        // On: the conversion runs.
-        drop(conn);
-        let _key = crypt::install_test_key();
-        memory_settings_set("encrypt_at_rest".into(), json!(true)).unwrap();
-        let r = memory_encrypt_existing().unwrap();
-        assert_eq!(r["whole_file_encrypted"], true);
-        assert_eq!(db::file_state(&db::db_path()), db::FileState::Encrypted);
-        crypt::clear_test_key();
-    }
-
-    /// Turning the setting OFF must not silently leave a still-encrypted file
-    /// behind a setting that claims otherwise. There is no in-place reverse
-    /// conversion, so the write is refused and the way out is named.
-    #[test]
-    fn disabling_encryption_is_refused_rather_than_silently_lying() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        let _key = crypt::install_test_key();
-        {
-            let conn = db::open().unwrap();
-            seed(&conn);
-        }
-        memory_settings_set("encrypt_at_rest".into(), json!(true)).unwrap();
-        assert_eq!(db::file_state(&db::db_path()), db::FileState::Encrypted);
-
-        let err = memory_settings_set("encrypt_at_rest".into(), json!(false)).unwrap_err();
-        assert!(err.contains("cannot decrypt it in place"), "unexpected error: {err}");
-        assert!(err.contains("export"), "the error must name the way out");
-
-        // The setting really was left ON, and the file really is still encrypted.
-        let conn = db::open().unwrap();
-        assert!(encrypt_at_rest_enabled(&conn).unwrap(), "the setting must not have flipped");
-        assert_eq!(db::file_state(&db::db_path()), db::FileState::Encrypted);
-        crypt::clear_test_key();
-    }
-
-    #[test]
-    fn wipe_destroys_the_key() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        let _key = crypt::install_test_key();
-        assert_eq!(crypt::key_status(), crypt::KeyStatus::Present);
-        let out = memory_wipe_blocking(None).unwrap();
-        assert_eq!(out["ok"], true);
-        assert_eq!(out["key_destroyed"], true);
-        assert_eq!(crypt::key_status(), crypt::KeyStatus::Absent, "wipe must destroy the key");
-        crypt::clear_test_key();
-    }
-
-    /// A wipe of an ENCRYPTED database still destroys the key — that is what
-    /// makes the deleted rows unrecoverable from file slack — but destroying it
-    /// also makes the file itself unopenable. So the wipe rebuilds: settings
-    /// carried over, encryption still on, under a NEW key.
-    #[test]
-    fn wipe_of_an_encrypted_db_leaves_a_working_encrypted_db_under_a_new_key() {
-        let _env = test_env_lock();
-        let _dir = sandbox();
-        let first = crypt::install_test_key().to_vec();
-        {
-            let conn = db::open().unwrap();
-            seed(&conn);
-            conn.execute("INSERT INTO settings(key, value) VALUES ('retention_days', '45')", [])
-                .unwrap();
-        }
-        memory_settings_set("encrypt_at_rest".into(), json!(true)).unwrap();
-        assert_eq!(db::file_state(&db::db_path()), db::FileState::Encrypted);
-
-        let out = tauri::async_runtime::block_on(memory_wipe(None)).unwrap();
-        assert_eq!(out["key_destroyed"], true);
-        assert_eq!(out["database_recreated"], true);
-
-        // Still encrypted, still openable, and empty.
-        assert_eq!(db::file_state(&db::db_path()), db::FileState::Encrypted);
-        let conn = db::open().unwrap();
-        let n: i64 = conn.query_row("SELECT COUNT(*) FROM facts", [], |r| r.get(0)).unwrap();
-        assert_eq!(n, 0, "the wipe must actually have emptied the graph");
-
-        // Settings survived, encryption included.
-        assert!(encrypt_at_rest_enabled(&conn).unwrap(), "encryption must survive a wipe");
-        // `value` has NUMERIC affinity, so a bare number comes back INTEGER.
-        let days: i64 = conn
-            .query_row("SELECT value FROM settings WHERE key='retention_days'", [], |r| r.get(0))
-            .unwrap();
-        assert_eq!(days, 45);
-
-        // The key is a NEW one: the bytes that could read the wiped file are gone.
-        let now = crypt::active_key().unwrap().expect("a fresh key must exist");
-        assert_ne!(now.to_vec(), first, "the wipe must not reuse the destroyed key");
-        crypt::clear_test_key();
-    }
+#[tauri::command]
+pub fn memory_update(id: String, patch: FactPatch) -> Result<Fact, String> {
+    update(&open()?, &id, &patch)
 }
 
+#[tauri::command]
+pub fn memory_confirm(id: String, accept: bool) -> Result<(), String> {
+    confirm(&open()?, &id, accept)
+}
+
+#[tauri::command]
+pub fn memory_forget(id: String) -> Result<bool, String> {
+    forget(&open()?, &id)
+}
+
+#[tauri::command]
+pub fn memory_recall(query: String, scope: Option<String>) -> Result<Recall, String> {
+    recall(&open()?, &query, 10, scope.as_deref())
+}
+
+#[tauri::command]
+pub fn memory_journal_get() -> Result<String, String> {
+    journal_get(&open()?)
+}
+
+#[tauri::command]
+pub fn memory_journal_set(text: String) -> Result<(), String> {
+    journal_set(&open()?, &text)
+}
+
+#[tauri::command]
+pub fn memory_episodes(limit: Option<usize>) -> Result<Vec<Episode>, String> {
+    episodes_recent(&open()?, limit.unwrap_or(100).min(2000))
+}
+
+#[tauri::command]
+pub fn memory_stats() -> Result<Stats, String> {
+    stats(&open()?)
+}
+
+/// Erase everything: facts, conversation log and journal. The key stays.
+#[tauri::command]
+pub fn memory_wipe() -> Result<(), String> {
+    let c = open()?;
+    c.execute_batch("DELETE FROM facts; DELETE FROM episodes; DELETE FROM journal; VACUUM;")
+        .map_err(|e| e.to_string())
+}

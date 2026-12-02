@@ -1,0 +1,141 @@
+{
+  "id": "ismalicious",
+  "name": "isMalicious",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api.ismalicious.com",
+  "docs": "https://ismalicious.com/api-docs",
+  "use_case": "Look up the reputation of IPs, domains, URLs and file hashes from aggregated threat feeds, check exposure of IPs, and search CVE records.",
+  "domain": "ismalicious.com",
+  "aliases": [
+    "threat intelligence",
+    "ip reputation",
+    "malware check",
+    "cve lookup",
+    "ioc"
+  ],
+  "key_guide": {
+    "url": "https://ismalicious.com/app/account",
+    "steps": [
+      "Sign up or sign in at ismalicious.com, then open Account settings.",
+      "Create an API key pair (apiKey and apiSecret).",
+      "Build the X-API-KEY value as base64 of apiKey:apiSecret (or copy the authHeader value from the instant key endpoint) and paste it here."
+    ],
+    "key_hint": "base64 string of apiKey:apiSecret"
+  },
+  "connect_prompt": "Connect isMalicious to Even: call connect_begin(\"ismalicious\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ISMALICIOUS_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "check_indicator",
+      "description": "Check an IP, domain, URL or file hash for reputation from aggregated threat feeds.",
+      "method": "GET",
+      "path": "/check",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The IP, domain, URL or hash to check."
+        },
+        "enrichment": {
+          "type": "string",
+          "in": "query",
+          "description": "Depth of enrichment: basic, standard (default) or full."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "check_reputation",
+      "description": "Get the threat reputation score for an IP address or domain.",
+      "method": "GET",
+      "path": "/check/reputation",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "IP address or domain."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "check_vulnerabilities",
+      "description": "List known vulnerabilities associated with an IP address.",
+      "method": "GET",
+      "path": "/check/vulnerabilities",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "IP address."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "check_email",
+      "description": "Check an email address against threat intelligence and enrichment data.",
+      "method": "GET",
+      "path": "/check/email",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "Email address to check."
+        },
+        "enrichment": {
+          "type": "string",
+          "in": "query",
+          "description": "Depth of enrichment, such as basic, standard or full."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "search_cves",
+      "description": "Search CVE records by id or keyword, optionally filtered by severity.",
+      "method": "GET",
+      "path": "/cve",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "CVE id in the form CVE-YYYY-NNNNN."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword search text."
+        },
+        "severity": {
+          "type": "string",
+          "in": "query",
+          "description": "One of CRITICAL, HIGH, MEDIUM, LOW."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results, default 20, max 100."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "search_cves"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "id": "climatiq",
+  "name": "Climatiq",
+  "version": "0.1.0",
+  "category": "environment",
+  "base_url": "https://api.climatiq.io",
+  "docs": "https://www.climatiq.io/docs/",
+  "use_case": "Find emission factors for an activity and calculate the carbon footprint of travel, energy, freight, purchases or products.",
+  "domain": "climatiq.io",
+  "aliases": [
+    "carbon",
+    "emissions",
+    "co2",
+    "carbon footprint",
+    "sustainability"
+  ],
+  "key_guide": {
+    "url": "https://www.climatiq.io/docs/guides/account-setup/getting-api-key",
+    "steps": [
+      "Log in or sign up at app.climatiq.io.",
+      "Open the API keys section of the dashboard.",
+      "Create a new API key and copy it.",
+      "Paste the key when Even asks for it."
+    ],
+    "key_hint": "Climatiq API key, sent as a Bearer token"
+  },
+  "connect_prompt": "Connect Climatiq to Even: call connect_begin(\"climatiq\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLIMATIQ_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_emission_factors",
+      "description": "Search the available emission factors by free text, activity id, region or year before running an estimate.",
+      "method": "GET",
+      "path": "/data/v1/search",
+      "params": {
+        "data_version": {
+          "type": "string",
+          "in": "query",
+          "description": "The Data Version string for the request."
+        },
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Fuzzy free-text match against emission factor names and descriptions."
+        },
+        "activity_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by activity ID. A trailing * acts as a wildcard."
+        },
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by region code. A trailing * acts as a wildcard."
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filter by the year the source considers most relevant."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results page to retrieve. Default 1."
+        },
+        "results_per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page. Default 20, maximum 500."
+        }
+      },
+      "required": [
+        "data_version"
+      ]
+    },
+    {
+      "name": "estimate_emissions",
+      "description": "Calculate the total emissions for one activity using an emission factor ID or a selector together with its parameters.",
+      "method": "POST",
+      "path": "/data/v1/estimate",
+      "body": "json",
+      "params": {
+        "emission_factor": {
+          "type": "object",
+          "in": "body",
+          "description": "Emission factor ID or a selection parameters selector object."
+        },
+        "parameters": {
+          "type": "object",
+          "in": "body",
+          "description": "Emission factor parameters. Fields depend on the emission factor selected."
+        }
+      },
+      "required": [
+        "emission_factor",
+        "parameters"
+      ]
+    }
+  ]
+}

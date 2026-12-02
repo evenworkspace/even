@@ -1,0 +1,246 @@
+{
+  "id": "nordigen",
+  "name": "Nordigen Account Information Services",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://ob.nordigen.com",
+  "docs": "https://ob.nordigen.com/api",
+  "use_case": "Work with Nordigen Account Information Services through its API.",
+  "domain": "nordigen.com",
+  "aliases": [
+    "financial",
+    "nordigen",
+    "account",
+    "information",
+    "services"
+  ],
+  "key_guide": {
+    "url": "https://ob.nordigen.com/api",
+    "steps": [
+      "Sign in to Nordigen Account Information Services and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "retrieve_all_euas_for_an_end_user_v2"
+  },
+  "connect_prompt": "Connect Nordigen Account Information Services to Even: call connect_begin(\"nordigen\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NORDIGEN_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "retrieve_account_transactions_v2",
+      "description": "Access account premium transactions.",
+      "method": "GET",
+      "path": "/api/v2/accounts/premium/{id}/transactions/",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 two-character country code"
+        },
+        "date_from": {
+          "type": "string",
+          "in": "query"
+        },
+        "date_to": {
+          "type": "string",
+          "in": "query"
+        },
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "retrieve_account_metadata",
+      "description": "Access account metadata.",
+      "method": "GET",
+      "path": "/api/v2/accounts/{id}/",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "retrieve_all_euas_for_an_end_user_v2",
+      "description": "Retrieve all end user agreements belonging to the company",
+      "method": "GET",
+      "path": "/api/v2/agreements/enduser/",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The initial index from which to return the results."
+        }
+      }
+    },
+    {
+      "name": "retrieve_all_supported_institutions_in_a_given_country",
+      "description": "List all available institutions",
+      "method": "GET",
+      "path": "/api/v2/institutions/",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3166 two-character country code"
+        },
+        "payments_enabled": {
+          "type": "string",
+          "in": "query",
+          "description": "Boolean value, indicating if payments are enabled"
+        }
+      }
+    },
+    {
+      "name": "list_payments",
+      "description": "Retrieve all payments belonging to the company",
+      "method": "GET",
+      "path": "/api/v2/payments/",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The initial index from which to return the results."
+        }
+      }
+    },
+    {
+      "name": "retrieve_all_requisitions",
+      "description": "Retrieve all requisitions belonging to the company",
+      "method": "GET",
+      "path": "/api/v2/requisitions/",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "The initial index from which to return the results."
+        }
+      }
+    },
+    {
+      "name": "jwt_obtain",
+      "description": "Obtain JWT pair (POST /api/v2/token/new/)",
+      "method": "POST",
+      "path": "/api/v2/token/new/",
+      "body": "json",
+      "params": {
+        "secret_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Secret id from /user-secrets/"
+        },
+        "secret_key": {
+          "type": "string",
+          "in": "body",
+          "description": "Secret key from /user-secrets/"
+        }
+      },
+      "required": [
+        "secret_id",
+        "secret_key"
+      ]
+    },
+    {
+      "name": "accounts_balances_retrieve",
+      "description": "Access account balances.",
+      "method": "GET",
+      "path": "/api/v2/accounts/{id}/balances/",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "retrieve_eua_by_id_v2",
+      "description": "Retrieve end user agreement by ID",
+      "method": "GET",
+      "path": "/api/v2/agreements/enduser/{id}/",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "A UUID string identifying this end user agreement."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "retrieve_institution",
+      "description": "Get details about a specific Institution",
+      "method": "GET",
+      "path": "/api/v2/institutions/{id}/",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "retrieve_all_payment_creditor_accounts",
+      "description": "Retrieve all payment creditor accounts",
+      "method": "GET",
+      "path": "/api/v2/payments/account/",
+      "params": {}
+    },
+    {
+      "name": "requisition_by_id",
+      "description": "Retrieve a requisition by ID",
+      "method": "GET",
+      "path": "/api/v2/requisitions/{id}/",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "A UUID string identifying this requisition."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+{
+  "id": "orbit",
+  "name": "Orbit",
+  "version": "0.1.0",
+  "category": "customer-relation",
+  "base_url": "https://app.orbit.love/api/v1",
+  "docs": "https://app.orbit.love/api-docs/v1",
+  "use_case": "Please see the complete Orbit API documentation at https://api.orbit.love/.",
+  "domain": "orbit.love",
+  "aliases": [
+    "customer relation",
+    "orbit"
+  ],
+  "key_guide": {
+    "url": "https://app.orbit.love/api-docs/v1",
+    "steps": [
+      "Sign in to Orbit and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_user"
+  },
+  "connect_prompt": "Connect Orbit to Even: call connect_begin(\"orbit\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ORBIT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_user",
+      "description": "Get info about the current user",
+      "method": "GET",
+      "path": "/user",
+      "params": {}
+    },
+    {
+      "name": "get_workspaces",
+      "description": "Get all workspaces for the current user",
+      "method": "GET",
+      "path": "/workspaces",
+      "params": {}
+    },
+    {
+      "name": "get_workspace_slug_activities",
+      "description": "List activities for a workspace",
+      "method": "GET",
+      "path": "/{workspace_slug}/activities",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "affiliation": {
+          "type": "string",
+          "in": "query"
+        },
+        "member_tags": {
+          "type": "string",
+          "in": "query",
+          "description": "The list of tags to filter against. Separate tags with , to do an intersection (AND), or with | to do a union (OR)"
+        },
+        "orbit": {
+          "type": "string",
+          "in": "query",
+          "description": "The list of orbit levels to filter against. Accepted values are 1, 2, 3, 4, n. In the request, a format like 23 would include levels 2 and 3. n is for membe"
+        },
+        "activity_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of activity types"
+        },
+        "identity": {
+          "type": "string",
+          "in": "query"
+        },
+        "company[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of companies. The union (OR) of companies is applied."
+        },
+        "title[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of job titles. The union (OR) of job titles is applied."
+        },
+        "regions[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of regions. The union (OR) of regions is applied."
+        },
+        "countries[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of countries. The union (OR) of countries is applied."
+        },
+        "cities[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of cities. The union (OR) of cities is applied."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter activities after this date. Format: YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter activities before this date. Format: YYYY-MM-DD."
+        },
+        "relative": {
+          "type": "string",
+          "in": "query",
+          "description": "Relative timeframes. Format: this , with period in days, weeks, months, years. For example, this30days."
+        },
+        "page": {
+          "type": "string",
+          "in": "query"
+        },
+        "direction": {
+          "type": "string",
+          "in": "query"
+        },
+        "items": {
+          "type": "string",
+          "in": "query"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query"
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Deprecated in favor of the activitytype parameter."
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_activity_types",
+      "description": "List all activity types for a workspace",
+      "method": "GET",
+      "path": "/{workspace_slug}/activity_types",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_members",
+      "description": "List members in a workspace",
+      "method": "GET",
+      "path": "/{workspace_slug}/members",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "affiliation": {
+          "type": "string",
+          "in": "query"
+        },
+        "member_tags": {
+          "type": "string",
+          "in": "query",
+          "description": "The list of tags to filter against. Separate tags with , to do an intersection (AND), or with | to do a union (OR)"
+        },
+        "orbit": {
+          "type": "string",
+          "in": "query",
+          "description": "The list of orbit levels to filter against. Accepted values are 1, 2, 3, 4, n. In the request, a format like 23 would include levels 2 and 3. n is for membe"
+        },
+        "activity_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of activity types"
+        },
+        "identity": {
+          "type": "string",
+          "in": "query"
+        },
+        "company[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of companies. The union (OR) of companies is applied."
+        },
+        "title[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of job titles. The union (OR) of job titles is applied."
+        },
+        "regions[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of regions. The union (OR) of regions is applied."
+        },
+        "countries[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of countries. The union (OR) of countries is applied."
+        },
+        "cities[]": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of cities. The union (OR) of cities is applied."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter activities after this date. Format: YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter activities before this date. Format: YYYY-MM-DD."
+        },
+        "relative": {
+          "type": "string",
+          "in": "query",
+          "description": "Relative timeframes. Format: this , with period in days, weeks, months, years. For example, this30days."
+        },
+        "query": {
+          "type": "string",
+          "in": "query"
+        },
+        "page": {
+          "type": "string",
+          "in": "query"
+        },
+        "direction": {
+          "type": "string",
+          "in": "query"
+        },
+        "items": {
+          "type": "string",
+          "in": "query"
+        },
+        "activities_count_min": {
+          "type": "string",
+          "in": "query"
+        },
+        "activities_count_max": {
+          "type": "string",
+          "in": "query"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query"
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Deprecated in favor of the activitytype parameter."
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_members_member_slug_notes",
+      "description": "Get the member's notes (GET /{workspace_slug}/members/{member_slug}/notes)",
+      "method": "GET",
+      "path": "/{workspace_slug}/members/{member_slug}/notes",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "member_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "page": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "workspace_slug",
+        "member_slug"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_organizations",
+      "description": "List organizations in a workspace",
+      "method": "GET",
+      "path": "/{workspace_slug}/organizations",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "query": {
+          "type": "string",
+          "in": "query"
+        },
+        "page": {
+          "type": "string",
+          "in": "query"
+        },
+        "direction": {
+          "type": "string",
+          "in": "query"
+        },
+        "items": {
+          "type": "string",
+          "in": "query"
+        },
+        "sort": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_reports",
+      "description": "Get a workspace stats (GET /{workspace_slug}/reports)",
+      "method": "GET",
+      "path": "/{workspace_slug}/reports",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter activities after this date. Format: YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter activities before this date. Format: YYYY-MM-DD."
+        },
+        "relative": {
+          "type": "string",
+          "in": "query",
+          "description": "Relative timeframes. Format: this , with period in days, weeks, months, years. For example, this30days."
+        },
+        "properties": {
+          "type": "string",
+          "in": "query"
+        },
+        "activity_type": {
+          "type": "string",
+          "in": "query"
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Deprecated in favor of the activitytype parameter."
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_webhooks",
+      "description": "List webhooks in a workspace",
+      "method": "GET",
+      "path": "/{workspace_slug}/webhooks",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    },
+    {
+      "name": "get_workspaces_workspace_slug",
+      "description": "Get a workspace (GET /workspaces/{workspace_slug})",
+      "method": "GET",
+      "path": "/workspaces/{workspace_slug}",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "include_orbit_level_counts": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include the number of members by Orbit Level in the attributes"
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_activities_id",
+      "description": "Get an activity in the workspace",
+      "method": "GET",
+      "path": "/{workspace_slug}/activities/{id}",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "workspace_slug",
+        "id"
+      ]
+    },
+    {
+      "name": "get_workspace_slug_members_find",
+      "description": "Find a member by an identity",
+      "method": "GET",
+      "path": "/{workspace_slug}/members/find",
+      "params": {
+        "workspace_slug": {
+          "type": "string",
+          "in": "path"
+        },
+        "source": {
+          "type": "string",
+          "in": "query"
+        },
+        "source_host": {
+          "type": "string",
+          "in": "query"
+        },
+        "uid": {
+          "type": "string",
+          "in": "query"
+        },
+        "username": {
+          "type": "string",
+          "in": "query"
+        },
+        "email": {
+          "type": "string",
+          "in": "query"
+        },
+        "github": {
+          "type": "string",
+          "in": "query",
+          "description": "Deprecated, please use source=github and username= instead"
+        }
+      },
+      "required": [
+        "workspace_slug"
+      ]
+    }
+  ]
+}

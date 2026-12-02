@@ -1,0 +1,128 @@
+{
+  "id": "ip-intelligence",
+  "name": "IP Intelligence",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api-ip-intelligence.dataandapis.com/v1",
+  "docs": "https://dataandapis.com/apis/ip-intelligence",
+  "use_case": "Look up country, ASN, datacenter, cloud and Tor status with a risk score for any IP address, in single or batch requests.",
+  "domain": "dataandapis.com",
+  "aliases": [
+    "ip lookup",
+    "ip reputation",
+    "tor detection",
+    "asn",
+    "datacenter ip"
+  ],
+  "key_guide": {
+    "url": "https://dataandapis.com/sign-up",
+    "steps": [
+      "Open the sign-up page and create a free account. No credit card is needed for the free plan.",
+      "Copy your API key from your account.",
+      "Send it in the X-Api-Key header with each request."
+    ],
+    "key_hint": "API key from your DataAndAPIs account"
+  },
+  "verify": {
+    "tool": "list_sources"
+  },
+  "connect_prompt": "Connect IP Intelligence to Even: call connect_begin(\"ip-intelligence\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IP_INTELLIGENCE_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_ip_intelligence",
+      "description": "Get country, ASN, datacenter, cloud, Tor and risk details for one IP address.",
+      "method": "GET",
+      "path": "/ip/{address}",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "path",
+          "description": "IPv4 or IPv6 address to look up."
+        }
+      },
+      "required": [
+        "address"
+      ]
+    },
+    {
+      "name": "batch_ip_intelligence",
+      "description": "Get intelligence for up to 50 IP addresses in one request.",
+      "method": "POST",
+      "path": "/ip",
+      "body": "json",
+      "params": {
+        "addresses": {
+          "type": "array",
+          "in": "body",
+          "description": "List of up to 50 IP addresses."
+        }
+      },
+      "required": [
+        "addresses"
+      ]
+    },
+    {
+      "name": "get_asn",
+      "description": "Get details for an autonomous system number (ASN).",
+      "method": "GET",
+      "path": "/asns/{asn}",
+      "params": {
+        "asn": {
+          "type": "string",
+          "in": "path",
+          "description": "ASN number, for example 15169."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        }
+      },
+      "required": [
+        "asn"
+      ]
+    },
+    {
+      "name": "search_asns",
+      "description": "Search autonomous systems by text or country.",
+      "method": "GET",
+      "path": "/asns",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      }
+    },
+    {
+      "name": "list_sources",
+      "description": "List the data sources used by IP Intelligence.",
+      "method": "GET",
+      "path": "/sources",
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "id": "docspring",
+  "name": "DocSpring",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.docspring.com/api/v1",
+  "docs": "https://docspring.com/api-docs/v1",
+  "use_case": "DocSpring is a service that helps you fill out and sign PDF templates.",
+  "domain": "formapi.io",
+  "aliases": [
+    "text",
+    "formapi"
+  ],
+  "key_guide": {
+    "url": "https://docspring.com/api-docs/v1",
+    "steps": [
+      "Sign in to DocSpring and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "test_authentication"
+  },
+  "connect_prompt": "Connect DocSpring to Even: call connect_begin(\"docspring\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "DOCSPRING_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "test_authentication",
+      "description": "Test Authentication (GET /authentication)",
+      "method": "GET",
+      "path": "/authentication",
+      "params": {}
+    },
+    {
+      "name": "list_combined_submissions",
+      "description": "Get a list of all combined submissions",
+      "method": "GET",
+      "path": "/combined_submissions",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Default: 1"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Default: 50"
+        }
+      }
+    },
+    {
+      "name": "list_folders",
+      "description": "Get a list of all folders",
+      "method": "GET",
+      "path": "/folders/",
+      "params": {
+        "parent_folder_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter By Folder Id"
+        }
+      }
+    },
+    {
+      "name": "list_submissions",
+      "description": "List all submissions (GET /submissions)",
+      "method": "GET",
+      "path": "/submissions",
+      "params": {
+        "cursor": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "number",
+          "in": "query"
+        },
+        "created_after": {
+          "type": "string",
+          "in": "query"
+        },
+        "created_before": {
+          "type": "string",
+          "in": "query"
+        },
+        "type": {
+          "type": "string",
+          "in": "query"
+        },
+        "include_data": {
+          "type": "boolean",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "list_templates",
+      "description": "Get a list of all templates",
+      "method": "GET",
+      "path": "/templates",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search By Name"
+        },
+        "parent_folder_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter By Folder Id"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Default: 1"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Default: 50"
+        }
+      }
+    },
+    {
+      "name": "get_combined_submission",
+      "description": "Check the status of a combined submission (merged PDFs)",
+      "method": "GET",
+      "path": "/combined_submissions/{combined_submission_id}",
+      "params": {
+        "combined_submission_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "combined_submission_id"
+      ]
+    },
+    {
+      "name": "get_data_request",
+      "description": "Look up a submission data request",
+      "method": "GET",
+      "path": "/data_requests/{data_request_id}",
+      "params": {
+        "data_request_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "data_request_id"
+      ]
+    },
+    {
+      "name": "get_submission",
+      "description": "Check the status of a PDF",
+      "method": "GET",
+      "path": "/submissions/{submission_id}",
+      "params": {
+        "submission_id": {
+          "type": "string",
+          "in": "path"
+        },
+        "include_data": {
+          "type": "boolean",
+          "in": "query"
+        }
+      },
+      "required": [
+        "submission_id"
+      ]
+    },
+    {
+      "name": "get_template",
+      "description": "Check the status of an uploaded template",
+      "method": "GET",
+      "path": "/templates/{template_id}",
+      "params": {
+        "template_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "template_id"
+      ]
+    },
+    {
+      "name": "get_full_template",
+      "description": "Fetch the full template attributes",
+      "method": "GET",
+      "path": "/templates/{template_id}?full=true",
+      "params": {
+        "template_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "template_id"
+      ]
+    },
+    {
+      "name": "get_presign_url",
+      "description": "Get a presigned URL so that you can upload a file to our AWS S3 bucket",
+      "method": "GET",
+      "path": "/uploads/presign",
+      "params": {}
+    },
+    {
+      "name": "combine_submissions",
+      "description": "Merge generated PDFs together",
+      "method": "POST",
+      "path": "/combined_submissions",
+      "body": "json",
+      "params": {
+        "expires_in": {
+          "type": "integer",
+          "in": "body"
+        },
+        "metadata": {
+          "type": "object",
+          "in": "body"
+        },
+        "password": {
+          "type": "string",
+          "in": "body"
+        },
+        "submission_ids": {
+          "type": "array",
+          "in": "body"
+        },
+        "test": {
+          "type": "boolean",
+          "in": "body"
+        }
+      },
+      "required": [
+        "submission_ids"
+      ]
+    }
+  ]
+}

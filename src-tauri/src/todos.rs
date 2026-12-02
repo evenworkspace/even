@@ -125,9 +125,7 @@ fn write_store(store: &Store) -> Result<(), String> {
 
 fn emit_changed(app: &AppHandle, folder: &str, action: &str, changed: Option<&Todo>) {
     let _ = app.emit("even-todos-changed", json!({ "folder": folder }));
-    // Even Memory WP3 capture: spool a "todo" event for the changed item
-    // (source "todo", kind "todo", session = folder; settings-gated).
-    crate::memory_capture::spool_todo_change(folder, action, changed);
+    let _ = (action, changed);
 }
 
 // ---------- core ops (shared by the Tauri commands and the control bridge) ----------

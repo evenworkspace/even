@@ -1,0 +1,91 @@
+{
+  "id": "urlbae",
+  "name": "UrlBae",
+  "version": "0.1.0",
+  "category": "URL Shorteners",
+  "base_url": "https://urlbae.com/api",
+  "docs": "https://urlbae.com/developers",
+  "use_case": "List your short links, look up a link by id, and read your account, branded domains, campaigns and channels.",
+  "domain": "urlbae.com",
+  "aliases": [
+    "short links",
+    "url shortener",
+    "short url",
+    "links",
+    "qr"
+  ],
+  "key_guide": {
+    "url": "https://urlbae.com/developers",
+    "steps": [
+      "Register for a UrlBae account.",
+      "An API key is generated automatically when you register.",
+      "Find your API key in your UrlBae account and copy it.",
+      "Paste it into Even. It is sent as a Bearer token on each request."
+    ],
+    "key_hint": "API key sent as Authorization: Bearer"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect UrlBae to Even: call connect_begin(\"urlbae\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "URLBAE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get the UrlBae account details for the API key owner.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    },
+    {
+      "name": "list_links",
+      "description": "List the short links in the account.",
+      "method": "GET",
+      "path": "/urls",
+      "params": {}
+    },
+    {
+      "name": "get_link",
+      "description": "Get a single short link by its id.",
+      "method": "GET",
+      "path": "/url/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The link id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_domains",
+      "description": "List the branded domains configured on the account.",
+      "method": "GET",
+      "path": "/domains",
+      "params": {}
+    },
+    {
+      "name": "list_campaigns",
+      "description": "List the link campaigns in the account.",
+      "method": "GET",
+      "path": "/campaigns",
+      "params": {}
+    },
+    {
+      "name": "list_channels",
+      "description": "List the channels in the account.",
+      "method": "GET",
+      "path": "/channels",
+      "params": {}
+    }
+  ]
+}

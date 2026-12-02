@@ -1,0 +1,252 @@
+{
+  "id": "ironfang-render",
+  "name": "Ironfang Render",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.ironfang.com/render",
+  "docs": "https://ironfang.com/render/docs",
+  "use_case": "Capture screenshots, generate PDFs and QR codes, render HTML templates as images, and produce short videos from URLs or HTML.",
+  "domain": "ironfang.com",
+  "aliases": [
+    "screenshots",
+    "pdf",
+    "qr code",
+    "render",
+    "html to pdf",
+    "capture"
+  ],
+  "key_guide": {
+    "url": "https://portal.ironfang.com/developers/api-keys?product=render",
+    "steps": [
+      "Create a free account at portal.ironfang.com.",
+      "Open Developers then API Keys for the Render product.",
+      "Create a key and select the render:render scope.",
+      "Copy the key; it starts with if_live_ and is shown once."
+    ],
+    "key_hint": "if_live_... (Ironfang Render API key)"
+  },
+  "verify": {
+    "tool": "list_templates"
+  },
+  "connect_prompt": "Connect Ironfang Render to Even: call connect_begin(\"ironfang-render\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IRONFANG_RENDER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "create_screenshot",
+      "description": "Capture a URL or raw HTML as a PNG, JPEG or WebP screenshot.",
+      "method": "POST",
+      "path": "/v1/screenshot",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Page to capture. Provide url or html, not both."
+        },
+        "html": {
+          "type": "string",
+          "in": "body",
+          "description": "Raw HTML to render instead of a URL."
+        },
+        "width": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport width. Default 1280."
+        },
+        "height": {
+          "type": "integer",
+          "in": "body",
+          "description": "Viewport height. Default 800."
+        },
+        "device": {
+          "type": "string",
+          "in": "body",
+          "description": "desktop, tablet or mobile preset."
+        },
+        "full_page": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture the full scroll height."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "png (default), jpeg or webp."
+        }
+      }
+    },
+    {
+      "name": "create_pdf",
+      "description": "Print a URL or raw HTML to a PDF document.",
+      "method": "POST",
+      "path": "/v1/pdf",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Page to print. Provide url or html."
+        },
+        "html": {
+          "type": "string",
+          "in": "body",
+          "description": "Raw HTML to print instead of a URL."
+        },
+        "landscape": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Landscape orientation."
+        },
+        "paper_format": {
+          "type": "string",
+          "in": "body",
+          "description": "a3, a4, a5, letter, legal or tabloid."
+        },
+        "print_background": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Include CSS backgrounds."
+        }
+      }
+    },
+    {
+      "name": "create_qr",
+      "description": "Generate a styled, scan-verified QR code as a PNG image.",
+      "method": "POST",
+      "path": "/v1/qr",
+      "body": "json",
+      "params": {
+        "data": {
+          "type": "string",
+          "in": "body",
+          "description": "Payload: URL, WiFi string or text up to 1KB."
+        },
+        "size": {
+          "type": "integer",
+          "in": "body",
+          "description": "Square output size 64 to 2048 pixels. Default 512."
+        },
+        "ecc": {
+          "type": "string",
+          "in": "body",
+          "description": "Error correction: L, M, Q or H. Default M."
+        },
+        "dots": {
+          "type": "string",
+          "in": "body",
+          "description": "square or circle module shape."
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    {
+      "name": "create_video",
+      "description": "Generate a short MP4 clip with background, captions and audio.",
+      "method": "POST",
+      "path": "/v1/video",
+      "body": "json",
+      "params": {
+        "size": {
+          "type": "string",
+          "in": "body",
+          "description": "vertical, square, landscape or 720p."
+        },
+        "duration": {
+          "type": "number",
+          "in": "body",
+          "description": "Seconds of output, 1 to 60. Default 15."
+        },
+        "captions": {
+          "type": "array",
+          "in": "body",
+          "description": "Up to 12 caption cards of text, from, to (seconds)."
+        },
+        "background": {
+          "type": "string",
+          "in": "body",
+          "description": "URL of an image or video cropped to fill the canvas."
+        }
+      }
+    },
+    {
+      "name": "create_bundle",
+      "description": "Load a page once and return several outputs from one load.",
+      "method": "POST",
+      "path": "/v1/bundle",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Page to load."
+        },
+        "outputs": {
+          "type": "array",
+          "in": "body",
+          "description": "Any of screenshot, rendered_html, text, markdown, metadata."
+        }
+      },
+      "required": [
+        "outputs"
+      ]
+    },
+    {
+      "name": "list_templates",
+      "description": "List your stored HTML templates.",
+      "method": "GET",
+      "path": "/v1/templates",
+      "params": {}
+    },
+    {
+      "name": "get_template",
+      "description": "Fetch a single stored HTML template by id.",
+      "method": "GET",
+      "path": "/v1/templates/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Template id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "render_image",
+      "description": "Render a stored template as an image with supplied variables.",
+      "method": "POST",
+      "path": "/v1/image/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Template id."
+        },
+        "vars": {
+          "type": "object",
+          "in": "body",
+          "description": "String map filling the template placeholders."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "png (default), jpeg or webp."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

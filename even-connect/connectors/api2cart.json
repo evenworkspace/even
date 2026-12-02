@@ -1,0 +1,564 @@
+{
+  "id": "api2cart",
+  "name": "API2Cart",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://api.api2cart.com/v1.1",
+  "docs": "https://app.api2cart.com/default/index/swagger-json",
+  "use_case": "API2Cart",
+  "domain": "api2cart.com",
+  "aliases": [
+    "ecommerce",
+    "swagger",
+    "api2cart"
+  ],
+  "key_guide": {
+    "url": "https://app.api2cart.com/default/index/swagger-json",
+    "steps": [
+      "Sign in to API2Cart and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "account_cart_list"
+  },
+  "connect_prompt": "Connect API2Cart to Even: call connect_begin(\"api2cart\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "API2CART_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "account_cart_list",
+      "description": "Get list of carts. (GET /account.cart.list.json)",
+      "method": "GET",
+      "path": "/account.cart.list.json",
+      "params": {
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        },
+        "request_from_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities from their creation date"
+        },
+        "request_to_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities to their creation date"
+        },
+        "store_url": {
+          "type": "string",
+          "in": "query",
+          "description": "A web address of a store"
+        },
+        "store_key": {
+          "type": "string",
+          "in": "query",
+          "description": "Find store by store key"
+        }
+      }
+    },
+    {
+      "name": "attribute_attributeset_list",
+      "description": "Get attributeset list (GET /attribute.attributeset.list.json)",
+      "method": "GET",
+      "path": "/attribute.attributeset.list.json",
+      "params": {
+        "start": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the number from which you want to get entities"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the entity amount that has to be retrieved. Max allowed count=250"
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        },
+        "response_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        }
+      }
+    },
+    {
+      "name": "basket_info",
+      "description": "Retrieve basket information.",
+      "method": "GET",
+      "path": "/basket.info.json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "Entity id"
+        },
+        "store_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Store Id"
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        },
+        "response_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "bridge_delete",
+      "description": "Delete bridge from the store.",
+      "method": "POST",
+      "path": "/bridge.delete.json",
+      "params": {}
+    },
+    {
+      "name": "bridge_download",
+      "description": "Download bridge for store",
+      "method": "GET",
+      "path": "/bridge.download.file",
+      "params": {
+        "whitelabel": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Identifies if there is a necessity to download whitelabel bridge."
+        }
+      }
+    },
+    {
+      "name": "category_count",
+      "description": "Count categories in store.",
+      "method": "GET",
+      "path": "/category.count.json",
+      "params": {
+        "parent_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Counts categories specified by parent id"
+        },
+        "store_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Counts category specified by store id"
+        },
+        "lang_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Counts category specified by language id"
+        },
+        "created_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities from their creation date"
+        },
+        "created_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities to their creation date"
+        },
+        "modified_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities from their modification date"
+        },
+        "modified_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities to their modification date"
+        },
+        "avail": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Defines category's visibility status"
+        }
+      }
+    },
+    {
+      "name": "customer_attribute_list",
+      "description": "Get attributes for specific customer",
+      "method": "GET",
+      "path": "/customer.attribute.list.json",
+      "params": {
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the entity amount that has to be retrieved. Max allowed count=250"
+        },
+        "page_cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to retrieve entities via cursor-based pagination (it can't be used with any other filtering parameter)"
+        },
+        "customer_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves orders specified by customer id"
+        },
+        "store_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Store Id"
+        },
+        "lang_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Language id"
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        },
+        "response_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    },
+    {
+      "name": "order_abandoned_list",
+      "description": "Get list of orders that were left by customers before completing the order.",
+      "method": "GET",
+      "path": "/order.abandoned.list.json",
+      "params": {
+        "customer_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves orders specified by customer id"
+        },
+        "customer_email": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves orders specified by customer email"
+        },
+        "created_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities to their creation date"
+        },
+        "created_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities from their creation date"
+        },
+        "modified_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities to their modification date"
+        },
+        "modified_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities from their modification date"
+        },
+        "skip_empty_email": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Filter empty emails"
+        },
+        "store_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Store Id"
+        },
+        "page_cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to retrieve entities via cursor-based pagination (it can't be used with any other filtering parameter)"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the entity amount that has to be retrieved. Max allowed count=250"
+        },
+        "start": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the number from which you want to get entities"
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "response_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        }
+      }
+    },
+    {
+      "name": "product_attribute_list",
+      "description": "Get list of attributes and values.",
+      "method": "GET",
+      "path": "/product.attribute.list.json",
+      "params": {
+        "product_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves attributes specified by product id"
+        },
+        "attribute_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves info for specified attributeid"
+        },
+        "variant_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Defines product's variants specified by variant id"
+        },
+        "page_cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to retrieve entities via cursor-based pagination (it can't be used with any other filtering parameter)"
+        },
+        "start": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the number from which you want to get entities"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the entity amount that has to be retrieved. Max allowed count=250"
+        },
+        "attribute_group_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by attributegroupid"
+        },
+        "set_name": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves attributes specified by setname in Magento"
+        },
+        "lang_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves attributes specified by language id"
+        },
+        "store_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves attributes specified by store id"
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "Set field to sort by"
+        },
+        "sort_direction": {
+          "type": "string",
+          "in": "query",
+          "description": "Set sorting direction"
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "response_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        }
+      },
+      "required": [
+        "product_id"
+      ]
+    },
+    {
+      "name": "subscriber_list",
+      "description": "Get subscribers list (GET /subscriber.list.json)",
+      "method": "GET",
+      "path": "/subscriber.list.json",
+      "params": {
+        "start": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the number from which you want to get entities"
+        },
+        "count": {
+          "type": "integer",
+          "in": "query",
+          "description": "This parameter sets the entity amount that has to be retrieved. Max allowed count=250"
+        },
+        "subscribed": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Filter by subscription status"
+        },
+        "store_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Store Id"
+        },
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter subscribers by email"
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        },
+        "created_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities from their creation date"
+        },
+        "created_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities to their creation date"
+        },
+        "modified_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities from their modification date"
+        },
+        "modified_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieve entities to their modification date"
+        },
+        "page_cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to retrieve entities via cursor-based pagination (it can't be used with any other filtering parameter)"
+        },
+        "response_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        }
+      }
+    },
+    {
+      "name": "tax_class_info",
+      "description": "Get info about tax (GET /tax.class.info.json)",
+      "method": "GET",
+      "path": "/tax.class.info.json",
+      "params": {
+        "tax_class_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Retrieves taxes specified by class id"
+        },
+        "store_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Store Id"
+        },
+        "lang_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Language id"
+        },
+        "params": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "response_fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to retrieve"
+        },
+        "exclude": {
+          "type": "string",
+          "in": "query",
+          "description": "Set this parameter in order to choose which entity fields you want to ignore. Works only if parameter params equal forceall"
+        }
+      },
+      "required": [
+        "tax_class_id"
+      ]
+    },
+    {
+      "name": "webhook_count",
+      "description": "Count registered webhooks on the store.",
+      "method": "GET",
+      "path": "/webhook.count.json",
+      "params": {
+        "entity": {
+          "type": "string",
+          "in": "query",
+          "description": "The entity you want to filter webhooks by (e.g. order or product)"
+        },
+        "action": {
+          "type": "string",
+          "in": "query",
+          "description": "The action you want to filter webhooks by (e.g. order or product)"
+        },
+        "active": {
+          "type": "boolean",
+          "in": "query",
+          "description": "The webhook status you want to filter webhooks by"
+        }
+      }
+    }
+  ]
+}

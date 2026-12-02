@@ -450,9 +450,6 @@ fn handle(app: &AppHandle, token: &str, mut req: tiny_http::Request) {
 // ALLOWED read is written to the audit ledger. The Memory PANE calls the Tauri
 // commands directly (never these routes), so it is unaffected.
 
-/// How far back a `since_days` grant reaches, in ms (24h).
-const DAY_MS: i64 = 86_400_000;
-
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -518,99 +515,59 @@ fn caller_of(req: &tiny_http::Request) -> Caller {
     resolve_caller(token.as_deref(), legacy.as_deref())
 }
 
-/// The caller-scoped memory grant, resolved once per request so the audit
+/// The caller-scoped memory access, resolved once per request so the audit
 /// entry can name the package identity as well as the agent.
-struct MemoryGate {
+pub(crate) struct MemoryGate {
     install_id: String,
     package_id: String,
     version: String,
     digest: String,
+    /// The user's executive assistant: full read and write.
+    is_ea: bool,
     grant: crate::even_agents::policy::MemoryGrant,
 }
 
-/// Resolve the memory grant for an authenticated install. Fail closed: an
-/// unauthenticated caller, no active record, or no memory grant → Err (the route
-/// refuses the request).
-/// Whether the user has opened memory reads to their own terminal sessions.
-/// Setting `terminal_access` in the memory settings table; default false.
-/// This is a deliberate, user-owned widening: any local process that can read
-/// the bridge token can then read the graph, which is the same trust boundary
-/// the token already has.
-fn terminal_access_allowed() -> bool {
-    crate::memory::memory_settings_get()
-        .ok()
-        .and_then(|v| v.get("terminal_access").and_then(|b| b.as_bool()))
-        .unwrap_or(false)
-}
+/// The executive assistant's built-in install id (see `ea.rs`).
+pub(crate) const EA_INSTALL: &str = "ea";
 
-/// The read-only grant an untagged local caller gets once the user opens
-/// terminal access.
-fn terminal_gate() -> MemoryGate {
-    MemoryGate {
-        install_id: "terminal".into(),
-        package_id: "terminal".into(),
-        version: String::new(),
-        digest: String::new(),
-        grant: crate::even_agents::policy::MemoryGrant {
-            modes: vec![
-                "facts".into(),
-                "hops".into(),
-                "grep".into(),
-                "semantic".into(),
-                "digest".into(),
-            ],
-            ..Default::default()
-        },
-    }
-}
-
-/// Precedence (WP16 / B2): a valid per-run token authenticates and gets that
-/// install's grant; no token plus terminal access gets the read-only terminal
-/// grant; anything else is refused. Errors name what to do and never echo the
-/// token. `Caller::Stale` does not even carry it, so no format string can.
+/// Precedence (WP16 / B2): a valid per-run token authenticates. The EA's own
+/// run reads and writes; any other agent reads only, and only with a memory
+/// grant; everything else is refused. Errors never echo the token.
 fn resolve_memory_gate(caller: &Caller) -> Result<MemoryGate, String> {
     let install_id = match caller {
         Caller::Agent(id) => id.clone(),
-        // A dead or forged credential is a hard refusal, never a downgrade to
-        // the terminal path: the caller is claiming to be an agent, and that
-        // claim failed.
         Caller::Stale => {
             return Err(
                 "memory access denied: this run's identity is not valid. Its token was never \
-                 issued by Even, or the run that owned it has ended. Start the agent again."
+                 issued or its run has ended; start the agent again."
                     .to_string(),
             )
         }
-        // No agent identity: a plain terminal session (the user's own shell,
-        // a Claude Code or opencode they started themselves). Deny unless the
-        // user has explicitly opened terminal access, which is a setting they
-        // own and can revoke. Read-only: the write routes stay refused for
-        // every caller regardless.
         Caller::Untagged => {
-            if terminal_access_allowed() {
-                return Ok(terminal_gate());
-            }
             return Err(
                 "memory access needs a grant: this caller is not an Even-agent run. \
-                 Turn on terminal access in Memory settings to let your own terminal \
-                 sessions read the graph."
+                 Memory is read by your assistant and by agents you grant it to."
                     .to_string(),
-            );
+            )
         }
-        // An install id with nothing to back it. Same standing as an untagged
-        // caller (it proved nothing), but the message says what changed.
         Caller::Legacy => {
-            if terminal_access_allowed() {
-                return Ok(terminal_gate());
-            }
             return Err(
                 "memory access needs a grant: an install id alone no longer identifies an agent, \
-                 because it is not a secret. This agent was started before the upgrade, so it has \
-                 no run token; start it again to restore its memory access."
+                 and this run carries no run token; start it again to restore its memory access."
                     .to_string(),
-            );
+            )
         }
     };
+    if install_id == EA_INSTALL {
+        return Ok(MemoryGate {
+            install_id: EA_INSTALL.into(),
+            package_id: "even/assistant".into(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            digest: String::new(),
+            is_ea: true,
+            grant: Default::default(),
+        });
+    }
     let rec = crate::even_agents::installer::list_install_records()
         .map_err(|e| format!("memory grant lookup failed: {e}"))?
         .into_iter()
@@ -628,80 +585,166 @@ fn resolve_memory_gate(caller: &Caller) -> Result<MemoryGate, String> {
         .as_ref()
         .and_then(|g| g.memory.clone())
         .ok_or_else(|| format!("memory access needs a grant: agent '{install_id}' has none"))?;
-    Ok(MemoryGate {
-        install_id: rec.install_id,
-        package_id: rec.package_id,
-        version: rec.version,
-        digest: rec.payload_digest,
-        grant,
-    })
-}
-
-/// Apply the grant's scoping to a `/memory/query` request: refuse a mode the
-/// grant doesn't list, force the grant's `entity_types` / `trust_tiers`
-/// allowlists into the params (overwriting anything the caller asked for), and
-/// clamp `as_of` / time-range params so a read can't reach back before the
-/// grant's `since_days` window. Returns the rewritten params JSON.
-fn apply_memory_grant(gate: &MemoryGate, mode: &str, params: &str) -> Result<String, String> {
-    // A grant with no explicit modes grants NOTHING. The least-effort manifest
-    // declaration (`"memory": {}`) must not be the most powerful one.
-    if gate.grant.modes.is_empty() {
+    if grant.modes.is_empty() {
         return Err(
             "memory access denied: this agent's grant lists no modes (declare capabilities.memory.modes)"
                 .into(),
         );
     }
-    if !gate.grant.modes.iter().any(|m| m == mode) {
-        return Err(format!(
-            "memory access denied: mode '{mode}' is outside this agent's grant (granted modes: {})",
-            gate.grant.modes.join(", ")
-        ));
+    Ok(MemoryGate {
+        install_id: rec.install_id,
+        package_id: rec.package_id,
+        version: rec.version,
+        digest: rec.payload_digest,
+        is_ea: false,
+        grant,
+    })
+}
+
+/// Which fact kinds a granted (non-EA) agent may read. `entity_types` in the
+/// grant narrows it to those kinds; otherwise everything but the user's
+/// personal profile and people.
+fn readable_kinds(gate: &MemoryGate) -> Vec<String> {
+    if gate.is_ea {
+        return crate::memory::KINDS.iter().map(|s| s.to_string()).collect();
     }
-    // entity_types / trust_tiers describe FACTS. `grep` and `semantic` return
-    // raw episodes and `hops` walks the entity graph, so none of them can honor
-    // those restrictions. Rather than silently ignoring the restriction (which
-    // would let a narrowly-granted agent read everything), refuse the mode.
-    let restricted = !gate.grant.entity_types.is_empty() || !gate.grant.trust_tiers.is_empty();
-    if restricted && matches!(mode, "grep" | "semantic" | "hops") {
-        return Err(format!(
-            "memory access denied: mode '{mode}' cannot honor this grant's entity_types/trust_tiers \
-             restrictions, so it is refused"
-        ));
+    if !gate.grant.entity_types.is_empty() {
+        return gate
+            .grant
+            .entity_types
+            .iter()
+            .filter(|k| crate::memory::KINDS.contains(&k.as_str()))
+            .cloned()
+            .collect();
     }
-    let mut p: Value = serde_json::from_str(params).map_err(|_| "bad json body")?;
-    {
-        let obj = p.as_object_mut().ok_or("params must be an object")?;
-        if !gate.grant.entity_types.is_empty() {
-            obj.insert("entity_types".into(), json!(gate.grant.entity_types));
-        }
-        if !gate.grant.trust_tiers.is_empty() {
-            obj.insert("trust_tiers".into(), json!(gate.grant.trust_tiers));
-        }
-        if let Some(days) = gate.grant.since_days {
-            let floor = now_ms() - (days as i64).saturating_mul(DAY_MS);
-            // A LOWER bound, always forced: without it `since_days` did nothing
-            // on the common path, since `as_of` is a point-in-time upper bound
-            // and callers simply omit it.
-            obj.insert("since".into(), json!(floor));
-            if let Some(as_of) = obj.get("as_of").and_then(|v| v.as_i64()) {
-                obj.insert("as_of".into(), json!(as_of.max(floor)));
+    ["preference", "company", "project", "commitment", "procedure", "note"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
+}
+
+fn note_read(gate: &MemoryGate, mode: &str, rows: u64) {
+    crate::even_agents::audit::note_memory_read(
+        &gate.install_id,
+        &gate.package_id,
+        &gate.version,
+        &gate.digest,
+        mode,
+        rows,
+        now_ms(),
+    );
+}
+
+fn need_ea(gate: &MemoryGate, what: &str) -> Result<(), String> {
+    if gate.is_ea {
+        Ok(())
+    } else {
+        crate::even_agents::audit::note_memory_denied(
+            &gate.install_id,
+            &gate.package_id,
+            &gate.version,
+            &gate.digest,
+            what,
+            now_ms(),
+        );
+        Err(format!(
+            "memory {what} is only for your assistant: other agents can read memory with a grant, never write it"
+        ))
+    }
+}
+
+fn route_memory(path: &str, body: &str, caller: &Caller) -> Result<String, String> {
+    let gate = resolve_memory_gate(caller)?;
+    let v: Value = if body.trim().is_empty() {
+        json!({})
+    } else {
+        serde_json::from_str(body).map_err(|_| "bad json body")?
+    };
+    let s = |k: &str| v.get(k).and_then(|x| x.as_str()).map(|x| x.to_string());
+    let conn = crate::memory::open()?;
+    match path {
+        "/memory/recall" => {
+            let query = s("query").ok_or("missing 'query'")?;
+            let k = v.get("k").and_then(|x| x.as_u64()).unwrap_or(8).min(30) as usize;
+            let mut r = crate::memory::recall(&conn, &query, k, s("scope").as_deref())?;
+            if !gate.is_ea {
+                let kinds = readable_kinds(&gate);
+                r.pinned.retain(|f| kinds.contains(&f.kind));
+                r.facts.retain(|f| kinds.contains(&f.kind));
+                r.episodes.clear();
             }
-            if mode == "digest" {
-                let since = obj.get("since_ts").and_then(|v| v.as_i64()).unwrap_or(floor);
-                obj.insert("since_ts".into(), json!(since.max(floor)));
-                if let Some(until) = obj.get("until_ts").and_then(|v| v.as_i64()) {
-                    obj.insert("until_ts".into(), json!(until.min(now_ms())));
+            note_read(&gate, "recall", (r.pinned.len() + r.facts.len() + r.episodes.len()) as u64);
+            Ok(json!({ "ok": true, "pinned": r.pinned, "facts": r.facts, "episodes": r.episodes }).to_string())
+        }
+        "/memory/search" => {
+            let mut q = crate::memory::ListQuery {
+                status: s("status"),
+                kind: s("kind"),
+                scope: s("scope"),
+                query: s("query"),
+                limit: v.get("limit").and_then(|x| x.as_u64()).map(|n| n as usize),
+            };
+            if !gate.is_ea {
+                q.status = Some("active".into());
+            }
+            let kinds = readable_kinds(&gate);
+            let facts: Vec<_> = crate::memory::list(&conn, &q)?
+                .into_iter()
+                .filter(|f| kinds.contains(&f.kind))
+                .collect();
+            note_read(&gate, "search", facts.len() as u64);
+            Ok(json!({ "ok": true, "facts": facts }).to_string())
+        }
+        "/memory/status" => {
+            let st = crate::memory::stats(&conn)?;
+            note_read(&gate, "status", 0);
+            Ok(json!({ "ok": true, "status": st }).to_string())
+        }
+        "/memory/remember" => {
+            need_ea(&gate, "write")?;
+            let nf: crate::memory::NewFact =
+                serde_json::from_value(v.clone()).map_err(|e| format!("bad fact: {e}"))?;
+            let r = crate::memory::remember(&conn, &nf, false)?;
+            Ok(json!({ "ok": true, "result": r }).to_string())
+        }
+        "/memory/update" => {
+            need_ea(&gate, "write")?;
+            let id = s("id").ok_or("missing 'id'")?;
+            let patch: crate::memory::FactPatch =
+                serde_json::from_value(v.clone()).map_err(|e| format!("bad patch: {e}"))?;
+            let f = crate::memory::update(&conn, &id, &patch)?;
+            Ok(json!({ "ok": true, "fact": f }).to_string())
+        }
+        "/memory/forget" => {
+            need_ea(&gate, "write")?;
+            let id = s("id").ok_or("missing 'id'")?;
+            let gone = crate::memory::forget(&conn, &id)?;
+            Ok(json!({ "ok": true, "forgotten": gone }).to_string())
+        }
+        "/memory/journal" => {
+            need_ea(&gate, "journal")?;
+            match s("action").as_deref().unwrap_or("get") {
+                "get" => Ok(json!({ "ok": true, "journal": crate::memory::journal_get(&conn)? }).to_string()),
+                "set" => {
+                    crate::memory::journal_set(&conn, &s("text").unwrap_or_default())?;
+                    Ok(json!({ "ok": true }).to_string())
                 }
+                "append" => {
+                    let line = s("text").ok_or("missing 'text'")?;
+                    let stamped = format!("- {} {}", crate::memory::fmt_day(now_ms()), line.trim());
+                    let j = crate::memory::journal_append(&conn, &stamped)?;
+                    Ok(json!({ "ok": true, "chars": j.chars().count() }).to_string())
+                }
+                other => Err(format!("unknown journal action '{other}' (get, set, append)")),
             }
         }
+        other => Err(format!("unknown route {other}")),
     }
-    Ok(p.to_string())
 }
 
 /// Behavioural proof for the `memory` matrix cell, exposed to the host-proof
-/// registry (`even_agents::host_proofs`). No host binary holds the memory grant —
-/// the bridge does — so the proof runs the real gate: a mode outside the grant
-/// and a grant with no modes are both refused.
+/// registry (`even_agents::host_proofs`): a non-assistant agent can never
+/// write memory, and an unauthenticated caller can never read it.
 #[cfg(test)]
 pub(crate) fn memory_gate_proof() -> Result<(), String> {
     let gate = MemoryGate {
@@ -709,188 +752,16 @@ pub(crate) fn memory_gate_proof() -> Result<(), String> {
         package_id: "proof".into(),
         version: "0".into(),
         digest: "d".into(),
-        grant: crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        },
+        is_ea: false,
+        grant: crate::even_agents::policy::MemoryGrant { modes: vec!["facts".into()], ..Default::default() },
     };
-    apply_memory_grant(&gate, "facts", "{}")?;
-    if apply_memory_grant(&gate, "semantic", "{}").is_ok() {
-        return Err("a mode outside the grant was allowed".into());
+    if need_ea(&gate, "write").is_ok() {
+        return Err("a granted agent was allowed to write memory".into());
     }
-    let empty = MemoryGate {
-        install_id: "proof".into(),
-        package_id: "proof".into(),
-        version: "0".into(),
-        digest: "d".into(),
-        grant: crate::even_agents::policy::MemoryGrant::default(),
-    };
-    if apply_memory_grant(&empty, "facts", "{}").is_ok() {
-        return Err("a grant with no modes allowed a mode".into());
+    if resolve_memory_gate(&Caller::Untagged).is_ok() {
+        return Err("an untagged caller resolved a memory gate".into());
     }
     Ok(())
-}
-
-/// Number of "rows" a memory query returned, for the audit entry. Never the
-/// contents — just the count.
-fn memory_row_count(mode: &str, res: &Value) -> u64 {
-    let key = match mode {
-        "facts" => "facts",
-        "staged" => "staged",
-        "hops" => "nodes",
-        "grep" | "semantic" => "hits",
-        "digest" => "digest",
-        _ => "",
-    };
-    match res.get(key) {
-        Some(Value::Array(a)) => a.len() as u64,
-        Some(Value::Object(o)) => o.len() as u64,
-        _ => 0,
-    }
-}
-
-fn route_memory(path: &str, body: &str, caller: &Caller) -> Result<String, String> {
-    // C5 default-deny: every /memory/* call must belong to an active install
-    // carrying a memory grant. Unidentified callers and un-granted agents are
-    // refused before any query runs.
-    let gate = resolve_memory_gate(caller)?;
-    match path {
-        "/memory/query" => {
-            let mode = field(body, "mode").ok_or("missing 'mode'")?;
-            let params = memory_query_params(body)?;
-            let params = match apply_memory_grant(&gate, &mode, &params) {
-                Ok(p) => p,
-                Err(e) => {
-                    crate::even_agents::audit::note_memory_denied(
-                        &gate.install_id,
-                        &gate.package_id,
-                        &gate.version,
-                        &gate.digest,
-                        &mode,
-                        now_ms(),
-                    );
-                    return Err(e);
-                }
-            };
-            let res = crate::memory::query::memory_query(mode.clone(), params)?;
-            let rows = memory_row_count(&mode, &res);
-            crate::even_agents::audit::note_memory_read(
-                &gate.install_id,
-                &gate.package_id,
-                &gate.version,
-                &gate.digest,
-                &mode,
-                rows,
-                now_ms(),
-            );
-            Ok(merge_ok(res).to_string())
-        }
-        "/memory/reprocess" => {
-            // Re-derivation, not a write to the graph's content: it only clears
-            // the processed flag so the pipeline distils the episodes again.
-            let res = crate::memory::memory_reprocess()?;
-            Ok(merge_ok(res).to_string())
-        }
-        "/memory/status" => {
-            let status = serde_json::to_value(crate::memory::memory_status()?)
-                .unwrap_or_else(|_| json!({}));
-            crate::even_agents::audit::note_memory_read(
-                &gate.install_id,
-                &gate.package_id,
-                &gate.version,
-                &gate.digest,
-                "status",
-                0,
-                now_ms(),
-            );
-            Ok(json!({ "ok": true, "status": status }).to_string())
-        }
-        "/memory/staged" => {
-            let limit = field(body, "limit")
-                .and_then(|s| s.parse::<u32>().ok())
-                .unwrap_or(50);
-            // Staged facts ARE facts: scope them exactly like a facts query, or
-            // a digest-only grant could read every staged statement in full.
-            let scoped = match apply_memory_grant(&gate, "facts", "{}") {
-                Ok(p) => p,
-                Err(e) => {
-                    crate::even_agents::audit::note_memory_denied(
-                        &gate.install_id,
-                        &gate.package_id,
-                        &gate.version,
-                        &gate.digest,
-                        "staged",
-                        now_ms(),
-                    );
-                    return Err(e);
-                }
-            };
-            let res = crate::memory::query::memory_staged_list_scoped(Some(limit), &scoped)?;
-            let rows = memory_row_count("staged", &res);
-            crate::even_agents::audit::note_memory_read(
-                &gate.install_id,
-                &gate.package_id,
-                &gate.version,
-                &gate.digest,
-                "staged",
-                rows,
-                now_ms(),
-            );
-            Ok(merge_ok(res).to_string())
-        }
-        "/memory/settings" => {
-            let settings = crate::memory::memory_settings_get()?;
-            crate::even_agents::audit::note_memory_read(
-                &gate.install_id,
-                &gate.package_id,
-                &gate.version,
-                &gate.digest,
-                "settings",
-                0,
-                now_ms(),
-            );
-            Ok(json!({ "ok": true, "settings": settings }).to_string())
-        }
-        // Write routes: the memory grant model (modes / entity_types /
-        // trust_tiers / since_days) authorizes READS only, and the bundled
-        // even-memory MCP server exposes read-only tools. No bridge caller gets
-        // to mutate the graph — fail closed even with a grant.
-        "/memory/decide"
-        | "/memory/fact/update"
-        | "/memory/fact/delete"
-        | "/memory/settings/set" => Err(format!(
-            "memory writes are not granted to agents: the memory grant authorizes reads only"
-        )),
-        other => Err(format!("unknown route {other}")),
-    }
-}
-
-/// `/memory/query` takes `{mode, params}` where `params` is the same object the
-/// Tauri command's `params_json` arg parses. Round-trip it through JSON so the
-/// route dispatches exactly what a frontend would send; missing `params` → `{}`.
-fn memory_query_params(body: &str) -> Result<String, String> {
-    let v: Value = serde_json::from_str(body).map_err(|_| "bad json body")?;
-    let params = v.get("params").cloned().unwrap_or_else(|| json!({}));
-    Ok(params.to_string())
-}
-
-/// Fold a memory command's `Value` result into a `{ok:true, ...}` response
-/// shape like the neighbouring routes: an object result is merged (with `ok`
-/// added when the command didn't already set it); anything else is tucked
-/// under `result`.
-fn merge_ok(res: Value) -> Value {
-    let mut map = match res {
-        Value::Object(m) => m,
-        other => {
-            let mut m = serde_json::Map::new();
-            m.insert("result".into(), other);
-            m
-        }
-    };
-    if !map.contains_key("ok") {
-        map.insert("ok".into(), json!(true));
-    }
-    Value::Object(map)
 }
 
 /// Run a bridge route in-process as the user, for Even's own backend features
@@ -908,6 +779,21 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
     // request authenticated as (WP8b identity, WP16 proof of it).
     if path.starts_with("/memory/") {
         return route_memory(path, body, caller);
+    }
+    // The user's executive assistant (ea.rs): its routines, companies,
+    // missions, notify and guide. Only the EA's own run token reaches these.
+    // Any agent may ask the user's assistant for something (labelled as that
+    // agent, never as the user).
+    if path == "/ea/ask" {
+        let who = match caller {
+            Caller::Agent(id) => format!("agent {id}"),
+            _ => "a terminal agent".to_string(),
+        };
+        return crate::ea::ask(app, body, &who);
+    }
+    if path.starts_with("/ea/") {
+        let is_ea = matches!(caller, Caller::Agent(id) if id == EA_INSTALL);
+        return crate::ea::route(app, path, body, is_ea);
     }
     match path {
         "/health" => {
@@ -2973,570 +2859,14 @@ mod tests {
     }
 
     #[test]
-    fn memory_query_params_roundtrips_the_params_object() {
-        let params = super::memory_query_params(
-            r#"{"mode":"facts","params":{"subject":"Amos","limit":5}}"#,
-        )
-        .unwrap();
-        let v: serde_json::Value = serde_json::from_str(&params).unwrap();
-        assert_eq!(v["subject"], "Amos");
-        assert_eq!(v["limit"], 5);
-        // params omitted → the command layer's defaults apply.
-        assert_eq!(super::memory_query_params(r#"{"mode":"grep"}"#).unwrap(), "{}");
-        // non-JSON body → an error, not a panic.
-        assert!(super::memory_query_params("not json").is_err());
-    }
-
-    /// Write an active install record in the sandbox with the given memory
-    /// grant, returning its install id. `Some(None)` still writes a grant
-    /// snapshot — just one with NO memory access (the default-deny state).
-    fn install_with_memory(
-        grant: Option<crate::even_agents::policy::MemoryGrant>,
-    ) -> String {
-        use crate::even_agents::installer::{write_install_record, InstallRecord, InstallState};
-        let rec = InstallRecord {
-            install_id: "mem-test".into(),
-            package_id: "acme/mem".into(),
-            version: "1.0.0".into(),
-            display_name: None,
-            description: None,
-            payload_digest: "sha256:aa".into(),
-            package_key: "pk".into(),
-            version_key: "vk".into(),
-            state: InstallState::Active,
-            registered_names: vec![],
-            components: vec![],
-            secrets_required: vec![],
-            installed_at: "0".into(),
-            removed_at: None,
-            superseded_by: None,
-            unsigned_local_dev: true,
-            signer_key_ids: vec![],
-            policy_grants: Some(crate::even_agents::policy::PolicyGrants {
-                memory: grant,
-                ..Default::default()
-            }),
-            auto_mode: false,
-            custom_secrets: vec![],
-            builtin: false,
-        };
-        let id = rec.install_id.clone();
-        write_install_record(&rec).unwrap();
-        id
-    }
-
-    /// An already-authenticated caller, for the grant-scoping tests that are not
-    /// about authentication. The WP16 tests below go through `resolve_caller`
-    /// with real headers instead.
-    fn agent(install_id: &str) -> super::Caller {
-        super::Caller::Agent(install_id.into())
+    fn memory_gate_proof_holds() {
+        super::memory_gate_proof().unwrap();
     }
 
     #[test]
-    fn memory_read_routes_dispatch_to_the_command_layer() {
-        let _env = crate::test_env_lock(); // serialize HOME mutation across tests
-        let _dir = sandbox();
-        // A grant listing every read mode, with no other restriction.
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec![
-                "facts".into(),
-                "hops".into(),
-                "grep".into(),
-                "semantic".into(),
-                "digest".into(),
-            ],
-            ..Default::default()
-        }));
-        let caller = &super::Caller::Agent("mem-test".into());
-
-        // status against a fresh (empty) DB.
-        let status = super::route_memory("/memory/status", "", caller).unwrap();
-        let v: serde_json::Value = serde_json::from_str(&status).unwrap();
-        assert_eq!(v["ok"], true);
-        assert!(v["status"]["db_path"].is_string());
-        assert!(v["status"]["schema_version"].is_number());
-
-        // query dispatches by mode and merges the command result under ok:true.
-        let facts = super::route_memory(
-            "/memory/query",
-            r#"{"mode":"facts","params":{"subject":"Amos"}}"#,
-            caller,
-        )
-        .unwrap();
-        let v: serde_json::Value = serde_json::from_str(&facts).unwrap();
-        assert_eq!(v["ok"], true);
-        assert_eq!(v["mode"], "facts");
-        assert!(v["facts"].is_array());
-
-        let grep = super::route_memory(
-            "/memory/query",
-            r#"{"mode":"grep","params":{"query":"nope"}}"#,
-            caller,
-        )
-        .unwrap();
-        let v: serde_json::Value = serde_json::from_str(&grep).unwrap();
-        assert_eq!(v["mode"], "grep");
-        assert!(v["hits"].is_array());
-
-        // staged list + settings read need no body.
-        let staged = super::route_memory("/memory/staged", "", caller).unwrap();
-        let v: serde_json::Value = serde_json::from_str(&staged).unwrap();
-        assert_eq!(v["ok"], true);
-        assert!(v["staged"].is_array());
-
-        let settings = super::route_memory("/memory/settings", "", caller).unwrap();
-        let v: serde_json::Value = serde_json::from_str(&settings).unwrap();
-        assert_eq!(v["ok"], true);
-        assert!(v["settings"].is_object());
-
-        // unknown mode surfaces the command's error (the unrestricted grant
-        // passes the gate, so the command layer rejects the mode).
-        assert!(super::route_memory("/memory/query", r#"{"mode":"nope","params":{}}"#, caller).is_err());
-        // unknown route errors too.
-        assert!(super::route_memory("/memory/nope", "", caller).is_err());
-    }
-
-    #[test]
-    fn memory_write_routes_are_denied_even_with_a_grant() {
-        let _env = crate::test_env_lock(); // serialize HOME mutation across tests
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant::default()));
-        let caller = &super::Caller::Agent("mem-test".into());
-
-        // The memory grant model authorizes reads only (the bundled even-memory
-        // MCP is read-only), so every write route fails closed — even well-formed
-        // ones — rather than letting an agent mutate the graph.
-        for (path, body) in [
-            ("/memory/decide", r#"{"id":"f1","accept":true}"#),
-            ("/memory/fact/update", r#"{"id":"f1","statement":"x"}"#),
-            ("/memory/fact/delete", r#"{"id":"f1"}"#),
-            ("/memory/settings/set", r#"{"key":"retention_days","value":30}"#),
-        ] {
-            let e = super::route_memory(path, body, caller).unwrap_err();
-            assert!(e.contains("reads only"), "{path}: {e}");
-        }
-    }
-
-    #[test]
-    fn memory_route_fails_closed_without_a_grant() {
-        let _env = crate::test_env_lock(); // serialize HOME mutation across tests
-        let _dir = sandbox();
-
-        // No caller at all (a raw curl, or an MCP server spawned outside an
-        // Even-agent run): refused.
-        let e = super::route_memory("/memory/status", "", &super::Caller::Untagged).unwrap_err();
-        assert!(e.contains("grant"), "{e}");
-
-        // A caller that is not an active install: refused.
-        let e = super::route_memory("/memory/status", "", &agent("ghost")).unwrap_err();
-        assert!(e.contains("grant"), "{e}");
-
-        // An active install whose grant snapshot has no memory grant: refused.
-        install_with_memory(None);
-        let e = super::route_memory("/memory/status", "", &agent("mem-test")).unwrap_err();
-        assert!(e.contains("grant"), "{e}");
-    }
-
-    #[test]
-    fn memory_grant_mode_allowlist_refuses_other_modes() {
-        let _env = crate::test_env_lock(); // serialize HOME mutation across tests
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        }));
-        let caller = &super::Caller::Agent("mem-test".into());
-
-        // The granted mode runs...
-        assert!(super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, caller).is_ok());
-        // ...and an un-granted mode is refused at the gate.
-        let e = super::route_memory(
-            "/memory/query",
-            r#"{"mode":"grep","params":{"query":"x"}}"#,
-            caller,
-        )
-        .unwrap_err();
-        assert!(e.contains("grep"), "{e}");
-    }
-
-    #[test]
-    fn memory_grant_forces_filters_and_clamps_time() {
-        let _env = crate::test_env_lock(); // serialize HOME mutation across tests
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into(), "digest".into()],
-            entity_types: vec!["person".into()],
-            trust_tiers: vec!["user_stated".into()],
-            since_days: Some(30),
-        }));
-        let caller = &super::Caller::Agent("mem-test".into());
-        let gate = super::resolve_memory_gate(caller).unwrap();
-
-        // trust_tiers / entity_types are FORCED into the params, overwriting the
-        // caller's own (weaker) request.
-        let params = super::apply_memory_grant(
-            &gate,
-            "facts",
-            r#"{"subject":"Amos","trust_tiers":["api"]}"#,
-        )
-        .unwrap();
-        let p: serde_json::Value = serde_json::from_str(&params).unwrap();
-        assert_eq!(p["trust_tiers"], serde_json::json!(["user_stated"]));
-        assert_eq!(p["entity_types"], serde_json::json!(["person"]));
-
-        // since_days clamps as_of into the window (it was 1ms after epoch).
-        //
-        // The bound is taken BEFORE the call. `apply_memory_grant` computes its
-        // floor from its own `now_ms()`, so recomputing the threshold afterwards
-        // makes it strictly tighter than the value under test and the assertion
-        // fails as soon as a single millisecond elapses between the two — which
-        // it does whenever the machine is loaded, e.g. a full parallel test run.
-        let before = super::now_ms();
-        let params = super::apply_memory_grant(&gate, "facts", r#"{"as_of":1}"#).unwrap();
-        let p: serde_json::Value = serde_json::from_str(&params).unwrap();
-        let as_of = p["as_of"].as_i64().unwrap();
-        assert!(as_of >= before - 30 * super::DAY_MS, "as_of {as_of} outside the window");
-
-        // and a digest window's since_ts is clamped the same way, until_ts capped
-        // to now.
-        let before = super::now_ms();
-        let params = super::apply_memory_grant(
-            &gate,
-            "digest",
-            r#"{"since_ts":1,"until_ts":99999999999999}"#,
-        )
-        .unwrap();
-        let p: serde_json::Value = serde_json::from_str(&params).unwrap();
-        assert!(p["since_ts"].as_i64().unwrap() >= before - 30 * super::DAY_MS);
-        assert!(p["until_ts"].as_i64().unwrap() <= super::now_ms());
-
-        // End-to-end: the forced filters are what the command layer runs.
-        let out = super::route_memory(
-            "/memory/query",
-            r#"{"mode":"facts","params":{"subject":"Amos","trust_tiers":["api"]}}"#,
-            caller,
-        )
-        .unwrap();
-        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-        assert_eq!(v["ok"], true);
-        assert!(v["facts"].is_array());
-    }
-
-    /// Build a gate without touching HOME or the audit ledger, so grant-logic
-    /// tests stay independent of the process-global ledger handle.
-    fn gate_with(grant: crate::even_agents::policy::MemoryGrant) -> super::MemoryGate {
-        super::MemoryGate {
-            install_id: "i".into(),
-            package_id: "p".into(),
-            version: "1".into(),
-            digest: "d".into(),
-            grant,
-        }
-    }
-
-    #[test]
-    fn terminal_access_is_off_until_the_user_opens_it() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        // A plain terminal (no agent identity) is refused by default...
-        let err = super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &super::Caller::Untagged)
-            .expect_err("terminal access must be closed by default");
-        assert!(err.contains("terminal access"), "the error must say how to open it: {err}");
-
-        // ...and opens when the user says so, read-only.
-        crate::memory::memory_settings_set("terminal_access".into(), serde_json::json!(true))
-            .unwrap();
-        let ok = super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &super::Caller::Untagged);
-        assert!(ok.is_ok(), "terminal reads must work once opened: {ok:?}");
-        let denied = super::route_memory("/memory/fact/delete", r#"{"id":"f1"}"#, &super::Caller::Untagged)
-            .expect_err("writes stay refused for terminal callers");
-        assert!(denied.contains("not granted") || denied.contains("write"), "{denied}");
-    }
-
-    #[test]
-    fn an_empty_memory_grant_grants_nothing() {
-        // `"capabilities": {"memory": {}}` is the least-effort declaration; it
-        // must be the WEAKEST, not the strongest.
-        let gate = gate_with(crate::even_agents::policy::MemoryGrant::default());
-        for mode in ["facts", "grep", "semantic", "hops", "digest"] {
-            let out = super::apply_memory_grant(&gate, mode, "{}");
-            assert!(out.is_err(), "mode {mode} must be refused by an empty grant");
-        }
-    }
-
-    #[test]
-    fn modes_that_cannot_honor_a_restriction_are_refused_not_ignored() {
-        // grep/semantic return raw episodes and hops walks entities, so none of
-        // them can apply a trust_tier restriction. Silently ignoring it would
-        // hand a narrowly-granted agent the whole episodic log.
-        let gate = gate_with(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into(), "grep".into(), "semantic".into(), "hops".into()],
-            trust_tiers: vec!["user_stated".into()],
-            ..Default::default()
-        });
-        for mode in ["grep", "semantic", "hops"] {
-            let err = super::apply_memory_grant(&gate, mode, "{}")
-                .expect_err("restricted grant must refuse unenforceable modes");
-            assert!(err.contains("cannot honor"), "unexpected error: {err}");
-        }
-        // facts CAN honor it, so it still runs, with the filter forced in.
-        let out = super::apply_memory_grant(&gate, "facts", "{}").unwrap();
-        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-        assert_eq!(v["trust_tiers"], serde_json::json!(["user_stated"]));
-    }
-
-    #[test]
-    fn since_days_forces_a_lower_bound_even_when_the_caller_omits_it() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        let grant = crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            since_days: Some(7),
-            ..Default::default()
-        };
-        let gate = gate_with(grant);
-        // Caller supplies no time bounds at all.
-        let out = super::apply_memory_grant(&gate, "facts", "{}").unwrap();
-        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-        let since = v["since"].as_i64().expect("a lower bound must be forced");
-        let expected = super::now_ms() - 7 * super::DAY_MS;
-        assert!((since - expected).abs() < 5_000, "since={since} expected~{expected}");
-
-        // And a caller cannot widen it by asking for older history.
-        let out = super::apply_memory_grant(&gate, "facts", r#"{"since":0}"#).unwrap();
-        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-        assert!(v["since"].as_i64().unwrap() >= expected - 5_000, "caller must not widen the window");
-    }
-
-    #[test]
-    fn allowed_memory_read_writes_an_audit_entry() {
-        let _env = crate::test_env_lock(); // serialize HOME mutation across tests
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        }));
-        let caller = &super::Caller::Agent("mem-test".into());
-
-        let out = super::route_memory(
-            "/memory/query",
-            r#"{"mode":"facts","params":{"subject":"Amos"}}"#,
-            caller,
-        )
-        .unwrap();
-        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
-        assert_eq!(v["ok"], true);
-
-        // The ledger tail carries a memory_read entry naming the agent, mode and
-        // row count — never the fact contents.
-        use crate::even_agents::audit::{EntryKind, LedgerDecision};
-        // Read through the SAME process-global handle the writer used: it is a
-        // OnceLock bound to whichever sandbox initialized it first, so opening a
-        // fresh Ledger at this test's own path can look at the wrong file.
-        let l = crate::even_agents::audit::ledger().expect("ledger");
-        let rows = l.tail(50);
-        let e = rows
-            .iter()
-            .find(|e| matches!(&e.kind, EntryKind::MemoryRead { mode, .. } if mode == "facts"))
-            .expect("a memory_read entry for the facts mode");
-        assert_eq!(e.install_id.as_deref(), Some("mem-test"));
-        assert_eq!(e.package_id.as_deref(), Some("acme/mem"));
-        let row_count = match &e.kind {
-            EntryKind::MemoryRead { rows, .. } => *rows,
-            _ => unreachable!(),
-        };
-        assert_eq!(row_count, 0); // empty sandbox DB
-        assert_eq!(e.decision, Some(LedgerDecision::Allowed));
-    }
-
-    // ---- WP16 (B2): agent identity is authenticated, not asserted ----
-
-    #[test]
-    fn the_install_id_alone_no_longer_identifies_an_agent() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        }));
-
-        // What any local process could send before WP16: the install id, read
-        // out of a world-readable install.json. It buys nothing now.
-        let caller = super::resolve_caller(None, Some("mem-test"));
-        assert_eq!(caller, super::Caller::Legacy);
-        let e = super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &caller)
-            .expect_err("an install id is not a credential");
-        assert!(e.contains("not a secret"), "the error must say why: {e}");
-        assert!(e.contains("start it again") || e.contains("Start"), "and what to do: {e}");
-
-        // Same for the `?agent=` query fallback, which is the same claim.
-        assert_eq!(super::resolve_caller(None, Some("  mem-test  ")), super::Caller::Legacy);
-    }
-
-    #[test]
-    fn a_live_token_resolves_to_its_install_and_its_grant() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        }));
-        let run = crate::even_agents::run_tokens::mint("mem-test").unwrap();
-
-        let caller = super::resolve_caller(Some(run.value()), None);
-        assert_eq!(caller, super::Caller::Agent("mem-test".into()));
-
-        // It resolves to THAT install's grant, not a blanket one.
-        let gate = super::resolve_memory_gate(&caller).unwrap();
-        assert_eq!(gate.install_id, "mem-test");
-        assert_eq!(gate.package_id, "acme/mem");
-        assert_eq!(gate.grant.modes, vec!["facts".to_string()]);
-        assert!(
-            super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &caller).is_ok()
-        );
-        // ...and the grant still binds: an un-granted mode is refused.
-        assert!(super::route_memory(
-            "/memory/query",
-            r#"{"mode":"grep","params":{"query":"x"}}"#,
-            &caller
-        )
-        .is_err());
-
-        // A token minted for one install cannot borrow another's grant: it
-        // resolves to its own install id, which has no record here.
-        let other = crate::even_agents::run_tokens::mint("someone-else").unwrap();
-        let caller = super::resolve_caller(Some(other.value()), Some("mem-test"));
-        assert_eq!(caller, super::Caller::Agent("someone-else".into()));
-        assert!(super::route_memory("/memory/status", "", &caller).is_err());
-    }
-
-    #[test]
-    fn a_token_that_was_never_minted_is_refused() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        }));
-        // 32 bytes of the right shape, guessed. Presenting it with the correct
-        // install id does not help.
-        let forged = "f".repeat(64);
-        let caller = super::resolve_caller(Some(&forged), Some("mem-test"));
-        assert_eq!(caller, super::Caller::Stale);
-        let e = super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &caller)
-            .expect_err("a token Even never issued must be refused");
-        assert!(!e.contains(&forged), "the error must not echo the token: {e}");
-    }
-
-    #[test]
-    fn a_token_whose_run_has_ended_is_refused() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        }));
-        let run = crate::even_agents::run_tokens::mint("mem-test").unwrap();
-        let token = run.value().to_string();
-        assert!(super::route_memory(
-            "/memory/query",
-            r#"{"mode":"facts","params":{}}"#,
-            &super::resolve_caller(Some(&token), None)
-        )
-        .is_ok());
-
-        // The run ends (the chat turn finished, or the agent was stopped).
-        drop(run);
-        let caller = super::resolve_caller(Some(&token), None);
-        assert_eq!(caller, super::Caller::Stale);
-        let e = super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &caller)
-            .expect_err("a token outliving its run must not authenticate");
-        assert!(e.contains("has ended"), "{e}");
-    }
-
-    #[test]
-    fn a_dead_token_does_not_fall_back_to_terminal_access() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        crate::memory::memory_settings_set("terminal_access".into(), serde_json::json!(true))
-            .unwrap();
-
-        // Untagged callers read (the user opened that door)...
-        assert!(super::route_memory(
-            "/memory/query",
-            r#"{"mode":"facts","params":{}}"#,
-            &super::Caller::Untagged
-        )
-        .is_ok());
-        // ...but a caller presenting a credential that failed is refused
-        // outright, rather than quietly downgraded to the terminal grant.
-        let caller = super::resolve_caller(Some(&"a".repeat(64)), None);
-        assert!(super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &caller)
-            .is_err());
-    }
-
-    #[test]
-    fn terminal_access_still_gates_callers_with_no_token() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        // No token at all, terminal access off → refused.
-        for caller in [super::Caller::Untagged, super::Caller::Legacy] {
-            let e = super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &caller)
-                .expect_err("closed by default");
-            assert!(e.contains("grant"), "{e}");
-        }
-        // On → the read-only terminal grant, for both.
-        crate::memory::memory_settings_set("terminal_access".into(), serde_json::json!(true))
-            .unwrap();
-        for caller in [super::Caller::Untagged, super::Caller::Legacy] {
-            let gate = super::resolve_memory_gate(&caller).unwrap();
-            assert_eq!(gate.install_id, "terminal");
-            assert!(super::route_memory(
-                "/memory/query",
-                r#"{"mode":"facts","params":{}}"#,
-                &caller
-            )
-            .is_ok());
-        }
-    }
-
-    #[test]
-    fn no_token_ever_reaches_an_audit_entry_or_an_error() {
-        let _env = crate::test_env_lock();
-        let _dir = sandbox();
-        install_with_memory(Some(crate::even_agents::policy::MemoryGrant {
-            modes: vec!["facts".into()],
-            ..Default::default()
-        }));
-        let run = crate::even_agents::run_tokens::mint("mem-test").unwrap();
-        let token = run.value().to_string();
-        let caller = super::resolve_caller(Some(&token), None);
-
-        // An allowed read, a denied mode, and a refused identity: every path
-        // that writes a ledger entry or returns an error.
-        super::route_memory("/memory/query", r#"{"mode":"facts","params":{}}"#, &caller).unwrap();
-        let denied = super::route_memory(
-            "/memory/query",
-            r#"{"mode":"grep","params":{"query":"x"}}"#,
-            &caller,
-        )
-        .unwrap_err();
-        assert!(!denied.contains(&token), "denial echoed the token: {denied}");
-        drop(run);
-        // Re-resolved, as a real request would be: the same token, now dead.
-        let stale = super::route_memory(
-            "/memory/query",
-            r#"{"mode":"facts","params":{}}"#,
-            &super::resolve_caller(Some(&token), None),
-        )
-        .unwrap_err();
-        assert!(!stale.contains(&token), "refusal echoed the token: {stale}");
-
-        // The ledger names the install, never the credential.
-        let l = crate::even_agents::audit::ledger().expect("ledger");
-        for e in l.tail(50) {
-            let line = serde_json::to_string(&e).unwrap_or_default();
-            assert!(!line.contains(&token), "the audit ledger carries a token: {line}");
+    fn unauthenticated_and_stale_callers_cannot_reach_memory() {
+        for c in [super::Caller::Untagged, super::Caller::Legacy, super::Caller::Stale] {
+            assert!(super::route_memory("/memory/status", "", &c).is_err());
         }
     }
 }

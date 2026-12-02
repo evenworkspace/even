@@ -1,0 +1,84 @@
+{
+  "id": "taxid",
+  "name": "TaxID",
+  "version": "0.1.0",
+  "category": "currency-exchange",
+  "base_url": "https://www.taxid.dev/api/v1",
+  "docs": "https://www.taxid.dev/docs",
+  "use_case": "Validate EU VAT numbers against official registers, look up the company name and address, and read current EU VAT rates for each member state.",
+  "domain": "taxid.dev",
+  "aliases": [
+    "vat",
+    "vat number",
+    "tax id",
+    "vies",
+    "eu vat"
+  ],
+  "key_guide": {
+    "url": "https://www.taxid.dev/signup",
+    "steps": [
+      "Sign up at taxid.dev/signup.",
+      "Open the dashboard at taxid.dev/dashboard to find your key.",
+      "Copy the key, which starts with vat_.",
+      "Paste the key when Even asks for it."
+    ],
+    "key_hint": "vat_... (sent as a Bearer token)"
+  },
+  "verify": {
+    "tool": "api_health"
+  },
+  "connect_prompt": "Connect TaxID to Even: call connect_begin(\"taxid\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TAXID_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "validate_vat_number",
+      "description": "Validate a VAT or tax ID against the official authority for its country and return the registered company name and address where available.",
+      "method": "GET",
+      "path": "/validate/{country}/{vat}",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "path",
+          "description": "Two-letter country code, case-insensitive, e.g. DE or GB."
+        },
+        "vat": {
+          "type": "string",
+          "in": "path",
+          "description": "VAT number with or without the country prefix. Spaces and hyphens are stripped."
+        }
+      },
+      "required": [
+        "country",
+        "vat"
+      ]
+    },
+    {
+      "name": "get_eu_vat_rates",
+      "description": "Return the current VAT rates for one EU member state. Responses are cached for 24 hours.",
+      "method": "GET",
+      "path": "/rates/{country}",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "path",
+          "description": "EU two-letter country code."
+        }
+      },
+      "required": [
+        "country"
+      ]
+    },
+    {
+      "name": "api_health",
+      "description": "Return the current health status of the TaxID API and its upstream dependencies.",
+      "method": "GET",
+      "path": "/health"
+    }
+  ]
+}

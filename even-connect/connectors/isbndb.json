@@ -1,0 +1,249 @@
+{
+  "id": "isbndb",
+  "name": "ISBNdb",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.isbndb.com",
+  "docs": "https://isbndb.com/modules/isbndb_api_docs",
+  "use_case": "Definition of ISBNdb.com API",
+  "domain": "isbndb.com",
+  "aliases": [
+    "open data",
+    "isbndb"
+  ],
+  "key_guide": {
+    "url": "https://isbndb.com/modules/isbndb_api_docs",
+    "steps": [
+      "Sign in to ISBNdb and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_search"
+  },
+  "connect_prompt": "Connect ISBNdb to Even: call connect_begin(\"isbndb\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ISBNDB_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_author_name",
+      "description": "Gets author details (GET /author/{name})",
+      "method": "GET",
+      "path": "/author/{name}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of an author in the Author's database"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "The number of page to retrieve, please note the API will not return more than 10,000 results no matter how you paginate them"
+        },
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "How many items should be returned per page, maximum of 1,000"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_book_isbn",
+      "description": "Gets book details (GET /book/{isbn})",
+      "method": "GET",
+      "path": "/book/{isbn}",
+      "params": {
+        "isbn": {
+          "type": "string",
+          "in": "path",
+          "description": "an ISBN 10 or ISBN 13 in the Books database"
+        }
+      },
+      "required": [
+        "isbn"
+      ]
+    },
+    {
+      "name": "get_publisher_name",
+      "description": "Gets publisher details (GET /publisher/{name})",
+      "method": "GET",
+      "path": "/publisher/{name}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "The name of a publisher in the Publisher's database"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "The number of page to retrieve, please note the API will not return more than 10,000 results no matter how you paginate them"
+        },
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "How many items should be returned per page, maximum of 1,000"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_search",
+      "description": "Search all ISBNDB databases",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "A query string compatible with ElasticSearch 6"
+        }
+      }
+    },
+    {
+      "name": "get_stats",
+      "description": "Gets status on the ISBNDB Database",
+      "method": "GET",
+      "path": "/stats",
+      "params": {}
+    },
+    {
+      "name": "get_subject_name",
+      "description": "Gets subject details (GET /subject/{name})",
+      "method": "GET",
+      "path": "/subject/{name}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path",
+          "description": "A subject in the Subject's database"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "get_authors_query",
+      "description": "Search authors (GET /authors/{query})",
+      "method": "GET",
+      "path": "/authors/{query}",
+      "params": {
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "How many items should be returned per page, maximum of 1,000"
+        },
+        "query": {
+          "type": "string",
+          "in": "path",
+          "description": "A string to search for in the Author’s database"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "The number of page to retrieve, please note the API will not return more than 10,000 results no matter how you paginate them"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_books_query",
+      "description": "Search books (GET /books/{query})",
+      "method": "GET",
+      "path": "/books/{query}",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "path",
+          "description": "A string to search for in the Book’s database"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "The number of page to retrieve, please note the API will not return more than 10,000 results no matter how you paginate them"
+        },
+        "author": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters the query results by author"
+        },
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "How many items should be returned per page, maximum of 1,000"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_publishers_query",
+      "description": "Search publishers (GET /publishers/{query})",
+      "method": "GET",
+      "path": "/publishers/{query}",
+      "params": {
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "How many items should be returned per page, maximum of 1,000"
+        },
+        "query": {
+          "type": "string",
+          "in": "path",
+          "description": "A string to search for in the Publisher’s database"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "The number of page to retrieve, please note the API will not return more than 10,000 results no matter how you paginate them"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_subjects_query",
+      "description": "Search subjects (GET /subjects/{query})",
+      "method": "GET",
+      "path": "/subjects/{query}",
+      "params": {
+        "pageSize": {
+          "type": "string",
+          "in": "query",
+          "description": "How many items should be returned per page, maximum of 1,000"
+        },
+        "query": {
+          "type": "string",
+          "in": "path",
+          "description": "A string to search for in the Subject’s database"
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "The number of page to retrieve, please note the API will not return more than 10,000 results no matter how you paginate them"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

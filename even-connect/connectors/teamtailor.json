@@ -1,0 +1,145 @@
+{
+  "id": "teamtailor",
+  "name": "Teamtailor",
+  "version": "0.1.0",
+  "category": "recruiting",
+  "base_url": "https://api.teamtailor.com",
+  "docs": "https://docs.teamtailor.com",
+  "use_case": "List jobs, candidates, job applications and users in Teamtailor to track hiring pipelines.",
+  "domain": "teamtailor.com",
+  "aliases": [
+    "recruiting",
+    "ats",
+    "hiring",
+    "candidates",
+    "jobs"
+  ],
+  "key_guide": {
+    "url": "https://app.teamtailor.com/app/settings/integrations/api-keys",
+    "steps": [
+      "Log in to Teamtailor as an admin.",
+      "Go to Settings, then Integrations, then API keys.",
+      "Create a new secret API key and give it a name.",
+      "Copy the key and paste it here."
+    ],
+    "key_hint": "Secret API key from Teamtailor settings"
+  },
+  "headers": {
+    "X-Api-Version": "20240904"
+  },
+  "verify": {
+    "tool": "list_users"
+  },
+  "connect_prompt": "Connect Teamtailor to Even: call connect_begin(\"teamtailor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TEAMTAILOR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Token token={secret}"
+  },
+  "tools": [
+    {
+      "name": "list_jobs",
+      "description": "List Teamtailor jobs, with status, department and locale filters.",
+      "method": "GET",
+      "path": "/v1/jobs",
+      "params": {
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "Resources per page, default 10, max 30."
+        },
+        "page[after]": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor for the next page."
+        },
+        "filter[status]": {
+          "type": "string",
+          "in": "query",
+          "description": "Job status, such as published, unlisted, completed or template."
+        },
+        "filter[department]": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by department id."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Related resources to include, such as department or locations."
+        }
+      }
+    },
+    {
+      "name": "list_candidates",
+      "description": "List Teamtailor candidates, with email, phone and role filters.",
+      "method": "GET",
+      "path": "/v1/candidates",
+      "params": {
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "Resources per page, default 10, max 30."
+        },
+        "page[after]": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor for the next page."
+        },
+        "filter[email]": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter candidates by email address."
+        },
+        "filter[phone]": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter candidates by phone number in international format."
+        }
+      }
+    },
+    {
+      "name": "list_job_applications",
+      "description": "List job applications, optionally filtered by pipeline stage type and including the candidate.",
+      "method": "GET",
+      "path": "/v1/job-applications",
+      "params": {
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Related resources to include, such as candidate."
+        },
+        "filter[stage-type]": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by stage type, such as hired."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order, such as -changed_stage_at."
+        }
+      }
+    },
+    {
+      "name": "list_users",
+      "description": "List the users in the Teamtailor account.",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "Resources per page, default 10, max 30."
+        },
+        "locale": {
+          "type": "string",
+          "in": "query",
+          "description": "Locale for translated attributes (requires the multiple languages add-on)."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "id": "toolforte",
+  "name": "ToolForte",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://toolforte.com/api/v1",
+  "docs": "https://toolforte.com/developers",
+  "use_case": "Run deterministic utilities such as validation, formatting, cron parsing, regex testing and data conversion from one API.",
+  "domain": "toolforte.com",
+  "aliases": [
+    "utilities",
+    "validation",
+    "formatters",
+    "iban",
+    "cron"
+  ],
+  "key_guide": {
+    "url": "https://toolforte.com/account",
+    "steps": [
+      "Create an account and open your account page.",
+      "Create a key under API keys; it is shown only once.",
+      "Copy the key and send it in the X-API-Key header."
+    ],
+    "key_hint": "tf_... (ToolForte API key)"
+  },
+  "connect_prompt": "Connect ToolForte to Even: call connect_begin(\"toolforte\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TOOLFORTE_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "format_json",
+      "description": "Format, validate and prettify a JSON string.",
+      "method": "POST",
+      "path": "/tools/json-formatter",
+      "body": "json",
+      "params": {
+        "json": {
+          "type": "string",
+          "in": "body",
+          "description": "The JSON string to format."
+        },
+        "indent": {
+          "type": "integer",
+          "in": "body",
+          "description": "Indentation width in spaces."
+        }
+      },
+      "required": [
+        "json"
+      ]
+    },
+    {
+      "name": "diff_text",
+      "description": "Compare two texts and return a structured diff.",
+      "method": "POST",
+      "path": "/tools/text-diff",
+      "body": "json",
+      "params": {
+        "original": {
+          "type": "string",
+          "in": "body",
+          "description": "The original text."
+        },
+        "modified": {
+          "type": "string",
+          "in": "body",
+          "description": "The modified text."
+        }
+      },
+      "required": [
+        "original",
+        "modified"
+      ]
+    },
+    {
+      "name": "csv_to_json",
+      "description": "Parse CSV data into a JSON array of objects.",
+      "method": "POST",
+      "path": "/tools/csv-to-json",
+      "body": "json",
+      "params": {
+        "csv": {
+          "type": "string",
+          "in": "body",
+          "description": "The CSV content to parse."
+        },
+        "delimiter": {
+          "type": "string",
+          "in": "body",
+          "description": "Field delimiter, for example a comma."
+        }
+      },
+      "required": [
+        "csv"
+      ]
+    },
+    {
+      "name": "test_regex",
+      "description": "Test a regular expression against a string and return matches.",
+      "method": "POST",
+      "path": "/tools/regex-tester",
+      "body": "json",
+      "params": {
+        "pattern": {
+          "type": "string",
+          "in": "body",
+          "description": "The regular expression pattern."
+        },
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "The text to test against."
+        },
+        "flags": {
+          "type": "string",
+          "in": "body",
+          "description": "Regex flags such as g or i."
+        }
+      },
+      "required": [
+        "pattern",
+        "text"
+      ]
+    },
+    {
+      "name": "validate_iban",
+      "description": "Validate an IBAN and return country and checksum details.",
+      "method": "POST",
+      "path": "/tools/iban-validator",
+      "body": "json",
+      "params": {
+        "iban": {
+          "type": "string",
+          "in": "body",
+          "description": "The IBAN to validate."
+        }
+      },
+      "required": [
+        "iban"
+      ]
+    },
+    {
+      "name": "parse_cron",
+      "description": "Describe a cron expression and list its next scheduled runs.",
+      "method": "POST",
+      "path": "/tools/cron-parser",
+      "body": "json",
+      "params": {
+        "expression": {
+          "type": "string",
+          "in": "body",
+          "description": "Cron expression to parse."
+        },
+        "count": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of next runs to return."
+        }
+      },
+      "required": [
+        "expression"
+      ]
+    },
+    {
+      "name": "validate_email",
+      "description": "Validate an email address and suggest typo fixes.",
+      "method": "POST",
+      "path": "/tools/email-validator",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "The email address to validate."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "generate_uuid",
+      "description": "Generate one or more UUID v4 values.",
+      "method": "POST",
+      "path": "/tools/uuid-generator",
+      "body": "json",
+      "params": {
+        "count": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of UUIDs to generate."
+        },
+        "uppercase": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Return UUIDs in uppercase."
+        }
+      }
+    }
+  ]
+}

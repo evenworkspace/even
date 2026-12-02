@@ -1,0 +1,160 @@
+{
+  "id": "currencylayer",
+  "name": "Currencylayer",
+  "version": "0.1.0",
+  "category": "Currency Exchange",
+  "base_url": "https://api.currencylayer.com",
+  "docs": "https://docs.apilayer.com/currencylayer/docs/api-documentation",
+  "use_case": "Fetch live and historical exchange rates, convert amounts between currencies, and get rate changes over a date range.",
+  "domain": "currencylayer.com",
+  "aliases": [
+    "exchange rates",
+    "currency conversion",
+    "forex",
+    "fx rates",
+    "currency"
+  ],
+  "key_guide": {
+    "url": "https://docs.apilayer.com/currencylayer/docs/api-documentation",
+    "steps": [
+      "Open the Currencylayer API documentation and sign up for a free plan.",
+      "Copy your access key from the dashboard.",
+      "Keep the key private. It is sent as the access_key query parameter."
+    ]
+  },
+  "verify": {
+    "tool": "get_live_rates"
+  },
+  "connect_prompt": "Connect Currencylayer to Even: call connect_begin(\"currencylayer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURRENCYLAYER_API_KEY",
+    "in": "query",
+    "query": "access_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_live_rates",
+      "description": "Fetch real-time exchange rates for selected currencies.",
+      "method": "GET",
+      "path": "/live",
+      "params": {
+        "currencies": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes, for example EUR,GBP."
+        },
+        "source": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code."
+        }
+      }
+    },
+    {
+      "name": "convert_currency",
+      "description": "Convert an amount from one currency to another, optionally at a past date.",
+      "method": "GET",
+      "path": "/convert",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Target currency code."
+        },
+        "amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount to convert."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD for historical rates."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "amount"
+      ]
+    },
+    {
+      "name": "get_historical_rates",
+      "description": "Retrieve exchange rates for a specific past date.",
+      "method": "GET",
+      "path": "/historical",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD."
+        },
+        "currencies": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "get_timeframe_rates",
+      "description": "Get exchange rates across a date range.",
+      "method": "GET",
+      "path": "/timeframe",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date in YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date in YYYY-MM-DD."
+        },
+        "currencies": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    },
+    {
+      "name": "get_rate_changes",
+      "description": "Retrieve exchange rate change and margin information over a date range.",
+      "method": "GET",
+      "path": "/change",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date in YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date in YYYY-MM-DD."
+        },
+        "currencies": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes."
+        }
+      }
+    }
+  ]
+}

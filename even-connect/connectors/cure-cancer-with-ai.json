@@ -1,0 +1,177 @@
+{
+  "id": "cure-cancer-with-ai",
+  "name": "Cure Cancer With AI",
+  "version": "0.1.0",
+  "category": "health",
+  "base_url": "https://www.curecancerwithai.com",
+  "docs": "https://www.curecancerwithai.com/developers",
+  "use_case": "Search oncology research papers, clinical trials, FDA approvals and news, and run MAMMAL protein, drug and toxicity predictions.",
+  "domain": "curecancerwithai.com",
+  "aliases": [
+    "oncology research",
+    "cancer trials",
+    "fda approvals",
+    "pubmed",
+    "cancer news"
+  ],
+  "key_guide": {
+    "url": "https://www.curecancerwithai.com/developers",
+    "steps": [
+      "Open the developers page at curecancerwithai.com/developers.",
+      "Request a free API key.",
+      "Copy the key. Keys start with ccw_live_.",
+      "Send it as Authorization: Bearer. Requests without a valid key get 401."
+    ]
+  },
+  "verify": {
+    "tool": "get_pharma_characteristics"
+  },
+  "connect_prompt": "Connect Cure Cancer With AI to Even: call connect_begin(\"cure-cancer-with-ai\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURE_CANCER_WITH_AI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_pharma_characteristics",
+      "description": "List the drug characteristics that can be used as preferences in a pharma search.",
+      "method": "GET",
+      "path": "/api/v1/pharma/characteristics",
+      "params": {}
+    },
+    {
+      "name": "search_research",
+      "description": "Search cancer research papers by cancer type, treatment type, text and date range.",
+      "method": "GET",
+      "path": "/api/v1/research",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text to search for."
+        },
+        "cancerType": {
+          "type": "string",
+          "in": "query",
+          "description": "Cancer type filter."
+        },
+        "treatmentType": {
+          "type": "string",
+          "in": "query",
+          "description": "Treatment type filter."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest date."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest date."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results, 1 to 100 (default 20)."
+        }
+      }
+    },
+    {
+      "name": "get_research_paper",
+      "description": "Get one cancer research record by internal id or PubMed id.",
+      "method": "GET",
+      "path": "/api/v1/research/{idOrPubmedId}",
+      "params": {
+        "idOrPubmedId": {
+          "type": "string",
+          "in": "path",
+          "description": "Internal id or PubMed id."
+        }
+      },
+      "required": [
+        "idOrPubmedId"
+      ]
+    },
+    {
+      "name": "search_clinical_trials",
+      "description": "Search oncology clinical trials by condition, recruitment status and text.",
+      "method": "GET",
+      "path": "/api/v1/clinical-trials",
+      "params": {
+        "condition": {
+          "type": "string",
+          "in": "query",
+          "description": "Condition name."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Trial status, for example RECRUITING."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text to search for."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results, 1 to 100 (default 20)."
+        }
+      }
+    },
+    {
+      "name": "get_clinical_trial",
+      "description": "Get one clinical trial by its NCT id.",
+      "method": "GET",
+      "path": "/api/v1/clinical-trials/{nctId}",
+      "params": {
+        "nctId": {
+          "type": "string",
+          "in": "path",
+          "description": "ClinicalTrials.gov NCT id."
+        }
+      },
+      "required": [
+        "nctId"
+      ]
+    },
+    {
+      "name": "search_fda_approvals",
+      "description": "Search FDA oncology approvals by cancer type, text and date range.",
+      "method": "GET",
+      "path": "/api/v1/fda-approvals",
+      "params": {
+        "cancerType": {
+          "type": "string",
+          "in": "query",
+          "description": "Cancer type filter."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Free text to search for."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Earliest date."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Latest date."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results, 1 to 100 (default 20)."
+        }
+      }
+    }
+  ]
+}

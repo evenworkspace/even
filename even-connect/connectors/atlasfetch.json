@@ -1,0 +1,134 @@
+{
+  "id": "atlasfetch",
+  "name": "AtlasFetch",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.atlasfetch.xyz",
+  "docs": "https://atlasfetch.xyz/docs",
+  "use_case": "Reverse geocode coordinates to country, region and municipality with ISO 3166 codes, forward geocode addresses, and compute routes.",
+  "domain": "atlasfetch.xyz",
+  "aliases": [
+    "reverse geocoding",
+    "geocode",
+    "administrative boundaries",
+    "routing",
+    "iso 3166"
+  ],
+  "key_guide": {
+    "url": "https://atlasfetch.xyz/dashboard",
+    "steps": [
+      "Sign in with Google at atlasfetch.xyz/dashboard.",
+      "Create an API key and copy it. The dashboard lets you show it again later.",
+      "Optionally restrict the key to your own domains in the dashboard."
+    ],
+    "key_hint": "64 character hex string"
+  },
+  "verify": {
+    "tool": "list_boundary_sets"
+  },
+  "connect_prompt": "Connect AtlasFetch to Even: call connect_begin(\"atlasfetch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ATLASFETCH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "reverse_geocode",
+      "description": "Reverse geocode a latitude and longitude to country, region and municipality.",
+      "method": "GET",
+      "path": "/location/lookup",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "geocode_address",
+      "description": "Forward geocode a free text address to coordinates and structured address fields.",
+      "method": "POST",
+      "path": "/geocode",
+      "body": "json",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "body",
+          "description": "Free text address to geocode."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional country filter, ISO 3166 code."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "geocode_batch",
+      "description": "Forward geocode many addresses in one request.",
+      "method": "POST",
+      "path": "/geocode/batch",
+      "body": "json",
+      "params": {
+        "items": {
+          "type": "array",
+          "in": "body",
+          "description": "List of objects, each with an id and a q or address field."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional country filter, ISO 3166 code."
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    {
+      "name": "compute_route",
+      "description": "Compute a route through 2 to 25 coordinates.",
+      "method": "POST",
+      "path": "/route",
+      "body": "json",
+      "params": {
+        "locations": {
+          "type": "array",
+          "in": "body",
+          "description": "2 to 25 objects of the form {lat, lng}."
+        },
+        "mode": {
+          "type": "string",
+          "in": "body",
+          "description": "Travel mode."
+        }
+      },
+      "required": [
+        "locations"
+      ]
+    },
+    {
+      "name": "list_boundary_sets",
+      "description": "List the boundary sets saved in your AtlasFetch account.",
+      "method": "GET",
+      "path": "/boundaries/sets",
+      "params": {}
+    }
+  ]
+}

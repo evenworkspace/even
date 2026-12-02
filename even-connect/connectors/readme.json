@@ -1,0 +1,206 @@
+{
+  "id": "readme",
+  "name": "Readme",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://dash.readme.io/api/v1",
+  "docs": "https://raw.githubusercontent.com/readmeio/oas/master/packages/examples/3.0/json",
+  "use_case": "Create beautiful product and API documentation with our developer friendly platform.",
+  "domain": "readme.io",
+  "aliases": [
+    "developer tools",
+    "readme"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/readmeio/oas/master/packages/examples/3.0/json",
+    "steps": [
+      "Sign in to Readme and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_project"
+  },
+  "connect_prompt": "Connect Readme to Even: call connect_begin(\"readme\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "README_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "get_project",
+      "description": "Get metadata about the current project",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "get_apispecification",
+      "description": "Get API specification metadata",
+      "method": "GET",
+      "path": "/api-specification",
+      "params": {
+        "perPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to include in pagination (up to 100, defaults to 10)"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Used to specify further pages (starts at 1)"
+        }
+      }
+    },
+    {
+      "name": "get_category",
+      "description": "Get category (GET /categories/{slug})",
+      "method": "GET",
+      "path": "/categories/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Slug of category. Slugs must be all lowercase, and replace spaces with hyphens. For example, for the the category \"Getting Started\", enter the slug \"getting-sta"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "get_changelogs",
+      "description": "Get changelogs (GET /changelogs)",
+      "method": "GET",
+      "path": "/changelogs",
+      "params": {
+        "perPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to include in pagination (up to 100, defaults to 10)"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Used to specify further pages (starts at 1)"
+        }
+      }
+    },
+    {
+      "name": "get_custom_pages",
+      "description": "Get custom pages (GET /custompages)",
+      "method": "GET",
+      "path": "/custompages",
+      "params": {
+        "perPage": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to include in pagination (up to 100, defaults to 10)"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Used to specify further pages (starts at 1)"
+        }
+      }
+    },
+    {
+      "name": "get_doc",
+      "description": "Get doc (GET /docs/{slug})",
+      "method": "GET",
+      "path": "/docs/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Slug of doc. must be lowercase, and replace spaces with hyphens. For example, for the page titled \"New Features\", enter the slug \"new-features\""
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "get_errors",
+      "description": "Get errors (GET /errors)",
+      "method": "GET",
+      "path": "/errors",
+      "params": {}
+    },
+    {
+      "name": "get_versions",
+      "description": "Get versions (GET /version)",
+      "method": "GET",
+      "path": "/version",
+      "params": {}
+    },
+    {
+      "name": "delete_apispecification",
+      "description": "Delete an API specification in ReadMe",
+      "method": "DELETE",
+      "path": "/api-specification/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "ID of the API specification. The unique ID for each API can be found by navigating to your API Definitions page."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_category_docs",
+      "description": "Get docs for category (GET /categories/{slug}/docs)",
+      "method": "GET",
+      "path": "/categories/{slug}/docs",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Slug of category. Slugs must be all lowercase, and replace spaces with hyphens. For example, for the the category \"Getting Started\", enter the slug \"getting-sta"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "get_changelog",
+      "description": "Get changelog (GET /changelogs/{slug})",
+      "method": "GET",
+      "path": "/changelogs/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Slug of changelog"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "get_custom_page",
+      "description": "Get custom page (GET /custompages/{slug})",
+      "method": "GET",
+      "path": "/custompages/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Slug of custom page"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    }
+  ]
+}

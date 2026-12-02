@@ -1,0 +1,118 @@
+{
+  "id": "shotstack",
+  "name": "Shotstack",
+  "version": "0.1.0",
+  "category": "video",
+  "base_url": "https://api.shotstack.io/edit/v1",
+  "docs": "https://shotstack.io/docs/api/",
+  "use_case": "Queue cloud video renders from an Edit JSON timeline, check render status and output URLs, and save or fetch reusable edit templates.",
+  "domain": "shotstack.io",
+  "aliases": [
+    "video rendering",
+    "video editing",
+    "render video",
+    "video api",
+    "templates"
+  ],
+  "key_guide": {
+    "url": "https://shotstack.io/docs/guide/",
+    "steps": [
+      "Create an account at shotstack.io and open the dashboard from the getting started guide.",
+      "Copy the API key for the environment you want (production or stage). Stage keys only work on the stage host.",
+      "Paste the key when Even asks. It is sent in the x-api-key header."
+    ],
+    "key_hint": "Shotstack API key (production or stage)"
+  },
+  "connect_prompt": "Connect Shotstack to Even: call connect_begin(\"shotstack\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHOTSTACK_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "render_video",
+      "description": "Queue a cloud render of an Edit JSON timeline. Returns a render id to poll with get_render.",
+      "method": "POST",
+      "path": "/render",
+      "body": "json",
+      "params": {
+        "timeline": {
+          "type": "object",
+          "in": "body",
+          "description": "Edit JSON with timeline and output sections."
+        }
+      },
+      "required": [
+        "timeline"
+      ]
+    },
+    {
+      "name": "get_render",
+      "description": "Get the status and output URL of a queued Shotstack render by its render id.",
+      "method": "GET",
+      "path": "/render/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Render id (UUID) returned by render_video."
+        },
+        "data": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include the render data in the response."
+        },
+        "merged": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include merged template data."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "create_template",
+      "description": "Save an Edit JSON as a reusable Shotstack template with a name.",
+      "method": "POST",
+      "path": "/templates",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Template name."
+        },
+        "template": {
+          "type": "object",
+          "in": "body",
+          "description": "Edit JSON for the template."
+        }
+      },
+      "required": [
+        "name",
+        "template"
+      ]
+    },
+    {
+      "name": "get_template",
+      "description": "Get a saved Shotstack template by its id.",
+      "method": "GET",
+      "path": "/templates/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Template id (UUID)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

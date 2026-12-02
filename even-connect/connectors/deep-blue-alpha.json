@@ -1,0 +1,118 @@
+{
+  "id": "deep-blue-alpha",
+  "name": "Deep Blue Alpha",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://deepbluealpha.io/api/v1",
+  "docs": "https://deepbluealpha.io/whale-api",
+  "use_case": "Track Ethereum whale wallets: daily whale sentiment index, per-token net flow, top wallets, recent whale transactions and a saved watchlist.",
+  "domain": "deepbluealpha.io",
+  "aliases": [
+    "whale tracking",
+    "ethereum whales",
+    "whale index",
+    "wallet flow",
+    "on-chain"
+  ],
+  "key_guide": {
+    "url": "https://deepbluealpha.io/whale-api",
+    "steps": [
+      "Subscribe to the Whale plan on deepbluealpha.io/whale-api ($79.99 per month; there is no API-only plan).",
+      "After subscribing, open your account page at deepbluealpha.io/account#api.",
+      "Generate your API key there and copy it. Keys start with dba_."
+    ],
+    "key_hint": "dba_... (Deep Blue Alpha API key)"
+  },
+  "verify": {
+    "tool": "get_whale_index"
+  },
+  "connect_prompt": "Connect Deep Blue Alpha to Even: call connect_begin(\"deep-blue-alpha\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DEEP_BLUE_ALPHA_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_whale_index",
+      "description": "Get the daily whale sentiment index, a 0 to 100 score.",
+      "method": "GET",
+      "path": "/whale-index",
+      "params": {}
+    },
+    {
+      "name": "get_top_tokens",
+      "description": "List tokens ranked by net whale flow over a time window.",
+      "method": "GET",
+      "path": "/top-tokens",
+      "params": {
+        "tf": {
+          "type": "string",
+          "in": "query",
+          "description": "Time frame: 1H, 24H or 7D."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of tokens to return."
+        }
+      }
+    },
+    {
+      "name": "get_top_wallets",
+      "description": "Get the leaderboard of the most active whale wallets.",
+      "method": "GET",
+      "path": "/top-wallets",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of wallets to return."
+        }
+      }
+    },
+    {
+      "name": "get_recent_transactions",
+      "description": "List recent whale transactions, newest first, with pagination.",
+      "method": "GET",
+      "path": "/transactions",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of transactions to return."
+        },
+        "before_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Return transactions older than this id, for pagination."
+        }
+      }
+    },
+    {
+      "name": "get_token_flow",
+      "description": "Get net whale flow for one token over the last 24 hours, 7 days or 30 days.",
+      "method": "GET",
+      "path": "/token/{symbol}/flow",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "path",
+          "description": "Token symbol, for example ETH or USDC."
+        }
+      },
+      "required": [
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_watchlist",
+      "description": "Get the wallets and tokens saved in your Deep Blue Alpha watchlist.",
+      "method": "GET",
+      "path": "/watchlist",
+      "params": {}
+    }
+  ]
+}

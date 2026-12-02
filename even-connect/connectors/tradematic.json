@@ -1,0 +1,137 @@
+{
+  "id": "tradematic",
+  "name": "Tradematic Cloud",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.tradematic.com",
+  "docs": "https://tradematic.cloud/sdk",
+  "use_case": "Overview Tradematic Cloud is a trading infrastructure for building investment services.",
+  "domain": "tradematic.com",
+  "aliases": [
+    "financial",
+    "tradematic",
+    "cloud"
+  ],
+  "key_guide": {
+    "url": "https://tradematic.cloud/sdk",
+    "steps": [
+      "Sign in to Tradematic Cloud and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_autofollow_strategies"
+  },
+  "connect_prompt": "Connect Tradematic Cloud to Even: call connect_begin(\"tradematic\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRADEMATIC_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_autofollow_strategies",
+      "description": "Get autofollow strategies list",
+      "method": "GET",
+      "path": "/autofollow/strategies",
+      "params": {}
+    },
+    {
+      "name": "get_builder_rules",
+      "description": "Get strategy builder rules list",
+      "method": "GET",
+      "path": "/builder/rules",
+      "params": {}
+    },
+    {
+      "name": "get_client_apikeys",
+      "description": "Get API keys (GET /client/apikeys)",
+      "method": "GET",
+      "path": "/client/apikeys",
+      "params": {}
+    },
+    {
+      "name": "get_cloud_accounts",
+      "description": "Get trading accounts list",
+      "method": "GET",
+      "path": "/cloud/accounts",
+      "params": {}
+    },
+    {
+      "name": "get_marketdata_markets",
+      "description": "Get markets list (GET /marketdata/markets)",
+      "method": "GET",
+      "path": "/marketdata/markets",
+      "params": {}
+    },
+    {
+      "name": "get_news_news",
+      "description": "Get news list (GET /news/news)",
+      "method": "GET",
+      "path": "/news/news",
+      "params": {}
+    },
+    {
+      "name": "get_ping",
+      "description": "Ping (GET /ping)",
+      "method": "GET",
+      "path": "/ping",
+      "params": {}
+    },
+    {
+      "name": "get_taskmanager_tasks",
+      "description": "Get tasks list (GET /taskmanager/tasks)",
+      "method": "GET",
+      "path": "/taskmanager/tasks",
+      "params": {}
+    },
+    {
+      "name": "get_autofollow_strategies_strategyid",
+      "description": "Get autofollow strategy by ID",
+      "method": "GET",
+      "path": "/autofollow/strategies/{strategyid}",
+      "params": {
+        "strategyid": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "strategyid"
+      ]
+    },
+    {
+      "name": "get_builder_rules_ruleid",
+      "description": "Get strategy builder rules by ID",
+      "method": "GET",
+      "path": "/builder/rules/{ruleid}",
+      "params": {
+        "ruleid": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "ruleid"
+      ]
+    },
+    {
+      "name": "get_client_users",
+      "description": "Get users list (GET /client/users)",
+      "method": "GET",
+      "path": "/client/users",
+      "params": {}
+    },
+    {
+      "name": "get_cloud_commands",
+      "description": "Get commands list (GET /cloud/commands)",
+      "method": "GET",
+      "path": "/cloud/commands",
+      "params": {}
+    }
+  ]
+}

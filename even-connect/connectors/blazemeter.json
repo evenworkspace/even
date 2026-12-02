@@ -1,0 +1,175 @@
+{
+  "id": "blazemeter",
+  "name": "Blazemeter",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://a.blazemeter.com/api/v4",
+  "docs": "https://a.blazemeter.com/api/v4/explorer",
+  "use_case": "Live API Documentation",
+  "domain": "blazemeter.com",
+  "aliases": [
+    "developer tools",
+    "blazemeter"
+  ],
+  "key_guide": {
+    "url": "https://a.blazemeter.com/api/v4/explorer",
+    "steps": [
+      "Sign in to Blazemeter and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "retrieve_collections"
+  },
+  "connect_prompt": "Connect Blazemeter to Even: call connect_begin(\"blazemeter\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BLAZEMETER_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "retrieve_collections",
+      "description": "List organization multi-tests&nbsp;",
+      "method": "GET",
+      "path": "/user/collections",
+      "params": {
+        "skip": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "retrieve_invites",
+      "description": "&nbsp; (GET /user/invites)",
+      "method": "GET",
+      "path": "/user/invites",
+      "params": {}
+    },
+    {
+      "name": "retrieve_locations",
+      "description": "Get user available locations&nbsp;",
+      "method": "GET",
+      "path": "/user/locations",
+      "params": {}
+    },
+    {
+      "name": "retrieve_masters",
+      "description": "List user private masters&nbsp;",
+      "method": "GET",
+      "path": "/user/masters",
+      "params": {
+        "skip": {
+          "type": "integer",
+          "in": "query"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "retrieve_projects",
+      "description": "Get user projects&nbsp; (GET /user/projects)",
+      "method": "GET",
+      "path": "/user/projects",
+      "params": {}
+    },
+    {
+      "name": "register_retrieve",
+      "description": "Registration&nbsp; (GET /user/register)",
+      "method": "GET",
+      "path": "/user/register",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "Email address"
+        },
+        "password": {
+          "type": "string",
+          "in": "query",
+          "description": "Password"
+        },
+        "firstName": {
+          "type": "string",
+          "in": "query",
+          "description": "First name"
+        },
+        "lastName": {
+          "type": "string",
+          "in": "query",
+          "description": "Last name"
+        }
+      },
+      "required": [
+        "email",
+        "password"
+      ]
+    },
+    {
+      "name": "retrieve_tests",
+      "description": "List user private tests&nbsp;",
+      "method": "GET",
+      "path": "/user/tests",
+      "params": {
+        "skip": {
+          "type": "string",
+          "in": "query"
+        },
+        "limit": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "top",
+      "description": "&nbsp; (GET /user/top)",
+      "method": "GET",
+      "path": "/user/top",
+      "params": {}
+    },
+    {
+      "name": "active_sessions",
+      "description": "&nbsp; (GET /user/active/sessions)",
+      "method": "GET",
+      "path": "/user/active/sessions",
+      "params": {}
+    },
+    {
+      "name": "register",
+      "description": "Registration&nbsp; (POST /user/register)",
+      "method": "POST",
+      "path": "/user/register",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "panic_terminate",
+      "description": "&nbsp; (POST /user/active/terminate)",
+      "method": "POST",
+      "path": "/user/active/terminate",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "post_user_password",
+      "description": "Update user name&nbsp; (POST /user/password)",
+      "method": "POST",
+      "path": "/user/password",
+      "body": "json",
+      "params": {}
+    }
+  ]
+}

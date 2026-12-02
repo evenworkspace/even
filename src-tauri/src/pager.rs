@@ -1226,7 +1226,10 @@ fn fleet_payload(app: &AppHandle) -> serde_json::Value {
 /// Installed agent specialists the phone can chat with: (install_id, label).
 /// Active installs only (removed/superseded skipped).
 pub(crate) fn installed_specialists() -> Vec<(String, String)> {
-    crate::even_agents::installer::list_install_records()
+    // The user's assistant comes first once it is set up.
+    let ea = crate::ea::onboarded()
+        .then(|| (crate::ea::INSTALL_ID.to_string(), crate::ea::display_name()));
+    let installs = crate::even_agents::installer::list_install_records()
         .unwrap_or_default()
         .into_iter()
         .filter(|r| matches!(r.state, crate::even_agents::installer::InstallState::Active))
@@ -1237,8 +1240,8 @@ pub(crate) fn installed_specialists() -> Vec<(String, String)> {
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| r.package_id.clone());
             (r.install_id, label)
-        })
-        .collect()
+        });
+    ea.into_iter().chain(installs).collect()
 }
 
 /// Push a phone-driven chat's current message snapshot to its phone. The
@@ -1981,6 +1984,41 @@ pub fn pager_set_appearance(state: State<PagerState>, appearance: Option<serde_j
     }
     *slot = normalized;
     persist_appearance(slot.as_ref());
+}
+
+/// Push a message from the user's assistant to every paired phone (no gate).
+/// Returns how many phones it reached; 0 when none is paired or policy forbids.
+pub(crate) fn notify(app: &AppHandle, title: &str, text: &str) -> Result<usize, String> {
+    if crate::policy::get().pager_disabled {
+        return Ok(0);
+    }
+    let state = app.state::<PagerState>();
+    let pairings = lock(&state.pairings).clone();
+    let mut delivered = 0;
+    for p in &pairings {
+        let request_id = rand_id()?;
+        let payload = json!({
+            "v": 1,
+            "kind": "notify",
+            "request_id": request_id,
+            "sent_at": now_ms(),
+            "title": title,
+            "body": text,
+        })
+        .to_string();
+        let sealed = seal(
+            &p.key,
+            &aad(&p.meta.pairing_id, &request_id, "request"),
+            payload.as_bytes(),
+        )?;
+        if transport()
+            .send_request(&p.meta.pairing_id, &p.desktop_secret, &request_id, &sealed)
+            .is_ok()
+        {
+            delivered += 1;
+        }
+    }
+    Ok(delivered)
 }
 
 /// Send a test notification to every paired phone (no gate involved).

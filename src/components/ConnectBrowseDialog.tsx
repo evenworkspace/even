@@ -263,7 +263,7 @@ export function ConnectBrowseDialog({ onClose }: { onClose: () => void }) {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search 550+ services… e.g. stripe, calendar, github"
+              placeholder="Search 1,000+ services… e.g. stripe, calendar, github"
               className="mb-3 h-8 w-full rounded border border-border bg-background px-2 text-[12px] text-foreground outline-none focus:border-primary"
             />
             {groups.map(([category, list]) => (

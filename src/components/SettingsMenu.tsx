@@ -13,6 +13,7 @@ import { CloudAccountDialog, type CloudDialogMode } from "@/components/CloudAcco
 import { PagerDialog } from "@/components/PagerDialog";
 import { TelegramDialog } from "@/components/TelegramDialog";
 import { AuditDialog } from "@/components/AuditDialog";
+import { PasskeysDialog } from "@/components/PasskeysDialog";
 import { ScoreboardDialog } from "@/components/ScoreboardDialog";
 import { onThemePickerRequest } from "@/lib/themePickerBus";
 import {
@@ -28,7 +29,6 @@ import {
   syncStatus,
   type SyncStatus,
 } from "@/lib/sync";
-import { startMemorySyncEndpoint } from "@/lib/memory";
 
 function syncRowLabel(status: SyncStatus): string {
   switch (status.state) {
@@ -60,6 +60,7 @@ export function SettingsMenu() {
   const [pagerOpen, setPagerOpen] = useState(false);
   const [telegramOpen, setTelegramOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [passkeysOpen, setPasskeysOpen] = useState(false);
   const [scoreboardOpen, setScoreboardOpen] = useState(false);
   const [pager, setPager] = useState<PagerStatus | null>(null);
   const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
@@ -80,7 +81,6 @@ export function SettingsMenu() {
     // Same hosting trick for memory sync: its scheduler lives in Rust and has
     // no session of its own, so the current access token is relayed from here
     // on sign-in and on every refresh. Does nothing while signed out.
-    startMemorySyncEndpoint();
     return onSyncStatus(setSync);
   }, []);
 
@@ -254,6 +254,17 @@ export function SettingsMenu() {
 
             <div className="my-1 h-px bg-border" />
             <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">Privacy</div>
+            <button
+              data-even-ui="settings-passkeys"
+              onClick={() => {
+                setOpen(false);
+                setPasskeysOpen(true);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
+            >
+              <Icon icon={Icons.key} size={14} className="text-muted-foreground" />
+              Passkeys
+            </button>
             <div className="px-2 pb-1.5 pt-1">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[12px] font-medium">Anonymous usage analytics</span>
@@ -321,6 +332,7 @@ export function SettingsMenu() {
       <PagerDialog open={pagerOpen} onOpenChange={setPagerOpen} />
       <TelegramDialog open={telegramOpen} onOpenChange={setTelegramOpen} />
       <AuditDialog open={auditOpen} onOpenChange={setAuditOpen} />
+      <PasskeysDialog open={passkeysOpen} onOpenChange={setPasskeysOpen} />
       <ScoreboardDialog open={scoreboardOpen} onOpenChange={setScoreboardOpen} />
       <ThemePicker open={themesOpen} onOpenChange={setThemesOpen} />
       <CloudAccountDialog

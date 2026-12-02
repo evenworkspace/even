@@ -1,0 +1,160 @@
+{
+  "id": "amanah-sunnah",
+  "name": "Amanah Sunnah",
+  "version": "0.1.0",
+  "category": "Books",
+  "base_url": "https://sunnah.llm-kita.com/api/v1",
+  "docs": "https://sunnah.llm-kita.com/developers",
+  "use_case": "Semantic search across the Quran, Hadith, Tafsir and Rijal narrators, and look up a specific verse or hadith.",
+  "domain": "amanahagent.cloud",
+  "aliases": [
+    "quran",
+    "hadith",
+    "tafsir",
+    "islamic",
+    "sunnah"
+  ],
+  "key_guide": {
+    "url": "https://sunnah.llm-kita.com/developers",
+    "steps": [
+      "Open https://sunnah.llm-kita.com/developers and find the API key section.",
+      "Get a free key (keys are free and used for identification).",
+      "Copy the key. Keys look like sk_sunnah_...",
+      "Paste it into Even. It is sent in the X-API-Key header."
+    ],
+    "key_hint": "sk_sunnah_... (API key sent as X-API-Key)"
+  },
+  "connect_prompt": "Connect Amanah Sunnah to Even: call connect_begin(\"amanah-sunnah\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AMANAH_SUNNAH_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_texts",
+      "description": "Semantic search across the Quran, Hadith and Rijal texts, optionally limited to one type.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "body",
+          "description": "What to search for."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "quran, hadith or rijal."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results (max 30)."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_quran_verse",
+      "description": "Get a Quran verse by surah and ayah number.",
+      "method": "GET",
+      "path": "/quran/{surah}:{ayah}",
+      "params": {
+        "surah": {
+          "type": "integer",
+          "in": "path",
+          "description": "Surah number."
+        },
+        "ayah": {
+          "type": "integer",
+          "in": "path",
+          "description": "Ayah number."
+        }
+      },
+      "required": [
+        "surah",
+        "ayah"
+      ]
+    },
+    {
+      "name": "get_hadith",
+      "description": "Get a hadith by collection name and hadith number.",
+      "method": "GET",
+      "path": "/hadith/{collection}:{number}",
+      "params": {
+        "collection": {
+          "type": "string",
+          "in": "path",
+          "description": "Hadith collection name."
+        },
+        "number": {
+          "type": "integer",
+          "in": "path",
+          "description": "Hadith number."
+        }
+      },
+      "required": [
+        "collection",
+        "number"
+      ]
+    },
+    {
+      "name": "search_rijal",
+      "description": "Search Rijal narrator records by name.",
+      "method": "GET",
+      "path": "/rijal",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Narrator name to search."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (max 50)."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "search_lectures",
+      "description": "Search the indexed Islamic lectures by text or topic.",
+      "method": "GET",
+      "path": "/lecture",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text."
+        },
+        "topic": {
+          "type": "string",
+          "in": "query",
+          "description": "Topic filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results (max 50)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "search_lectures"
+  }
+}

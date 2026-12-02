@@ -1,0 +1,552 @@
+{
+  "id": "bbc-nitro",
+  "name": "BBC Nitro",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://programmes.api.bbc.com",
+  "docs": "https://developer.bbc.co.uk/nitro",
+  "use_case": "BBC Nitro is the BBC's application programming interface (API) for BBC Programmes Metadata.",
+  "domain": "bbc.com",
+  "aliases": [
+    "media",
+    "open data",
+    "bbc",
+    "nitro"
+  ],
+  "key_guide": {
+    "url": "https://developer.bbc.co.uk/nitro",
+    "steps": [
+      "Sign in to BBC Nitro and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_api"
+  },
+  "connect_prompt": "Connect BBC Nitro to Even: call connect_begin(\"bbc-nitro\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BBC_NITRO_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_api",
+      "description": "Get API definition (GET /)",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "list_availability",
+      "description": "Discover details of on-demand availability for programmes and their versions",
+      "method": "GET",
+      "path": "/availabilities",
+      "params": {
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sorts:"
+        },
+        "sort_direction": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction"
+        },
+        "availability": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of availabilities"
+        },
+        "descendants_of": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of availabilities that have PID as ancestor"
+        },
+        "media_set": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of availabilities with media set"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "which page of results to return"
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of results in each page"
+        },
+        "territory": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for availabilities in given territory"
+        },
+        "debug": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Turn on debug information (undocumented)"
+        }
+      }
+    },
+    {
+      "name": "get_raw_brand",
+      "description": "Get raw brand (GET /v1/brands/{pid})",
+      "method": "GET",
+      "path": "/v1/brands/{pid}",
+      "params": {
+        "pid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "pid"
+      ]
+    },
+    {
+      "name": "get_xsd",
+      "description": "Get Schema definition (GET /schema)",
+      "method": "GET",
+      "path": "/schema",
+      "params": {}
+    },
+    {
+      "name": "list_broadcasts",
+      "description": "Build schedules and find metadata for TV and radio broadcasts",
+      "method": "GET",
+      "path": "/broadcasts",
+      "params": {
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sorts:"
+        },
+        "sort_direction": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction"
+        },
+        "mixin": {
+          "type": "array",
+          "in": "query",
+          "description": "Mixins:"
+        },
+        "authority": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts that have given authority"
+        },
+        "descendants_of": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts that are descendants of the given programme PID"
+        },
+        "end_from": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that end on or later than the specified datetime"
+        },
+        "end_to": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that end on or earlier than the specified datetime"
+        },
+        "format": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts that are classified in the given format ID"
+        },
+        "genre": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts that are classified in the given genre ID"
+        },
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts that have given identifier"
+        },
+        "item": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts with the given item performed on it"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "which page of results to return"
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of results in each page"
+        },
+        "people": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that have given contributor"
+        },
+        "pid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts having given PID"
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts matching supplied keyword/phrase (boolean operators permitted)"
+        },
+        "schedule_day": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that start on the specified day (BBC time)"
+        },
+        "schedule_day_from": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that start on or after the specified day (BBC time)"
+        },
+        "schedule_day_to": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that start on or before the specified day (BBC time)"
+        },
+        "service_master_brand": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts with given service master brand"
+        },
+        "sid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts that are on the specified linear service"
+        },
+        "start_from": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that start on or later than the specified datetime"
+        },
+        "start_to": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of broadcasts that start on or earlier than the specified datetime"
+        },
+        "version": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of broadcasts with given PID as their parent version"
+        }
+      }
+    },
+    {
+      "name": "get_raw_brand_franchises",
+      "description": "Get raw brand franchise (GET /v1/brands/{pid}/franchises/)",
+      "method": "GET",
+      "path": "/v1/brands/{pid}/franchises/",
+      "params": {
+        "pid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "pid"
+      ]
+    },
+    {
+      "name": "list_groups",
+      "description": "Find metadata for curated groups: seasons, collections, galleries or franchises",
+      "method": "GET",
+      "path": "/groups",
+      "params": {
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sorts:"
+        },
+        "sort_direction": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction"
+        },
+        "mixin": {
+          "type": "array",
+          "in": "query",
+          "description": "Mixins:"
+        },
+        "for_descendants_of": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for groups related to given programme or its descendants"
+        },
+        "for_programme": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of groups directly related to a given programme"
+        },
+        "group": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of groups which belong to the given group pid"
+        },
+        "group_type": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of groups that have the given group type"
+        },
+        "member": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of groups which contain an entity with the given pid as a member"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "which page of results to return"
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of results in each page"
+        },
+        "partner_id": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for groups by partner ID"
+        },
+        "partner_pid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for groups by partner PID"
+        },
+        "pid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of seasons, collections, galleries or franchises having given PID"
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of groups matching supplied keyword/phrase (boolean operators permitted)"
+        },
+        "embargoed": {
+          "type": "string",
+          "in": "query",
+          "description": "Control return of embargoed items (undocumented)"
+        }
+      }
+    },
+    {
+      "name": "get_raw_episode",
+      "description": "Get raw episode (GET /v1/episodes/{pid})",
+      "method": "GET",
+      "path": "/v1/episodes/{pid}",
+      "params": {
+        "pid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "pid"
+      ]
+    },
+    {
+      "name": "list_images",
+      "description": "Find metadata for images",
+      "method": "GET",
+      "path": "/images",
+      "params": {
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sorts:"
+        },
+        "sort_direction": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction"
+        },
+        "group": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for images belonging to the given group (i.e. Gallery)"
+        },
+        "image_type": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for images by type"
+        },
+        "is_alternate_image_for": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for alternate images by entity PID"
+        },
+        "is_image_for": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for images by entity PID"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "which page of results to return"
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of results in each page"
+        },
+        "partner_id": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for images by partner ID"
+        },
+        "partner_pid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for images by partner PID"
+        },
+        "pid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of images having given PID"
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of images matching supplied keyword/phrase (boolean operators permitted)"
+        },
+        "embargoed": {
+          "type": "string",
+          "in": "query",
+          "description": "Control return of embargoed items (undocumented)"
+        }
+      }
+    },
+    {
+      "name": "get_raw_ancestors",
+      "description": "Get raw ancestors (GET /v1/episodes/{pid}/ancestors/)",
+      "method": "GET",
+      "path": "/v1/episodes/{pid}/ancestors/",
+      "params": {
+        "pid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "pid"
+      ]
+    },
+    {
+      "name": "list_items",
+      "description": "Look inside programmes to find segments: chapters, tracks and more",
+      "method": "GET",
+      "path": "/items",
+      "params": {
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sorts:"
+        },
+        "sort_direction": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort direction"
+        },
+        "mixin": {
+          "type": "array",
+          "in": "query",
+          "description": "Mixins:"
+        },
+        "authority": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of items that have an ID issued by the given authority"
+        },
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of items having given ID"
+        },
+        "id_type": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of items that have given an ID of the given type"
+        },
+        "item_type": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for specific type(s) of items"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "which page of results to return"
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of results in each page"
+        },
+        "partner_id": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for items by partner ID"
+        },
+        "partner_pid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for items by partner PID"
+        },
+        "people": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of items that have specified person involved"
+        },
+        "pid": {
+          "type": "array",
+          "in": "query",
+          "description": "filter for subset of items matching one of the given PIDs"
+        },
+        "programme": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of items that are part of the given programme"
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for subset of items matching supplied keyword/phrase (boolean operators permitted)"
+        },
+        "segment_event": {
+          "type": "string",
+          "in": "query",
+          "description": "filter for item with the given segmentevent"
+        }
+      }
+    },
+    {
+      "name": "get_raw_formats",
+      "description": "Get raw formats (GET /v1/episodes/{pid}/formats/)",
+      "method": "GET",
+      "path": "/v1/episodes/{pid}/formats/",
+      "params": {
+        "pid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "pid"
+      ]
+    }
+  ]
+}

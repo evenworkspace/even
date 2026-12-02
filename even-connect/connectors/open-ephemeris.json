@@ -1,0 +1,98 @@
+{
+  "id": "open-ephemeris",
+  "name": "Open Ephemeris",
+  "version": "0.1.0",
+  "category": "Science & Math",
+  "base_url": "https://api.openephemeris.com",
+  "docs": "https://openephemeris.com/docs",
+  "use_case": "Get Moon phases, void-of-course and ingress data, astrology calendar entries, and the catalog of celestial bodies from NASA JPL DE440 ephemerides.",
+  "domain": "openephemeris.com",
+  "aliases": [
+    "ephemeris",
+    "astronomy",
+    "planetary positions",
+    "moon phase",
+    "astrology"
+  ],
+  "key_guide": {
+    "url": "https://openephemeris.com/docs",
+    "steps": [
+      "Open the Open Ephemeris docs and sign up for an account.",
+      "Create an API key from your account dashboard.",
+      "Copy the key. It is sent in the X-OpenEphemeris-API-Key header."
+    ]
+  },
+  "verify": {
+    "tool": "list_catalog_bodies"
+  },
+  "connect_prompt": "Connect Open Ephemeris to Even: call connect_begin(\"open-ephemeris\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPEN_EPHEMERIS_API_KEY",
+    "in": "header",
+    "header": "X-OpenEphemeris-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_moon_phase",
+      "description": "Return the Moon phase at a given date and time.",
+      "method": "GET",
+      "path": "/ephemeris/moon/phase",
+      "params": {
+        "datetime": {
+          "type": "string",
+          "in": "query",
+          "description": "Date and time to evaluate."
+        }
+      }
+    },
+    {
+      "name": "get_moon_void_of_course",
+      "description": "Return the Moon's void-of-course status at a given date and time.",
+      "method": "GET",
+      "path": "/ephemeris/moon/void-of-course",
+      "params": {
+        "datetime": {
+          "type": "string",
+          "in": "query",
+          "description": "Date and time to evaluate."
+        },
+        "zodiac_mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Zodiac mode."
+        }
+      }
+    },
+    {
+      "name": "get_moon_ingresses",
+      "description": "List Moon sign ingresses over a date range of up to 90 days.",
+      "method": "GET",
+      "path": "/ephemeris/moon/ingresses",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date of the range."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date of the range, up to 90 days after start."
+        },
+        "zodiac_mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Zodiac mode."
+        }
+      }
+    },
+    {
+      "name": "list_catalog_bodies",
+      "description": "List the celestial bodies available in the Open Ephemeris catalog.",
+      "method": "GET",
+      "path": "/catalogs/bodies"
+    }
+  ]
+}

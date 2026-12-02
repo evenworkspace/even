@@ -1,0 +1,112 @@
+{
+  "id": "fastsocial-instagram",
+  "name": "FastSocial Instagram Data",
+  "version": "0.1.0",
+  "category": "Social",
+  "base_url": "https://data.fastsocial.co",
+  "docs": "https://fastsocial.co/instagram-api/docs",
+  "use_case": "Read public Instagram profiles, posts and user ids, and check whether a username exists.",
+  "domain": "fastsocial.co",
+  "aliases": [
+    "instagram",
+    "instagram profiles",
+    "social data",
+    "instagram posts",
+    "public instagram"
+  ],
+  "key_guide": {
+    "url": "https://fastsocial.co/instagram-api",
+    "steps": [
+      "Open the Instagram API page and go to the pricing section.",
+      "Get an API key from the pricing section.",
+      "Send it in the X-API-Key header. Keys start with fsd_."
+    ],
+    "key_hint": "fsd_..."
+  },
+  "connect_prompt": "Connect FastSocial Instagram Data to Even: call connect_begin(\"fastsocial-instagram\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FASTSOCIAL_INSTAGRAM_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_profile",
+      "description": "Get the public profile of an Instagram account by username or user id.",
+      "method": "GET",
+      "path": "/v1/profile",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram username. Use this or user_id."
+        },
+        "user_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram user id. Use this or username."
+        }
+      }
+    },
+    {
+      "name": "get_posts",
+      "description": "Get the public posts of an Instagram account, with cursor paging.",
+      "method": "GET",
+      "path": "/v1/posts",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram username. Use this or user_id."
+        },
+        "user_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram user id. Use this or username."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Paging cursor from the previous response."
+        }
+      }
+    },
+    {
+      "name": "get_user_id",
+      "description": "Resolve an Instagram username to its numeric user id.",
+      "method": "GET",
+      "path": "/v1/user-id",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram username."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "check_username",
+      "description": "Check whether an Instagram username exists.",
+      "method": "GET",
+      "path": "/v1/check",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "query",
+          "description": "Instagram username to check."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    }
+  ],
+  "verify": {
+    "tool": "get_profile"
+  }
+}

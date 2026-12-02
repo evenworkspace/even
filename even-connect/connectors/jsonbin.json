@@ -1,0 +1,135 @@
+{
+  "id": "jsonbin",
+  "name": "JSONBin.io",
+  "version": "0.1.0",
+  "category": "storage",
+  "base_url": "https://api.jsonbin.io/v3",
+  "docs": "https://jsonbin.io/api-reference",
+  "use_case": "Create, read, update and delete JSON records (bins) in the cloud for small apps and mock APIs.",
+  "domain": "jsonbin.io",
+  "aliases": [
+    "json storage",
+    "json host",
+    "bins",
+    "json database",
+    "mock api"
+  ],
+  "key_guide": {
+    "url": "https://jsonbin.io/app/api-keys",
+    "steps": [
+      "Create a free account at jsonbin.io.",
+      "Open the API Keys page.",
+      "Copy your X-Master-Key."
+    ],
+    "key_hint": "X-Master-Key from jsonbin.io API Keys page"
+  },
+  "connect_prompt": "Connect JSONBin.io to Even: call connect_begin(\"jsonbin\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JSONBIN_API_KEY",
+    "in": "header",
+    "header": "X-Master-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "create_bin",
+      "description": "Create a new public or private JSON record (bin).",
+      "method": "POST",
+      "path": "/b",
+      "body": "json",
+      "params": {
+        "record": {
+          "type": "object",
+          "in": "body",
+          "description": "The JSON document to store, sent as the request body."
+        }
+      },
+      "required": [
+        "record"
+      ]
+    },
+    {
+      "name": "read_bin",
+      "description": "Read a JSON bin by its id, with optional version.",
+      "method": "GET",
+      "path": "/b/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        },
+        "meta": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to false to omit metadata."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "read_bin_version",
+      "description": "Read a specific version of a JSON bin by id and version.",
+      "method": "GET",
+      "path": "/b/{id}/{version}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        },
+        "version": {
+          "type": "string",
+          "in": "path",
+          "description": "Version number, or latest for the newest."
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ]
+    },
+    {
+      "name": "update_bin",
+      "description": "Replace the JSON stored in an existing bin.",
+      "method": "PUT",
+      "path": "/b/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        },
+        "record": {
+          "type": "object",
+          "in": "body",
+          "description": "The new JSON document to store."
+        }
+      },
+      "required": [
+        "id",
+        "record"
+      ]
+    },
+    {
+      "name": "delete_bin",
+      "description": "Delete a JSON bin and all its versions.",
+      "method": "DELETE",
+      "path": "/b/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bin id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

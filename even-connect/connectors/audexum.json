@@ -1,0 +1,133 @@
+{
+  "id": "audexum",
+  "name": "Audexum",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://audexum.com",
+  "docs": "https://audexum.com/docs",
+  "use_case": "Turn text into speech in 43 voices across 32 languages, and submit batches of texts for synthesis with status polling and zip download.",
+  "domain": "audexum.com",
+  "aliases": [
+    "text to speech",
+    "tts",
+    "voice",
+    "speech synthesis",
+    "audio"
+  ],
+  "key_guide": {
+    "url": "https://audexum.com/developer",
+    "steps": [
+      "Sign in to your Audexum account.",
+      "Open Developer settings at audexum.com/developer.",
+      "Generate an API key. Secret keys start with sk_live_.",
+      "Copy the key and paste it into Even. Restricted widget keys cannot call batch endpoints."
+    ],
+    "key_hint": "sk_live_... (Audexum secret key)"
+  },
+  "connect_prompt": "Connect Audexum to Even: call connect_begin(\"audexum\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AUDEXUM_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "synthesize_speech",
+      "description": "Convert text to speech audio with a chosen voice, language, speed and output format.",
+      "method": "POST",
+      "path": "/api/synthesize",
+      "body": "json",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "Text to speak, up to about 5000 characters."
+        },
+        "voice": {
+          "type": "string",
+          "in": "body",
+          "description": "Voice id, for example one of the 43 available voices."
+        },
+        "lang": {
+          "type": "string",
+          "in": "body",
+          "description": "Language code of the text."
+        },
+        "speed": {
+          "type": "number",
+          "in": "body",
+          "description": "Speaking speed from 0.5 to 2.0."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: wav, mp3, ogg or opus."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "create_batch_job",
+      "description": "Submit up to 50 texts as one batch synthesis job and receive a job id to poll.",
+      "method": "POST",
+      "path": "/api/batch",
+      "body": "json",
+      "params": {
+        "texts": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of up to 50 text strings to synthesize."
+        },
+        "voice": {
+          "type": "string",
+          "in": "body",
+          "description": "Voice id applied to all texts."
+        },
+        "lang": {
+          "type": "string",
+          "in": "body",
+          "description": "Language code of the texts."
+        }
+      },
+      "required": [
+        "texts"
+      ]
+    },
+    {
+      "name": "get_batch_job",
+      "description": "Get the status of a batch synthesis job by its job id.",
+      "method": "GET",
+      "path": "/api/batch/{job_id}",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch job id returned when the job was created."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "download_batch_job",
+      "description": "Download the zip file of finished audio for a completed batch job.",
+      "method": "GET",
+      "path": "/api/batch/{job_id}/download",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Batch job id of a completed job."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    }
+  ]
+}

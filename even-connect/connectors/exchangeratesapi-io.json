@@ -1,0 +1,129 @@
+{
+  "id": "exchangeratesapi-io",
+  "name": "Exchangeratesapi.io",
+  "version": "0.1.0",
+  "category": "currency-exchange",
+  "base_url": "https://api.exchangeratesapi.io/v1",
+  "docs": "https://exchangeratesapi.io/documentation/",
+  "use_case": "Get the latest exchange rates, convert an amount between currencies, and read rate time series for a date range.",
+  "domain": "exchangeratesapi.io",
+  "aliases": [
+    "exchange rates",
+    "currency conversion",
+    "forex",
+    "fx rates",
+    "currency"
+  ],
+  "key_guide": {
+    "url": "https://exchangeratesapi.io/documentation/",
+    "steps": [
+      "Sign up for an account at exchangeratesapi.io.",
+      "Copy your access key from the dashboard.",
+      "Store it as EXCHANGERATESAPI_API_KEY. It is sent as the access_key query parameter. Endpoint access depends on your plan."
+    ],
+    "key_hint": "access_key"
+  },
+  "verify": {
+    "tool": "list_symbols"
+  },
+  "connect_prompt": "Connect Exchangeratesapi.io to Even: call connect_begin(\"exchangeratesapi-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EXCHANGERATESAPI_IO_API_KEY",
+    "in": "query",
+    "query": "access_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_symbols",
+      "description": "List the currency codes supported by the API.",
+      "method": "GET",
+      "path": "/symbols",
+      "params": {}
+    },
+    {
+      "name": "get_latest_rates",
+      "description": "Get the latest exchange rates, optionally for a base currency and a list of symbols.",
+      "method": "GET",
+      "path": "/latest",
+      "params": {
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code, default EUR on the free plan."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes to return."
+        }
+      }
+    },
+    {
+      "name": "convert_currency",
+      "description": "Convert an amount from one currency to another, optionally at a historical date.",
+      "method": "GET",
+      "path": "/convert",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Target currency code."
+        },
+        "amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount to convert."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "amount"
+      ]
+    },
+    {
+      "name": "get_timeseries",
+      "description": "Get daily exchange rates between two dates.",
+      "method": "GET",
+      "path": "/timeseries",
+      "params": {
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date in YYYY-MM-DD format."
+        },
+        "end_date": {
+          "type": "string",
+          "in": "query",
+          "description": "End date in YYYY-MM-DD format."
+        },
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes."
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ]
+    }
+  ]
+}

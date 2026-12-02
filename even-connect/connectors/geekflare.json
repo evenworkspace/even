@@ -1,0 +1,169 @@
+{
+  "id": "geekflare",
+  "name": "Geekflare",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.geekflare.com",
+  "docs": "https://docs.geekflare.com",
+  "use_case": "Scrape, search, screenshot and test websites through a single API key and credit pool.",
+  "domain": "geekflare.com",
+  "aliases": [
+    "scraping",
+    "search",
+    "screenshot",
+    "dns",
+    "web-testing"
+  ],
+  "key_guide": {
+    "url": "https://auth.geekflare.com/register?service=geekflare_api",
+    "steps": [
+      "Sign up for a free Geekflare API account.",
+      "Open the dashboard and copy your API key.",
+      "Use it in the x-api-key header on every request."
+    ],
+    "key_hint": "Geekflare API key"
+  },
+  "connect_prompt": "Connect Geekflare to Even: call connect_begin(\"geekflare\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GEEKFLARE_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape",
+      "description": "Fetch a page and return content as Markdown, HTML, JSON or plain text.",
+      "method": "POST",
+      "path": "/webscraping",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Target URL to scrape."
+        },
+        "format": {
+          "type": "array",
+          "in": "body",
+          "description": "Output formats, e.g. markdown, json, html."
+        },
+        "device": {
+          "type": "string",
+          "in": "body",
+          "description": "Device to emulate: desktop or mobile."
+        },
+        "renderJS": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Force JavaScript rendering on or off."
+        },
+        "proxyCountry": {
+          "type": "string",
+          "in": "body",
+          "description": "ISO alpha-2 country code to route the request through."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "search",
+      "description": "Search the web or news and return structured results as JSON, Markdown or HTML.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "Search query."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of results (1-100)."
+        },
+        "source": {
+          "type": "string",
+          "in": "body",
+          "description": "Source: web, news, or images."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: json, markdown, or html."
+        },
+        "time": {
+          "type": "string",
+          "in": "body",
+          "description": "Time filter, e.g. d, w, m, y."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "screenshot",
+      "description": "Capture a full-page or viewport screenshot of a URL as PNG, JPEG or WebP.",
+      "method": "POST",
+      "path": "/screenshot",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Target URL to capture."
+        },
+        "device": {
+          "type": "string",
+          "in": "body",
+          "description": "Device to emulate: desktop or mobile."
+        },
+        "type": {
+          "type": "string",
+          "in": "body",
+          "description": "File type: png, jpeg, or webp."
+        },
+        "fullPage": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Capture the full page instead of the viewport."
+        },
+        "blockAds": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Block ads on the page."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "dns_records",
+      "description": "Look up A, AAAA, CNAME, MX, NS, SOA, SRV, CAA and TXT records for a domain.",
+      "method": "POST",
+      "path": "/dnsrecord",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The domain or URL to query."
+        },
+        "types": {
+          "type": "array",
+          "in": "body",
+          "description": "DNS record types to return; omit for all."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    }
+  ]
+}

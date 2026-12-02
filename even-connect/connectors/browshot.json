@@ -1,0 +1,381 @@
+{
+  "id": "browshot",
+  "name": "Browshot",
+  "version": "0.1.0",
+  "category": "tools",
+  "base_url": "https://api.browshot.com/api/v1",
+  "docs": "https://raw.githubusercontent.com/juliensobrier/browshot-api-spec/master",
+  "use_case": "Take screenshots of any website in real time",
+  "domain": "browshot.com",
+  "aliases": [
+    "tools",
+    "browshot"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/juliensobrier/browshot-api-spec/master",
+    "steps": [
+      "Sign in to Browshot and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_account_info"
+  },
+  "connect_prompt": "Connect Browshot to Even: call connect_begin(\"browshot\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BROWSHOT_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_info",
+      "description": "Get information about your account",
+      "method": "GET",
+      "path": "/account/info",
+      "params": {
+        "details": {
+          "type": "integer",
+          "in": "query",
+          "description": "level of information returned"
+        }
+      }
+    },
+    {
+      "name": "get_batch_info",
+      "description": "Get the batch status (GET /batch/info)",
+      "method": "GET",
+      "path": "/batch/info",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "batch ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_browser_info",
+      "description": "Get information about a browser",
+      "method": "GET",
+      "path": "/browser/info",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "browser ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_instance_info",
+      "description": "Get information about an instance",
+      "method": "GET",
+      "path": "/instance/info",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "instance ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "create_screenshot",
+      "description": "Request a screenshot (GET /screenshot/create)",
+      "method": "GET",
+      "path": "/screenshot/create",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "URL of the page to get a screenshot for"
+        },
+        "instance_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "instance ID to use"
+        },
+        "size": {
+          "type": "string",
+          "in": "query",
+          "description": "screenshot size - \"screen\" (default) or \"page\""
+        },
+        "cache": {
+          "type": "integer",
+          "in": "query",
+          "description": "use a previous screenshot (same URL, same instance) if it was done within seconds. The default value is 24hours. Specify cache=0 if you want a new"
+        },
+        "delay": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of seconds to wait after the page has loaded. This is used to let JavaScript run longer before taking the screenshot. Use delay=0 to take screenshots fas"
+        },
+        "flash_delay": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of seconds to wait after the page has loaded if Flash elements are present. Use flashdelay=0 to take screenshots faster."
+        },
+        "screen_width": {
+          "type": "integer",
+          "in": "query",
+          "description": "width of the browser window. For desktop browsers only."
+        },
+        "screen_height": {
+          "type": "integer",
+          "in": "query",
+          "description": "height of the browser window. For desktop browsers only. (Note: full-page screenshots can have a height of up to 15,000px)"
+        },
+        "priority": {
+          "type": "integer",
+          "in": "query",
+          "description": "assign priority to the screenshot (for private instances only)"
+        },
+        "referer": {
+          "type": "string",
+          "in": "query",
+          "description": "use a custom referrer header - paid screenshots only"
+        },
+        "post_data": {
+          "type": "string",
+          "in": "query",
+          "description": "send a POST requests with postdata, useful for filling out forms - paid screenshots only"
+        },
+        "cookie": {
+          "type": "string",
+          "in": "query",
+          "description": "set a cookie for the URL requested (see Custom POST Data, Referer and Cookie) Cookies should be separated by a ; - paid screenshots only"
+        },
+        "script": {
+          "type": "string",
+          "in": "query",
+          "description": "URL of javascript file to execute after the page load event"
+        },
+        "details": {
+          "type": "integer",
+          "in": "query",
+          "description": "level of information available with screenshot/info"
+        },
+        "html": {
+          "type": "integer",
+          "in": "query",
+          "description": "saves the HTML of the rendered page which can be retrieved by the API call screenshot/html. This feature costs 1 credit per screenshot."
+        },
+        "max_wait": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum number of seconds to wait before triggering the PageLoad event. Note that delay will still be used. (default: 0 = disabled)"
+        },
+        "headers": {
+          "type": "string",
+          "in": "query",
+          "description": "any custom HTTP headers. (Not supported with Internet Explorer)"
+        },
+        "shots": {
+          "type": "integer",
+          "in": "query",
+          "description": "take multiple screenshots of the same page. This costs 1 additional credit for every 2 additional screenshots."
+        },
+        "shot_interval": {
+          "type": "integer",
+          "in": "query",
+          "description": "number of seconds between 2 screenshots"
+        },
+        "hosting": {
+          "type": "string",
+          "in": "query",
+          "description": "hosting option - s3 or browshot"
+        },
+        "hosting_height": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum height of the thumbnail to host"
+        },
+        "hosting_width": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum height of the thumbnail to host"
+        },
+        "hosting_scale": {
+          "type": "number",
+          "in": "query",
+          "description": "scale of the thumbnail to host"
+        },
+        "hosting_bucket": {
+          "type": "string",
+          "in": "query",
+          "description": "S3 bucket to upload the screenshot or thumbnail (required for S3)"
+        },
+        "hosting_file": {
+          "type": "string",
+          "in": "query",
+          "description": "file name to use (for S3 only)"
+        },
+        "hosting_headers": {
+          "type": "string",
+          "in": "query",
+          "description": "list of headers to add to the S3 object (for S3 only)"
+        }
+      },
+      "required": [
+        "url",
+        "instance_id"
+      ]
+    },
+    {
+      "name": "get_browsers_info",
+      "description": "Get all browsers (GET /browser/list)",
+      "method": "GET",
+      "path": "/browser/list",
+      "params": {}
+    },
+    {
+      "name": "get_instances_info",
+      "description": "Get all instances (GET /instance/list)",
+      "method": "GET",
+      "path": "/instance/list",
+      "params": {}
+    },
+    {
+      "name": "delete_screenshot",
+      "description": "Delete screenshot data (GET /screenshot/delete)",
+      "method": "GET",
+      "path": "/screenshot/delete",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "screenshot ID"
+        },
+        "data": {
+          "type": "string",
+          "in": "query",
+          "description": "data to remove. You can specify multiple of them (separated by a ,): image (image files), url (url requested), metadata (time added, time finished, post d"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "host_screenshot",
+      "description": "Host thumbnails on your own S3 account or on Browshot.",
+      "method": "GET",
+      "path": "/screenshot/host",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "screenshot ID"
+        },
+        "hosting": {
+          "type": "string",
+          "in": "query",
+          "description": "hosting option: s3 or browshot"
+        },
+        "width": {
+          "type": "integer",
+          "in": "query",
+          "description": "width of the thumbnail"
+        },
+        "height": {
+          "type": "integer",
+          "in": "query",
+          "description": "height of the thumbnail"
+        },
+        "scale": {
+          "type": "number",
+          "in": "query",
+          "description": "scale of the thumbnail"
+        },
+        "bucket": {
+          "type": "string",
+          "in": "query",
+          "description": "S3 bucket to upload the screenshot or thumbnail - required with hosting=s3"
+        },
+        "file": {
+          "type": "string",
+          "in": "query",
+          "description": "file name to use - optional, used with hosting=s3"
+        },
+        "headers": {
+          "type": "string",
+          "in": "query",
+          "description": "HTTP headers to add to your S3 object - optional, used with hosting=s3"
+        }
+      },
+      "required": [
+        "id",
+        "hosting"
+      ]
+    },
+    {
+      "name": "get_html",
+      "description": "Get the HTML code (GET /screenshot/html)",
+      "method": "GET",
+      "path": "/screenshot/html",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "screenshot ID"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_screenshot_info",
+      "description": "Query screenshot status (GET /screenshot/info)",
+      "method": "GET",
+      "path": "/screenshot/info",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "screenshot ID received from /api/v1/screenshot/create"
+        },
+        "details": {
+          "type": "integer",
+          "in": "query",
+          "description": "level of details about the screenshot and the page"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_multiple_screenshots_info",
+      "description": "Get information about screenshots",
+      "method": "GET",
+      "path": "/screenshot/list",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "maximum number of screenshots' information to return"
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "get list of screenshot in a given status (error, finished, inprocess)"
+        }
+      }
+    }
+  ]
+}

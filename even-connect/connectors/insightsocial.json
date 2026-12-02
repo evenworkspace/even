@@ -1,0 +1,106 @@
+{
+  "id": "insightsocial",
+  "name": "InsightSocial",
+  "version": "0.1.0",
+  "category": "Social",
+  "base_url": "https://api.insightsocial.app",
+  "docs": "https://www.insightsocial.app/docs",
+  "use_case": "Fetch public profiles for TikTok, YouTube and X (Twitter) handles, list available endpoints, and check remaining credits.",
+  "domain": "insightsocial.app",
+  "aliases": [
+    "social profiles",
+    "tiktok",
+    "youtube channel",
+    "twitter profile",
+    "social media"
+  ],
+  "key_guide": {
+    "url": "https://www.insightsocial.app/docs",
+    "steps": [
+      "Sign up for an InsightSocial account (a free tier is available).",
+      "Create an API key from the account dashboard.",
+      "Paste the key into Even; it is sent in the x-api-key header."
+    ]
+  },
+  "verify": {
+    "tool": "get_credits"
+  },
+  "connect_prompt": "Connect InsightSocial to Even: call connect_begin(\"insightsocial\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INSIGHTSOCIAL_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_credits",
+      "description": "Show how many API credits remain on this key.",
+      "method": "GET",
+      "path": "/v1/credits",
+      "params": {}
+    },
+    {
+      "name": "get_tiktok_profile",
+      "description": "Get the public profile of a TikTok account by handle.",
+      "method": "GET",
+      "path": "/v1/tiktok/profile",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "TikTok handle, for example nasa."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "get_youtube_channel",
+      "description": "Get the public details of a YouTube channel by handle.",
+      "method": "GET",
+      "path": "/v1/youtube/channel",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "YouTube channel handle, for example nasa."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "get_twitter_profile",
+      "description": "Get the public profile of an X (Twitter) account by handle.",
+      "method": "GET",
+      "path": "/v1/twitter/profile",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "query",
+          "description": "X handle, for example nasa."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "list_endpoints",
+      "description": "List the InsightSocial endpoints available for one platform.",
+      "method": "GET",
+      "path": "/v1/endpoints",
+      "params": {
+        "platform": {
+          "type": "string",
+          "in": "query",
+          "description": "Platform name, for example tiktok."
+        }
+      }
+    }
+  ]
+}

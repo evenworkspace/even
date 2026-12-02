@@ -1,0 +1,155 @@
+{
+  "id": "katalis",
+  "name": "Katalis",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://meetkatalis.com/api/v1",
+  "docs": "https://meetkatalis.com/apis",
+  "use_case": "Run UK company due diligence covering the public record, payment practices, contracts won, filed accounts and distress signals.",
+  "domain": "meetkatalis.com",
+  "aliases": [
+    "uk company",
+    "companies house",
+    "due diligence",
+    "company search",
+    "payment practices"
+  ],
+  "key_guide": {
+    "url": "https://meetkatalis.com/developers",
+    "steps": [
+      "Open the Katalis developers page and request a free key.",
+      "Verify your email address and mobile number through the one link and one text.",
+      "Copy the key, which starts with kat_live_.",
+      "Call any endpoint with the x-api-key header."
+    ],
+    "key_hint": "kat_live_... (Katalis API key)"
+  },
+  "connect_prompt": "Connect Katalis to Even: call connect_begin(\"katalis\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KATALIS_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_public_record",
+      "description": "Join the UK public record about one company into a due-diligence answer.",
+      "method": "GET",
+      "path": "/public-record",
+      "params": {
+        "company": {
+          "type": "string",
+          "in": "query",
+          "description": "Company number or name; a name resolves to one company."
+        }
+      },
+      "required": [
+        "company"
+      ]
+    },
+    {
+      "name": "search_companies",
+      "description": "Search UK companies by name or number and rank hits by match confidence.",
+      "method": "GET",
+      "path": "/company-search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name or company number to search for."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_payment_practices",
+      "description": "Read a UK company's statutory supplier payment practices and benchmarks.",
+      "method": "GET",
+      "path": "/payment-practices",
+      "params": {
+        "company": {
+          "type": "string",
+          "in": "query",
+          "description": "Company number or name to read payment reports for."
+        }
+      },
+      "required": [
+        "company"
+      ]
+    },
+    {
+      "name": "get_filed_accounts",
+      "description": "Read a company's latest filed accounts into current and prior year figures.",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "company": {
+          "type": "string",
+          "in": "query",
+          "description": "Company number or name whose filed accounts to read."
+        }
+      },
+      "required": [
+        "company"
+      ]
+    },
+    {
+      "name": "get_contracts_won",
+      "description": "List public-sector contract awards won by a UK company with values and buyers.",
+      "method": "GET",
+      "path": "/contracts-won",
+      "params": {
+        "company": {
+          "type": "string",
+          "in": "query",
+          "description": "Company number or name to look up contract awards for."
+        },
+        "months": {
+          "type": "integer",
+          "in": "query",
+          "description": "Lookback window in months, from 1 to 60. Default 24."
+        }
+      },
+      "required": [
+        "company"
+      ]
+    },
+    {
+      "name": "get_distress_signals",
+      "description": "Check one UK company for insolvency, strike-off and filing distress signals.",
+      "method": "GET",
+      "path": "/distress-signals",
+      "params": {
+        "company": {
+          "type": "string",
+          "in": "query",
+          "description": "Company number or name to check for distress signals."
+        }
+      },
+      "required": [
+        "company"
+      ]
+    },
+    {
+      "name": "get_distress_signals_batch",
+      "description": "Check up to 50 UK companies for distress signals in a single request.",
+      "method": "POST",
+      "path": "/distress-signals",
+      "body": "json",
+      "params": {
+        "companies": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of up to 50 company numbers to check."
+        }
+      },
+      "required": [
+        "companies"
+      ]
+    }
+  ]
+}

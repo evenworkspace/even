@@ -337,6 +337,11 @@ export function BrowserPane({
   // Saved-login autofill: usernames we hold for the current site (passwords stay
   // in the backend) + the account chooser opened from the toolbar key.
   const [pwAccounts, setPwAccounts] = useState<string[]>([]);
+  // Bumped when the password store changes (a login was just saved), to refresh.
+  const [pwRev, setPwRev] = useState(0);
+  // Save-password offers: tab id -> the site + username a login was just
+  // submitted with (the password itself stays in the backend, see pwsave.rs).
+  const [pwOffers, setPwOffers] = useState<Record<string, { host: string; username: string; update: boolean }>>({});
   const [pwOpen, setPwOpen] = useState(false);
   const pwRef = useRef<HTMLDivElement>(null);
   // The active workspace's data store — saved logins are keyed by it.
@@ -359,7 +364,11 @@ export function BrowserPane({
     return () => {
       live = false;
     };
-  }, [tabs, activeId, storeId]);
+  }, [tabs, activeId, storeId, pwRev]);
+  const answerPwOffer = (id: string, choice: "save" | "never" | "dismiss") => {
+    setPwOffers((o) => dropKey(o, id));
+    void invoke("password_save_answer", { label: label(id), choice }).catch(() => {});
+  };
   // Inject a saved login into the active tab's form. The password is looked up
   // and typed by the backend; it never enters the frontend.
   const fillPassword = (username: string) => {
@@ -502,17 +511,6 @@ export function BrowserPane({
   const flushAttention = (id: string, keep: boolean) => {
     const a = attentionRef.current[id];
     if (!a) return;
-    if (/^https?:\/\//i.test(a.url) && !isTorId(id)) {
-      const dwell = a.dwellMs + (Date.now() - a.since);
-      if (dwell >= 500)
-        void invoke("memory_capture_browser_attention", {
-          label: label(id),
-          url: a.url,
-          dwellMs: dwell,
-          scrollPct: Math.min(100, Math.max(0, Math.round(a.maxScroll))),
-          revisits: a.revisits,
-        }).catch(() => {});
-    }
     if (keep) attentionRef.current[id] = { ...a, dwellMs: 0, since: Date.now() };
     else delete attentionRef.current[id];
   };
@@ -1211,6 +1209,13 @@ export function BrowserPane({
       const id = idFromLabel(e.payload.label);
       if (id !== null) setTorBlocked((b) => ({ ...b, [id]: e.payload.url }));
     }).then(keep);
+    listen<{ label: string; host: string; username: string; update: boolean }>("password-save-offer", (e) => {
+      const id = idFromLabel(e.payload.label);
+      if (id === null) return;
+      const { host, username, update } = e.payload;
+      setPwOffers((o) => ({ ...o, [id]: { host, username, update } }));
+    }).then(keep);
+    listen("passwords-changed", () => setPwRev((n) => n + 1)).then(keep);
     listen<{ label: string; error: string }>("tor-tab-failed", (e) => {
       const id = idFromLabel(e.payload.label);
       if (id === null) return;
@@ -1239,6 +1244,40 @@ export function BrowserPane({
       un?.();
     };
   }, []);
+
+  // "Show the user this tab" (the assistant pointing at its work): switch to
+  // the tab's Space and activate it. Detail is a tab handle ("tab-<id>",
+  // "b-tab-<id>") or a bare id.
+  useEffect(() => {
+    const onShow = (e: Event) => {
+      const raw = String((e as CustomEvent<string>).detail || "");
+      const id = raw.replace(/^.*tab-/, "");
+      const t = tabsRef.current.find((x) => x.id === id);
+      if (!t) return;
+      const target = tabWs(t);
+      lastTabPerWs.current[target] = id;
+      if (target !== ws.activeId) ws.setActive(target);
+      void ensureTab(id);
+      setActiveId(id);
+      setAddr(t.url !== "about:blank" ? t.url : "");
+      // Let the assistant runtime bring the matching company's folder along.
+      const name = ws.workspaces.find((w) => w.id === target)?.name ?? "";
+      window.dispatchEvent(new CustomEvent("even:space-shown", { detail: name }));
+    };
+    // Switch this pane to a Space (by id or name) without opening a tab.
+    const onSpace = (e: Event) => {
+      if (paneId !== "a") return;
+      const key = String((e as CustomEvent<string>).detail || "").toLowerCase();
+      const w = ws.workspaces.find((x) => x.id.toLowerCase() === key || x.name.toLowerCase() === key);
+      if (w && w.id !== ws.activeId) ws.setActive(w.id);
+    };
+    window.addEventListener("even:browser-show-tab", onShow as EventListener);
+    window.addEventListener("even:browser-show-space", onSpace as EventListener);
+    return () => {
+      window.removeEventListener("even:browser-show-tab", onShow as EventListener);
+      window.removeEventListener("even:browser-show-space", onSpace as EventListener);
+    };
+  });
 
   // In-app "open this URL" requests (from CI/PR links, terminal link clicks,
   // any UI affordance) routed via openInEvenBrowser(). Only the primary pane
@@ -2076,6 +2115,75 @@ export function BrowserPane({
         />
       )}
 
+      {/* Save password: a login was just submitted in this tab. The password
+          stays in the backend; this shows the site and username only. */}
+      {pwOffers[activeId] && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-popover px-3 py-2 text-[12px]">
+          <Icon icon={Icons.key} size={14} className="shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 truncate text-foreground/90">
+            {pwOffers[activeId].update ? "Update the saved password for " : "Save the password for "}
+            <span className="font-medium">{pwOffers[activeId].username}</span> on {pwOffers[activeId].host}?
+          </span>
+          <button
+            onClick={() => answerPwOffer(activeId, "save")}
+            data-even-ui="pw-save"
+            className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            {pwOffers[activeId].update ? "Update" : "Save"}
+          </button>
+          {!pwOffers[activeId].update && (
+            <button
+              onClick={() => answerPwOffer(activeId, "never")}
+            data-even-ui="pw-never"
+              className="shrink-0 rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              Never for this site
+            </button>
+          )}
+          <button
+            onClick={() => answerPwOffer(activeId, "dismiss")}
+            data-even-ui="pw-dismiss"
+            title="Not now"
+            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <Icon icon={Icons.close} size={12} />
+          </button>
+        </div>
+      )}
+
+      {/* Passkey handoff: the site asked to sign in with a passkey Even does
+          not hold (one saved in iCloud Keychain by Safari, say). Offer the
+          system browser; new passkeys created here live in Even. A bar above
+          the page, not over it: the native webview paints over any DOM in the
+          holder. */}
+      {passkeyTabs[activeId] && !!activeUrl && activeUrl !== "about:blank" && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-popover px-3 py-2 text-[12px]">
+          <Icon icon={Icons.key} size={14} className="shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 text-foreground/90">
+            No Even passkey for this site yet. Use a passkey from iCloud Keychain in your system browser, or sign in another way and create one here.
+          </span>
+          <button
+            onClick={() => void invoke("nbrowser_open_external", { url: activeUrl }).catch(() => {})}
+            className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Open in system browser
+          </button>
+          <button
+            onClick={() => {
+              dismissedPasskey.current.add(activeId);
+              setPasskeyTabs((p) => {
+                const n = { ...p };
+                delete n[activeId];
+                return n;
+              });
+            }}
+            title="Dismiss"
+            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <Icon icon={Icons.close} size={12} />
+          </button>
+        </div>
+      )}
       {/* the native webview floats over this placeholder; while a popup covers
           the browser we show a frozen snapshot here instead of a blank area */}
       {/* Transparent placeholder: when a dropdown hides the native webview and the
@@ -2094,37 +2202,6 @@ export function BrowserPane({
             style={{ width: snap.w, height: snap.h }}
             className="pointer-events-none absolute left-0 top-0 max-w-none"
           />
-        )}
-        {/* Passkey handoff: the active tab tried a WebAuthn ceremony, which can't
-            complete in an embedded webview. Offer to reopen the page in the
-            system browser, where the platform authenticator works. */}
-        {passkeyTabs[activeId] && !!activeUrl && activeUrl !== "about:blank" && (
-          <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 border-b border-border bg-popover/95 px-3 py-2 text-[12px] shadow-sm backdrop-blur">
-            <Icon icon={Icons.key} size={14} className="shrink-0 text-primary" />
-            <span className="min-w-0 flex-1 text-foreground/90">
-              This site uses a passkey. Passkeys work in your system browser.
-            </span>
-            <button
-              onClick={() => void invoke("nbrowser_open_external", { url: activeUrl }).catch(() => {})}
-              className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              Open in system browser
-            </button>
-            <button
-              onClick={() => {
-                dismissedPasskey.current.add(activeId);
-                setPasskeyTabs((p) => {
-                  const n = { ...p };
-                  delete n[activeId];
-                  return n;
-                });
-              }}
-              title="Dismiss"
-              className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <Icon icon={Icons.close} size={12} />
-            </button>
-          </div>
         )}
         {/* Tor tab not open yet: waiting for tor to bootstrap, or it can't be. */}
         {activeTor && !hydrated.has(activeId) && <TorWaiting error={torErrors[activeId]} />}

@@ -1,0 +1,148 @@
+{
+  "id": "netlicensing",
+  "name": "Labs64 NetLicensing",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://go.netlicensing.io/core/v2/rest",
+  "docs": "https://netlicensing.io",
+  "use_case": "The Labs64 NetLicensing RESTful API gives you access to NetLicensing\u2019s core features.",
+  "domain": "netlicensing.io",
+  "aliases": [
+    "developer tools",
+    "labs64",
+    "netlicensing",
+    "restful"
+  ],
+  "key_guide": {
+    "url": "https://netlicensing.io",
+    "steps": [
+      "Sign in to Labs64 NetLicensing and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "list_licenses"
+  },
+  "connect_prompt": "Connect Labs64 NetLicensing to Even: call connect_begin(\"netlicensing\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "NETLICENSING_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "list_licenses",
+      "description": "List Licenses (GET /license)",
+      "method": "GET",
+      "path": "/license",
+      "params": {}
+    },
+    {
+      "name": "list_licensees",
+      "description": "List Licensees (GET /licensee)",
+      "method": "GET",
+      "path": "/licensee",
+      "params": {}
+    },
+    {
+      "name": "list_license_templates",
+      "description": "List License Templates (GET /licensetemplate)",
+      "method": "GET",
+      "path": "/licensetemplate",
+      "params": {}
+    },
+    {
+      "name": "list_payment_methods",
+      "description": "List Payment Methods (GET /paymentmethod)",
+      "method": "GET",
+      "path": "/paymentmethod",
+      "params": {}
+    },
+    {
+      "name": "list_products",
+      "description": "List Products (GET /product)",
+      "method": "GET",
+      "path": "/product",
+      "params": {}
+    },
+    {
+      "name": "list_product_modules",
+      "description": "List Product Modules (GET /productmodule)",
+      "method": "GET",
+      "path": "/productmodule",
+      "params": {}
+    },
+    {
+      "name": "list_tokens",
+      "description": "List Tokens (GET /token)",
+      "method": "GET",
+      "path": "/token",
+      "params": {}
+    },
+    {
+      "name": "list_transactions",
+      "description": "List Transactions (GET /transaction)",
+      "method": "GET",
+      "path": "/transaction",
+      "params": {}
+    },
+    {
+      "name": "license_types",
+      "description": "List License Types (GET /utility/licenseTypes)",
+      "method": "GET",
+      "path": "/utility/licenseTypes",
+      "params": {}
+    },
+    {
+      "name": "get_license",
+      "description": "Get License (GET /license/{licenseNumber})",
+      "method": "GET",
+      "path": "/license/{licenseNumber}",
+      "params": {
+        "licenseNumber": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique number (across all Products/Licensees of a Vendor) that identifies the License. Vendor can assign this number when creating a License or let NetLicensing"
+        }
+      },
+      "required": [
+        "licenseNumber"
+      ]
+    },
+    {
+      "name": "get_licensee",
+      "description": "Get Licensee (GET /licensee/{licenseeNumber})",
+      "method": "GET",
+      "path": "/licensee/{licenseeNumber}",
+      "params": {
+        "licenseeNumber": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique number (across all Products of a Vendor) that identifies the Licensee. Vendor can assign this number when creating a Licensee or let NetLicensing generat"
+        }
+      },
+      "required": [
+        "licenseeNumber"
+      ]
+    },
+    {
+      "name": "get_license_template",
+      "description": "Get License Template (GET /licensetemplate/{licenseTemplateNumber})",
+      "method": "GET",
+      "path": "/licensetemplate/{licenseTemplateNumber}",
+      "params": {
+        "licenseTemplateNumber": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique number (across all Products of a Vendor) that identifies the License Template. Vendor can assign this number when creating a License Template or let NetL"
+        }
+      },
+      "required": [
+        "licenseTemplateNumber"
+      ]
+    }
+  ]
+}

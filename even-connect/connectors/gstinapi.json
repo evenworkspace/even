@@ -1,0 +1,197 @@
+{
+  "id": "gstinapi",
+  "name": "gstinapi",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://www.gstinapi.in",
+  "docs": "https://www.gstinapi.in/docs",
+  "use_case": "Verify Indian GST numbers and read legal name, status, address and return filing history.",
+  "domain": "gstinapi.in",
+  "aliases": [
+    "gst",
+    "gstin",
+    "india tax",
+    "gst verification",
+    "tax id"
+  ],
+  "key_guide": {
+    "url": "https://www.gstinapi.in/register",
+    "steps": [
+      "Create a free gstinapi account; new accounts get free credits and no card is needed.",
+      "Open the API Keys page in the dashboard.",
+      "Copy your API key; it starts with gak_.",
+      "Send it in the x-api-key header on every request."
+    ],
+    "key_hint": "gak_... (gstinapi API key)"
+  },
+  "verify": {
+    "tool": "get_usage_stats"
+  },
+  "connect_prompt": "Connect gstinapi to Even: call connect_begin(\"gstinapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GSTINAPI_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_usage_stats",
+      "description": "Get today's API usage and credits spent for the calling key.",
+      "method": "GET",
+      "path": "/v1/gstin/stats/me",
+      "params": {}
+    },
+    {
+      "name": "verify_gstin",
+      "description": "Verify a GSTIN and return legal name, status and registered address.",
+      "method": "GET",
+      "path": "/v1/gstin/{gstin}",
+      "params": {
+        "gstin": {
+          "type": "string",
+          "in": "path",
+          "description": "15-character GSTIN, case insensitive."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to profile to populate extra profile fields."
+        }
+      },
+      "required": [
+        "gstin"
+      ]
+    },
+    {
+      "name": "get_return_filings",
+      "description": "List returns filed in a financial year for a GSTIN.",
+      "method": "GET",
+      "path": "/v1/gstin/{gstin}/returns",
+      "params": {
+        "gstin": {
+          "type": "string",
+          "in": "path",
+          "description": "15-character GSTIN."
+        },
+        "fy": {
+          "type": "string",
+          "in": "query",
+          "description": "Financial year in YYYY-YY form, e.g. 2025-26."
+        },
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter to one return type, e.g. R1."
+        }
+      },
+      "required": [
+        "gstin",
+        "fy"
+      ]
+    },
+    {
+      "name": "get_filing_preference",
+      "description": "Get whether a GSTIN files monthly or quarterly, per quarter.",
+      "method": "GET",
+      "path": "/v1/gstin/{gstin}/filing-preference",
+      "params": {
+        "gstin": {
+          "type": "string",
+          "in": "path",
+          "description": "15-character GSTIN."
+        },
+        "fy": {
+          "type": "string",
+          "in": "query",
+          "description": "Financial year in YYYY-YY form."
+        }
+      },
+      "required": [
+        "gstin",
+        "fy"
+      ]
+    },
+    {
+      "name": "get_compliance",
+      "description": "Get a summarised filing compliance history for a GSTIN.",
+      "method": "GET",
+      "path": "/v1/gstin/{gstin}/compliance",
+      "params": {
+        "gstin": {
+          "type": "string",
+          "in": "path",
+          "description": "15-character GSTIN."
+        },
+        "fy": {
+          "type": "string",
+          "in": "query",
+          "description": "Financial year in YYYY-YY form."
+        }
+      },
+      "required": [
+        "gstin",
+        "fy"
+      ]
+    },
+    {
+      "name": "get_complete_profile",
+      "description": "Get verification, filing history and filing frequency in one call.",
+      "method": "GET",
+      "path": "/v1/gstin/{gstin}/complete",
+      "params": {
+        "gstin": {
+          "type": "string",
+          "in": "path",
+          "description": "15-character GSTIN."
+        }
+      },
+      "required": [
+        "gstin"
+      ]
+    },
+    {
+      "name": "lookup_hsn",
+      "description": "Look up the official description for an HSN or SAC code.",
+      "method": "GET",
+      "path": "/v1/hsn/{code}",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "path",
+          "description": "2 to 8 digit HSN or SAC code."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "name": "search_hsn",
+      "description": "Search HSN or SAC codes by description or code text.",
+      "method": "GET",
+      "path": "/v1/hsn/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "At least 2 characters to match."
+        },
+        "kind": {
+          "type": "string",
+          "in": "query",
+          "description": "hsn for goods or sac for services."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results, default 20, max 100."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+{
+  "id": "openbankingproject",
+  "name": "Swiss NextGen Banking",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.dev.openbankingproject.ch",
+  "docs": "https://github.com/openbankingproject-ch/obp-apis",
+  "use_case": "Summary The Swiss NextGen API is based on the NextGenPSD2 Framework Version 1.3.4 of the Berlin Group which offers a modern, open, harmonised and interoperable set of Application Programming Interface",
+  "domain": "openbankingproject.ch",
+  "aliases": [
+    "financial",
+    "swiss",
+    "nextgen",
+    "banking",
+    "openbankingproject"
+  ],
+  "key_guide": {
+    "url": "https://github.com/openbankingproject-ch/obp-apis",
+    "steps": [
+      "Sign in to Swiss NextGen Banking and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_account_list"
+  },
+  "connect_prompt": "Connect Swiss NextGen Banking to Even: call connect_begin(\"openbankingproject\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENBANKINGPROJECT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account_list",
+      "description": "Read account list (GET /v1/accounts)",
+      "method": "GET",
+      "path": "/v1/accounts",
+      "params": {
+        "withBalance": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If contained, this function reads the list of accessible payment accounts including the booking balance,"
+        }
+      }
+    },
+    {
+      "name": "check_availability_of_funds",
+      "description": "Confirmation of funds request",
+      "method": "POST",
+      "path": "/v1/funds-confirmations",
+      "body": "json",
+      "params": {
+        "account": {
+          "type": "object",
+          "in": "body",
+          "description": "Reference to an account by either"
+        },
+        "cardNumber": {
+          "type": "string",
+          "in": "body",
+          "description": "Card Number of the card issued by the PIISP."
+        },
+        "instructedAmount": {
+          "type": "object",
+          "in": "body"
+        },
+        "payee": {
+          "type": "string",
+          "in": "body",
+          "description": "Name payee."
+        }
+      },
+      "required": [
+        "account",
+        "instructedAmount"
+      ]
+    },
+    {
+      "name": "get_signing_basket",
+      "description": "Returns the content of an signing basket object",
+      "method": "GET",
+      "path": "/v1/signing-baskets/{basketId}",
+      "params": {
+        "basketId": {
+          "type": "string",
+          "in": "path",
+          "description": "This identification of the corresponding signing basket object."
+        }
+      },
+      "required": [
+        "basketId"
+      ]
+    },
+    {
+      "name": "get_payment_information",
+      "description": "Get payment information (GET /v1/{payment-service}/{payment-product}/{paymentId})",
+      "method": "GET",
+      "path": "/v1/{payment-service}/{payment-product}/{paymentId}",
+      "params": {
+        "payment-service": {
+          "type": "string",
+          "in": "path",
+          "description": "Payment service:"
+        },
+        "payment-product": {
+          "type": "string",
+          "in": "path",
+          "description": "The addressed payment product endpoint, e.g. for SEPA Credit Transfers (SCT)."
+        },
+        "paymentId": {
+          "type": "string",
+          "in": "path",
+          "description": "Resource identification of the generated payment initiation resource."
+        }
+      },
+      "required": [
+        "payment-service",
+        "payment-product",
+        "paymentId"
+      ]
+    },
+    {
+      "name": "read_account_details",
+      "description": "Read account details (GET /v1/accounts/{account-id})",
+      "method": "GET",
+      "path": "/v1/accounts/{account-id}",
+      "params": {
+        "account-id": {
+          "type": "string",
+          "in": "path",
+          "description": "This identification is denoting the addressed (card) account."
+        },
+        "withBalance": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If contained, this function reads the list of accessible payment accounts including the booking balance,"
+        }
+      },
+      "required": [
+        "account-id"
+      ]
+    },
+    {
+      "name": "get_signing_basket_authorisation",
+      "description": "Get signing basket authorisation sub-resources request",
+      "method": "GET",
+      "path": "/v1/signing-baskets/{basketId}/authorisations",
+      "params": {
+        "basketId": {
+          "type": "string",
+          "in": "path",
+          "description": "This identification of the corresponding signing basket object."
+        }
+      },
+      "required": [
+        "basketId"
+      ]
+    },
+    {
+      "name": "get_payment_initiation_authorisation",
+      "description": "Get payment initiation authorisation sub-resources request",
+      "method": "GET",
+      "path": "/v1/{payment-service}/{payment-product}/{paymentId}/authorisations",
+      "params": {
+        "payment-service": {
+          "type": "string",
+          "in": "path",
+          "description": "Payment service:"
+        },
+        "payment-product": {
+          "type": "string",
+          "in": "path",
+          "description": "The addressed payment product endpoint, e.g. for SEPA Credit Transfers (SCT)."
+        },
+        "paymentId": {
+          "type": "string",
+          "in": "path",
+          "description": "Resource identification of the generated payment initiation resource."
+        }
+      },
+      "required": [
+        "payment-service",
+        "payment-product",
+        "paymentId"
+      ]
+    },
+    {
+      "name": "get_balances",
+      "description": "Read balance (GET /v1/accounts/{account-id}/balances)",
+      "method": "GET",
+      "path": "/v1/accounts/{account-id}/balances",
+      "params": {
+        "account-id": {
+          "type": "string",
+          "in": "path",
+          "description": "This identification is denoting the addressed (card) account."
+        }
+      },
+      "required": [
+        "account-id"
+      ]
+    },
+    {
+      "name": "get_signing_basket_sca_status",
+      "description": "Read the SCA status of the signing basket authorisation",
+      "method": "GET",
+      "path": "/v1/signing-baskets/{basketId}/authorisations/{authorisationId}",
+      "params": {
+        "basketId": {
+          "type": "string",
+          "in": "path",
+          "description": "This identification of the corresponding signing basket object."
+        },
+        "authorisationId": {
+          "type": "string",
+          "in": "path",
+          "description": "Resource identification of the related SCA."
+        }
+      },
+      "required": [
+        "basketId",
+        "authorisationId"
+      ]
+    },
+    {
+      "name": "get_payment_initiation_sca_status",
+      "description": "Read the SCA status of the payment authorisation",
+      "method": "GET",
+      "path": "/v1/{payment-service}/{payment-product}/{paymentId}/authorisations/{authorisationId}",
+      "params": {
+        "payment-service": {
+          "type": "string",
+          "in": "path",
+          "description": "Payment service:"
+        },
+        "payment-product": {
+          "type": "string",
+          "in": "path",
+          "description": "The addressed payment product endpoint, e.g. for SEPA Credit Transfers (SCT)."
+        },
+        "paymentId": {
+          "type": "string",
+          "in": "path",
+          "description": "Resource identification of the generated payment initiation resource."
+        },
+        "authorisationId": {
+          "type": "string",
+          "in": "path",
+          "description": "Resource identification of the related SCA."
+        }
+      },
+      "required": [
+        "payment-service",
+        "payment-product",
+        "paymentId",
+        "authorisationId"
+      ]
+    },
+    {
+      "name": "get_transaction_list",
+      "description": "Read transaction list of an account",
+      "method": "GET",
+      "path": "/v1/accounts/{account-id}/transactions",
+      "params": {
+        "account-id": {
+          "type": "string",
+          "in": "path",
+          "description": "This identification is denoting the addressed (card) account."
+        },
+        "dateFrom": {
+          "type": "string",
+          "in": "query",
+          "description": "Conditional: Starting date (inclusive the date dateFrom) of the transaction list, mandated if no delta access is required"
+        },
+        "dateTo": {
+          "type": "string",
+          "in": "query",
+          "description": "End date (inclusive the data dateTo) of the transaction list, default is \"now\" if not given."
+        },
+        "entryReferenceFrom": {
+          "type": "string",
+          "in": "query",
+          "description": "This data attribute is indicating that the AISP is in favour to get all transactions after"
+        },
+        "bookingStatus": {
+          "type": "string",
+          "in": "query",
+          "description": "Permitted codes are"
+        },
+        "deltaList": {
+          "type": "boolean",
+          "in": "query",
+          "description": "This data attribute is indicating that the AISP is in favour to get all transactions after the last report access for this PSU on the addressed account. This is"
+        },
+        "withBalance": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If contained, this function reads the list of accessible payment accounts including the booking balance,"
+        }
+      },
+      "required": [
+        "account-id",
+        "bookingStatus"
+      ]
+    },
+    {
+      "name": "get_signing_basket_status",
+      "description": "Read the status of the signing basket",
+      "method": "GET",
+      "path": "/v1/signing-baskets/{basketId}/status",
+      "params": {
+        "basketId": {
+          "type": "string",
+          "in": "path",
+          "description": "This identification of the corresponding signing basket object."
+        }
+      },
+      "required": [
+        "basketId"
+      ]
+    }
+  ]
+}

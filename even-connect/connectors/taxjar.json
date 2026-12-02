@@ -1,0 +1,107 @@
+{
+  "id": "taxjar",
+  "name": "TaxJar",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.taxjar.com/v2",
+  "docs": "https://developers.taxjar.com/api/reference/",
+  "use_case": "Calculate US sales tax for an order and list the product tax categories.",
+  "domain": "taxjar.com",
+  "aliases": [
+    "sales tax",
+    "tax",
+    "ecommerce tax",
+    "tax calculation",
+    "vat"
+  ],
+  "key_guide": {
+    "url": "https://developers.taxjar.com/api/reference/",
+    "steps": [
+      "Sign in to your TaxJar account.",
+      "Open the API settings and create an API token.",
+      "Copy the token. Sandbox tokens use https://api.sandbox.taxjar.com/v2 instead.",
+      "Paste it into Even. It is sent as a Bearer token."
+    ],
+    "key_hint": "API token sent as Authorization: Bearer"
+  },
+  "verify": {
+    "tool": "list_categories"
+  },
+  "connect_prompt": "Connect TaxJar to Even: call connect_begin(\"taxjar\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TAXJAR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_categories",
+      "description": "List all product tax categories and their codes.",
+      "method": "GET",
+      "path": "/categories",
+      "params": {}
+    },
+    {
+      "name": "calculate_sales_tax",
+      "description": "Calculate the sales tax for an order from its destination address and amount or line items.",
+      "method": "POST",
+      "path": "/taxes",
+      "body": "json",
+      "params": {
+        "to_country": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination country code, e.g. US."
+        },
+        "to_zip": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination ZIP or postal code."
+        },
+        "to_state": {
+          "type": "string",
+          "in": "body",
+          "description": "Destination state code."
+        },
+        "shipping": {
+          "type": "number",
+          "in": "body",
+          "description": "Shipping cost."
+        },
+        "amount": {
+          "type": "number",
+          "in": "body",
+          "description": "Order total excluding shipping (or use line_items)."
+        },
+        "from_zip": {
+          "type": "string",
+          "in": "body",
+          "description": "Origin ZIP or postal code."
+        },
+        "from_state": {
+          "type": "string",
+          "in": "body",
+          "description": "Origin state code."
+        },
+        "from_country": {
+          "type": "string",
+          "in": "body",
+          "description": "Origin country code."
+        },
+        "customer_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Customer id for exemption handling."
+        }
+      },
+      "required": [
+        "to_country",
+        "to_zip",
+        "to_state",
+        "shipping"
+      ]
+    }
+  ]
+}

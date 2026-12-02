@@ -1,0 +1,94 @@
+{
+  "id": "realbots",
+  "name": "RealBots",
+  "version": "0.1.0",
+  "category": "Security",
+  "base_url": "https://botledger.website/api/aibots/v1",
+  "docs": "https://aibots.kaderagha.com/api-docs",
+  "use_case": "Verify whether a request that claims to be GPTBot, ClaudeBot or another AI crawler really comes from that crawler, and check API usage.",
+  "domain": "kaderagha.com",
+  "aliases": [
+    "ai crawler",
+    "gptbot",
+    "claudebot",
+    "bot verification",
+    "crawler check"
+  ],
+  "key_guide": {
+    "url": "https://aibots.kaderagha.com/api-docs",
+    "steps": [
+      "Open the RealBots API docs page.",
+      "Click Get free API key and enter your email.",
+      "Copy the key, which starts with rb_live_.",
+      "Send it in the X-API-Key header. Never put it in the URL."
+    ],
+    "key_hint": "rb_live_..."
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect RealBots to Even: call connect_begin(\"realbots\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REALBOTS_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "verify_crawler",
+      "description": "Check whether an IP address and user agent belong to a real AI crawler.",
+      "method": "GET",
+      "path": "/verify",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "query",
+          "description": "Client IP address to verify."
+        },
+        "ua": {
+          "type": "string",
+          "in": "query",
+          "description": "User agent string of the request."
+        }
+      }
+    },
+    {
+      "name": "verify_signature",
+      "description": "Verify the HTTP message signature of a request claiming to come from an AI crawler.",
+      "method": "POST",
+      "path": "/verify-signature",
+      "body": "json",
+      "params": {
+        "method": {
+          "type": "string",
+          "in": "body",
+          "description": "HTTP method of the original request."
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Full URL of the original request."
+        },
+        "headers": {
+          "type": "object",
+          "in": "body",
+          "description": "Request headers including Signature-Agent, Signature-Input and Signature."
+        }
+      },
+      "required": [
+        "method",
+        "url",
+        "headers"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get usage statistics for your RealBots API key.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    }
+  ]
+}

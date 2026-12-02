@@ -1,0 +1,235 @@
+{
+  "id": "meraki",
+  "name": "Meraki Dashboard",
+  "version": "0.1.0",
+  "category": "iot",
+  "base_url": "https://api.meraki.com/api/v0",
+  "docs": "https://api.meraki.com/api/v0/openapiSpec",
+  "use_case": "The Cisco Meraki Dashboard API is a modern REST API based on the OpenAPI specification.",
+  "domain": "meraki.com",
+  "aliases": [
+    "iot",
+    "enterprise",
+    "meraki",
+    "dashboard"
+  ],
+  "key_guide": {
+    "url": "https://api.meraki.com/api/v0/openapiSpec",
+    "steps": [
+      "Sign in to Meraki Dashboard and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Meraki Dashboard to Even: call connect_begin(\"meraki\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MERAKI_API_KEY",
+    "in": "header",
+    "header": "X-Cisco-Meraki-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_device_camera_analytics_live",
+      "description": "Returns live state from camera of analytics zones",
+      "method": "GET",
+      "path": "/devices/{serial}/camera/analytics/live",
+      "params": {
+        "serial": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "serial"
+      ]
+    },
+    {
+      "name": "get_device_camera_quality_and_retention_settings",
+      "description": "Returns quality and retention settings for the given camera",
+      "method": "GET",
+      "path": "/devices/{serial}/camera/qualityAndRetentionSettings",
+      "params": {
+        "serial": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "serial"
+      ]
+    },
+    {
+      "name": "get_device_cellular_gateway_settings",
+      "description": "Show the LAN Settings of a MG",
+      "method": "GET",
+      "path": "/devices/{serial}/cellularGateway/settings",
+      "params": {
+        "serial": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "serial"
+      ]
+    },
+    {
+      "name": "get_device_cellular_gateway_settings_port_forwarding_rules",
+      "description": "Returns the port forwarding rules for a single MG.",
+      "method": "GET",
+      "path": "/devices/{serial}/cellularGateway/settings/portForwardingRules",
+      "params": {
+        "serial": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "serial"
+      ]
+    },
+    {
+      "name": "get_device_clients",
+      "description": "List the clients of a device, up to a maximum of a month ago",
+      "method": "GET",
+      "path": "/devices/{serial}/clients",
+      "params": {
+        "serial": {
+          "type": "string",
+          "in": "path"
+        },
+        "t0": {
+          "type": "string",
+          "in": "query",
+          "description": "The beginning of the timespan for the data. The maximum lookback period is 31 days from today."
+        },
+        "timespan": {
+          "type": "number",
+          "in": "query",
+          "description": "The timespan for which the information will be fetched. If specifying timespan, do not specify parameter t0. The value must be in seconds and be less than or eq"
+        }
+      },
+      "required": [
+        "serial"
+      ]
+    },
+    {
+      "name": "get_network_devices",
+      "description": "List the devices in a network",
+      "method": "GET",
+      "path": "/networks/{networkId}/devices",
+      "params": {
+        "networkId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "networkId"
+      ]
+    },
+    {
+      "name": "get_device_switch_port_statuses",
+      "description": "Return the status for all the ports of a switch",
+      "method": "GET",
+      "path": "/devices/{serial}/switchPortStatuses",
+      "params": {
+        "serial": {
+          "type": "string",
+          "in": "path"
+        },
+        "t0": {
+          "type": "string",
+          "in": "query",
+          "description": "The beginning of the timespan for the data. The maximum lookback period is 31 days from today."
+        },
+        "timespan": {
+          "type": "number",
+          "in": "query",
+          "description": "The timespan for which the information will be fetched. If specifying timespan, do not specify parameter t0. The value must be in seconds and be less than or eq"
+        }
+      },
+      "required": [
+        "serial"
+      ]
+    },
+    {
+      "name": "get_network_bluetooth_settings",
+      "description": "Return the Bluetooth settings for a network. Bluetooth settings must be enabled on the network.",
+      "method": "GET",
+      "path": "/networks/{networkId}/bluetoothSettings",
+      "params": {
+        "networkId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "networkId"
+      ]
+    },
+    {
+      "name": "get_network",
+      "description": "Return a network (GET /networks/{networkId})",
+      "method": "GET",
+      "path": "/networks/{networkId}",
+      "params": {
+        "networkId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "networkId"
+      ]
+    },
+    {
+      "name": "get_network_access_policies",
+      "description": "List the access policies for this network",
+      "method": "GET",
+      "path": "/networks/{networkId}/accessPolicies",
+      "params": {
+        "networkId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "networkId"
+      ]
+    },
+    {
+      "name": "get_network_alert_settings",
+      "description": "Return the alert configuration for this network",
+      "method": "GET",
+      "path": "/networks/{networkId}/alertSettings",
+      "params": {
+        "networkId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "networkId"
+      ]
+    },
+    {
+      "name": "get_network_appliance_firewall_inbound_firewall_rules",
+      "description": "Return the inbound firewall rules for an MX network",
+      "method": "GET",
+      "path": "/networks/{networkId}/appliance/firewall/inboundFirewallRules",
+      "params": {
+        "networkId": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "networkId"
+      ]
+    }
+  ]
+}

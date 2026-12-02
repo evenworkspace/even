@@ -1,0 +1,178 @@
+{
+  "id": "tradingcalendars",
+  "name": "TradingCalendars",
+  "version": "0.1.0",
+  "category": "calendar",
+  "base_url": "https://api.tradingcalendars.com/v1",
+  "docs": "https://tradingcalendars.com/documentation",
+  "use_case": "Look up market and bank holidays, check business days, add business days, and compute FX value dates and settlement dates for exchanges, banks and payment systems.",
+  "domain": "tradingcalendars.com",
+  "aliases": [
+    "market holidays",
+    "business days",
+    "trading calendar",
+    "fx value date",
+    "settlement date"
+  ],
+  "key_guide": {
+    "url": "https://tradingcalendars.com/signup",
+    "steps": [
+      "Create a free account and confirm your email address.",
+      "Create your API key on the dashboard. It is shown only once, so copy it immediately.",
+      "Paste the key here. It is sent as a Bearer token."
+    ],
+    "key_hint": "API key sent as Bearer token"
+  },
+  "verify": {
+    "tool": "list_currencies"
+  },
+  "connect_prompt": "Connect TradingCalendars to Even: call connect_begin(\"tradingcalendars\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRADINGCALENDARS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_currencies",
+      "description": "List the currencies covered by TradingCalendars.",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json (default) or csv."
+        }
+      }
+    },
+    {
+      "name": "list_holidays",
+      "description": "List holidays for a calendar code such as USD.FX, between optional start and end dates.",
+      "method": "GET",
+      "path": "/holidays",
+      "params": {
+        "calendar": {
+          "type": "string",
+          "in": "query",
+          "description": "Calendar code, for example USD.FX."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, yyyy-mm-dd."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End date, yyyy-mm-dd."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json (default) or csv."
+        }
+      },
+      "required": [
+        "calendar"
+      ]
+    },
+    {
+      "name": "is_business_day",
+      "description": "Check whether a date is a business day in one or more calendars.",
+      "method": "GET",
+      "path": "/is-business-day",
+      "params": {
+        "calendars": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated calendar codes."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date, yyyy-mm-dd. Defaults to today."
+        }
+      },
+      "required": [
+        "calendars"
+      ]
+    },
+    {
+      "name": "add_business_days",
+      "description": "Add or subtract business days from a date across one or more calendars.",
+      "method": "GET",
+      "path": "/add-business-days",
+      "params": {
+        "calendars": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated calendar codes."
+        },
+        "days": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of business days to add. Negative values go backward."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, yyyy-mm-dd. Defaults to today."
+        }
+      },
+      "required": [
+        "calendars",
+        "days"
+      ]
+    },
+    {
+      "name": "get_fx_value_date",
+      "description": "Compute the FX value date for a currency pair and trade date.",
+      "method": "GET",
+      "path": "/fx-value-date",
+      "params": {
+        "pair": {
+          "type": "string",
+          "in": "query",
+          "description": "Two ISO codes, such as EURUSD or EUR/USD."
+        },
+        "trade_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Trade date, yyyy-mm-dd."
+        },
+        "tenor": {
+          "type": "string",
+          "in": "query",
+          "description": "spot (default) or tom."
+        }
+      },
+      "required": [
+        "pair"
+      ]
+    },
+    {
+      "name": "get_settlement_date",
+      "description": "Compute the settlement date for a trade on an exchange market.",
+      "method": "GET",
+      "path": "/settlement-date",
+      "params": {
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 10383 market identifier code (MIC), such as XNYS."
+        },
+        "trade_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Trade date, yyyy-mm-dd."
+        }
+      },
+      "required": [
+        "market"
+      ]
+    }
+  ]
+}

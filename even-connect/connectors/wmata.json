@@ -1,0 +1,69 @@
+{
+  "id": "wmata",
+  "name": "WMATA Bus Predictions",
+  "version": "0.1.0",
+  "category": "transport",
+  "base_url": "https://api.wmata.com/NextBusService.svc",
+  "docs": "https://developer.wmata.com/docs/services/5476365e031f590f38092508/export?DocumentFormat=Swagger",
+  "use_case": "Real-time bus prediction methods.",
+  "domain": "wmata.com",
+  "aliases": [
+    "transport",
+    "real",
+    "time",
+    "bus",
+    "predictions",
+    "wmata"
+  ],
+  "key_guide": {
+    "url": "https://developer.wmata.com/docs/services/5476365e031f590f38092508/export?DocumentFormat=Swagger",
+    "steps": [
+      "Sign in to WMATA Bus Predictions and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect WMATA Bus Predictions to Even: call connect_begin(\"wmata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WMATA_API_KEY",
+    "in": "header",
+    "header": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "5476365e031f5909e4fe331e",
+      "description": "XML - Next Buses (GET /Predictions)",
+      "method": "GET",
+      "path": "/Predictions",
+      "params": {
+        "StopID": {
+          "type": "string",
+          "in": "query",
+          "description": "7-digit regional stop ID."
+        }
+      },
+      "required": [
+        "StopID"
+      ]
+    },
+    {
+      "name": "5476365e031f5909e4fe331d",
+      "description": "JSON - Next Buses (GET /json/jPredictions)",
+      "method": "GET",
+      "path": "/json/jPredictions",
+      "params": {
+        "StopID": {
+          "type": "string",
+          "in": "query",
+          "description": "7-digit regional stop ID."
+        }
+      },
+      "required": [
+        "StopID"
+      ]
+    }
+  ]
+}

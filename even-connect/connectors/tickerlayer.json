@@ -1,0 +1,80 @@
+{
+  "id": "tickerlayer",
+  "name": "TickerLayer",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.tickerlayer.com",
+  "docs": "https://tickerlayer.com/docs",
+  "use_case": "Browse the symbol catalogs for stocks, forex, crypto and futures, as the first step before pulling real-time or historical market data.",
+  "domain": "tickerlayer.com",
+  "aliases": [
+    "market data",
+    "stock symbols",
+    "forex",
+    "crypto prices",
+    "futures"
+  ],
+  "key_guide": {
+    "url": "https://tickerlayer.com/docs/authentication",
+    "steps": [
+      "Open the TickerLayer authentication guide.",
+      "Create an API key from your TickerLayer account.",
+      "Paste the key here. It is sent in the x-api-key header."
+    ],
+    "key_hint": "API key sent as x-api-key"
+  },
+  "verify": {
+    "tool": "get_symbols_catalog"
+  },
+  "connect_prompt": "Connect TickerLayer to Even: call connect_begin(\"tickerlayer\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TICKERLAYER_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_symbols_catalog",
+      "description": "Get the full symbol catalog across all asset classes.",
+      "method": "GET",
+      "path": "/symbols/catalog",
+      "params": {}
+    },
+    {
+      "name": "list_stock_symbols",
+      "description": "List equity symbols, optionally filtered by country code.",
+      "method": "GET",
+      "path": "/stocks/symbols",
+      "params": {
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code to filter equities by, for example US."
+        }
+      }
+    },
+    {
+      "name": "list_forex_symbols",
+      "description": "List forex currency pair symbols.",
+      "method": "GET",
+      "path": "/forex/symbols",
+      "params": {}
+    },
+    {
+      "name": "list_crypto_symbols",
+      "description": "List cryptocurrency symbols.",
+      "method": "GET",
+      "path": "/crypto/symbols",
+      "params": {}
+    },
+    {
+      "name": "list_futures_products",
+      "description": "List futures products with their chain and roll symbols.",
+      "method": "GET",
+      "path": "/futures/products",
+      "params": {}
+    }
+  ]
+}

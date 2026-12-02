@@ -1,0 +1,69 @@
+{
+  "id": "jotform",
+  "name": "Jotform",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.jotform.com",
+  "docs": "https://api.jotform.com/docs/",
+  "use_case": "Read the connected Jotform account details and register webhooks that push form submissions to your own URL.",
+  "domain": "jotform.com",
+  "aliases": [
+    "forms",
+    "surveys",
+    "form builder",
+    "submissions",
+    "webhooks"
+  ],
+  "key_guide": {
+    "url": "https://www.jotform.com/myaccount/api",
+    "steps": [
+      "Log in to your Jotform account.",
+      "Open the API section of My Account (jotform.com/myaccount/api).",
+      "Create or copy an API key.",
+      "Paste the key into Even Connect when prompted; it is stored securely."
+    ]
+  },
+  "verify": {
+    "tool": "get_user"
+  },
+  "connect_prompt": "Connect Jotform to Even: call connect_begin(\"jotform\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JOTFORM_API_KEY",
+    "in": "header",
+    "header": "APIKEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_user",
+      "description": "Get the details of the Jotform account that owns the API key.",
+      "method": "GET",
+      "path": "/user",
+      "params": {}
+    },
+    {
+      "name": "create_form_webhook",
+      "description": "Register a webhook URL on a Jotform form so each new submission is posted to it.",
+      "method": "POST",
+      "path": "/v1/form/{formID}/webhooks",
+      "body": "form",
+      "params": {
+        "formID": {
+          "type": "string",
+          "in": "path",
+          "description": "The Jotform form id."
+        },
+        "webhookURL": {
+          "type": "string",
+          "in": "body",
+          "description": "The HTTPS URL that receives form submissions."
+        }
+      },
+      "required": [
+        "formID",
+        "webhookURL"
+      ]
+    }
+  ]
+}

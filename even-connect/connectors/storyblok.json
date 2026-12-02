@@ -1,0 +1,84 @@
+{
+  "id": "storyblok",
+  "name": "Storyblok",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://mapi.storyblok.com/v1",
+  "docs": "https://www.storyblok.com/docs/api/management",
+  "use_case": "Fetch a story from a Storyblok space and list the asset folders of a space using the Management API.",
+  "domain": "storyblok.com",
+  "aliases": [
+    "cms",
+    "headless cms",
+    "stories",
+    "content",
+    "assets"
+  ],
+  "key_guide": {
+    "url": "https://www.storyblok.com/docs/api/management/access-tokens/create-an-access-token",
+    "steps": [
+      "Open My Account, then Account Settings in the Storyblok dashboard.",
+      "Go to the Personal access token section.",
+      "Generate a token and copy it. Send it as the Authorization header value."
+    ],
+    "key_hint": "Personal access token (sent without a Bearer prefix)"
+  },
+  "connect_prompt": "Connect Storyblok to Even: call connect_begin(\"storyblok\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STORYBLOK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_story",
+      "description": "Retrieve one story from a Storyblok space by its numeric id.",
+      "method": "GET",
+      "path": "/spaces/{space_id}/stories/{story_id}",
+      "params": {
+        "space_id": {
+          "type": "number",
+          "in": "path",
+          "description": "Numeric id of the space."
+        },
+        "story_id": {
+          "type": "number",
+          "in": "path",
+          "description": "Numeric id of the story."
+        }
+      },
+      "required": [
+        "space_id",
+        "story_id"
+      ]
+    },
+    {
+      "name": "list_asset_folders",
+      "description": "List asset folders in a Storyblok space, optionally filtered by ids or a name search.",
+      "method": "GET",
+      "path": "/spaces/{space_id}/asset_folders/",
+      "params": {
+        "space_id": {
+          "type": "number",
+          "in": "path",
+          "description": "Numeric id of the space."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search asset folders by name."
+        },
+        "by_ids": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated asset folder ids."
+        }
+      },
+      "required": [
+        "space_id"
+      ]
+    }
+  ]
+}

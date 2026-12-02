@@ -1,0 +1,106 @@
+{
+  "id": "imagga",
+  "name": "Imagga",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://api.imagga.com/v2",
+  "docs": "https://docs.imagga.com/",
+  "use_case": "Tag images with recognized concepts, extract dominant colors, classify images into categories, and check API usage.",
+  "domain": "imagga.com",
+  "aliases": [
+    "image recognition",
+    "image tagging",
+    "image tags",
+    "visual search",
+    "vision"
+  ],
+  "key_guide": {
+    "url": "https://imagga.com/profile/dashboard",
+    "steps": [
+      "Create a free account at https://imagga.com/auth/signup if you do not have one.",
+      "Open your dashboard at https://imagga.com/profile/dashboard.",
+      "Copy your API key (the username) and API secret (the password). Imagga uses HTTP Basic auth."
+    ],
+    "key_hint": "API key (Basic auth username). The API secret is the password."
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Imagga to Even: call connect_begin(\"imagga\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "IMAGGA_API_KEY",
+    "username_label": "Imagga API key (the API secret is the password; paste both as key:secret in the secret field)"
+  },
+  "tools": [
+    {
+      "name": "get_tags",
+      "description": "Return recognized tags with confidence scores for an image given by public URL.",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "image_url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public URL of the image."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of tags to return."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code for tag names, for example en."
+        }
+      }
+    },
+    {
+      "name": "get_colors",
+      "description": "Extract the dominant colors of an image given by public URL.",
+      "method": "GET",
+      "path": "/colors",
+      "params": {
+        "image_url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public URL of the image."
+        },
+        "overall_count": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of overall dominant colors to return."
+        }
+      }
+    },
+    {
+      "name": "get_categories",
+      "description": "Classify an image with a named categorizer, for example personal_photos.",
+      "method": "GET",
+      "path": "/categories/{categorizer_id}",
+      "params": {
+        "categorizer_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Categorizer id, for example personal_photos."
+        },
+        "image_url": {
+          "type": "string",
+          "in": "query",
+          "description": "Public URL of the image."
+        }
+      },
+      "required": [
+        "categorizer_id"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get API usage statistics for the account, including monthly request counts.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    }
+  ]
+}

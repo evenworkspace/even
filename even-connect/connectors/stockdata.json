@@ -1,0 +1,153 @@
+{
+  "id": "stockdata",
+  "name": "StockData",
+  "version": "0.1.0",
+  "category": "Finance",
+  "base_url": "https://api.stockdata.org/v1",
+  "docs": "https://www.stockdata.org/documentation",
+  "use_case": "Get real-time and end-of-day US stock quotes, search finance news with sentiment, and look up tickers and entities.",
+  "domain": "stockdata.org",
+  "aliases": [
+    "stock prices",
+    "market data",
+    "stock news",
+    "tickers",
+    "sentiment"
+  ],
+  "key_guide": {
+    "url": "https://www.stockdata.org/",
+    "steps": [
+      "Sign up for a free account on the StockData homepage.",
+      "Copy your API token from the dashboard.",
+      "Paste it into Even; it is sent as the api_token query parameter."
+    ]
+  },
+  "verify": {
+    "tool": "list_industries"
+  },
+  "connect_prompt": "Connect StockData to Even: call connect_begin(\"stockdata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "STOCKDATA_API_KEY",
+    "in": "query",
+    "query": "api_token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_quote",
+      "description": "Get the latest price quote for one or more stock symbols.",
+      "method": "GET",
+      "path": "/data/quote",
+      "params": {
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated tickers, for example AAPL,TSLA."
+        },
+        "extended_hours": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include extended-hours prices."
+        }
+      },
+      "required": [
+        "symbols"
+      ]
+    },
+    {
+      "name": "get_end_of_day",
+      "description": "Get end-of-day historical prices for stock symbols over a date range.",
+      "method": "GET",
+      "path": "/data/eod",
+      "params": {
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated tickers."
+        },
+        "date_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD."
+        },
+        "date_to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date, YYYY-MM-DD."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order of the rows."
+        }
+      },
+      "required": [
+        "symbols"
+      ]
+    },
+    {
+      "name": "search_news",
+      "description": "Search finance and market news with entity and sentiment filters.",
+      "method": "GET",
+      "path": "/news/all",
+      "params": {
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated tickers to match."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Free-text search over article text."
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code, for example en."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of articles to return."
+        }
+      }
+    },
+    {
+      "name": "search_entities",
+      "description": "Search for companies, funds and other entities by name, ticker or ID.",
+      "method": "GET",
+      "path": "/entity/search",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name, ticker or entity lookup text."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated tickers to match."
+        },
+        "exchanges": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated exchange codes."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Result page number."
+        }
+      }
+    },
+    {
+      "name": "list_industries",
+      "description": "List the industry classifications used by StockData.",
+      "method": "GET",
+      "path": "/entity/industry/list",
+      "params": {}
+    }
+  ]
+}

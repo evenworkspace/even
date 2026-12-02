@@ -31,6 +31,7 @@ export const IS_WINDOWS =
 export const SHORTCUTS: ShortcutDef[] = [
   // General
   { id: "command-palette", group: "General", label: "Command palette", mods: ["mod", "shift"], key: "p" },
+  { id: "toggle-assistant", group: "General", label: "Switch Assistant / Workspace", mods: ["mod", "shift"], key: "j" },
   // Panels
   { id: "toggle-left", group: "Panels", label: "Toggle left sidebar", mods: ["mod"], key: "b" },
   { id: "toggle-terminal", group: "Panels", label: "Toggle terminal", mods: ["mod"], key: "j" },

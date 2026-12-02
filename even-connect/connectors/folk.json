@@ -1,0 +1,126 @@
+{
+  "id": "folk",
+  "name": "Folk",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.folk.app",
+  "docs": "https://developer.folk.app/api-reference/authentication.md",
+  "use_case": "List and look up people, companies and groups in your Folk CRM, and check campaigns and the current user.",
+  "domain": "folk.app",
+  "aliases": [
+    "crm",
+    "contacts",
+    "people",
+    "companies",
+    "relationships"
+  ],
+  "key_guide": {
+    "url": "https://app.folk.app/apps/contacts/network/settings/api-keys",
+    "steps": [
+      "Open your Folk workspace settings at app.folk.app.",
+      "Go to the API section of the settings (the API keys page linked above).",
+      "Create a new API key and give it a name.",
+      "Copy the key and paste it here."
+    ],
+    "key_hint": "API key from the Folk API settings"
+  },
+  "verify": {
+    "tool": "get_current_user"
+  },
+  "connect_prompt": "Connect Folk to Even: call connect_begin(\"folk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FOLK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_people",
+      "description": "List people in Folk, with cursor pagination and filters on name, job title, companies and groups.",
+      "method": "GET",
+      "path": "/v1/people",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return, 1 to 100 (default 20)."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor. Pass pagination.nextLink from a previous response to get the next page."
+        },
+        "combinator": {
+          "type": "string",
+          "in": "query",
+          "description": "How multiple filters combine: and or or (default and)."
+        }
+      }
+    },
+    {
+      "name": "get_person",
+      "description": "Get a single person in Folk by their 40-character person id.",
+      "method": "GET",
+      "path": "/v1/people/{personId}",
+      "params": {
+        "personId": {
+          "type": "string",
+          "in": "path",
+          "description": "Folk person id (40 characters)."
+        }
+      },
+      "required": [
+        "personId"
+      ]
+    },
+    {
+      "name": "list_companies",
+      "description": "List companies in Folk, with cursor pagination and filters.",
+      "method": "GET",
+      "path": "/v1/companies",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return, 1 to 100 (default 20)."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor. Pass pagination.nextLink from a previous response to get the next page."
+        },
+        "combinator": {
+          "type": "string",
+          "in": "query",
+          "description": "How multiple filters combine: and or or (default and)."
+        }
+      }
+    },
+    {
+      "name": "list_groups",
+      "description": "List the groups (lists) in the Folk workspace.",
+      "method": "GET",
+      "path": "/v1/groups",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return, 1 to 100 (default 20)."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Pagination cursor for later pages."
+        }
+      }
+    },
+    {
+      "name": "get_current_user",
+      "description": "Get the Folk user that the API key belongs to.",
+      "method": "GET",
+      "path": "/v1/users/me"
+    }
+  ]
+}

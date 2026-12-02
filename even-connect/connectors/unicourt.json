@@ -1,0 +1,287 @@
+{
+  "id": "unicourt",
+  "name": "UniCourt Enterprise",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://enterpriseapi.unicourt.com",
+  "docs": "https://docs.unicourt.com/enterpriseapi/download",
+  "use_case": "Download UniCourt Enterprise APIs Specification",
+  "domain": "unicourt.com",
+  "aliases": [
+    "open data",
+    "unicourt",
+    "enterprise"
+  ],
+  "key_guide": {
+    "url": "https://docs.unicourt.com/enterpriseapi/download",
+    "steps": [
+      "Sign in to UniCourt Enterprise and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_billing_cycles"
+  },
+  "connect_prompt": "Connect UniCourt Enterprise to Even: call connect_begin(\"unicourt\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UNICOURT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_attorney_by_id",
+      "description": "Gets details for a requested Attorney ID.",
+      "method": "GET",
+      "path": "/attorney/{attorneyId}",
+      "params": {
+        "attorneyId": {
+          "type": "string",
+          "in": "path",
+          "description": "Retrieve the attorney with the specified attorneyId value."
+        }
+      },
+      "required": [
+        "attorneyId"
+      ]
+    },
+    {
+      "name": "get_billing_cycles",
+      "description": "Get all the previous 12 billing cycles.",
+      "method": "GET",
+      "path": "/billingCycles",
+      "params": {}
+    },
+    {
+      "name": "get_callbacks",
+      "description": "Get list of callback types with count for a requested Date.",
+      "method": "GET",
+      "path": "/callbacks",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date for which fetch the callback type list. By default, the date will be set to current date."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Status of the callbacks. Default status will fetch all callbacks."
+        }
+      }
+    },
+    {
+      "name": "get_document_by_id",
+      "description": "Gets details for a requested Document ID.",
+      "method": "GET",
+      "path": "/caseDocument/{caseDocumentId}",
+      "params": {
+        "caseDocumentId": {
+          "type": "string",
+          "in": "path",
+          "description": "Specific Case Dcoument ID for which you want the data for."
+        }
+      },
+      "required": [
+        "caseDocumentId"
+      ]
+    },
+    {
+      "name": "get_case_count_analytics_by_area_of_law",
+      "description": "Case Count Analytics by Area Of Law.",
+      "method": "GET",
+      "path": "/caseCountAnalyticsByAreaOfLaw",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL encoded query you are searching for. The query can be as simple as a keyword, but supports many additional options and filters. All options are document"
+        },
+        "pageNumber": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        }
+      },
+      "required": [
+        "pageNumber"
+      ]
+    },
+    {
+      "name": "get_case_export_callbacks",
+      "description": "Get Case Export Callback list for a requested Date.",
+      "method": "GET",
+      "path": "/caseExport/callbacks",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "The date for which callbacks are to be retrieved."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "The status code of the callbacks to be retrieved."
+        },
+        "pageNumber": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page number of the callbacks to be retrieved."
+        }
+      }
+    },
+    {
+      "name": "search_cases",
+      "description": "Case search. (GET /caseSearch)",
+      "method": "GET",
+      "path": "/caseSearch",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Query parameter for keyword expressions."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Query parameter specifying how results are to be sorted. Results can be sorted according to filedDate or relevancy."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Query parameter specifying whether search result are sorted in ascending or descending order."
+        },
+        "pageNumber": {
+          "type": "integer",
+          "in": "query",
+          "description": "Query parameter specifying the page number of the search results to be retrieved."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_case_tracks",
+      "description": "Get Case Track list. (GET /caseTracks)",
+      "method": "GET",
+      "path": "/caseTracks",
+      "params": {
+        "lastFetchDate": {
+          "type": "string",
+          "in": "query",
+          "description": "The lastFetchDate value of the tracked case. The date value should be entered in the format YYYY-MM-DDTHH:MM:SS+ZZ:zz."
+        },
+        "lastFetchDateWithUpdates": {
+          "type": "string",
+          "in": "query",
+          "description": "The date on which changes were last found in the case information."
+        },
+        "pageNumber": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page number of the results to be retrieved."
+        }
+      }
+    },
+    {
+      "name": "get_case_updates",
+      "description": "Get Case Update list for a requested Date.",
+      "method": "GET",
+      "path": "/caseUpdates",
+      "params": {
+        "caseId": {
+          "type": "string",
+          "in": "query",
+          "description": "The caseId value of the case for which updates should be retrieved."
+        },
+        "requestedDate": {
+          "type": "string",
+          "in": "query",
+          "description": "The date for which case updates are to be retrieved."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Status of the case updates to be retrieved."
+        },
+        "pageNumber": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page number of the callbacks to be retrieved."
+        }
+      }
+    },
+    {
+      "name": "get_court_coverage",
+      "description": "Gets Court Coverage of all courts of specific type.",
+      "method": "GET",
+      "path": "/courtCoverage/{courtId}",
+      "params": {
+        "courtId": {
+          "type": "string",
+          "in": "path",
+          "description": "Court ID"
+        }
+      },
+      "required": [
+        "courtId"
+      ]
+    },
+    {
+      "name": "generate_new_token",
+      "description": "Generate new token to access API.",
+      "method": "POST",
+      "path": "/generateNewToken",
+      "body": "json",
+      "params": {
+        "clientId": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Client ID obtainable by logging into your UniCourt account."
+        },
+        "clientSecret": {
+          "type": "string",
+          "in": "body",
+          "description": "Your Client Secret ID obtainable by logging into your UniCourt account."
+        }
+      },
+      "required": [
+        "clientId",
+        "clientSecret"
+      ]
+    },
+    {
+      "name": "get_areas_of_law",
+      "description": "AreaOfLaw Object. (GET /masterData/areaOfLaw)",
+      "method": "GET",
+      "path": "/masterData/areaOfLaw",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL encoded query you are searching for."
+        },
+        "pageNumber": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort field."
+        },
+        "order": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order."
+        }
+      }
+    }
+  ]
+}

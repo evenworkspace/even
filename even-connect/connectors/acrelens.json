@@ -1,0 +1,156 @@
+{
+  "id": "acrelens",
+  "name": "AcreLens",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.acrelens.com/v1",
+  "docs": "https://docs.acrelens.com/reference/endpoint-reference.md",
+  "use_case": "Analyze rural land parcels by address for off-grid, residential, recreational or investment fit, list and fetch past reports, and check API balance and usage.",
+  "domain": "acrelens.com",
+  "aliases": [
+    "land analysis",
+    "rural land",
+    "property analysis",
+    "acreage",
+    "land data"
+  ],
+  "key_guide": {
+    "url": "https://docs.acrelens.com/authentication",
+    "steps": [
+      "Open the AcreLens authentication docs linked here.",
+      "Sign in to your AcreLens account on a Pro or Power plan, which the API requires.",
+      "Create an API key. Keys look like al_live_ or al_test_ followed by 32 characters.",
+      "Paste the key when Even asks; it is sent as Authorization: Bearer."
+    ],
+    "key_hint": "al_live_... (AcreLens API key)"
+  },
+  "verify": {
+    "tool": "get_balance"
+  },
+  "connect_prompt": "Connect AcreLens to Even: call connect_begin(\"acrelens\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ACRELENS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "analyze_property",
+      "description": "Start an asynchronous analysis of one rural property by address, scored for an intended use mode.",
+      "method": "POST",
+      "path": "/analyze",
+      "body": "json",
+      "params": {
+        "address": {
+          "type": "string",
+          "in": "body",
+          "description": "Property street address, 1 to 500 characters."
+        },
+        "state": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter US state code, e.g. NM."
+        },
+        "mode": {
+          "type": "string",
+          "in": "body",
+          "description": "One of off_grid, rural_residential, recreational, investment."
+        },
+        "county": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional county name."
+        },
+        "acreage": {
+          "type": "number",
+          "in": "body",
+          "description": "Optional positive acreage."
+        },
+        "asking_price": {
+          "type": "number",
+          "in": "body",
+          "description": "Optional listing price in USD."
+        }
+      },
+      "required": [
+        "address",
+        "state",
+        "mode"
+      ]
+    },
+    {
+      "name": "list_reports",
+      "description": "List the caller's AcreLens analysis reports, with optional status and mode filters.",
+      "method": "GET",
+      "path": "/reports",
+      "params": {
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Report status filter."
+        },
+        "mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Analysis mode filter: off_grid, rural_residential, recreational or investment."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results, 1 to 100, default 50."
+        }
+      }
+    },
+    {
+      "name": "get_report",
+      "description": "Fetch one AcreLens analysis report by its id.",
+      "method": "GET",
+      "path": "/reports/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Report id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_state_land_data",
+      "description": "Return state-level land data for a two-letter US state code.",
+      "method": "GET",
+      "path": "/states/{code}",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "path",
+          "description": "Two-letter state code, e.g. NM."
+        },
+        "mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional mode to return only that mode's data."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    {
+      "name": "get_balance",
+      "description": "Return the account balance and recent transactions for the AcreLens API.",
+      "method": "GET",
+      "path": "/balance"
+    },
+    {
+      "name": "get_usage",
+      "description": "Return AcreLens API usage and quota for the current period.",
+      "method": "GET",
+      "path": "/usage"
+    }
+  ]
+}

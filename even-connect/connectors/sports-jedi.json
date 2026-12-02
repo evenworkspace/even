@@ -1,0 +1,116 @@
+{
+  "id": "sports-jedi",
+  "name": "Sports Jedi",
+  "version": "0.1.0",
+  "category": "Sports & Fitness",
+  "base_url": "https://api.sportsjedi.com",
+  "docs": "https://api.sportsjedi.com/v1/docs",
+  "use_case": "Get model picks with confidence scores, list NFL, NCAAF, NBA and MLB games, and score parlays.",
+  "domain": "sportsjedi.com",
+  "aliases": [
+    "sports picks",
+    "predictions",
+    "parlay",
+    "nfl",
+    "nba"
+  ],
+  "key_guide": {
+    "url": "https://sportsjedi.com/developers",
+    "steps": [
+      "Go to sportsjedi.com/developers and sign in.",
+      "Create a new API key. The Free plan allows 2 keys.",
+      "Store the key on your server, for example in a SPORTS_JEDI_API_KEY environment variable.",
+      "Send it in the X-API-Key header. Keys start with sj_live_."
+    ],
+    "key_hint": "sj_live_... (Sports Jedi API key)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect Sports Jedi to Even: call connect_begin(\"sports-jedi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPORTS_JEDI_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_picks",
+      "description": "List model picks with confidence scores, optionally filtered by league and minimum confidence.",
+      "method": "GET",
+      "path": "/v1/picks",
+      "params": {
+        "league": {
+          "type": "string",
+          "in": "query",
+          "description": "League: NFL, NCAAF, NBA or MLB."
+        },
+        "min_confidence": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum confidence score, 0 to 100 (default 0)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of picks, 1 to 200 (default 50)."
+        }
+      }
+    },
+    {
+      "name": "list_games",
+      "description": "List games, optionally filtered by league, status or UTC date.",
+      "method": "GET",
+      "path": "/v1/games",
+      "params": {
+        "league": {
+          "type": "string",
+          "in": "query",
+          "description": "League: NFL, NCAAF, NBA or MLB."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Game status: upcoming, live, final or postponed."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format, UTC."
+        }
+      }
+    },
+    {
+      "name": "get_game",
+      "description": "Get one game by its ID, including its odds and model data.",
+      "method": "GET",
+      "path": "/v1/games/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Game ID from list_games or list_picks."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_accuracy",
+      "description": "Get the historical accuracy of the model picks. Does not need a key.",
+      "method": "GET",
+      "path": "/v1/accuracy",
+      "params": {}
+    },
+    {
+      "name": "get_usage",
+      "description": "Return the current plan and the number of API requests remaining for this key.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    }
+  ]
+}

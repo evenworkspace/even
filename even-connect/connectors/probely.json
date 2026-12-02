@@ -1,0 +1,229 @@
+{
+  "id": "probely",
+  "name": "Probely Developers",
+  "version": "0.1.0",
+  "category": "monitoring",
+  "base_url": "https://api.probely.com",
+  "docs": "https://developers.probely.com",
+  "use_case": "Probely is a Web Vulnerability Scanning suite for Agile Teams.",
+  "domain": "probely.com",
+  "aliases": [
+    "monitoring",
+    "probely",
+    "developers"
+  ],
+  "key_guide": {
+    "url": "https://developers.probely.com",
+    "steps": [
+      "Sign in to Probely Developers and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Probely Developers to Even: call connect_begin(\"probely\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PROBELY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Retrieve account information",
+      "method": "GET",
+      "path": "/account/",
+      "params": {}
+    },
+    {
+      "name": "post_auth_obtain",
+      "description": "Authenticate user (POST /auth/obtain/)",
+      "method": "POST",
+      "path": "/auth/obtain/",
+      "body": "json",
+      "params": {
+        "password": {
+          "type": "string",
+          "in": "body"
+        },
+        "username": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "password",
+        "username"
+      ]
+    },
+    {
+      "name": "post_check",
+      "description": "Check validity of password reset token",
+      "method": "POST",
+      "path": "/check/",
+      "body": "json",
+      "params": {
+        "token": {
+          "type": "string",
+          "in": "body",
+          "description": "Reset token received in the user email"
+        }
+      },
+      "required": [
+        "token"
+      ]
+    },
+    {
+      "name": "get_events",
+      "description": "List account events (GET /events/)",
+      "method": "GET",
+      "path": "/events/",
+      "params": {}
+    },
+    {
+      "name": "get_frameworks",
+      "description": "List frameworks (GET /frameworks/)",
+      "method": "GET",
+      "path": "/frameworks/",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number within the paginated result set"
+        },
+        "length": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page"
+        },
+        "ordering": {
+          "type": "string",
+          "in": "query",
+          "description": "Which field to use when ordering the results, prefix with - to invert ordering."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term"
+        }
+      }
+    },
+    {
+      "name": "get_integrations",
+      "description": "Integrations available and installed in the account",
+      "method": "GET",
+      "path": "/integrations/",
+      "params": {}
+    },
+    {
+      "name": "get_integrations_jira_cloud_projects",
+      "description": "List Jira Projects (GET /integrations/jira-cloud/projects/)",
+      "method": "GET",
+      "path": "/integrations/jira-cloud/projects/",
+      "params": {}
+    },
+    {
+      "name": "get_integrations_jira_server_projects",
+      "description": "List Jira Projects (GET /integrations/jira-server/projects/)",
+      "method": "GET",
+      "path": "/integrations/jira-server/projects/",
+      "params": {}
+    },
+    {
+      "name": "get_keys",
+      "description": "List API keys allowed to operate on account",
+      "method": "GET",
+      "path": "/keys/",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number within the paginated result set"
+        },
+        "length": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page"
+        },
+        "ordering": {
+          "type": "string",
+          "in": "query",
+          "description": "Which field to use when ordering the results, prefix with - to invert ordering."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term"
+        }
+      }
+    },
+    {
+      "name": "get_labels",
+      "description": "List labels (GET /labels/)",
+      "method": "GET",
+      "path": "/labels/",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number within the paginated result set"
+        },
+        "length": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page"
+        },
+        "ordering": {
+          "type": "string",
+          "in": "query",
+          "description": "Which field to use when ordering the results, prefix with - to invert ordering."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term"
+        }
+      }
+    },
+    {
+      "name": "get_plans",
+      "description": "Subscription plans (GET /plans/)",
+      "method": "GET",
+      "path": "/plans/",
+      "params": {}
+    },
+    {
+      "name": "get_profile",
+      "description": "User data (GET /profile/)",
+      "method": "GET",
+      "path": "/profile/",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number within the paginated result set"
+        },
+        "length": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per page"
+        },
+        "ordering": {
+          "type": "string",
+          "in": "query",
+          "description": "Which field to use when ordering the results, prefix with - to invert ordering."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term"
+        }
+      }
+    }
+  ]
+}

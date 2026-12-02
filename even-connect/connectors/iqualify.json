@@ -1,0 +1,204 @@
+{
+  "id": "iqualify",
+  "name": "IQualify Management",
+  "version": "0.1.0",
+  "category": "education",
+  "base_url": "https://api.iqualify.com/v1",
+  "docs": "https://api.iqualify.com/v1",
+  "use_case": "The iQualify API offers management responses for building learning experiences using your iQualify instance data.",
+  "domain": "iqualify.com",
+  "aliases": [
+    "education",
+    "iqualify",
+    "management"
+  ],
+  "key_guide": {
+    "url": "https://api.iqualify.com/v1",
+    "steps": [
+      "Sign in to IQualify Management and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get"
+  },
+  "connect_prompt": "Connect IQualify Management to Even: call connect_begin(\"iqualify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "IQUALIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get",
+      "description": "List supported endpoints URLs",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "get_course_mappings",
+      "description": "Find course mappings (GET /course-mappings)",
+      "method": "GET",
+      "path": "/course-mappings",
+      "params": {}
+    },
+    {
+      "name": "get_courses",
+      "description": "Find courses (GET /courses)",
+      "method": "GET",
+      "path": "/courses",
+      "params": {}
+    },
+    {
+      "name": "put_courses_content_id_metadata_category",
+      "description": "Update course category (PUT /courses/{contentId}/metadata/category)",
+      "method": "PUT",
+      "path": "/courses/{contentId}/metadata/category",
+      "body": "json",
+      "params": {
+        "contentId": {
+          "type": "string",
+          "in": "path",
+          "description": "The content Id"
+        },
+        "category": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "contentId"
+      ]
+    },
+    {
+      "name": "get_offerings",
+      "description": "Find current, past and future offerings",
+      "method": "GET",
+      "path": "/offerings",
+      "params": {}
+    },
+    {
+      "name": "get_offerings_offering_id_activities_openresponse",
+      "description": "Find offering's activities",
+      "method": "GET",
+      "path": "/offerings/{offeringId}/activities/openresponse",
+      "params": {
+        "offeringId": {
+          "type": "string",
+          "in": "path",
+          "description": "offering's id"
+        }
+      },
+      "required": [
+        "offeringId"
+      ]
+    },
+    {
+      "name": "get_offerings_offering_id_analytics_activities_responses",
+      "description": "Find open response activity attempts",
+      "method": "GET",
+      "path": "/offerings/{offeringId}/analytics/activities/responses",
+      "params": {
+        "offeringId": {
+          "type": "string",
+          "in": "path",
+          "description": "offering's id"
+        }
+      },
+      "required": [
+        "offeringId"
+      ]
+    },
+    {
+      "name": "get_offerings_offering_id_analytics_channels_channel_id_comm",
+      "description": "Find comments (GET /offerings/{offeringId}/analytics/channels/{channelId}/comments)",
+      "method": "GET",
+      "path": "/offerings/{offeringId}/analytics/channels/{channelId}/comments",
+      "params": {
+        "offeringId": {
+          "type": "string",
+          "in": "path",
+          "description": "offering's id"
+        },
+        "channelId": {
+          "type": "string",
+          "in": "path",
+          "description": "channel's id"
+        }
+      },
+      "required": [
+        "offeringId",
+        "channelId"
+      ]
+    },
+    {
+      "name": "get_offerings_offering_id_analytics_learners_progress",
+      "description": "Find learner progress in a specified offering",
+      "method": "GET",
+      "path": "/offerings/{offeringId}/analytics/learners-progress",
+      "params": {
+        "offeringId": {
+          "type": "string",
+          "in": "path",
+          "description": "offering's id"
+        }
+      },
+      "required": [
+        "offeringId"
+      ]
+    },
+    {
+      "name": "get_offerings_offering_id_analytics_pulses",
+      "description": "Find all pulse IDs in the specified offering",
+      "method": "GET",
+      "path": "/offerings/{offeringId}/analytics/pulses",
+      "params": {
+        "offeringId": {
+          "type": "string",
+          "in": "path",
+          "description": "offering's id"
+        }
+      },
+      "required": [
+        "offeringId"
+      ]
+    },
+    {
+      "name": "get_offerings_offering_id_badges",
+      "description": "Find offering badges (GET /offerings/{offeringId}/badges)",
+      "method": "GET",
+      "path": "/offerings/{offeringId}/badges",
+      "params": {
+        "offeringId": {
+          "type": "string",
+          "in": "path",
+          "description": "offering's id"
+        }
+      },
+      "required": [
+        "offeringId"
+      ]
+    },
+    {
+      "name": "get_offerings_offering_id_groups",
+      "description": "Find assessment groups (GET /offerings/{offeringId}/groups)",
+      "method": "GET",
+      "path": "/offerings/{offeringId}/groups",
+      "params": {
+        "offeringId": {
+          "type": "string",
+          "in": "path",
+          "description": "offering's id"
+        }
+      },
+      "required": [
+        "offeringId"
+      ]
+    }
+  ]
+}

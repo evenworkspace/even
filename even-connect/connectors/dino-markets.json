@@ -1,0 +1,139 @@
+{
+  "id": "dino-markets",
+  "name": "Dino Markets",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.dino.markets",
+  "docs": "https://dino.markets/docs",
+  "use_case": "Read matched Kalshi and Polymarket prediction-market odds, events, closing lines and leagues, with cross-venue spreads.",
+  "domain": "dino.markets",
+  "aliases": [
+    "prediction markets",
+    "odds",
+    "kalshi",
+    "polymarket",
+    "sports betting"
+  ],
+  "key_guide": {
+    "url": "https://dino.markets/docs/keys/",
+    "steps": [
+      "Open the API keys page at dino.markets/docs/keys/.",
+      "Sign in or create an account and generate a key.",
+      "Copy the key and keep it secret. Send it as a Bearer token."
+    ],
+    "key_hint": "API key from the Dino Markets API keys page"
+  },
+  "verify": {
+    "tool": "list_leagues"
+  },
+  "connect_prompt": "Connect Dino Markets to Even: call connect_begin(\"dino-markets\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DINO_MARKETS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_leagues",
+      "description": "List the leagues covered by Dino Markets.",
+      "method": "GET",
+      "path": "/v2/leagues",
+      "params": {}
+    },
+    {
+      "name": "list_odds",
+      "description": "List current matched prediction-market odds, optionally filtered by league and market.",
+      "method": "GET",
+      "path": "/v2/odds",
+      "params": {
+        "league": {
+          "type": "string",
+          "in": "query",
+          "description": "League code, for example nba. Required unless event_ids is given."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Market type, for example moneyline."
+        },
+        "books": {
+          "type": "string",
+          "in": "query",
+          "description": "Book or venue filter, for example draftkings."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page."
+        }
+      }
+    },
+    {
+      "name": "list_events",
+      "description": "List events with start and status filters.",
+      "method": "GET",
+      "path": "/v2/events",
+      "params": {
+        "league": {
+          "type": "string",
+          "in": "query",
+          "description": "League code, for example nba."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Event status filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Max results per page."
+        }
+      }
+    },
+    {
+      "name": "get_event_odds",
+      "description": "Get the odds for one event by its event id.",
+      "method": "GET",
+      "path": "/v2/events/{event_id}/odds",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Market type, for example moneyline."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "get_closing_lines",
+      "description": "Get closing lines for a league.",
+      "method": "GET",
+      "path": "/v2/closing-lines",
+      "params": {
+        "league": {
+          "type": "string",
+          "in": "query",
+          "description": "League code, for example nba."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Market type, for example moneyline."
+        }
+      },
+      "required": [
+        "league"
+      ]
+    }
+  ]
+}

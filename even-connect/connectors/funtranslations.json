@@ -1,0 +1,114 @@
+{
+  "id": "funtranslations",
+  "name": "FunTranslations Braille",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.funtranslations.com",
+  "docs": "https://funtranslations.com/yaml",
+  "use_case": "Braille conversion API on the cloud.",
+  "domain": "funtranslations.com",
+  "aliases": [
+    "text",
+    "funtranslations",
+    "braille"
+  ],
+  "key_guide": {
+    "url": "https://funtranslations.com/yaml",
+    "steps": [
+      "Sign in to FunTranslations Braille and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect FunTranslations Braille to Even: call connect_begin(\"funtranslations\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FUNTRANSLATIONS_API_KEY",
+    "in": "header",
+    "header": "X-Funtranslations-Api-Secret",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_translate_braille",
+      "description": "Translate from English to Braille. This is what you use if you have a braille display. This API translates the English text into characters that a braille display understands and you can feed the tran",
+      "method": "GET",
+      "path": "/translate/braille",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Text to translate"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "get_translate_braille_dots",
+      "description": "Use this to see which dots are enabled for each Braille letters. This is highly educational (to see which dots are enabled) and can potentially drive a non braille display which works on individual do",
+      "method": "GET",
+      "path": "/translate/braille/dots",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Text to translate"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "get_translate_braille_html",
+      "description": "Translate from English to Braille Image characters. This is probably what you want to use if you are displaying braille in a browser.",
+      "method": "GET",
+      "path": "/translate/braille/html",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Text to translate"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "get_translate_braille_image",
+      "description": "Translate from English to Braille image characters. This is probably what you want to use if you are displaying braille in a browser.",
+      "method": "GET",
+      "path": "/translate/braille/image",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Text to translate"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "get_translate_braille_unicode",
+      "description": "Translate from English to Braille Unicode characters.",
+      "method": "GET",
+      "path": "/translate/braille/unicode",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Text to translate"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  ]
+}

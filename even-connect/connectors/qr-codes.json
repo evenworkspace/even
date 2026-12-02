@@ -1,0 +1,151 @@
+{
+  "id": "qr-codes",
+  "name": "QR Codes",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://qr-api.62-238-102-93.sslip.io",
+  "docs": "https://qr-api.62-238-102-93.sslip.io/docs",
+  "use_case": "Generate QR codes with custom colours and error correction, and embed a logo via a multipart upload.",
+  "domain": "62-238-102-93.sslip.io",
+  "aliases": [
+    "qr code",
+    "qr",
+    "qr generator",
+    "logo qr",
+    "barcode"
+  ],
+  "key_guide": {
+    "url": "https://qr-api.62-238-102-93.sslip.io/docs",
+    "steps": [
+      "Open the API docs page and run the signup endpoint with your email.",
+      "The API returns an x-api-key tied to that email.",
+      "Use the key as the x-api-key header on requests.",
+      "To retrieve keys later, call the recover endpoint with the same email."
+    ],
+    "key_hint": "x-api-key returned by the signup endpoint"
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect QR Codes to Even: call connect_begin(\"qr-codes\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "QR_CODES_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_qr",
+      "description": "Generate a QR code image from query parameters.",
+      "method": "GET",
+      "path": "/qr",
+      "params": {
+        "data": {
+          "type": "string",
+          "in": "query",
+          "description": "Text or URL to encode into the QR code."
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pixel size from 64 to 2000, default 512."
+        },
+        "ec": {
+          "type": "string",
+          "in": "query",
+          "description": "Error correction level: L, M, Q or H."
+        },
+        "fg": {
+          "type": "string",
+          "in": "query",
+          "description": "Foreground colour as a hex value."
+        },
+        "bg": {
+          "type": "string",
+          "in": "query",
+          "description": "Background colour as a hex value."
+        },
+        "fmt": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format: PNG, JPEG or WEBP."
+        }
+      },
+      "required": [
+        "data"
+      ]
+    },
+    {
+      "name": "create_qr_with_logo",
+      "description": "Generate a QR code with an embedded logo image.",
+      "method": "POST",
+      "path": "/qr/logo",
+      "params": {
+        "data": {
+          "type": "string",
+          "in": "query",
+          "description": "Text or URL to encode into the QR code."
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Pixel size from 64 to 2000, default 512."
+        },
+        "ec": {
+          "type": "string",
+          "in": "query",
+          "description": "Error correction level Q or H, required for a logo."
+        },
+        "fg": {
+          "type": "string",
+          "in": "query",
+          "description": "Foreground colour as a hex value."
+        },
+        "bg": {
+          "type": "string",
+          "in": "query",
+          "description": "Background colour as a hex value."
+        },
+        "fmt": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format: PNG, JPEG or WEBP."
+        },
+        "logo": {
+          "type": "string",
+          "in": "body",
+          "description": "The logo image file to embed, uploaded as multipart form data."
+        }
+      },
+      "required": [
+        "data",
+        "logo"
+      ]
+    },
+    {
+      "name": "get_me",
+      "description": "Return the account associated with the API key.",
+      "method": "GET",
+      "path": "/me",
+      "params": {}
+    },
+    {
+      "name": "signup",
+      "description": "Register an email and receive an API key for it.",
+      "method": "POST",
+      "path": "/signup",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "Email address to associate with a new key."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    }
+  ]
+}

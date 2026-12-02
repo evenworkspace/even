@@ -1,0 +1,82 @@
+{
+  "id": "pexafy",
+  "name": "Pexafy",
+  "version": "0.1.0",
+  "category": "photography",
+  "base_url": "https://api.pexafy.com/api/v1",
+  "docs": "https://docs.pexafy.com",
+  "use_case": "Search free stock photos across nine sources by meaning, then fetch photo details, colors and attribution.",
+  "domain": "pexafy.com",
+  "aliases": [
+    "stock photos",
+    "images",
+    "photo search",
+    "free photos"
+  ],
+  "key_guide": {
+    "url": "https://pexafy.com/dashboard/api-keys/create/",
+    "steps": [
+      "Sign up at pexafy.com. The free plan needs no credit card.",
+      "Open the API keys page in the dashboard (linked above) and create a key.",
+      "Copy the key and paste it here.",
+      "The key works on your first call."
+    ],
+    "key_hint": "API key from the Pexafy dashboard"
+  },
+  "verify": {
+    "tool": "list_colors"
+  },
+  "connect_prompt": "Connect Pexafy to Even: call connect_begin(\"pexafy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PEXAFY_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_photos",
+      "description": "Semantic search for photos by a descriptive sentence. Ranking is based on the meaning of the scene.",
+      "method": "GET",
+      "path": "/search/photos",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query, ideally a full descriptive sentence."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_photo",
+      "description": "Get the details of one photo by its Pexafy photo id, optionally limited to chosen fields.",
+      "method": "GET",
+      "path": "/photos/{photo_id}",
+      "params": {
+        "photo_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Pexafy photo id (UUID), taken from search results."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list of fields to return, such as photo_id,urls,attribution. Omit to get all fields."
+        }
+      },
+      "required": [
+        "photo_id"
+      ]
+    },
+    {
+      "name": "list_colors",
+      "description": "List the color facets that can be used to filter photo searches.",
+      "method": "GET",
+      "path": "/facets/colors"
+    }
+  ]
+}

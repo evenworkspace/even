@@ -1,0 +1,373 @@
+{
+  "id": "nfusionsolutions",
+  "name": "NFusion Solutions Market Data",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.nfusionsolutions.biz",
+  "docs": "https://api.nfusionsolutions.biz/swagger/1",
+  "use_case": "nFusion Solutions provides REST APIs that deliver enterprise-grade financial data.",
+  "domain": "nfusionsolutions.biz",
+  "aliases": [
+    "financial",
+    "nfusion",
+    "solutions",
+    "market",
+    "data",
+    "nfusionsolutions"
+  ],
+  "key_guide": {
+    "url": "https://api.nfusionsolutions.biz/swagger/1",
+    "steps": [
+      "Sign in to NFusion Solutions Market Data and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "currencies_supported_currencies_history_get"
+  },
+  "connect_prompt": "Connect NFusion Solutions Market Data to Even: call connect_begin(\"nfusionsolutions\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NFUSIONSOLUTIONS_API_KEY",
+    "in": "query",
+    "query": "token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "currencies_history_get",
+      "description": "Get historical prices for requested currency pairs",
+      "method": "GET",
+      "path": "/api/v1/Currencies/history",
+      "params": {
+        "pairs": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of currency pairs. For example: USD/CAD,USD/EUR,USD/AUD"
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "start date of time period. format is yyyy-mm-dd"
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "end date of time period. format is yyyy-mm-dd . Default is current date."
+        },
+        "interval": {
+          "type": "string",
+          "in": "query",
+          "description": "aggregation interval. Composed of an optional integer value (which defaults to 1 when not specified),"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      },
+      "required": [
+        "pairs",
+        "start"
+      ]
+    },
+    {
+      "name": "metals_benchmark_history_get",
+      "description": "Get historical benchmark prices for requested metals",
+      "method": "GET",
+      "path": "/api/v1/Metals/benchmark/history",
+      "params": {
+        "metals": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of metals"
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "start date of time period. format is yyyy-mm-dd"
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "end date of time period. format is yyyy-mm-dd . Default is current date."
+        },
+        "interval": {
+          "type": "string",
+          "in": "query",
+          "description": "aggregation interval. Composed of an optional integer value (which defaults to 1 when not specified),"
+        },
+        "historicalfx": {
+          "type": "boolean",
+          "in": "query",
+          "description": "if true use historical currency rates otherwise current currency rates. Defaults to true."
+        },
+        "currency": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of conversion currencies, defaults to USD"
+        },
+        "unitofmeasure": {
+          "type": "string",
+          "in": "query",
+          "description": "unit of meaure, defaults to troy ounces. allowed values are:"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      },
+      "required": [
+        "metals",
+        "start"
+      ]
+    },
+    {
+      "name": "currencies_supported_currencies_history_get",
+      "description": "Get list of currency pairs supported by the history endpoint",
+      "method": "GET",
+      "path": "/api/v1/Currencies/history/supported",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      }
+    },
+    {
+      "name": "metals_benchmark_summary_get",
+      "description": "Get latest Benchmark prices for requested metals",
+      "method": "GET",
+      "path": "/api/v1/Metals/benchmark/summary",
+      "params": {
+        "metals": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of metals"
+        },
+        "currency": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of conversion currencies, defaults to USD"
+        },
+        "unitofmeasure": {
+          "type": "string",
+          "in": "query",
+          "description": "unit of meaure, defaults to troy ounces. allowed values are:"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      },
+      "required": [
+        "metals"
+      ]
+    },
+    {
+      "name": "currencies_rate_get",
+      "description": "Get latest mid rate for requested currency pairs",
+      "method": "GET",
+      "path": "/api/v1/Currencies/rate",
+      "params": {
+        "pairs": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of currency pairs. For example: USD/CAD,USD/EUR,USD/AUD"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      },
+      "required": [
+        "pairs"
+      ]
+    },
+    {
+      "name": "metals_benchmark_supported_metals_get",
+      "description": "Get list of symbols supported by the benchmark endpoints",
+      "method": "GET",
+      "path": "/api/v1/Metals/benchmark/supported",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      }
+    },
+    {
+      "name": "currencies_supported_currencies_rate_get",
+      "description": "Get list of currencies supported by the rate endpoint",
+      "method": "GET",
+      "path": "/api/v1/Currencies/rate/supported",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      }
+    },
+    {
+      "name": "metals_spot_history_get",
+      "description": "Get historical Spot prices for requested metals",
+      "method": "GET",
+      "path": "/api/v1/Metals/spot/history",
+      "params": {
+        "metals": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of metals"
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "start date of time period. format is yyyy-mm-dd"
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "end date of time period. format is yyyy-mm-dd . Default is current date."
+        },
+        "interval": {
+          "type": "string",
+          "in": "query",
+          "description": "aggregation interval. Composed of an optional integer value (which defaults to 1 when not specified),"
+        },
+        "historicalfx": {
+          "type": "boolean",
+          "in": "query",
+          "description": "if true use historical currency rates otherwise current currency rates. Defaults to true."
+        },
+        "currency": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of conversion currencies, defaults to USD"
+        },
+        "unitofmeasure": {
+          "type": "string",
+          "in": "query",
+          "description": "unit of meaure, defaults to troy ounces. allowed values are:"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      },
+      "required": [
+        "metals",
+        "start"
+      ]
+    },
+    {
+      "name": "currencies_summary_get",
+      "description": "Get latest Summary for requested currency pairs",
+      "method": "GET",
+      "path": "/api/v1/Currencies/summary",
+      "params": {
+        "pairs": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of currency pairs. For example: USD/CAD,USD/EUR,USD/AUD"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      },
+      "required": [
+        "pairs"
+      ]
+    },
+    {
+      "name": "metals_spot_historical_performance_get",
+      "description": "Get Historical Performance for requested metals",
+      "method": "GET",
+      "path": "/api/v1/Metals/spot/performance",
+      "params": {
+        "metals": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of metals"
+        },
+        "currency": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of conversion currencies, defaults to USD"
+        },
+        "unitofmeasure": {
+          "type": "string",
+          "in": "query",
+          "description": "unit of meaure, defaults to troy ounces. allowed values are:"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      },
+      "required": [
+        "metals"
+      ]
+    },
+    {
+      "name": "currencies_supported_currencies_summary_get",
+      "description": "Get list of currency pairs supported by the Summary endpoint",
+      "method": "GET",
+      "path": "/api/v1/Currencies/summary/supported",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        }
+      }
+    },
+    {
+      "name": "metals_spot_annual_historical_performance_get",
+      "description": "Get Historical Annual Performance for requested metals",
+      "method": "GET",
+      "path": "/api/v1/Metals/spot/performance/annual",
+      "params": {
+        "metals": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of metals"
+        },
+        "currency": {
+          "type": "string",
+          "in": "query",
+          "description": "comma separated list of conversion currencies, defaults to USD"
+        },
+        "unitofmeasure": {
+          "type": "string",
+          "in": "query",
+          "description": "unit of meaure, defaults to troy ounces. allowed values are:"
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "to override content negotiation specify a value of json or xml"
+        },
+        "years": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of years of history to return. Defaults to 10."
+        }
+      },
+      "required": [
+        "metals"
+      ]
+    }
+  ]
+}

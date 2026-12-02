@@ -1,0 +1,396 @@
+{
+  "id": "sms77",
+  "name": "Sms77.io",
+  "version": "0.1.0",
+  "category": "telecom",
+  "base_url": "https://gateway.sms77.io/api",
+  "docs": "https://sms77.io/en/docs/gateway/http-api",
+  "use_case": "sms77.io Swagger API.",
+  "domain": "sms77.io",
+  "aliases": [
+    "telecom",
+    "sms77"
+  ],
+  "key_guide": {
+    "url": "https://sms77.io/en/docs/gateway/http-api",
+    "steps": [
+      "Sign in to Sms77.io and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "analytics"
+  },
+  "connect_prompt": "Connect Sms77.io to Even: call connect_begin(\"sms77\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SMS77_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "analytics",
+      "description": "GET /analytics (GET /analytics)",
+      "method": "GET",
+      "path": "/analytics",
+      "params": {
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date of the statistics in the format YYYY-MM-DD. By default, the date of 30 days ago is set."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End date of the statistics in the format YYYY-MM-DD. By default, the current day."
+        },
+        "label": {
+          "type": "string",
+          "in": "query",
+          "description": "Shows only data of a specific label."
+        },
+        "subaccounts": {
+          "type": "string",
+          "in": "query",
+          "description": "Receive the data only for the main account, all your (sub-)accounts or only for specific subaccounts."
+        },
+        "group_by": {
+          "type": "string",
+          "in": "query",
+          "description": "Defines the grouping of the data."
+        }
+      }
+    },
+    {
+      "name": "balance",
+      "description": "GET /balance (GET /balance)",
+      "method": "GET",
+      "path": "/balance",
+      "params": {}
+    },
+    {
+      "name": "contacts_get",
+      "description": "GET /contacts (GET /contacts)",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "action": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the action to execute."
+        },
+        "json": {
+          "type": "number",
+          "in": "query",
+          "description": "Defines whether to return the response as JSON or CSV separated by semicolon."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    {
+      "name": "hooks_get",
+      "description": "GET /hooks (GET /hooks)",
+      "method": "GET",
+      "path": "/hooks",
+      "params": {
+        "action": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the action to execute."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    {
+      "name": "lookup",
+      "description": "POST /lookup (POST /lookup)",
+      "method": "POST",
+      "path": "/lookup",
+      "params": {
+        "type": {
+          "type": "string",
+          "in": "query",
+          "description": "Allowed values are \"cnam\", \"format\", \"hlr\" and \"mnp\"."
+        },
+        "number": {
+          "type": "array",
+          "in": "query",
+          "description": "The phone number to look up."
+        },
+        "json": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines whether the response shall be returned in JSON format. Does not work with type \"format\"."
+        }
+      },
+      "required": [
+        "type",
+        "number"
+      ]
+    },
+    {
+      "name": "pricing",
+      "description": "GET /pricing (GET /pricing)",
+      "method": "GET",
+      "path": "/pricing",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "The countries ISO code to get pricings for. Allowed values are de, fr, at. Omit to show pricings for all channels."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the response format. Allowed values are json and csv. The default value is json."
+        }
+      }
+    },
+    {
+      "name": "sms",
+      "description": "POST /sms (POST /sms)",
+      "method": "POST",
+      "path": "/sms",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "The actual text message to send."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "The recipient number or group name."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Set a custom sender name."
+        },
+        "foreign_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Identifier to return in callbacks."
+        },
+        "label": {
+          "type": "string",
+          "in": "query",
+          "description": "A custom label."
+        },
+        "udh": {
+          "type": "string",
+          "in": "query",
+          "description": "A custom User Data Header."
+        },
+        "delay": {
+          "type": "string",
+          "in": "query",
+          "description": "Date/Time for delayed dispatch."
+        },
+        "debug": {
+          "type": "number",
+          "in": "query",
+          "description": "Disable message sending."
+        },
+        "no_reload": {
+          "type": "number",
+          "in": "query",
+          "description": "Enable sending of duplicated messages within 180 seconds."
+        },
+        "unicode": {
+          "type": "number",
+          "in": "query",
+          "description": "Force unicode encoding. Reduces sms length to 70 chars."
+        },
+        "flash": {
+          "type": "number",
+          "in": "query",
+          "description": "Send as flash."
+        },
+        "utf8": {
+          "type": "number",
+          "in": "query",
+          "description": "Force UTF8 encoding."
+        },
+        "details": {
+          "type": "number",
+          "in": "query",
+          "description": "Attach message details to response."
+        },
+        "return_msg_id": {
+          "type": "number",
+          "in": "query",
+          "description": "Attach message ID to second row in a text response."
+        },
+        "json": {
+          "type": "number",
+          "in": "query",
+          "description": "Return a detailed JSON response."
+        },
+        "performance_tracking": {
+          "type": "number",
+          "in": "query",
+          "description": "Enable performance tracking for found URLs."
+        }
+      },
+      "required": [
+        "text",
+        "to"
+      ]
+    },
+    {
+      "name": "status",
+      "description": "GET /status (GET /status)",
+      "method": "GET",
+      "path": "/status",
+      "params": {
+        "msg_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The ID from the SMS."
+        }
+      },
+      "required": [
+        "msg_id"
+      ]
+    },
+    {
+      "name": "validate_for_voice",
+      "description": "POST /validateforvoice (POST /validate_for_voice)",
+      "method": "POST",
+      "path": "/validate_for_voice",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the recipient. Can only be a number, not a contact from your address book."
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "The callback URL which gets queried right after validation."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "voice",
+      "description": "POST /voice (POST /voice)",
+      "method": "POST",
+      "path": "/voice",
+      "params": {
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the receiver. Must be a valid phone number or contact from the address book."
+        },
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "The text to convert to a voice message. Accepts valid XML too."
+        },
+        "xml": {
+          "type": "number",
+          "in": "query",
+          "description": "Decides whether the parameter \"text\" is plain text or XML. The default value is 0."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Sets the sender. Must be a verified sender. Use an inbound number of yours or one of ours."
+        }
+      },
+      "required": [
+        "to",
+        "text"
+      ]
+    },
+    {
+      "name": "contacts_post",
+      "description": "POST /contacts (POST /contacts)",
+      "method": "POST",
+      "path": "/contacts",
+      "params": {
+        "action": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the action to execute."
+        },
+        "json": {
+          "type": "number",
+          "in": "query",
+          "description": "Defines whether to return the response as JSON or CSV separated by semicolon."
+        },
+        "id": {
+          "type": "string",
+          "in": "query",
+          "description": "The contact ID for editing/deletion."
+        },
+        "nick": {
+          "type": "string",
+          "in": "query",
+          "description": "The contacts name."
+        },
+        "empfaenger": {
+          "type": "string",
+          "in": "query",
+          "description": "The contacts phone number."
+        },
+        "email": {
+          "type": "string",
+          "in": "query",
+          "description": "The contacts email address."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    },
+    {
+      "name": "hooks_post",
+      "description": "POST /hooks (POST /hooks)",
+      "method": "POST",
+      "path": "/hooks",
+      "params": {
+        "action": {
+          "type": "string",
+          "in": "query",
+          "description": "Determines the action to execute."
+        },
+        "id": {
+          "type": "integer",
+          "in": "query",
+          "description": "The Webhook ID you wish to unsubscribe."
+        },
+        "target_url": {
+          "type": "string",
+          "in": "query",
+          "description": "Target URL of your Webhook."
+        },
+        "event_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of event for which you would like to receive a webhook."
+        },
+        "request_method": {
+          "type": "string",
+          "in": "query",
+          "description": "Request method in which you want to receive the webhook."
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  ]
+}

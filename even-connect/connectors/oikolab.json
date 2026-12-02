@@ -1,0 +1,161 @@
+{
+  "id": "oikolab",
+  "name": "Oikolab",
+  "version": "0.1.0",
+  "category": "weather",
+  "base_url": "https://api.oikolab.com",
+  "docs": "https://docs.oikolab.com/references/",
+  "use_case": "Fetch historical and forecast weather series, air quality forecasts, EnergyPlus weather files and dataset coverage for any location.",
+  "domain": "oikolab.com",
+  "aliases": [
+    "weather history",
+    "weather forecast",
+    "historical weather",
+    "air quality",
+    "climate data"
+  ],
+  "key_guide": {
+    "url": "https://docs.oikolab.com/authentication/",
+    "steps": [
+      "Open the Oikolab authentication page at docs.oikolab.com/authentication.",
+      "Get your API key from your Oikolab account.",
+      "Copy the key. It is sent in the api-key request header."
+    ]
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect Oikolab to Even: call connect_begin(\"oikolab\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OIKOLAB_API_KEY",
+    "in": "header",
+    "header": "api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get historical or forecast weather data for a location over a date range.",
+      "method": "GET",
+      "path": "/weather",
+      "params": {
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "Address, city name or zipcode. Used if lat and lon are not given."
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude, used when location is not provided."
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude, used when location is not provided."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD, UTC. Default is 3 days ago."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End date, YYYY-MM-DD, UTC. Default is 7 days ahead."
+        },
+        "freq": {
+          "type": "string",
+          "in": "query",
+          "description": "H (hourly, default), D (daily) or M (monthly)."
+        },
+        "param": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated weather parameters such as temperature, total_precipitation, wind_speed."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json (default), csv or netcdf."
+        }
+      }
+    },
+    {
+      "name": "get_air_quality",
+      "description": "Get air quality forecast data (CO, NO2, O3, PM10, PM25, SO2) for a location.",
+      "method": "GET",
+      "path": "/airquality",
+      "params": {
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "City name or zipcode."
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude, up to 100 values."
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude, up to 100 values."
+        },
+        "param": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated pollutants, for example PM25,O3."
+        }
+      }
+    },
+    {
+      "name": "get_epw_file",
+      "description": "Get an EnergyPlus Weather (EPW) file for a location, as a TMY or an AMY year.",
+      "method": "GET",
+      "path": "/epw",
+      "params": {
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "City name or zipcode."
+        },
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude, used if location is not provided."
+        },
+        "lon": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude, used if location is not provided."
+        },
+        "year": {
+          "type": "integer",
+          "in": "query",
+          "description": "Year for an AMY file. Omit for a TMY file."
+        },
+        "start_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date, YYYY-MM-DD. Defines a one-year range."
+        }
+      }
+    },
+    {
+      "name": "list_datasets",
+      "description": "List available Oikolab datasets and their date ranges.",
+      "method": "GET",
+      "path": "/datasets",
+      "params": {}
+    },
+    {
+      "name": "get_account",
+      "description": "Get the current account API usage.",
+      "method": "GET",
+      "path": "/account",
+      "params": {}
+    }
+  ]
+}

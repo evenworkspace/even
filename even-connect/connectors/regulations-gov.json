@@ -1,0 +1,109 @@
+{
+  "id": "regulations-gov",
+  "name": "Regulations.gov",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://api.regulations.gov/v4",
+  "docs": "https://open.gsa.gov/api/regulationsgov/",
+  "use_case": "Search US federal rulemaking dockets, documents and public comments, and fetch details for one docket or document.",
+  "domain": "regulations.gov",
+  "aliases": [
+    "federal rulemaking",
+    "public comments",
+    "dockets",
+    "regulations",
+    "government rules"
+  ],
+  "key_guide": {
+    "url": "https://open.gsa.gov/api/regulationsgov/",
+    "steps": [
+      "Open the Regulations.gov API page and register for an API key.",
+      "Copy the API key from the registration confirmation.",
+      "Keep the key private. It is sent in the X-Api-Key header."
+    ]
+  },
+  "verify": {
+    "tool": "search_dockets"
+  },
+  "connect_prompt": "Connect Regulations.gov to Even: call connect_begin(\"regulations-gov\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REGULATIONS_GOV_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_documents",
+      "description": "Search federal rulemaking documents by search term.",
+      "method": "GET",
+      "path": "/documents",
+      "params": {
+        "filter[searchTerm]": {
+          "type": "string",
+          "in": "query",
+          "description": "Term to search document titles and text for."
+        }
+      }
+    },
+    {
+      "name": "get_document",
+      "description": "Get the details of one rulemaking document by its ID.",
+      "method": "GET",
+      "path": "/documents/{documentId}",
+      "params": {
+        "documentId": {
+          "type": "string",
+          "in": "path",
+          "description": "Document ID."
+        }
+      },
+      "required": [
+        "documentId"
+      ]
+    },
+    {
+      "name": "search_dockets",
+      "description": "Search federal rulemaking dockets by search term.",
+      "method": "GET",
+      "path": "/dockets",
+      "params": {
+        "filter[searchTerm]": {
+          "type": "string",
+          "in": "query",
+          "description": "Term to search docket titles for."
+        }
+      }
+    },
+    {
+      "name": "get_docket",
+      "description": "Get the details of one rulemaking docket by its ID.",
+      "method": "GET",
+      "path": "/dockets/{docketId}",
+      "params": {
+        "docketId": {
+          "type": "string",
+          "in": "path",
+          "description": "Docket ID."
+        }
+      },
+      "required": [
+        "docketId"
+      ]
+    },
+    {
+      "name": "search_comments",
+      "description": "Search public comments submitted on rulemaking documents.",
+      "method": "GET",
+      "path": "/comments",
+      "params": {
+        "filter[searchTerm]": {
+          "type": "string",
+          "in": "query",
+          "description": "Term to search comment text for."
+        }
+      }
+    }
+  ]
+}

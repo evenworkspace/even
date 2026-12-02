@@ -1,0 +1,104 @@
+{
+  "id": "fungenerators",
+  "name": "Fun Generators Barcode",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api.fungenerators.com",
+  "docs": "https://fungenerators.com/yaml",
+  "use_case": "Generate Barcode images for a given barcode number.",
+  "domain": "fungenerators.com",
+  "aliases": [
+    "text",
+    "barcode",
+    "fungenerators"
+  ],
+  "key_guide": {
+    "url": "https://fungenerators.com/yaml",
+    "steps": [
+      "Sign in to Fun Generators Barcode and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_barcode_decode_types"
+  },
+  "connect_prompt": "Connect Fun Generators Barcode to Even: call connect_begin(\"fungenerators\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FUNGENERATORS_API_KEY",
+    "in": "header",
+    "header": "X-Fungenerators-Api-Secret",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_barcode_encode",
+      "description": "Get a Bar Code image for the given barcode number",
+      "method": "GET",
+      "path": "/barcode/encode",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "query",
+          "description": "Barcode number"
+        },
+        "barcodeformat": {
+          "type": "string",
+          "in": "query",
+          "description": "Barcode format default C39. Valid values are the keys to those returned from /barcode/encode/types."
+        },
+        "outputformat": {
+          "type": "string",
+          "in": "query",
+          "description": "Output image format. Must be one of png/html/jpg/svg"
+        },
+        "widthfactor": {
+          "type": "integer",
+          "in": "query",
+          "description": "Width factor of the image"
+        },
+        "totalheight": {
+          "type": "integer",
+          "in": "query",
+          "description": "Total height of the image"
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "get_barcode_decode_types",
+      "description": "Get the supported barcode types for the decoding process.",
+      "method": "GET",
+      "path": "/barcode/decode/types",
+      "params": {}
+    },
+    {
+      "name": "get_barcode_encode_types",
+      "description": "Get the supported barcode types for encoding / image generation.",
+      "method": "GET",
+      "path": "/barcode/encode/types",
+      "params": {}
+    },
+    {
+      "name": "post_barcode_decode",
+      "description": "Decode a Barcode image and return the cotents if successful",
+      "method": "POST",
+      "path": "/barcode/decode",
+      "body": "form",
+      "params": {
+        "barimage": {
+          "type": "string",
+          "in": "body",
+          "description": "Barcode image to decode and get the content value"
+        }
+      },
+      "required": [
+        "barimage"
+      ]
+    }
+  ]
+}

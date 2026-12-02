@@ -1,0 +1,128 @@
+{
+  "id": "vidsmaller",
+  "name": "VidSmaller",
+  "version": "0.1.0",
+  "category": "Video",
+  "base_url": "https://vidsmaller.com",
+  "docs": "https://vidsmaller.com/api-docs",
+  "use_case": "Compress videos to an exact target file size by creating async compression jobs, checking their status, and reading per-platform limits.",
+  "domain": "vidsmaller.com",
+  "aliases": [
+    "video compression",
+    "compress video",
+    "video size",
+    "file size",
+    "transcode"
+  ],
+  "key_guide": {
+    "url": "https://vidsmaller.com/api-docs",
+    "steps": [
+      "Open the API Keys dashboard from the VidSmaller API docs.",
+      "Create a new API key.",
+      "Copy the full key when it appears. It cannot be shown again.",
+      "Send it in the Authorization header as Bearer followed by the key."
+    ]
+  },
+  "verify": {
+    "tool": "list_platform_limits"
+  },
+  "connect_prompt": "Connect VidSmaller to Even: call connect_begin(\"vidsmaller\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VIDSMALLER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_platform_limits",
+      "description": "List per-platform video size and format limits.",
+      "method": "GET",
+      "path": "/api/v1/platforms",
+      "params": {}
+    },
+    {
+      "name": "create_compression_job",
+      "description": "Start an async job that compresses a video to a target file size in MB.",
+      "method": "POST",
+      "path": "/api/v1/video/jobs",
+      "body": "json",
+      "params": {
+        "source_url": {
+          "type": "string",
+          "in": "body",
+          "description": "HTTPS URL of the source video. Use this or upload_token."
+        },
+        "upload_token": {
+          "type": "string",
+          "in": "body",
+          "description": "Token from an upload. Use this or source_url."
+        },
+        "target_size_mb": {
+          "type": "number",
+          "in": "body",
+          "description": "Target file size in MB."
+        },
+        "max_resolution": {
+          "type": "string",
+          "in": "body",
+          "description": "Maximum output resolution."
+        },
+        "output_format": {
+          "type": "string",
+          "in": "body",
+          "description": "Output container format."
+        },
+        "webhook_url": {
+          "type": "string",
+          "in": "body",
+          "description": "HTTPS URL to call when the job finishes."
+        }
+      },
+      "required": [
+        "target_size_mb"
+      ]
+    },
+    {
+      "name": "get_job_status",
+      "description": "Get the status of a compression job by its job id.",
+      "method": "GET",
+      "path": "/api/v1/video/jobs/{job_id}",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id returned when the job was created."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "create_upload_url",
+      "description": "Request a signed upload URL for a video file to compress.",
+      "method": "POST",
+      "path": "/api/v1/video/uploads",
+      "body": "json",
+      "params": {
+        "filename": {
+          "type": "string",
+          "in": "body",
+          "description": "File name of the video."
+        },
+        "file_size": {
+          "type": "integer",
+          "in": "body",
+          "description": "File size in bytes."
+        },
+        "content_type": {
+          "type": "string",
+          "in": "body",
+          "description": "MIME type of the video."
+        }
+      }
+    }
+  ]
+}

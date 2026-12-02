@@ -1,0 +1,197 @@
+{
+  "id": "smart-me",
+  "name": "Smart-me",
+  "version": "0.1.0",
+  "category": "iot",
+  "base_url": "https://smart-me.com:443",
+  "docs": "https://smart-me.com/swagger/docs/v1",
+  "use_case": "With the smart-me REST API you get Access to all your devices in the smart-me Cloud and you can add your own devices.",
+  "domain": "smart-me.com",
+  "aliases": [
+    "iot",
+    "smart",
+    "smart-me"
+  ],
+  "key_guide": {
+    "url": "https://smart-me.com/swagger/docs/v1",
+    "steps": [
+      "Sign in to Smart-me and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "account_login"
+  },
+  "connect_prompt": "Connect Smart-me to Even: call connect_begin(\"smart-me\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "SMART_ME_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "access_token_put",
+      "description": "Creates a Access Token to write on a Card (e.g. NFC)",
+      "method": "PUT",
+      "path": "/api/AccessToken",
+      "body": "json",
+      "params": {
+        "CardId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The ID of the Card"
+        },
+        "UserId": {
+          "type": "integer",
+          "in": "body",
+          "description": "The ID of the User. The credentials provided must have permission to edit the user."
+        }
+      }
+    },
+    {
+      "name": "account_login",
+      "description": "GET /api/Account/login (GET /api/Account/login)",
+      "method": "GET",
+      "path": "/api/Account/login",
+      "params": {}
+    },
+    {
+      "name": "actions_get",
+      "description": "Gets all available Actions of a Device",
+      "method": "GET",
+      "path": "/api/Actions/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the device"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "additional_device_information_get",
+      "description": "Gets the additional information (e.g. Firmware Version) about a device.",
+      "method": "GET",
+      "path": "/api/AdditionalDeviceInformation/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the device"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "custom_device_get",
+      "description": "Gets all Custom Devices (GET /api/CustomDevice)",
+      "method": "GET",
+      "path": "/api/CustomDevice",
+      "params": {}
+    },
+    {
+      "name": "device_by_serial_get",
+      "description": "Gets a Device by it's Serial Number. The Serial is the part before the \"-\".",
+      "method": "GET",
+      "path": "/api/DeviceBySerial",
+      "params": {
+        "serial": {
+          "type": "integer",
+          "in": "query",
+          "description": "The Serial Number of the device"
+        }
+      },
+      "required": [
+        "serial"
+      ]
+    },
+    {
+      "name": "devices_get",
+      "description": "Gets all Devices (GET /api/Devices)",
+      "method": "GET",
+      "path": "/api/Devices",
+      "params": {}
+    },
+    {
+      "name": "devices_by_energy_get",
+      "description": "Gets all Devices for an Energy Type",
+      "method": "GET",
+      "path": "/api/DevicesByEnergy",
+      "params": {
+        "meterEnergyType": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "meterEnergyType"
+      ]
+    },
+    {
+      "name": "devices_by_sub_type_get",
+      "description": "Gets all Devices by it's Sub Type (e.g. E-Charging Station)",
+      "method": "GET",
+      "path": "/api/DevicesBySubType",
+      "params": {
+        "meterSubType": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "meterSubType"
+      ]
+    },
+    {
+      "name": "fast_send_device_values_get",
+      "description": "Force a device to send the data every second (if supported). This for about 30s.",
+      "method": "GET",
+      "path": "/api/FastSendDeviceValues/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "folder_get",
+      "description": "Gets the Values for a folder or a meter",
+      "method": "GET",
+      "path": "/api/Folder/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "folder_menu_get",
+      "description": "Gets the folder menu items (each item might contain child items)",
+      "method": "GET",
+      "path": "/api/FolderMenu",
+      "params": {
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "(optional) Filter for the folders and meters:"
+        }
+      }
+    }
+  ]
+}

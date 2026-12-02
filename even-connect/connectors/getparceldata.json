@@ -1,0 +1,128 @@
+{
+  "id": "getparceldata",
+  "name": "GetParcelData",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.getparceldata.com",
+  "docs": "https://getparceldata.com/api",
+  "use_case": "Look up US parcel boundaries, owners and assessor values by APN, point, radius or bounding polygon.",
+  "domain": "getparceldata.com",
+  "aliases": [
+    "parcels",
+    "property records",
+    "apn",
+    "land ownership",
+    "assessor"
+  ],
+  "key_guide": {
+    "url": "https://getparceldata.com/api/free-key",
+    "steps": [
+      "Open getparceldata.com/api/free-key. A free key comes with 100 credits and needs no card.",
+      "Copy the key from the page or the email that follows.",
+      "Send it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "Bearer key from GetParcelData"
+  },
+  "connect_prompt": "Connect GetParcelData to Even: call connect_begin(\"getparceldata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GETPARCELDATA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_parcels_by_apn",
+      "description": "Get US parcels by assessor parcel number (APN), with state and county.",
+      "method": "GET",
+      "path": "/v1/parcels/apn",
+      "params": {
+        "apn": {
+          "type": "string",
+          "in": "query",
+          "description": "Assessor parcel number."
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "State code or name."
+        },
+        "county": {
+          "type": "string",
+          "in": "query",
+          "description": "County name."
+        }
+      },
+      "required": [
+        "apn"
+      ]
+    },
+    {
+      "name": "get_parcel_at_point",
+      "description": "Get the US parcel that contains a latitude and longitude point.",
+      "method": "GET",
+      "path": "/v1/parcels/point",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude."
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ]
+    },
+    {
+      "name": "get_parcels_in_radius",
+      "description": "Get US parcels within a radius of a point, up to 5,000 metres. Costs 3 credits per call.",
+      "method": "GET",
+      "path": "/v1/parcels/radius",
+      "params": {
+        "lat": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude of the centre point."
+        },
+        "lng": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude of the centre point."
+        },
+        "radius": {
+          "type": "number",
+          "in": "query",
+          "description": "Radius in metres, up to 5000."
+        }
+      },
+      "required": [
+        "lat",
+        "lng",
+        "radius"
+      ]
+    },
+    {
+      "name": "get_parcels_in_polygon",
+      "description": "Get US parcels inside a WKT bounding box of up to 25 square km. Costs 3 credits per call.",
+      "method": "GET",
+      "path": "/v1/parcels/polygon",
+      "params": {
+        "wkt": {
+          "type": "string",
+          "in": "query",
+          "description": "Well-known text polygon, bounding box up to 25 km2."
+        }
+      },
+      "required": [
+        "wkt"
+      ]
+    }
+  ]
+}

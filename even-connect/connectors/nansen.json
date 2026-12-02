@@ -1,0 +1,148 @@
+{
+  "id": "nansen",
+  "name": "Nansen",
+  "version": "0.1.0",
+  "category": "cryptocurrency",
+  "base_url": "https://api.nansen.ai/api/v1",
+  "docs": "https://docs.nansen.ai/api/overview",
+  "use_case": "Query labeled wallets and Smart Money token netflows, look up a wallet's current token balances, and read point-in-time token metrics across chains.",
+  "domain": "nansen.com",
+  "aliases": [
+    "crypto",
+    "smart money",
+    "wallets",
+    "onchain",
+    "blockchain analytics"
+  ],
+  "key_guide": {
+    "url": "https://app.nansen.ai/auth/agent-setup",
+    "steps": [
+      "Log in to your Nansen account at app.nansen.ai.",
+      "Open the agent setup page and generate a new API key.",
+      "Manage the key's permissions and limits at app.nansen.ai/api.",
+      "Copy the key and paste it when Even asks for it."
+    ],
+    "key_hint": "Nansen API key sent in the apikey header"
+  },
+  "connect_prompt": "Connect Nansen to Even: call connect_begin(\"nansen\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "NANSEN_API_KEY",
+    "in": "header",
+    "header": "apikey",
+    "format": "{secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "smart_money_netflow",
+      "description": "Net flow of tokens bought and sold by Smart Money wallets over fixed 1h, 24h, 7d and 30d windows.",
+      "method": "POST",
+      "path": "/smart-money/netflow",
+      "body": "json",
+      "params": {
+        "chains": {
+          "type": "array",
+          "in": "body",
+          "description": "Chains to include, e.g. [\"ethereum\"], [\"solana\"] or [\"all\"]."
+        },
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Optional filters: smart money labels, token_address, include_stablecoins, include_native_tokens, token_sector, trader_count, token_age_days, market_cap_usd."
+        },
+        "pagination": {
+          "type": "object",
+          "in": "body",
+          "description": "Object with page (default 1) and per_page (1 to 1000, default 10)."
+        },
+        "order_by": {
+          "type": "array",
+          "in": "body",
+          "description": "Sort items of the form {\"field\": \"net_flow_7d_usd\", \"direction\": \"DESC\"}."
+        }
+      },
+      "required": [
+        "chains"
+      ]
+    },
+    {
+      "name": "get_wallet_current_balances",
+      "description": "Current token balances of a wallet address or a named entity, with USD value and optional filters.",
+      "method": "POST",
+      "path": "/profiler/address/current-balance",
+      "body": "json",
+      "params": {
+        "chain": {
+          "type": "string",
+          "in": "body",
+          "description": "Blockchain, e.g. ethereum, solana, base, bitcoin, tron, or all."
+        },
+        "address": {
+          "type": "string",
+          "in": "body",
+          "description": "Wallet address to inspect."
+        },
+        "entity_name": {
+          "type": "string",
+          "in": "body",
+          "description": "Entity name to inspect instead of an address."
+        },
+        "hide_spam_token": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Remove suspicious tokens from the list. Defaults to true."
+        },
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Ranges for value_usd, price_usd and token_amount, plus token_symbol, token_address and token_name filters."
+        },
+        "pagination": {
+          "type": "object",
+          "in": "body",
+          "description": "Object with page (default 1) and per_page (1 to 1000, default 10)."
+        },
+        "order_by": {
+          "type": "array",
+          "in": "body",
+          "description": "Sort items with field value_usd or token_symbol and direction ASC or DESC."
+        }
+      },
+      "required": [
+        "chain"
+      ]
+    },
+    {
+      "name": "get_token_information",
+      "description": "Current point-in-time market and holder statistics for one token on a given chain over a chosen timeframe.",
+      "method": "POST",
+      "path": "/tgm/token-information",
+      "body": "json",
+      "params": {
+        "chain": {
+          "type": "string",
+          "in": "body",
+          "description": "Blockchain, e.g. ethereum, solana, base, hyperliquid."
+        },
+        "token_address": {
+          "type": "string",
+          "in": "body",
+          "description": "Token contract address."
+        },
+        "timeframe": {
+          "type": "string",
+          "in": "body",
+          "description": "One of 5m, 1h, 6h, 12h, 1d or 7d."
+        }
+      },
+      "required": [
+        "chain",
+        "token_address",
+        "timeframe"
+      ]
+    }
+  ]
+}

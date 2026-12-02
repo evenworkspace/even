@@ -1,0 +1,78 @@
+{
+  "id": "codesearch",
+  "name": "Debian Code Search",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://codesearch.debian.net/api/v1",
+  "docs": "https://codesearch.debian.net/apikeys/",
+  "use_case": "OpenAPI for https://codesearch.debian.net/",
+  "domain": "codesearch.debian.net",
+  "aliases": [
+    "developer tools",
+    "debian",
+    "code",
+    "search",
+    "codesearch"
+  ],
+  "key_guide": {
+    "url": "https://codesearch.debian.net/apikeys/",
+    "steps": [
+      "Sign in to Debian Code Search and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "connect_prompt": "Connect Debian Code Search to Even: call connect_begin(\"codesearch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CODESEARCH_API_KEY",
+    "in": "header",
+    "header": "x-dcs-apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Searches through source code",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query, for example who knows... (literal) or who knows\\.\\.\\. (regular expression). See https://codesearch.debian.net/faq for more details about w"
+        },
+        "match_mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Whether the query is to be interpreted as a literal (literal) instead of as an RE2 regular expression (regexp). Literal searches are faster and do not requi"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "searchperpackage",
+      "description": "Like /search, but aggregates per package",
+      "method": "GET",
+      "path": "/searchperpackage",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query, for example who knows... (literal) or who knows\\.\\.\\. (regular expression). See https://codesearch.debian.net/faq for more details about w"
+        },
+        "match_mode": {
+          "type": "string",
+          "in": "query",
+          "description": "Whether the query is to be interpreted as a literal (literal) instead of as an RE2 regular expression (regexp). Literal searches are faster and do not requi"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

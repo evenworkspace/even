@@ -1,0 +1,110 @@
+{
+  "id": "haveibeenpwned",
+  "name": "HaveIBeenPwned",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://haveibeenpwned.com/api/v3",
+  "docs": "https://haveibeenpwned.com/API/v3",
+  "use_case": "Check whether an email address appears in known data breaches or pastes, list breaches and data classes, and check subscription status.",
+  "domain": "haveibeenpwned.com",
+  "aliases": [
+    "breach",
+    "pwned",
+    "data leak",
+    "email breach",
+    "password exposure"
+  ],
+  "key_guide": {
+    "url": "https://haveibeenpwned.com/API/Key",
+    "steps": [
+      "Open haveibeenpwned.com/API/Key.",
+      "Choose a plan and complete the purchase. Pricing is at haveibeenpwned.com/Subscription.",
+      "Copy the 32 character hexadecimal API key from your account.",
+      "Paste the key into Even when connecting HaveIBeenPwned."
+    ],
+    "key_hint": "32 character hexadecimal key"
+  },
+  "verify": {
+    "tool": "list_breaches"
+  },
+  "connect_prompt": "Connect HaveIBeenPwned to Even: call connect_begin(\"haveibeenpwned\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HAVEIBEENPWNED_API_KEY",
+    "in": "header",
+    "header": "hibp-api-key",
+    "format": "{secret}"
+  },
+  "headers": {
+    "User-Agent": "even-connect/0.1.0"
+  },
+  "tools": [
+    {
+      "name": "list_breaches",
+      "description": "List all breaches in the HIBP catalogue, optionally filtered by domain.",
+      "method": "GET",
+      "path": "/breaches",
+      "params": {
+        "Domain": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter breaches to those affecting this domain."
+        },
+        "IncludeUnverified": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include unverified breaches."
+        }
+      }
+    },
+    {
+      "name": "get_latest_breach",
+      "description": "Get the most recently added breach in the HIBP catalogue.",
+      "method": "GET",
+      "path": "/latestBreach"
+    },
+    {
+      "name": "breached_account",
+      "description": "Get all breaches an email address account appears in.",
+      "method": "GET",
+      "path": "/breachedAccount/{email}",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "path",
+          "description": "Email address to check."
+        },
+        "truncateResponse": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set false to return full breach details."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "paste_account",
+      "description": "Get the pastes an email address has appeared in.",
+      "method": "GET",
+      "path": "/pasteAccount/{email}",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "path",
+          "description": "Email address to check."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    {
+      "name": "subscription_status",
+      "description": "Get the status of the HIBP subscription attached to this API key.",
+      "method": "GET",
+      "path": "/subscription/status"
+    }
+  ]
+}

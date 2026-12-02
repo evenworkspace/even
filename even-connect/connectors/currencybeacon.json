@@ -1,0 +1,112 @@
+{
+  "id": "currencybeacon",
+  "name": "CurrencyBeacon",
+  "version": "0.1.0",
+  "category": "Currency Exchange",
+  "base_url": "https://api.currencybeacon.com",
+  "docs": "https://currencybeacon.com/",
+  "use_case": "Get real-time and historical currency exchange rates, convert amounts between currencies, and fetch end-of-day rates for a date.",
+  "domain": "currencybeacon.com",
+  "aliases": [
+    "exchange rates",
+    "currency conversion",
+    "forex",
+    "fx rates",
+    "currency"
+  ],
+  "key_guide": {
+    "url": "https://currencybeacon.com/",
+    "steps": [
+      "Open currencybeacon.com and sign up for the free plan. No credit card is needed.",
+      "Find your API key on your account dashboard after signing in.",
+      "Copy the key and keep it secret.",
+      "The key is sent as the api_key query parameter."
+    ],
+    "key_hint": "CurrencyBeacon API key (free plan includes 5,000 requests per month)"
+  },
+  "verify": {
+    "tool": "get_latest_rates"
+  },
+  "connect_prompt": "Connect CurrencyBeacon to Even: call connect_begin(\"currencybeacon\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURRENCYBEACON_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_latest_rates",
+      "description": "Get the latest exchange rates for a base currency, optionally limited to some target currencies.",
+      "method": "GET",
+      "path": "/v1/latest",
+      "params": {
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code, for example USD."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated target currency codes, for example EUR,GBP,CAD."
+        }
+      }
+    },
+    {
+      "name": "convert_currency",
+      "description": "Convert an amount from one currency to another at the latest rate.",
+      "method": "GET",
+      "path": "/v1/convert",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code, for example USD."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Target currency code, for example EUR."
+        },
+        "amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount to convert."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "amount"
+      ]
+    },
+    {
+      "name": "get_historical_rates",
+      "description": "Get end-of-day exchange rates for a base currency on a given date, back to 1996.",
+      "method": "GET",
+      "path": "/v1/historical",
+      "params": {
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code, for example USD."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated target currency codes."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    }
+  ]
+}

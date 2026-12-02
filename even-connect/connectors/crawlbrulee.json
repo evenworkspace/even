@@ -1,0 +1,164 @@
+{
+  "id": "crawlbrulee",
+  "name": "CrawlBrulee",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.crawlbrulee.com",
+  "docs": "https://crawlbrulee.com/docs",
+  "use_case": "Turn any URL into clean markdown, HTML, links, images, screenshots or PDFs for AI pipelines and data extraction.",
+  "domain": "crawlbrulee.com",
+  "aliases": [
+    "scraping",
+    "markdown",
+    "screenshots",
+    "crawler",
+    "web-scrape"
+  ],
+  "key_guide": {
+    "url": "https://dashboard.crawlbrulee.com/auth/register",
+    "steps": [
+      "Create a free account at the crawlbrulee dashboard.",
+      "Open the API keys section and create a new key.",
+      "Copy the token; it is shown only once."
+    ],
+    "key_hint": "cwbl_... (crawlbrulee API token)"
+  },
+  "verify": {
+    "tool": "whoami"
+  },
+  "connect_prompt": "Connect CrawlBrulee to Even: call connect_begin(\"crawlbrulee\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRAWLBRULEE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape",
+      "description": "Scrape a URL synchronously and return markdown, HTML, links, images, screenshots or a PDF.",
+      "method": "POST",
+      "path": "/api/scrape",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The URL to scrape."
+        },
+        "extract": {
+          "type": "object",
+          "in": "body",
+          "description": "Which formats to extract: markdown, cleaned_html, raw_html, links, images, screenshot, pdf, metadata."
+        },
+        "require_js": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Force a headless browser to render JavaScript before scraping."
+        },
+        "proxy": {
+          "type": "string",
+          "in": "body",
+          "description": "Proxy tier: basic, advanced, or auto."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "scrape_async",
+      "description": "Submit an asynchronous scrape job that runs in the background and returns a job id.",
+      "method": "POST",
+      "path": "/api/scrape/async",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The URL to scrape."
+        },
+        "extract": {
+          "type": "object",
+          "in": "body",
+          "description": "Which formats to extract, e.g. markdown, links, screenshot."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_scrape_status",
+      "description": "Check the status of an asynchronous scrape job by its job id.",
+      "method": "GET",
+      "path": "/api/scrape/status/{job_id}",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The asynchronous job id."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "get_scrape_result",
+      "description": "Fetch the result of a completed asynchronous scrape job by its job id.",
+      "method": "GET",
+      "path": "/api/scrape/result/{job_id}",
+      "params": {
+        "job_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The asynchronous job id."
+        }
+      },
+      "required": [
+        "job_id"
+      ]
+    },
+    {
+      "name": "map_site",
+      "description": "Build a link map of a website from its sitemaps and home page links.",
+      "method": "POST",
+      "path": "/api/map",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The website URL to map."
+        },
+        "sitemap_only": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Use sitemaps only, leaving out home page links."
+        },
+        "proxy": {
+          "type": "string",
+          "in": "body",
+          "description": "Proxy tier: basic, advanced, or auto."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Return the current billing cycle credit usage for the account.",
+      "method": "GET",
+      "path": "/api/usage"
+    },
+    {
+      "name": "whoami",
+      "description": "Return the organization name and details of the authenticated API token.",
+      "method": "GET",
+      "path": "/api/whoami"
+    }
+  ]
+}

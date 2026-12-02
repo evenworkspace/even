@@ -1,0 +1,113 @@
+{
+  "id": "short-io",
+  "name": "Short.io",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.short.io",
+  "docs": "https://developers.short.io/reference",
+  "use_case": "List short links and branded domains, and look up a link's details by id for click tracking and link management.",
+  "domain": "short.io",
+  "aliases": [
+    "short links",
+    "url shortener",
+    "branded links",
+    "link management"
+  ],
+  "key_guide": {
+    "url": "https://developers.short.io/docs/creating-an-api-key",
+    "steps": [
+      "In the Short.io Dashboard, go to Integrations and API.",
+      "Click 'Create API key'. Leave Public key disabled so the key stays secret.",
+      "Restrict the key's scope to a specific team or domain, then click Create.",
+      "Copy the key now. A secret key cannot be recovered later, but you can create a new one."
+    ],
+    "key_hint": "Secret API key from Integrations and API"
+  },
+  "verify": {
+    "tool": "list_domains"
+  },
+  "connect_prompt": "Connect Short.io to Even: call connect_begin(\"short-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHORT_IO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_domains",
+      "description": "List all short-link domains that belong to the current user.",
+      "method": "GET",
+      "path": "/api/domains",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of domains to return, 1 to 300 (default 100)."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset for paging (default 0)."
+        },
+        "pattern": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter domains by name pattern."
+        },
+        "teamId": {
+          "type": "number",
+          "in": "query",
+          "description": "Only show domains for this team id."
+        }
+      }
+    },
+    {
+      "name": "list_links",
+      "description": "List short links for one domain, with optional date range and folder filters.",
+      "method": "GET",
+      "path": "/api/links",
+      "params": {
+        "domain_id": {
+          "type": "integer",
+          "in": "query",
+          "description": "Domain ID the links belong to (get it from list_domains)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of links per page, 1 to 150."
+        },
+        "pageToken": {
+          "type": "string",
+          "in": "query",
+          "description": "Token from a previous response to fetch the next page."
+        },
+        "afterDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Only links created after this date-time (ISO 8601)."
+        },
+        "beforeDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Only links created before this date-time (ISO 8601)."
+        },
+        "dateSortOrder": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort by date: asc or desc."
+        },
+        "folderId": {
+          "type": "string",
+          "in": "query",
+          "description": "Only links in this folder."
+        }
+      },
+      "required": [
+        "domain_id"
+      ]
+    }
+  ]
+}

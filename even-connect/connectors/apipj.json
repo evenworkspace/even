@@ -1,0 +1,117 @@
+{
+  "id": "apipj",
+  "name": "apipj",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://apipj.com.br",
+  "docs": "https://apipj.com.br/docs",
+  "use_case": "Look up Brazilian company data by CNPJ from Receita Federal open data, validate CNPJ numbers, and search companies by activity code or municipality.",
+  "domain": "apipj.com.br",
+  "aliases": [
+    "cnpj",
+    "brazil company",
+    "receita federal",
+    "empresa",
+    "cnae"
+  ],
+  "key_guide": {
+    "url": "https://apipj.com.br/criar-conta",
+    "steps": [
+      "Go to apipj.com.br/criar-conta and create an account. The free tier needs no card.",
+      "Copy the key shown during signup, because it is displayed only once.",
+      "Store the key in a backend or environment variable, never in public front-end code.",
+      "Manage or revoke keys later from apipj.com.br/painel."
+    ],
+    "key_hint": "apipj_live_... (sent as a Bearer token)"
+  },
+  "verify": {
+    "tool": "get_status"
+  },
+  "connect_prompt": "Connect apipj to Even: call connect_begin(\"apipj\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APIPJ_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_status",
+      "description": "Report the status of the apipj API and its dataset. Does not use the quota.",
+      "method": "GET",
+      "path": "/v1/status",
+      "params": {}
+    },
+    {
+      "name": "get_company_by_cnpj",
+      "description": "Get the Receita Federal data for a Brazilian company by its CNPJ, including alphanumeric CNPJs.",
+      "method": "GET",
+      "path": "/v1/cnpj/{cnpj}",
+      "params": {
+        "cnpj": {
+          "type": "string",
+          "in": "path",
+          "description": "The CNPJ number, with or without punctuation."
+        },
+        "formato": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format: completo (default) or simplificado."
+        }
+      },
+      "required": [
+        "cnpj"
+      ]
+    },
+    {
+      "name": "validate_cnpj",
+      "description": "Validate the format and check digits of a CNPJ without looking up the company.",
+      "method": "GET",
+      "path": "/v1/valida/{cnpj}",
+      "params": {
+        "cnpj": {
+          "type": "string",
+          "in": "path",
+          "description": "The CNPJ to validate."
+        }
+      },
+      "required": [
+        "cnpj"
+      ]
+    },
+    {
+      "name": "search_companies",
+      "description": "Search companies by CNAE activity code and/or municipality. Give at least one of the two filters.",
+      "method": "GET",
+      "path": "/v1/busca",
+      "params": {
+        "cnae": {
+          "type": "string",
+          "in": "query",
+          "description": "CNAE activity code to filter by."
+        },
+        "municipio": {
+          "type": "string",
+          "in": "query",
+          "description": "Municipality to filter by."
+        },
+        "formato": {
+          "type": "string",
+          "in": "query",
+          "description": "Response format: completo or simplificado."
+        },
+        "limite": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum number of results."
+        },
+        "cursor": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor from the previous page of results."
+        }
+      }
+    }
+  ]
+}

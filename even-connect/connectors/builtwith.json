@@ -1,0 +1,104 @@
+{
+  "id": "builtwith",
+  "name": "BuiltWith",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.builtwith.com",
+  "docs": "https://api.builtwith.com",
+  "use_case": "Look up which technologies a domain runs, search sites by technology, and pull technology trend data.",
+  "domain": "builtwith.com",
+  "aliases": [
+    "technology lookup",
+    "tech stack",
+    "website technology",
+    "builtwith",
+    "domain tech"
+  ],
+  "key_guide": {
+    "url": "https://api.builtwith.com",
+    "steps": [
+      "Open the BuiltWith API documentation and sign in to your BuiltWith account.",
+      "Find your API key in your account.",
+      "Copy the key and keep it private."
+    ]
+  },
+  "connect_prompt": "Connect BuiltWith to Even: call connect_begin(\"builtwith\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BUILTWITH_API_KEY",
+    "in": "query",
+    "query": "KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "lookup_domain_technologies",
+      "description": "Return the technologies detected on a domain using the Domain API.",
+      "method": "GET",
+      "path": "/v26/api.json",
+      "params": {
+        "LOOKUP": {
+          "type": "string",
+          "in": "query",
+          "description": "The domain to look up, for example example.com.",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "free_domain_lookup",
+      "description": "Return a limited free technology profile for a domain.",
+      "method": "GET",
+      "path": "/free1/api.json",
+      "params": {
+        "LOOKUP": {
+          "type": "string",
+          "in": "query",
+          "description": "The domain to look up."
+        }
+      }
+    },
+    {
+      "name": "keyword_search",
+      "description": "Search for websites that mention a keyword using the Keyword Search API.",
+      "method": "GET",
+      "path": "/kws1/api.json",
+      "params": {
+        "KEYWORD": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword to search for."
+        }
+      }
+    },
+    {
+      "name": "sites_using_technology",
+      "description": "List sites that use a given technology using the Lists API.",
+      "method": "GET",
+      "path": "/lists13/api.json",
+      "params": {
+        "TECH": {
+          "type": "string",
+          "in": "query",
+          "description": "Technology name, for example Shopify."
+        }
+      }
+    },
+    {
+      "name": "trends_technologies",
+      "description": "Return technology usage trend data from the Trends API.",
+      "method": "GET",
+      "path": "/trends/v6/api.json",
+      "params": {
+        "TECH": {
+          "type": "string",
+          "in": "query",
+          "description": "Technology name to chart trends for."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "lookup_domain_technologies"
+  }
+}

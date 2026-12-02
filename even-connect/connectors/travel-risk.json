@@ -1,0 +1,62 @@
+{
+  "id": "travel-risk",
+  "name": "Travel Risk",
+  "version": "0.1.0",
+  "category": "government",
+  "base_url": "https://api.travelriskapi.com",
+  "docs": "https://travelriskapi.com/docs",
+  "use_case": "Get country risk scores, the list of supported country codes and travel advisory data before planning trips or assessing destinations.",
+  "domain": "travelriskapi.com",
+  "aliases": [
+    "travel advisory",
+    "country risk",
+    "safety",
+    "disaster alerts",
+    "geopolitical risk"
+  ],
+  "key_guide": {
+    "url": "https://travelriskapi.com/#get-started",
+    "steps": [
+      "Open the Get API key section on the Travel Risk API home page linked above.",
+      "Register with your email. The key is shown immediately and also emailed to you.",
+      "Copy the key and paste it here.",
+      "If you lose the key, the docs describe a recover-key call that emails it to the registered address."
+    ],
+    "key_hint": "API key from the Travel Risk registration"
+  },
+  "verify": {
+    "tool": "list_country_codes"
+  },
+  "connect_prompt": "Connect Travel Risk to Even: call connect_begin(\"travel-risk\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRAVEL_RISK_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_country_codes",
+      "description": "List every country code that the Travel Risk API supports.",
+      "method": "GET",
+      "path": "/api/v1/countries/codes"
+    },
+    {
+      "name": "get_risk_score",
+      "description": "Get the travel risk score for one country by its three-letter country code.",
+      "method": "GET",
+      "path": "/api/v1/risk-score/{code}",
+      "params": {
+        "code": {
+          "type": "string",
+          "in": "path",
+          "description": "Three-letter country code, such as TUR."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    }
+  ]
+}

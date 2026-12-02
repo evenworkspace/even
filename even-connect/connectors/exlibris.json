@@ -1,0 +1,359 @@
+{
+  "id": "exlibris",
+  "name": "Ex Libris",
+  "version": "0.1.0",
+  "category": "text",
+  "base_url": "https://api-eu.hosted.exlibrisgroup.com",
+  "docs": "https://developers.exlibrisgroup.com/alma/apis/",
+  "use_case": "For more information on how to use these APIs, including how to create an API key required for authentication, see Alma REST APIs.",
+  "domain": "exlibrisgroup.com",
+  "aliases": [
+    "text",
+    "libris",
+    "exlibrisgroup"
+  ],
+  "key_guide": {
+    "url": "https://developers.exlibrisgroup.com/alma/apis/",
+    "steps": [
+      "Sign in to Ex Libris and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_almaws_v1_task_lists_printouts"
+  },
+  "connect_prompt": "Connect Ex Libris to Even: call connect_begin(\"exlibris\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EXLIBRIS_API_KEY",
+    "in": "query",
+    "query": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_almaws_v1_task_lists_printouts",
+      "description": "Retrieve Printouts (GET /almaws/v1/task-lists/printouts)",
+      "method": "GET",
+      "path": "/almaws/v1/task-lists/printouts",
+      "params": {
+        "letter": {
+          "type": "string",
+          "in": "query",
+          "description": "Printout Name. Optional."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Printout status. Optional. Valid values are: Printed, Pending, Canceled."
+        },
+        "printer_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Printout Printer"
+        },
+        "printout_id": {
+          "type": "string",
+          "in": "query",
+          "description": "A list of Printout IDs (for example: 123,456,778) from 1 to the limit of 100 Optional. Use of this option overrides all of the filtering parameters"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Limits the number of results. Optional. Valid values are 0-100. Default value: 10."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset of the results returned. Optional. Default value: 0, which means that the first results will be returned."
+        }
+      }
+    },
+    {
+      "name": "get_almaws_v1_task_lists_requested_resources",
+      "description": "Get Requested Resources (GET /almaws/v1/task-lists/requested-resources)",
+      "method": "GET",
+      "path": "/almaws/v1/task-lists/requested-resources",
+      "params": {
+        "library": {
+          "type": "string",
+          "in": "query",
+          "description": "The library of the given circulation desk or department where the resources are located. Mandatory."
+        },
+        "circ_desk": {
+          "type": "string",
+          "in": "query",
+          "description": "The circulation desk where the action is being performed. Mandatory."
+        },
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "The location code. Optional."
+        },
+        "order_by": {
+          "type": "string",
+          "in": "query",
+          "description": "The order in which to retrieve the results: location/callnumber (default)."
+        },
+        "direction": {
+          "type": "string",
+          "in": "query",
+          "description": "The order direction in which to retrieve the results. Optional."
+        },
+        "pickup_inst": {
+          "type": "string",
+          "in": "query",
+          "description": "The pickup institution. Optional."
+        },
+        "reported": {
+          "type": "string",
+          "in": "query",
+          "description": "Show reported results: Y/N. Optional."
+        },
+        "printed": {
+          "type": "string",
+          "in": "query",
+          "description": "Show printed results: Y/N. Optional."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Limits the number of results. Optional. Valid values are 0-100. Default value: 10."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset of the results returned. Optional. Default value: 0, which means that the first results will be returned."
+        }
+      },
+      "required": [
+        "library",
+        "circ_desk"
+      ]
+    },
+    {
+      "name": "get_almaws_v1_task_lists_rs_lending_requests",
+      "description": "Get Lending Requests (GET /almaws/v1/task-lists/rs/lending-requests)",
+      "method": "GET",
+      "path": "/almaws/v1/task-lists/rs/lending-requests",
+      "params": {
+        "library": {
+          "type": "string",
+          "in": "query",
+          "description": "The resource sharing library for which lending requests should be retrieved. Mandatory. List of possible libraries can be retrieved using the GET /almaws/v1/co"
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "The status of lending requests to retrieve. Optional. List of possible statuses can be retrieved using the GET almaws/v1/conf/code-tables/MandatoryLendingWorkf"
+        },
+        "printed": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'printed' value of lending requests to retrieve. Optional. Possible values: Y, N."
+        },
+        "reported": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'reported' value of lending requests to retrieve. Optional. Possible values: Y, N."
+        },
+        "partner": {
+          "type": "string",
+          "in": "query",
+          "description": "The partner value. Only lending requests from this partner should be retrieved. Optional. List of possible partners can be retrieved using the GET almaws/v1/pa"
+        },
+        "requested_format": {
+          "type": "string",
+          "in": "query",
+          "description": "Requested format of the resource. Optional. List of possible formats can be retrieved using the GET almaws/v1/conf/code-tables/RequestFormats API(https://deve"
+        },
+        "supplied_format": {
+          "type": "string",
+          "in": "query",
+          "description": "Supplied Format of the resource. Optional. List of possible formats can be retrieved using the GET almaws/v1/conf/code-tables/RequestFormats API(https://devel"
+        }
+      }
+    },
+    {
+      "name": "get_almaws_v1_task_lists_test",
+      "description": "GET Task-lists Test API (GET /almaws/v1/task-lists/test)",
+      "method": "GET",
+      "path": "/almaws/v1/task-lists/test",
+      "params": {}
+    },
+    {
+      "name": "get_almaws_v1_task_lists_printouts_printout_id",
+      "description": "Retrieve a Printout (GET /almaws/v1/task-lists/printouts/{printout_id})",
+      "method": "GET",
+      "path": "/almaws/v1/task-lists/printouts/{printout_id}",
+      "params": {
+        "printout_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The Printout ID"
+        }
+      },
+      "required": [
+        "printout_id"
+      ]
+    },
+    {
+      "name": "post_almaws_v1_task_lists_requested_resources",
+      "description": "Act on Requested Resources",
+      "method": "POST",
+      "path": "/almaws/v1/task-lists/requested-resources",
+      "params": {
+        "library": {
+          "type": "string",
+          "in": "query",
+          "description": "The library of the given circulation desk or department where the resources are located. Mandatory."
+        },
+        "circ_desk": {
+          "type": "string",
+          "in": "query",
+          "description": "The circulation desk where the action is being performed. Mandatory."
+        },
+        "op": {
+          "type": "string",
+          "in": "query",
+          "description": "Operation to be preformed on the list of given requests. Currently the only supported action is 'markreported'. Mandatory."
+        },
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "The location code. Optional."
+        },
+        "pickup_inst": {
+          "type": "string",
+          "in": "query",
+          "description": "The pickup institution. Optional."
+        },
+        "reported": {
+          "type": "string",
+          "in": "query",
+          "description": "Show reported results: Y/N. Optional."
+        },
+        "printed": {
+          "type": "string",
+          "in": "query",
+          "description": "Show printed results: Y/N. Optional."
+        }
+      }
+    },
+    {
+      "name": "post_almaws_v1_task_lists_rs_lending_requests",
+      "description": "Act on Lending Requests (POST /almaws/v1/task-lists/rs/lending-requests)",
+      "method": "POST",
+      "path": "/almaws/v1/task-lists/rs/lending-requests",
+      "params": {
+        "library": {
+          "type": "string",
+          "in": "query",
+          "description": "The resource sharing library from which lending requests should be retrieved. Mandatory. List of possible libraries can be retrieved using the GET /almaws/v1/c"
+        },
+        "op": {
+          "type": "string",
+          "in": "query",
+          "description": "Operation to be preformed on the list of given requests. Currently the only supported action is 'markreported'. Mandatory."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "The status of lending requests to retrieve. Optional. List of possible statuses can be retrieved using the GET almaws/v1/conf/code-tables/MandatoryLendingWorkf"
+        },
+        "printed": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'printed' value of lending requests to retrieve. Optional. Possible values: Y, N."
+        },
+        "reported": {
+          "type": "string",
+          "in": "query",
+          "description": "The 'reported' value of lending requests to retrieve. Optional. Possible values: Y, N."
+        },
+        "partner": {
+          "type": "string",
+          "in": "query",
+          "description": "The partner value. Only lending requests from this partner should be. Optional. List of possible partners can be retrieved using the GET almaws/v1/partners API"
+        },
+        "requested_format": {
+          "type": "string",
+          "in": "query",
+          "description": "Requested format of the resource. Optional. List of possible formats can be retrieved using the GET almaws/v1/conf/code-tables/RequestFormats API(https://deve"
+        },
+        "supplied_format": {
+          "type": "string",
+          "in": "query",
+          "description": "Supplied Format of the resource. Optional. List of possible formats can be retrieved using the GET almaws/v1/conf/code-tables/RequestFormats API(https://devel"
+        }
+      }
+    },
+    {
+      "name": "post_almaws_v1_task_lists_test",
+      "description": "POST Task-lists Test API",
+      "method": "POST",
+      "path": "/almaws/v1/task-lists/test",
+      "params": {}
+    },
+    {
+      "name": "post_almaws_v1_task_lists_printouts",
+      "description": "Act on Printouts (POST /almaws/v1/task-lists/printouts)",
+      "method": "POST",
+      "path": "/almaws/v1/task-lists/printouts",
+      "params": {
+        "letter": {
+          "type": "string",
+          "in": "query",
+          "description": "Printout Name. Optional."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Printout status. Optional. Valid values are: Printed, Pending, Canceled."
+        },
+        "printer_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Printout Printer"
+        },
+        "printout_id": {
+          "type": "string",
+          "in": "query",
+          "description": "A list of Printout IDs (for example: 123,456,778) from 1 to the limit of 100 Optional. Use of this option overrides all of the filtering parameters"
+        },
+        "op": {
+          "type": "string",
+          "in": "query",
+          "description": "The operation to perform on the printout. Currently, the options are: 'markasprinted','markascanceled'"
+        }
+      },
+      "required": [
+        "op"
+      ]
+    },
+    {
+      "name": "post_almaws_v1_task_lists_printouts_printout_id",
+      "description": "Printout Service (POST /almaws/v1/task-lists/printouts/{printout_id})",
+      "method": "POST",
+      "path": "/almaws/v1/task-lists/printouts/{printout_id}",
+      "params": {
+        "printout_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The Printout ID"
+        },
+        "op": {
+          "type": "string",
+          "in": "query",
+          "description": "The operation to perform on the printout. Currently, the options are 'markasprinted','markascanceled'"
+        }
+      },
+      "required": [
+        "printout_id",
+        "op"
+      ]
+    }
+  ]
+}

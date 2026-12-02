@@ -1,0 +1,82 @@
+{
+  "id": "ecourtsindia",
+  "name": "eCourtsIndia",
+  "version": "0.1.0",
+  "category": "government",
+  "base_url": "https://webapi.ecourtsindia.com",
+  "docs": "https://ecourtsindia.com/api/docs",
+  "use_case": "Look up an Indian court case by its CNR number, search cases by party or advocate, and read the enum reference for filters.",
+  "domain": "ecourtsindia.com",
+  "aliases": [
+    "court cases",
+    "india courts",
+    "cnr",
+    "case status",
+    "legal search"
+  ],
+  "key_guide": {
+    "url": "https://ecourtsindia.com/api/docs",
+    "steps": [
+      "Open the eCourtsIndia API docs at https://ecourtsindia.com/api/docs.",
+      "Use the Get API Key button on https://ecourtsindia.com/api, or see pricing at https://ecourtsindia.com/api/pricing.",
+      "Copy the Partner token, which starts with eci_live_.",
+      "Paste the token into Even Connect when prompted."
+    ],
+    "key_hint": "eci_live_... (eCourtsIndia partner token)"
+  },
+  "connect_prompt": "Connect eCourtsIndia to Even: call connect_begin(\"ecourtsindia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ECOURTSINDIA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_case_by_cnr",
+      "description": "Get the details of one Indian court case by its 16-character CNR number.",
+      "method": "GET",
+      "path": "/api/partner/case/{cnr}",
+      "params": {
+        "cnr": {
+          "type": "string",
+          "in": "path",
+          "description": "CNR number of the case."
+        }
+      },
+      "required": [
+        "cnr"
+      ]
+    },
+    {
+      "name": "search_cases",
+      "description": "Search Indian court cases by free-text query, with the v2 search endpoint.",
+      "method": "GET",
+      "path": "/api/partner/v2/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Free-text search query, such as a party name."
+        }
+      }
+    },
+    {
+      "name": "get_enums",
+      "description": "Get the enum reference lists used as filter values across eCourtsIndia endpoints.",
+      "method": "GET",
+      "path": "/api/partner/enums",
+      "params": {
+        "types": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional comma-separated list of enum types."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "search_cases"
+  }
+}

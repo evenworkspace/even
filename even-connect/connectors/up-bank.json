@@ -1,0 +1,276 @@
+{
+  "id": "up-bank",
+  "name": "Up Bank",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.up.com.au/api/v1",
+  "docs": "https://raw.githubusercontent.com/up-banking/api/master/v1",
+  "use_case": "The Up API gives you programmatic access to your balances and transaction data.",
+  "domain": "up.com.au",
+  "aliases": [
+    "financial",
+    "up"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/up-banking/api/master/v1",
+    "steps": [
+      "Sign in to Up Bank and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_accounts"
+  },
+  "connect_prompt": "Connect Up Bank to Even: call connect_begin(\"up-bank\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "UP_BANK_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_accounts",
+      "description": "List accounts (GET /accounts)",
+      "method": "GET",
+      "path": "/accounts",
+      "params": {
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of records to return in each page."
+        },
+        "filter[accountType]": {
+          "type": "string",
+          "in": "query",
+          "description": "The type of account for which to return records. This"
+        },
+        "filter[ownershipType]": {
+          "type": "string",
+          "in": "query",
+          "description": "The account ownership structure for which to return"
+        }
+      }
+    },
+    {
+      "name": "get_transactions",
+      "description": "List transactions (GET /transactions)",
+      "method": "GET",
+      "path": "/transactions",
+      "params": {
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of records to return in each page."
+        },
+        "filter[status]": {
+          "type": "string",
+          "in": "query",
+          "description": "The transaction status for which to return records. This"
+        },
+        "filter[since]": {
+          "type": "string",
+          "in": "query",
+          "description": "The start date-time from which to return records,"
+        },
+        "filter[until]": {
+          "type": "string",
+          "in": "query",
+          "description": "The end date-time up to which to return records,"
+        },
+        "filter[category]": {
+          "type": "string",
+          "in": "query",
+          "description": "The category identifier for which to filter transactions."
+        },
+        "filter[tag]": {
+          "type": "string",
+          "in": "query",
+          "description": "A transaction tag to filter for which to return records."
+        }
+      }
+    },
+    {
+      "name": "get_categories",
+      "description": "List categories (GET /categories)",
+      "method": "GET",
+      "path": "/categories",
+      "params": {
+        "filter[parent]": {
+          "type": "string",
+          "in": "query",
+          "description": "The unique identifier of a parent category for which to"
+        }
+      }
+    },
+    {
+      "name": "get_tags",
+      "description": "List tags (GET /tags)",
+      "method": "GET",
+      "path": "/tags",
+      "params": {
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of records to return in each page."
+        }
+      }
+    },
+    {
+      "name": "get_util_ping",
+      "description": "Ping (GET /util/ping)",
+      "method": "GET",
+      "path": "/util/ping",
+      "params": {}
+    },
+    {
+      "name": "get_webhooks",
+      "description": "List webhooks (GET /webhooks)",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of records to return in each page."
+        }
+      }
+    },
+    {
+      "name": "get_accounts_id",
+      "description": "Retrieve account (GET /accounts/{id})",
+      "method": "GET",
+      "path": "/accounts/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the account."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_transactions_id",
+      "description": "Retrieve transaction (GET /transactions/{id})",
+      "method": "GET",
+      "path": "/transactions/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the transaction."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_categories_id",
+      "description": "Retrieve category (GET /categories/{id})",
+      "method": "GET",
+      "path": "/categories/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the category."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "post_transactions_transaction_id_relationships_tags",
+      "description": "Add tags to transaction (POST /transactions/{transactionId}/relationships/tags)",
+      "method": "POST",
+      "path": "/transactions/{transactionId}/relationships/tags",
+      "body": "json",
+      "params": {
+        "transactionId": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the transaction."
+        },
+        "data": {
+          "type": "array",
+          "in": "body",
+          "description": "The tags to add to or remove from the transaction."
+        }
+      },
+      "required": [
+        "transactionId",
+        "data"
+      ]
+    },
+    {
+      "name": "get_webhooks_id",
+      "description": "Retrieve webhook (GET /webhooks/{id})",
+      "method": "GET",
+      "path": "/webhooks/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the webhook."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_accounts_account_id_transactions",
+      "description": "List transactions by account",
+      "method": "GET",
+      "path": "/accounts/{accountId}/transactions",
+      "params": {
+        "accountId": {
+          "type": "string",
+          "in": "path",
+          "description": "The unique identifier for the account."
+        },
+        "page[size]": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of records to return in each page."
+        },
+        "filter[status]": {
+          "type": "string",
+          "in": "query",
+          "description": "The transaction status for which to return records. This"
+        },
+        "filter[since]": {
+          "type": "string",
+          "in": "query",
+          "description": "The start date-time from which to return records,"
+        },
+        "filter[until]": {
+          "type": "string",
+          "in": "query",
+          "description": "The end date-time up to which to return records,"
+        },
+        "filter[category]": {
+          "type": "string",
+          "in": "query",
+          "description": "The category identifier for which to filter transactions."
+        },
+        "filter[tag]": {
+          "type": "string",
+          "in": "query",
+          "description": "A transaction tag to filter for which to return records."
+        }
+      },
+      "required": [
+        "accountId"
+      ]
+    }
+  ]
+}

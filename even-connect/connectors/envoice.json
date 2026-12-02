@@ -1,0 +1,181 @@
+{
+  "id": "envoice",
+  "name": "Envoice",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://www.envoice.in",
+  "docs": "https://www.envoice.in/docs/api/v1/specification",
+  "use_case": "!Run in Postman or View Postman docs Quickstart Visit github to view the quickstart tutorial.",
+  "domain": "envoice.in",
+  "aliases": [
+    "financial",
+    "envoice"
+  ],
+  "key_guide": {
+    "url": "https://www.envoice.in/docs/api/v1/specification",
+    "steps": [
+      "Sign in to Envoice and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "client_api_all"
+  },
+  "connect_prompt": "Connect Envoice to Even: call connect_begin(\"envoice\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ENVOICE_API_KEY",
+    "in": "header",
+    "header": "x-auth-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "client_api_all",
+      "description": "Return all clients for the account",
+      "method": "GET",
+      "path": "/api/client/all",
+      "params": {}
+    },
+    {
+      "name": "estimation_api_all",
+      "description": "Return all estimation for the account",
+      "method": "GET",
+      "path": "/api/estimation/all",
+      "params": {
+        "queryOptions.page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "queryOptions.pageSize": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "general_api_countries",
+      "description": "Return all of the platform supported countries",
+      "method": "GET",
+      "path": "/api/general/countries",
+      "params": {}
+    },
+    {
+      "name": "invoice_api_all",
+      "description": "Return all invoices for the account",
+      "method": "GET",
+      "path": "/api/invoice/all",
+      "params": {
+        "queryOptions.page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "queryOptions.pageSize": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "order_api_all",
+      "description": "Return all orders for the account",
+      "method": "GET",
+      "path": "/api/order/all",
+      "params": {
+        "queryOptions.page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "queryOptions.pageSize": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "payment_api_supported",
+      "description": "Return all supported payment gateways (no currencies means all are supported)",
+      "method": "GET",
+      "path": "/api/payment/supported",
+      "params": {}
+    },
+    {
+      "name": "payment_link_api_all",
+      "description": "Create a payment link (GET /api/paymentlink/all)",
+      "method": "GET",
+      "path": "/api/paymentlink/all",
+      "params": {
+        "queryOptions.page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "queryOptions.pageSize": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "product_api_all",
+      "description": "Return all products for the account",
+      "method": "GET",
+      "path": "/api/product/all",
+      "params": {
+        "queryOptions.page": {
+          "type": "integer",
+          "in": "query"
+        },
+        "queryOptions.pageSize": {
+          "type": "integer",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "tax_api_all",
+      "description": "Return all taxes for the account",
+      "method": "GET",
+      "path": "/api/tax/all",
+      "params": {}
+    },
+    {
+      "name": "work_type_api_all",
+      "description": "Return all work types for the account",
+      "method": "GET",
+      "path": "/api/worktype/all",
+      "params": {}
+    },
+    {
+      "name": "client_api_can_delete",
+      "description": "Check if the provided client can be deleted",
+      "method": "GET",
+      "path": "/api/client/candelete",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "estimation_api_details",
+      "description": "Return estimation data (GET /api/estimation/details)",
+      "method": "GET",
+      "path": "/api/estimation/details",
+      "params": {
+        "id": {
+          "type": "integer",
+          "in": "query"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

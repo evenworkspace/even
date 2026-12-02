@@ -1,0 +1,138 @@
+{
+  "id": "billplz",
+  "name": "Billplz",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://www.billplz.com/api",
+  "docs": "https://www.billplz.com/api",
+  "use_case": "Create payment bills, read bill status, list bill transactions, and fetch collection details for Billplz payment collections.",
+  "domain": "billplz.com",
+  "aliases": [
+    "payments",
+    "payment gateway",
+    "malaysia payments",
+    "fpx",
+    "invoices"
+  ],
+  "key_guide": {
+    "url": "https://www.billplz.com/guide/get-your-secret-key",
+    "steps": [
+      "Log in to your Billplz account and open the settings page for API keys.",
+      "Copy your API Secret Key (use the sandbox at billplz-sandbox.com for testing).",
+      "Paste the secret key when Even asks. It is sent as the Basic auth username with no password."
+    ],
+    "key_hint": "API Secret Key (UUID-style)"
+  },
+  "connect_prompt": "Connect Billplz to Even: call connect_begin(\"billplz\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "BILLPLZ_API_KEY",
+    "username_label": "Billplz API Secret Key (sent as the Basic auth username, with an empty password)"
+  },
+  "tools": [
+    {
+      "name": "get_bill",
+      "description": "Get the status and details of a Billplz bill by its bill id.",
+      "method": "GET",
+      "path": "/v3/bills/{BILL_ID}",
+      "params": {
+        "BILL_ID": {
+          "type": "string",
+          "in": "path",
+          "description": "Bill id returned when the bill was created."
+        }
+      },
+      "required": [
+        "BILL_ID"
+      ]
+    },
+    {
+      "name": "list_bill_transactions",
+      "description": "List the payment transactions attempted on a Billplz bill, optionally filtered by status.",
+      "method": "GET",
+      "path": "/v3/bills/{BILL_ID}/transactions",
+      "params": {
+        "BILL_ID": {
+          "type": "string",
+          "in": "path",
+          "description": "Bill id."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "pending, completed or failed."
+        }
+      },
+      "required": [
+        "BILL_ID"
+      ]
+    },
+    {
+      "name": "create_bill",
+      "description": "Create a new Billplz bill in a collection so a customer can pay it.",
+      "method": "POST",
+      "path": "/v3/bills",
+      "body": "json",
+      "params": {
+        "collection_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Collection id to create the bill in."
+        },
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "Payer email (or use mobile)."
+        },
+        "name": {
+          "type": "string",
+          "in": "body",
+          "description": "Payer name."
+        },
+        "amount": {
+          "type": "integer",
+          "in": "body",
+          "description": "Amount in the smallest currency unit (100 = RM 1.00)."
+        },
+        "description": {
+          "type": "string",
+          "in": "body",
+          "description": "Bill description."
+        },
+        "callback_url": {
+          "type": "string",
+          "in": "body",
+          "description": "Callback URL for payment notifications."
+        }
+      },
+      "required": [
+        "collection_id",
+        "name",
+        "amount",
+        "description",
+        "callback_url"
+      ]
+    },
+    {
+      "name": "get_collection",
+      "description": "Get a Billplz collection by its collection id.",
+      "method": "GET",
+      "path": "/v3/collections/{COLLECTION_ID}",
+      "params": {
+        "COLLECTION_ID": {
+          "type": "string",
+          "in": "path",
+          "description": "Collection id."
+        }
+      },
+      "required": [
+        "COLLECTION_ID"
+      ]
+    }
+  ]
+}

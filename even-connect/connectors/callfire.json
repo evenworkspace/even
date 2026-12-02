@@ -1,0 +1,591 @@
+{
+  "id": "callfire",
+  "name": "CallFire",
+  "version": "0.1.0",
+  "category": "telecom",
+  "base_url": "https://api.callfire.com/v2",
+  "docs": "https://www.callfire.com/v2/api-docs",
+  "use_case": "CallFire",
+  "domain": "callfire.com",
+  "aliases": [
+    "telecom",
+    "callfire"
+  ],
+  "key_guide": {
+    "url": "https://www.callfire.com/v2/api-docs",
+    "steps": [
+      "Sign in to CallFire and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "find_calls"
+  },
+  "connect_prompt": "Connect CallFire to Even: call connect_begin(\"callfire\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CALLFIRE_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "find_calls",
+      "description": "Find calls (GET /calls)",
+      "method": "GET",
+      "path": "/calls",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "Lists the Call ids to search for. If calls ids are specified then other query parameters can be ignored"
+        },
+        "campaignId": {
+          "type": "integer",
+          "in": "query",
+          "description": "An id of a campaign, queries for calls included to a particular campaign. Specify null for all campaigns and 0 for default campaign"
+        },
+        "batchId": {
+          "type": "integer",
+          "in": "query",
+          "description": "An id of a contact batch, queries for calls of a particular contact batch"
+        },
+        "fromNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "Phone number in E.164 format (11-digit) that call was from. Example: 12132000384"
+        },
+        "toNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "Phone number in E.164 format (11-digit) that call was sent to. Example: 12132000384"
+        },
+        "label": {
+          "type": "string",
+          "in": "query",
+          "description": "A label for a specific call"
+        },
+        "states": {
+          "type": "string",
+          "in": "query",
+          "description": "Searches for all calls which correspond to statuses listed in a comma separated string. Available values: READY, SELECTED, CALLBACK, FINISHED, DISABLED, DNC, DU"
+        },
+        "results": {
+          "type": "string",
+          "in": "query",
+          "description": "Searches for all calls with statuses listed in a comma separated string. Available values: SENT, RECEIVED, DNT, TOOBIG, INTERNALERROR, CARRIERERROR, CARRIER"
+        },
+        "inbound": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Filters inbound calls for \"true\" value and outbound calls for \"false\" value"
+        },
+        "intervalBegin": {
+          "type": "integer",
+          "in": "query",
+          "description": "Start of the find time interval, formatted in unix time milliseconds. Example: 1473781817000 for Sat, 05 Jan 1985 14:03:37 GMT"
+        },
+        "intervalEnd": {
+          "type": "integer",
+          "in": "query",
+          "description": "End of the find time interval, formatted in unix time milliseconds. Example: 1473781817000 for Sat, 05 Jan 1985 14:03:37 GMT"
+        }
+      }
+    },
+    {
+      "name": "find_campaign_sounds",
+      "description": "Find sounds (GET /campaigns/sounds)",
+      "method": "GET",
+      "path": "/campaigns/sounds",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "value to filter file names again; this value is used to check if the filename contains the filter value."
+        },
+        "includeArchived": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Includes ARCHIVED sounds for \"true\" value"
+        },
+        "includePending": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Includes UPLOAD/RECORDING sounds for \"true\" value"
+        },
+        "includeScrubbed": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Includes SCRUBBED sounds for \"true\" value"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        }
+      }
+    },
+    {
+      "name": "find_contacts",
+      "description": "Find contacts (GET /contacts)",
+      "method": "GET",
+      "path": "/contacts",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "A list of contact IDs. If the id parameter is included, the other query parameters are ignored."
+        },
+        "number": {
+          "type": "array",
+          "in": "query",
+          "description": "Multiple contact numbers can be specified. If the number parameter is included, the other query parameters are ignored."
+        },
+        "contactListId": {
+          "type": "integer",
+          "in": "query",
+          "description": "Filters contacts by a particular contact list"
+        },
+        "propertyName": {
+          "type": "string",
+          "in": "query",
+          "description": "Name of a contact property to search by"
+        },
+        "propertyValue": {
+          "type": "string",
+          "in": "query",
+          "description": "Value of a contact property to search by"
+        }
+      }
+    },
+    {
+      "name": "find_keywords",
+      "description": "Find keywords (GET /keywords)",
+      "method": "GET",
+      "path": "/keywords",
+      "params": {
+        "keywords": {
+          "type": "array",
+          "in": "query",
+          "description": "A keyword to search for"
+        }
+      }
+    },
+    {
+      "name": "get_account",
+      "description": "Find account details (GET /me/account)",
+      "method": "GET",
+      "path": "/me/account",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        }
+      }
+    },
+    {
+      "name": "find_media",
+      "description": "Find media (GET /media)",
+      "method": "GET",
+      "path": "/media",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "filter": {
+          "type": "string",
+          "in": "query",
+          "description": "value to filter file names again; this value is used to check if the filename contains the filter value."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        }
+      }
+    },
+    {
+      "name": "find_number_leases",
+      "description": "Find leases (GET /numbers/leases)",
+      "method": "GET",
+      "path": "/numbers/leases",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "prefix": {
+          "type": "string",
+          "in": "query",
+          "description": "A 4-7 digit prefix"
+        },
+        "city": {
+          "type": "string",
+          "in": "query",
+          "description": "A city name"
+        },
+        "state": {
+          "type": "string",
+          "in": "query",
+          "description": "A two-letter state code. Example: CA, IL, etc."
+        },
+        "zipcode": {
+          "type": "string",
+          "in": "query",
+          "description": "A five-digit Zipcode"
+        },
+        "labelName": {
+          "type": "string",
+          "in": "query",
+          "description": "A label name"
+        },
+        "tollFree": {
+          "type": "boolean",
+          "in": "query",
+          "description": "~"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        }
+      }
+    },
+    {
+      "name": "find_orders",
+      "description": "Find orders (GET /orders)",
+      "method": "GET",
+      "path": "/orders",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        },
+        "status": {
+          "type": "array",
+          "in": "query",
+          "description": "Filter by order status, accepts multiple values in comma separated string, available values: PROCESSING, FINISHED, PAYMENTERROR, VOID, WAITFORPAYMENT, PARTI"
+        },
+        "intervalBegin": {
+          "type": "integer",
+          "in": "query",
+          "description": "Start of the find time interval, formatted in unix time milliseconds. Example: 1473781817000"
+        },
+        "intervalEnd": {
+          "type": "integer",
+          "in": "query",
+          "description": "End of the find time interval, formatted in unix time milliseconds. Example: 1473781817000"
+        }
+      }
+    },
+    {
+      "name": "get_delivery_reports",
+      "description": "Get delivery reports by ad hoc criteria",
+      "method": "GET",
+      "path": "/reports/delivery",
+      "params": {
+        "startDate": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        },
+        "endDate": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "campaignId": {
+          "type": "integer",
+          "in": "query",
+          "description": "~"
+        },
+        "fromNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        },
+        "toNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        },
+        "deliveryCategory": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        },
+        "deliveryState": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        },
+        "carrier": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        },
+        "messageText": {
+          "type": "string",
+          "in": "query",
+          "description": "~"
+        }
+      }
+    },
+    {
+      "name": "find_texts",
+      "description": "Find texts (GET /texts)",
+      "method": "GET",
+      "path": "/texts",
+      "params": {
+        "id": {
+          "type": "array",
+          "in": "query",
+          "description": "List of Text ids to search for, if ids specified other query params ignored"
+        },
+        "campaignId": {
+          "type": "integer",
+          "in": "query",
+          "description": "An id of a campaign, queries for texts inside a particular campaign. Specify null to list texts of all campaigns or 0 for a default campaign"
+        },
+        "batchId": {
+          "type": "integer",
+          "in": "query",
+          "description": "An Id of a contact batch, queries for texts which are used in the particular contact batch"
+        },
+        "fromNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "A phone number in E.164 format (11-digit). Example: 12132000384, 67076"
+        },
+        "toNumber": {
+          "type": "string",
+          "in": "query",
+          "description": "A phone number in E.164 format (11-digit). Example: 12132000384, 67076"
+        },
+        "label": {
+          "type": "string",
+          "in": "query",
+          "description": "A label of a text message"
+        },
+        "states": {
+          "type": "string",
+          "in": "query",
+          "description": "Expected text statuses in comma separated string, available values: READY, SELECTED, CALLBACK, FINISHED, DISABLED, DNC, DUP, INVALID, TIMEOUT, PERIODLIMIT. See"
+        },
+        "results": {
+          "type": "string",
+          "in": "query",
+          "description": "Expected text results in comma separated string, available values: SENT, RECEIVED, DNT, TOOBIG, INTERNALERROR, CARRIERERROR, CARRIERTEMPERROR, UNDIALED. Se"
+        },
+        "inbound": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specify true for inbound or false for outbounds. Do not specify this parameter if you need to get both inbound and outbound texts listed in response"
+        },
+        "intervalBegin": {
+          "type": "integer",
+          "in": "query",
+          "description": "Start of the find time interval, formatted in unix time milliseconds. Example: 1473781817000"
+        },
+        "intervalEnd": {
+          "type": "integer",
+          "in": "query",
+          "description": "End of the find time interval, formatted in unix time milliseconds. Example: 1473781817000"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        }
+      }
+    },
+    {
+      "name": "find_webhooks",
+      "description": "Find webhooks (GET /webhooks)",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "A name of a webhook"
+        },
+        "resource": {
+          "type": "string",
+          "in": "query",
+          "description": "A name of a resource, available values: 'CccCampaign', 'CallBroadcast', 'TextBroadcast', 'OutboundCall', 'OutboundText', 'InboundCall', 'InboundText', 'Contact"
+        },
+        "event": {
+          "type": "string",
+          "in": "query",
+          "description": "A name of event, available values: 'started', 'stopped', 'finished'"
+        },
+        "callback": {
+          "type": "string",
+          "in": "query",
+          "description": "A callback URL"
+        },
+        "enabled": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specifies whether webhook is enabled"
+        }
+      }
+    },
+    {
+      "name": "find_call_broadcasts",
+      "description": "Find call broadcasts (GET /calls/broadcasts)",
+      "method": "GET",
+      "path": "/calls/broadcasts",
+      "params": {
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Limit fields received in response. E.g. fields: id, name or fields items (id, name), see more at partial response(https://developers.callfire.com/docs.htmlpa"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "To set the maximum number of records to return in a paged list response. The default is 100"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset to the start of a given page. The default is 0. Check pagination page for more information about"
+        },
+        "label": {
+          "type": "string",
+          "in": "query",
+          "description": "A label of a voice broadcast"
+        },
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "A name of voice broadcast"
+        },
+        "running": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specify whether the campaigns should be running or not"
+        },
+        "scheduled": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Specify whether the campaigns should be scheduled or not"
+        },
+        "intervalBegin": {
+          "type": "integer",
+          "in": "query",
+          "description": "Start of the find time interval, formatted in unix time milliseconds. Example: 1473781817000 for Sat, 05 Jan 1985 14:03:37 GMT"
+        },
+        "intervalEnd": {
+          "type": "integer",
+          "in": "query",
+          "description": "End of the find time interval, formatted in unix time milliseconds. Example: 1473781817000 for Sat, 05 Jan 1985 14:03:37 GMT"
+        }
+      }
+    }
+  ]
+}

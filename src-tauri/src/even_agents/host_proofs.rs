@@ -44,7 +44,7 @@ use crate::even_agents::policy::{CapabilityFacet, Host};
 /// observed against; bumping a pin invalidates the rows until they are
 /// regenerated, because `enforced_cells_are_proof_backed` compares them.
 pub const CLAUDE_CODE_PIN: &str = "2.1.278";
-pub const CODEX_PIN: &str = "0.155.1";
+pub const CODEX_PIN: &str = "0.172.0";
 pub const OPENCODE_PIN: &str = "1.18.31";
 
 pub fn pinned_version(host: Host) -> &'static str {
@@ -82,7 +82,7 @@ pub fn evidence_version(host: Host, surface: ProofSurface) -> &'static str {
 /// proof does not reach (see `host-proofs.md`).
 ///
 /// The codex and opencode entries are the R2 compilers' cells: `codex_policy_args`
-/// (codex 0.155.1) and `opencode_config_json` (opencode 1.18.31). Their proofs run
+/// (codex 0.172.0) and `opencode_config_json` (opencode 1.18.31). Their proofs run
 /// the pinned binary's own config resolver, not a model, so they run in per-PR CI.
 pub const ENFORCED_CELLS: &[(CapabilityFacet, Host)] = &[
     (CapabilityFacet::FilesystemOps, Host::ClaudeCode),
@@ -621,7 +621,7 @@ pub(crate) mod proof_tests {
         }
     }
 
-    /// Codex proof. Observation: the pinned `0.155.1` binary loads the compiled
+    /// Codex proof. Observation: the pinned `0.172.0` binary loads the compiled
     /// `permissions.even-run` filesystem profile — the surface that scopes writes
     /// and carries the credential read-denies. codex exposes no refusal-level
     /// surface to a non-model caller on CI (its sandbox needs user namespaces), so
@@ -667,10 +667,13 @@ pub(crate) mod proof_tests {
             let out = run_pinned_cli(&bin, &args, &[], &dir)
                 .expect("codex was present for the negative control");
             let v = parse_codex_doctor(&bin, &out);
-            assert_eq!(
-                v["checks"]["config.load"]["status"], "ok",
+            // Codex 0.17x reports a successful load as "warning" when the
+            // user's own config has notes (its summary still says loaded).
+            let c = &v["checks"]["config.load"];
+            assert!(
+                c["status"] == "ok" || (c["status"] == "warning" && c["summary"] == "config loaded"),
                 "the pinned codex binary rejected the {name} profile: {}",
-                v["checks"]["config.load"]["summary"]
+                c["summary"]
             );
         }
     }

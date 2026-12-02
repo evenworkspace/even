@@ -1,0 +1,218 @@
+{
+  "id": "shorten",
+  "name": "Shorten.",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.shorten.rest",
+  "docs": "https://shorten.rest",
+  "use_case": "Introduction The Shorten.rest API allows you to programmatically create short URLs (an &apos;alias&apos;) for longer URL (a &apos;destination&apos;).",
+  "domain": "shorten.rest",
+  "aliases": [
+    "developer tools",
+    "shorten"
+  ],
+  "key_guide": {
+    "url": "https://shorten.rest",
+    "steps": [
+      "Sign in to Shorten. and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_clicks"
+  },
+  "connect_prompt": "Connect Shorten. to Even: call connect_begin(\"shorten\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SHORTEN_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_alias",
+      "description": "Get alias (GET /aliases)",
+      "method": "GET",
+      "path": "/aliases",
+      "params": {
+        "domainName": {
+          "type": "string",
+          "in": "query",
+          "description": "domain which alias belongs to (string without http/https or /)"
+        },
+        "aliasName": {
+          "type": "string",
+          "in": "query",
+          "description": "alias value (without / at the beginning)"
+        }
+      },
+      "required": [
+        "aliasName"
+      ]
+    },
+    {
+      "name": "get_clicks",
+      "description": "Get clicks (GET /clicks)",
+      "method": "GET",
+      "path": "/clicks",
+      "params": {
+        "continueFrom": {
+          "type": "string",
+          "in": "query",
+          "description": "An ID returned by a previous query to continue clicks retrieval (see lastId in response)"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per request"
+        }
+      }
+    },
+    {
+      "name": "get_statistics",
+      "description": "Get clicks statistics (POST /clicks/pg)",
+      "method": "POST",
+      "path": "/clicks/pg",
+      "body": "json",
+      "params": {
+        "aliasId": {
+          "type": "string",
+          "in": "body",
+          "description": "Alias Id"
+        },
+        "dateFrom": {
+          "type": "string",
+          "in": "body",
+          "description": "date From"
+        },
+        "dateTo": {
+          "type": "string",
+          "in": "body",
+          "description": "date To"
+        },
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "Domain name"
+        },
+        "lastId": {
+          "type": "integer",
+          "in": "body",
+          "description": "last Id"
+        }
+      }
+    },
+    {
+      "name": "get_aliases",
+      "description": "Get aliases by domain (GET /aliases/all)",
+      "method": "GET",
+      "path": "/aliases/all",
+      "params": {
+        "domainName": {
+          "type": "string",
+          "in": "query",
+          "description": "The domain name to get the aliases for (string without http/https or /)"
+        },
+        "continueFrom": {
+          "type": "string",
+          "in": "query",
+          "description": "An ID returned by a previous query to continue aliases retrieval (see lastId in response)"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results to return per request"
+        }
+      }
+    },
+    {
+      "name": "create_alias",
+      "description": "Create alias (POST /aliases)",
+      "method": "POST",
+      "path": "/aliases",
+      "body": "json",
+      "params": {
+        "domainName": {
+          "type": "string",
+          "in": "query",
+          "description": "domain which alias will belong to (string without http/https or /)"
+        },
+        "aliasName": {
+          "type": "string",
+          "in": "query",
+          "description": "alias (without / at the beginning)"
+        },
+        "destinations": {
+          "type": "array",
+          "in": "body"
+        },
+        "metatags": {
+          "type": "array",
+          "in": "body"
+        },
+        "snippets": {
+          "type": "array",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "update_alias",
+      "description": "Update alias (PUT /aliases)",
+      "method": "PUT",
+      "path": "/aliases",
+      "body": "json",
+      "params": {
+        "domainName": {
+          "type": "string",
+          "in": "query",
+          "description": "domain which alias belongs to (string without http/https or /)"
+        },
+        "aliasName": {
+          "type": "string",
+          "in": "query",
+          "description": "alias (without / at the beginning)"
+        },
+        "destinations": {
+          "type": "array",
+          "in": "body"
+        },
+        "metatags": {
+          "type": "array",
+          "in": "body"
+        },
+        "snippets": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "aliasName"
+      ]
+    },
+    {
+      "name": "delete_alias",
+      "description": "Delete alias (DELETE /aliases)",
+      "method": "DELETE",
+      "path": "/aliases",
+      "params": {
+        "domainName": {
+          "type": "string",
+          "in": "query",
+          "description": "domain which alias belongs to (string without http/https or /)"
+        },
+        "aliasName": {
+          "type": "string",
+          "in": "query",
+          "description": "alias (without / at the beginning)"
+        }
+      },
+      "required": [
+        "aliasName"
+      ]
+    }
+  ]
+}

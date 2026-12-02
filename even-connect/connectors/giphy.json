@@ -1,0 +1,251 @@
+{
+  "id": "giphy",
+  "name": "Giphy",
+  "version": "0.1.0",
+  "category": "media",
+  "base_url": "https://api.giphy.com/v1",
+  "docs": "https://developers.giphy.com/docs/",
+  "use_case": "Giphy API",
+  "domain": "giphy.com",
+  "aliases": [
+    "media",
+    "giphy"
+  ],
+  "key_guide": {
+    "url": "https://developers.giphy.com/docs/",
+    "steps": [
+      "Sign in to Giphy and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_gifs_by_id"
+  },
+  "connect_prompt": "Connect Giphy to Even: call connect_begin(\"giphy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GIPHY_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_gifs_by_id",
+      "description": "Get GIFs by ID (GET /gifs)",
+      "method": "GET",
+      "path": "/gifs",
+      "params": {
+        "ids": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified GIF IDs, separated by commas."
+        }
+      }
+    },
+    {
+      "name": "random_sticker",
+      "description": "Random Sticker (GET /stickers/random)",
+      "method": "GET",
+      "path": "/stickers/random",
+      "params": {
+        "tag": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified tag."
+        },
+        "rating": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified rating."
+        }
+      }
+    },
+    {
+      "name": "random_gif",
+      "description": "Random GIF (GET /gifs/random)",
+      "method": "GET",
+      "path": "/gifs/random",
+      "params": {
+        "tag": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified tag."
+        },
+        "rating": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified rating."
+        }
+      }
+    },
+    {
+      "name": "search_stickers",
+      "description": "Search Stickers (GET /stickers/search)",
+      "method": "GET",
+      "path": "/stickers/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query term or prhase."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of records to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "An optional results offset."
+        },
+        "rating": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified rating."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify default language for regional content; use a 2-letter ISO 639-1 language code."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "search_gifs",
+      "description": "Search GIFs (GET /gifs/search)",
+      "method": "GET",
+      "path": "/gifs/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query term or prhase."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of records to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "An optional results offset."
+        },
+        "rating": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified rating."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Specify default language for regional content; use a 2-letter ISO 639-1 language code."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "translate_sticker",
+      "description": "Translate phrase to Sticker",
+      "method": "GET",
+      "path": "/stickers/translate",
+      "params": {
+        "s": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term."
+        }
+      },
+      "required": [
+        "s"
+      ]
+    },
+    {
+      "name": "translate_gif",
+      "description": "Translate phrase to GIF (GET /gifs/translate)",
+      "method": "GET",
+      "path": "/gifs/translate",
+      "params": {
+        "s": {
+          "type": "string",
+          "in": "query",
+          "description": "Search term."
+        }
+      },
+      "required": [
+        "s"
+      ]
+    },
+    {
+      "name": "trending_stickers",
+      "description": "Trending Stickers (GET /stickers/trending)",
+      "method": "GET",
+      "path": "/stickers/trending",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of records to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "An optional results offset."
+        },
+        "rating": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified rating."
+        }
+      }
+    },
+    {
+      "name": "trending_gifs",
+      "description": "Trending GIFs (GET /gifs/trending)",
+      "method": "GET",
+      "path": "/gifs/trending",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "The maximum number of records to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "An optional results offset."
+        },
+        "rating": {
+          "type": "string",
+          "in": "query",
+          "description": "Filters results by specified rating."
+        }
+      }
+    },
+    {
+      "name": "get_gif_by_id",
+      "description": "Get GIF by Id (GET /gifs/{gifId})",
+      "method": "GET",
+      "path": "/gifs/{gifId}",
+      "params": {
+        "gifId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Filters results by specified GIF ID."
+        }
+      },
+      "required": [
+        "gifId"
+      ]
+    }
+  ]
+}

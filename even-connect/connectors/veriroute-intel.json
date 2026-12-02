@@ -1,0 +1,81 @@
+{
+  "id": "veriroute-intel",
+  "name": "VeriRoute Intel",
+  "version": "0.1.0",
+  "category": "phone",
+  "base_url": "https://verirouteintel.com/api/v1",
+  "docs": "https://verirouteintel.com/api-docs/",
+  "use_case": "Look up the registered CNAM caller ID name for North American phone numbers, singly or in bulk, with optional spam risk scoring.",
+  "domain": "verirouteintel.com",
+  "aliases": [
+    "caller id",
+    "cnam",
+    "spam score",
+    "phone lookup",
+    "phone numbers"
+  ],
+  "key_guide": {
+    "url": "https://verirouteintel.com/api-docs/authentication",
+    "steps": [
+      "Open the authentication page at verirouteintel.com/api-docs/authentication.",
+      "Sign up at verirouteintel.com/register or sign in at verirouteintel.com/login.",
+      "Create an API key from your account.",
+      "Paste the key when Even asks for it."
+    ],
+    "key_hint": "API key sent as Authorization: Bearer"
+  },
+  "connect_prompt": "Connect VeriRoute Intel to Even: call connect_begin(\"veriroute-intel\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "VERIROUTE_INTEL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "cnam_lookup",
+      "description": "Look up the registered caller ID name (CNAM) for one 10-digit North American phone number, optionally with a spam risk assessment.",
+      "method": "POST",
+      "path": "/cnam",
+      "body": "json",
+      "params": {
+        "phone_number": {
+          "type": "string",
+          "in": "body",
+          "description": "The 10-digit US phone number to look up."
+        },
+        "include_spam": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Include a spam risk assessment. Defaults to false."
+        }
+      },
+      "required": [
+        "phone_number"
+      ]
+    },
+    {
+      "name": "cnam_bulk_lookup",
+      "description": "Look up caller ID names for up to 1000 phone numbers in a single request, with automatic deduplication.",
+      "method": "POST",
+      "path": "/cnam/bulk",
+      "body": "json",
+      "params": {
+        "phone_numbers": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of phone number strings, up to 1000."
+        },
+        "include_spam": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Include a spam risk assessment for each number."
+        }
+      },
+      "required": [
+        "phone_numbers"
+      ]
+    }
+  ]
+}

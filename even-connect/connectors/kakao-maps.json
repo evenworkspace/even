@@ -1,0 +1,138 @@
+{
+  "id": "kakao-maps",
+  "name": "Kakao Maps",
+  "version": "0.1.0",
+  "category": "Geocoding",
+  "base_url": "https://dapi.kakao.com",
+  "docs": "https://developers.kakao.com/docs/ko/local/dev-guide",
+  "use_case": "Search Korean addresses and places by keyword or category, and convert addresses to coordinates.",
+  "domain": "kakao.com",
+  "aliases": [
+    "korea maps",
+    "kakao",
+    "korean addresses",
+    "place search",
+    "geocoding korea"
+  ],
+  "key_guide": {
+    "url": "https://developers.kakao.com/console/app",
+    "steps": [
+      "Log in to Kakao Developers and create an app.",
+      "Open the app settings and copy the REST API key.",
+      "Send it in the Authorization header as KakaoAK followed by the key."
+    ]
+  },
+  "connect_prompt": "Connect Kakao Maps to Even: call connect_begin(\"kakao-maps\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "KAKAO_MAPS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "KakaoAK {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_address",
+      "description": "Search Korean addresses and convert them to coordinates.",
+      "method": "GET",
+      "path": "/v2/local/search/address.json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Address text to search for."
+        },
+        "analyze_type": {
+          "type": "string",
+          "in": "query",
+          "description": "similar (default) or exact."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, 1 to 45."
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 30. Default 10."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_keyword",
+      "description": "Search Korean places by keyword, optionally near a point.",
+      "method": "GET",
+      "path": "/v2/local/search/keyword.json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Place name or keyword."
+        },
+        "x": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude for a nearby search."
+        },
+        "y": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude for a nearby search."
+        },
+        "radius": {
+          "type": "integer",
+          "in": "query",
+          "description": "Radius in meters, 0 to 20000."
+        },
+        "sort": {
+          "type": "string",
+          "in": "query",
+          "description": "distance or accuracy. Default accuracy."
+        },
+        "size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 15."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_category",
+      "description": "List Korean places in a category group, such as pharmacies, near a point.",
+      "method": "GET",
+      "path": "/v2/local/search/category.json",
+      "params": {
+        "category_group_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Category group code, for example PM9 for pharmacies."
+        },
+        "x": {
+          "type": "number",
+          "in": "query",
+          "description": "Longitude of the search centre."
+        },
+        "y": {
+          "type": "number",
+          "in": "query",
+          "description": "Latitude of the search centre."
+        },
+        "radius": {
+          "type": "integer",
+          "in": "query",
+          "description": "Radius in meters, 0 to 20000."
+        }
+      },
+      "required": [
+        "category_group_code"
+      ]
+    }
+  ]
+}

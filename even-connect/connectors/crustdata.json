@@ -1,0 +1,172 @@
+{
+  "id": "crustdata",
+  "name": "Crustdata",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.crustdata.com",
+  "docs": "https://docs.crustdata.com/openapi-specs/2025-11-01/introduction.md",
+  "use_case": "Search and enrich company, person and job records from Crustdata's indexed B2B datasets.",
+  "domain": "crustdata.com",
+  "aliases": [
+    "b2b data",
+    "company data",
+    "people data",
+    "job postings",
+    "prospecting"
+  ],
+  "key_guide": {
+    "url": "https://crustdata.com",
+    "steps": [
+      "Sign in to your Crustdata account.",
+      "Open the dashboard and go to the API keys section.",
+      "Create a new API key and give it a name.",
+      "Copy the key; it is sent as a Bearer token."
+    ],
+    "key_hint": "Crustdata API key used as Bearer token"
+  },
+  "verify": {
+    "tool": "get_account_credits"
+  },
+  "connect_prompt": "Connect Crustdata to Even: call connect_begin(\"crustdata\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CRUSTDATA_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "x-api-version": "2025-11-01"
+  },
+  "tools": [
+    {
+      "name": "get_account_credits",
+      "description": "Get the account credit balance and recurring grant.",
+      "method": "GET",
+      "path": "/account/credits",
+      "params": {}
+    },
+    {
+      "name": "search_companies",
+      "description": "Search indexed companies with structured filters.",
+      "method": "POST",
+      "path": "/company/search",
+      "body": "json",
+      "params": {
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Filter object with field, type and value."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results per page."
+        }
+      },
+      "required": [
+        "filters"
+      ]
+    },
+    {
+      "name": "identify_company",
+      "description": "Resolve a company from a domain, name, URL or Crustdata id.",
+      "method": "POST",
+      "path": "/company/identify",
+      "body": "json",
+      "params": {
+        "domains": {
+          "type": "array",
+          "in": "body",
+          "description": "List of company domains to resolve."
+        }
+      },
+      "required": [
+        "domains"
+      ]
+    },
+    {
+      "name": "search_people",
+      "description": "Search indexed people with filters and cursor pagination.",
+      "method": "POST",
+      "path": "/person/search",
+      "body": "json",
+      "params": {
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Filter object with field, type and value."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results per page."
+        }
+      },
+      "required": [
+        "filters"
+      ]
+    },
+    {
+      "name": "search_jobs",
+      "description": "Search the indexed job listings dataset with filters.",
+      "method": "POST",
+      "path": "/job/search",
+      "body": "json",
+      "params": {
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Filter object with field, type and value."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results per page."
+        }
+      },
+      "required": [
+        "filters"
+      ]
+    },
+    {
+      "name": "search_social_posts",
+      "description": "Search indexed social posts by text, author and engagement.",
+      "method": "POST",
+      "path": "/social_post/search",
+      "body": "json",
+      "params": {
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Filter object with field, type and value."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results per page."
+        }
+      },
+      "required": [
+        "filters"
+      ]
+    },
+    {
+      "name": "start_agent_search",
+      "description": "Start a people, company or job search from a plain-language question.",
+      "method": "POST",
+      "path": "/agent/searches",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "The question in plain words."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

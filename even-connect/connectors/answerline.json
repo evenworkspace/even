@@ -1,0 +1,182 @@
+{
+  "id": "answerline",
+  "name": "AnswerLine",
+  "version": "0.1.0",
+  "category": "ai-visibility",
+  "base_url": "https://api.answerline.dev",
+  "docs": "https://answerline.dev/docs/reference/",
+  "use_case": "See what ChatGPT, Gemini and other AI engines answer about a prompt, with cited sources, through one API.",
+  "domain": "answerline.dev",
+  "aliases": [
+    "ai visibility",
+    "ai answers",
+    "brand monitoring",
+    "citations",
+    "search engines"
+  ],
+  "key_guide": {
+    "url": "https://dashboard.answerline.dev/sign-up",
+    "steps": [
+      "Sign up at dashboard.answerline.dev.",
+      "Create an API key in the dashboard.",
+      "Copy the key; it begins with sk_."
+    ],
+    "key_hint": "sk_... (sent as Authorization: Bearer)"
+  },
+  "verify": {
+    "tool": "get_credits"
+  },
+  "connect_prompt": "Connect AnswerLine to Even: call connect_begin(\"answerline\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ANSWERLINE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "monitor_chatgpt",
+      "description": "Track ChatGPT answers for a prompt, with cited sources.",
+      "method": "POST",
+      "path": "/v1/monitor/chatgpt",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "The question or prompt to ask the engine."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter country code, e.g. US."
+        },
+        "state": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter US state code, e.g. TX."
+        },
+        "include": {
+          "type": "object",
+          "in": "body",
+          "description": "Optional output options, e.g. {\"markdown\": true}."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "monitor_gemini",
+      "description": "Track Gemini answers for a prompt, with cited sources.",
+      "method": "POST",
+      "path": "/v1/monitor/gemini",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "The question or prompt to ask the engine."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter country code, e.g. US."
+        },
+        "state": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter US state code, e.g. TX."
+        },
+        "include": {
+          "type": "object",
+          "in": "body",
+          "description": "Optional output options, e.g. {\"markdown\": true}."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "monitor_google",
+      "description": "Track Google Search results for a prompt or query.",
+      "method": "POST",
+      "path": "/v1/monitor/google",
+      "body": "json",
+      "params": {
+        "prompt": {
+          "type": "string",
+          "in": "body",
+          "description": "The question or query to run."
+        },
+        "country": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter country code, e.g. US."
+        },
+        "state": {
+          "type": "string",
+          "in": "body",
+          "description": "Two-letter US state code, e.g. TX."
+        },
+        "city": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional city name."
+        }
+      },
+      "required": [
+        "prompt"
+      ]
+    },
+    {
+      "name": "get_credits",
+      "description": "Read the current account balance and credits.",
+      "method": "GET",
+      "path": "/v1/credits",
+      "params": {}
+    },
+    {
+      "name": "get_engines",
+      "description": "Get engine status and success rates.",
+      "method": "GET",
+      "path": "/v1/engines",
+      "params": {}
+    },
+    {
+      "name": "get_countries",
+      "description": "List the supported countries and country codes.",
+      "method": "GET",
+      "path": "/v1/countries",
+      "params": {}
+    },
+    {
+      "name": "get_states",
+      "description": "List the supported US states and their codes.",
+      "method": "GET",
+      "path": "/v1/states",
+      "params": {}
+    },
+    {
+      "name": "get_task_status",
+      "description": "Check the status of a submitted async task.",
+      "method": "GET",
+      "path": "/v1/async/task/{taskId}",
+      "params": {
+        "taskId": {
+          "type": "string",
+          "in": "path",
+          "description": "Async task id."
+        }
+      },
+      "required": [
+        "taskId"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "openstates",
+  "name": "OpenStates",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://v3.openstates.org",
+  "docs": "https://docs.openstates.org/api-v3/",
+  "use_case": "Search US state legislature bills, look up lawmakers, committees and legislative events, and list jurisdictions.",
+  "domain": "openstates.org",
+  "aliases": [
+    "legislature",
+    "bills",
+    "lawmakers",
+    "state legislature",
+    "politics"
+  ],
+  "key_guide": {
+    "url": "https://docs.openstates.org/api-v3/",
+    "steps": [
+      "Sign up for an OpenStates account at https://openstates.org.",
+      "Request an API key from your account once signed in (see the API v3 docs).",
+      "Copy the key.",
+      "Paste it into Even. It is sent in the X-API-KEY header."
+    ],
+    "key_hint": "API key sent as X-API-KEY"
+  },
+  "verify": {
+    "tool": "list_jurisdictions"
+  },
+  "connect_prompt": "Connect OpenStates to Even: call connect_begin(\"openstates\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENSTATES_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_jurisdictions",
+      "description": "List the jurisdictions (states and territories) available in OpenStates.",
+      "method": "GET",
+      "path": "/jurisdictions",
+      "params": {}
+    },
+    {
+      "name": "get_jurisdiction",
+      "description": "Get detailed metadata for one jurisdiction by its id.",
+      "method": "GET",
+      "path": "/jurisdictions/{jurisdiction_id}",
+      "params": {
+        "jurisdiction_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The jurisdiction id."
+        }
+      },
+      "required": [
+        "jurisdiction_id"
+      ]
+    },
+    {
+      "name": "search_bills",
+      "description": "Search state legislature bills by various criteria.",
+      "method": "GET",
+      "path": "/bills",
+      "params": {}
+    },
+    {
+      "name": "get_bill",
+      "description": "Get a bill by jurisdiction, legislative session and bill id.",
+      "method": "GET",
+      "path": "/bills/{jurisdiction}/{session}/{id}",
+      "params": {
+        "jurisdiction": {
+          "type": "string",
+          "in": "path",
+          "description": "Jurisdiction, e.g. ca."
+        },
+        "session": {
+          "type": "string",
+          "in": "path",
+          "description": "Legislative session identifier."
+        },
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Bill identifier, e.g. AB 1."
+        }
+      },
+      "required": [
+        "jurisdiction",
+        "session",
+        "id"
+      ]
+    },
+    {
+      "name": "list_people",
+      "description": "List or search people in the legislature, such as legislators and governors.",
+      "method": "GET",
+      "path": "/people",
+      "params": {}
+    },
+    {
+      "name": "list_committees",
+      "description": "List committees, filtered by jurisdiction.",
+      "method": "GET",
+      "path": "/committees",
+      "params": {}
+    }
+  ]
+}

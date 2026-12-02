@@ -1,0 +1,190 @@
+{
+  "id": "sports-data-platform",
+  "name": "Sports Data Platform",
+  "version": "0.1.0",
+  "category": "sports",
+  "base_url": "https://api.sportsdataplatform.me",
+  "docs": "https://sportsdataplatform.me/docs",
+  "use_case": "Query historical football (soccer) events, match statistics, closing odds, competition directories and season standings from 1938 to 2026.",
+  "domain": "sportsdataplatform.me",
+  "aliases": [
+    "football",
+    "soccer",
+    "standings",
+    "match stats",
+    "closing odds"
+  ],
+  "key_guide": {
+    "url": "https://sportsdataplatform.me/cabinet",
+    "steps": [
+      "Register with your email on sportsdataplatform.me. The free Sandbox needs no card.",
+      "Choose up to two test leagues for the Sandbox.",
+      "Open your account cabinet (linked above) and copy the API key.",
+      "Paste the key here. Keep it on your server only."
+    ],
+    "key_hint": "API key from the account cabinet"
+  },
+  "verify": {
+    "tool": "list_competitions"
+  },
+  "connect_prompt": "Connect Sports Data Platform to Even: call connect_begin(\"sports-data-platform\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SPORTS_DATA_PLATFORM_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_events",
+      "description": "List football events for a date or date range, filtered by competition, team, status and odds or result availability.",
+      "method": "GET",
+      "path": "/v1/events",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Single date (YYYY-MM-DD). Without date, from or to, returns today in UTC."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start date (YYYY-MM-DD)."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End date (YYYY-MM-DD)."
+        },
+        "competition": {
+          "type": "string",
+          "in": "query",
+          "description": "Competition name filter."
+        },
+        "team": {
+          "type": "string",
+          "in": "query",
+          "description": "Team name filter."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 200 (default 50)."
+        }
+      }
+    },
+    {
+      "name": "get_event",
+      "description": "Get one football event by its id.",
+      "method": "GET",
+      "path": "/v1/events/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id (UUID)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_event_statistics",
+      "description": "Get the match statistics for one football event by its id.",
+      "method": "GET",
+      "path": "/v1/events/{id}/statistics",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id (UUID)."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "search_catalog",
+      "description": "Search events, teams and competitions by text.",
+      "method": "GET",
+      "path": "/v1/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, at least 2 characters."
+        },
+        "types": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated types to search: events, teams, competitions."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results, 1 to 50."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "list_competitions",
+      "description": "List the football competitions in the directory, filtered by name or country.",
+      "method": "GET",
+      "path": "/v1/directory/competitions",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Competition name search (max 200 characters)."
+        },
+        "countryId": {
+          "type": "string",
+          "in": "query",
+          "description": "Country id (UUID) to filter by."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results, 1 to 500 (default 100)."
+        }
+      }
+    },
+    {
+      "name": "get_standings_seasons",
+      "description": "Get historical standings seasons for a competition, optionally between two years.",
+      "method": "GET",
+      "path": "/v1/standings/seasons",
+      "params": {
+        "competitionId": {
+          "type": "string",
+          "in": "query",
+          "description": "Competition id (UUID)."
+        },
+        "fromYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "First season year, 1900 to 2100."
+        },
+        "toYear": {
+          "type": "integer",
+          "in": "query",
+          "description": "Last season year, 1900 to 2100."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results, 1 to 500 (default 200)."
+        }
+      },
+      "required": [
+        "competitionId"
+      ]
+    }
+  ]
+}

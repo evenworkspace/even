@@ -1,0 +1,63 @@
+{
+  "id": "wise",
+  "name": "Wise",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.wise.com/2026Q4",
+  "docs": "https://docs.wise.com/api-docs",
+  "use_case": "List business profiles, check account balances, review recipient accounts and track transfers.",
+  "domain": "wise.com",
+  "aliases": [
+    "transfers",
+    "payments",
+    "multi-currency",
+    "international payments",
+    "balances"
+  ],
+  "key_guide": {
+    "url": "https://docs.wise.com/guides/developer/auth-and-security/personal-api-token",
+    "steps": [
+      "Sign in to your Wise business account and open account settings by clicking your profile name.",
+      "Go to Accounting integrations and scroll down to Developer tools, then select API tokens.",
+      "Click Add new token and complete the 2-step verification.",
+      "Copy the token and store it in a secrets manager; it is shown once."
+    ]
+  },
+  "verify": {
+    "tool": "list_profiles"
+  },
+  "connect_prompt": "Connect Wise to Even: call connect_begin(\"wise\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WISE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_profiles",
+      "description": "List the personal and business profiles the token can access.",
+      "method": "GET",
+      "path": "/profiles"
+    },
+    {
+      "name": "list_transfers",
+      "description": "List transfers made with the account.",
+      "method": "GET",
+      "path": "/transfers"
+    },
+    {
+      "name": "list_recipient_accounts",
+      "description": "List saved recipient accounts that transfers can be sent to.",
+      "method": "GET",
+      "path": "/accounts"
+    },
+    {
+      "name": "get_exchange_rates",
+      "description": "Get current exchange rates across currency pairs.",
+      "method": "GET",
+      "path": "/rates"
+    }
+  ]
+}

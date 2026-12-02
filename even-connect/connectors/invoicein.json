@@ -1,0 +1,188 @@
+{
+  "id": "invoicein",
+  "name": "InvoiceIn",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://invoicein-api.peculiar.systems",
+  "docs": "https://invoicein-api.peculiar.systems/docs",
+  "use_case": "Parse and validate received XRechnung, ZUGFeRD, Peppol, FatturaPA and KSeF e-invoices into canonical EN 16931 JSON.",
+  "domain": "invoicein.peculiar.systems",
+  "aliases": [
+    "e-invoice",
+    "xrechnung",
+    "zugferd",
+    "peppol",
+    "fatturaPA",
+    "ksef"
+  ],
+  "key_guide": {
+    "url": "https://invoicein.peculiar.systems/#get",
+    "steps": [
+      "Open the InvoiceIn product page and find the Request a key form.",
+      "Enter your email address and optionally what you receive.",
+      "Submit the form to get a free key with 100 invoices and no card.",
+      "Copy the key shown once and store it securely."
+    ],
+    "key_hint": "API key shown once at issuance, sent as X-Api-Key or Bearer"
+  },
+  "verify": {
+    "tool": "list_formats"
+  },
+  "connect_prompt": "Connect InvoiceIn to Even: call connect_begin(\"invoicein\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INVOICEIN_API_KEY",
+    "in": "header",
+    "header": "X-Api-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_formats",
+      "description": "List supported input e-invoice formats and the rule-set versions applied.",
+      "method": "GET",
+      "path": "/v1/formats",
+      "params": {}
+    },
+    {
+      "name": "list_countries",
+      "description": "Show which e-invoice format each country mandates and what is validated.",
+      "method": "GET",
+      "path": "/v1/countries",
+      "params": {}
+    },
+    {
+      "name": "check_vat_number",
+      "description": "Check an EU VAT number format offline and optionally against live VIES.",
+      "method": "GET",
+      "path": "/v1/vat/{number}",
+      "params": {
+        "number": {
+          "type": "string",
+          "in": "path",
+          "description": "EU VAT number with country prefix, for example DE123456789."
+        },
+        "requester": {
+          "type": "string",
+          "in": "query",
+          "description": "Your own VAT number so VIES returns a consultation number."
+        },
+        "live": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set false to check only the national format without calling VIES."
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "lookup_peppol",
+      "description": "Check whether a counterparty is published on Peppol and what it can receive.",
+      "method": "GET",
+      "path": "/v1/peppol/{identifier}",
+      "params": {
+        "identifier": {
+          "type": "string",
+          "in": "path",
+          "description": "Peppol identifier such as 0088:1234567890128, or free text to search."
+        }
+      },
+      "required": [
+        "identifier"
+      ]
+    },
+    {
+      "name": "parse_invoice",
+      "description": "Parse a received e-invoice file into canonical EN 16931 JSON without validation.",
+      "method": "POST",
+      "path": "/v1/parse",
+      "body": "multipart",
+      "params": {
+        "file": {
+          "type": "string",
+          "in": "body",
+          "description": "The e-invoice XML or hybrid PDF, sent as multipart field file or as the raw body."
+        },
+        "ksef": {
+          "type": "string",
+          "in": "query",
+          "description": "Poland KSeF number to check and return on payment.ksef_number."
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    {
+      "name": "validate_invoice",
+      "description": "Validate a received e-invoice and return the report with plain-language fix hints.",
+      "method": "POST",
+      "path": "/v1/validate",
+      "body": "multipart",
+      "params": {
+        "file": {
+          "type": "string",
+          "in": "body",
+          "description": "The e-invoice XML or hybrid PDF, sent as multipart field file or as the raw body."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Language for hints: en, de, pl, it or fr."
+        },
+        "ksef": {
+          "type": "string",
+          "in": "query",
+          "description": "Poland KSeF number to check and return on payment.ksef_number."
+        }
+      },
+      "required": [
+        "file"
+      ]
+    },
+    {
+      "name": "extract_invoice",
+      "description": "Parse and validate an e-invoice and optionally include HTML, PDF, CSV or DATEV output.",
+      "method": "POST",
+      "path": "/v1/invoice",
+      "body": "multipart",
+      "params": {
+        "file": {
+          "type": "string",
+          "in": "body",
+          "description": "The e-invoice XML or hybrid PDF, sent as multipart field file or as the raw body."
+        },
+        "include": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma list of extras: validation, html, pdf, csv, datev."
+        },
+        "lang": {
+          "type": "string",
+          "in": "query",
+          "description": "Language for hints and rendering: en, de, pl, it or fr."
+        },
+        "skr": {
+          "type": "string",
+          "in": "query",
+          "description": "DATEV chart of accounts, 03 or 04."
+        },
+        "creditor_account": {
+          "type": "string",
+          "in": "query",
+          "description": "DATEV creditor account, for example 70000."
+        },
+        "ksef": {
+          "type": "string",
+          "in": "query",
+          "description": "Poland KSeF number to check and return on payment.ksef_number."
+        }
+      },
+      "required": [
+        "file"
+      ]
+    }
+  ]
+}

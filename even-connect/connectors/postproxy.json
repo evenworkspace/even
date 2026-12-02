@@ -1,0 +1,105 @@
+{
+  "id": "postproxy",
+  "name": "Postproxy",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.postproxy.dev",
+  "docs": "https://postproxy.dev/getting-started/quickstart/",
+  "use_case": "List connected social profiles, publish or schedule posts with media across platforms, and start the OAuth connection flow for a new profile.",
+  "domain": "postproxy.dev",
+  "aliases": [
+    "social posting",
+    "social media",
+    "publish posts",
+    "scheduling",
+    "instagram"
+  ],
+  "key_guide": {
+    "url": "https://app.postproxy.dev",
+    "steps": [
+      "Sign up or log in at https://app.postproxy.dev.",
+      "Open the API keys settings and create a key (full access, or scoped to one profile group).",
+      "Copy the key. It is sent as a Bearer token."
+    ],
+    "key_hint": "API key from the Postproxy API keys settings"
+  },
+  "verify": {
+    "tool": "list_profiles"
+  },
+  "connect_prompt": "Connect Postproxy to Even: call connect_begin(\"postproxy\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "POSTPROXY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "list_profiles",
+      "description": "List the social profiles connected to the Postproxy account with their platform and status.",
+      "method": "GET",
+      "path": "/api/profiles",
+      "params": {}
+    },
+    {
+      "name": "create_post",
+      "description": "Create or schedule a social post across connected profiles, with optional media URLs.",
+      "method": "POST",
+      "path": "/api/posts",
+      "body": "json",
+      "params": {
+        "post": {
+          "type": "object",
+          "in": "body",
+          "description": "Post object: body (text), draft (boolean) and scheduled_at (ISO 8601 timestamp)."
+        },
+        "profiles": {
+          "type": "array",
+          "in": "body",
+          "description": "Profile ids or platform names to post to."
+        },
+        "media": {
+          "type": "array",
+          "in": "body",
+          "description": "Public media URLs to attach."
+        }
+      },
+      "required": [
+        "post",
+        "profiles"
+      ]
+    },
+    {
+      "name": "initialize_connection",
+      "description": "Start the OAuth flow to connect a new social profile to a profile group. Returns a URL for the user.",
+      "method": "POST",
+      "path": "/api/profile_groups/{profile_group_id}/initialize_connection",
+      "body": "json",
+      "params": {
+        "profile_group_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Profile group id."
+        },
+        "platform": {
+          "type": "string",
+          "in": "body",
+          "description": "Platform to connect, for example instagram."
+        },
+        "redirect_url": {
+          "type": "string",
+          "in": "body",
+          "description": "URL to send the user back to after connecting."
+        }
+      },
+      "required": [
+        "profile_group_id",
+        "platform"
+      ]
+    }
+  ]
+}

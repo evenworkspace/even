@@ -1,0 +1,431 @@
+{
+  "id": "taxamo",
+  "name": "Taxamo",
+  "version": "0.1.0",
+  "category": "payment",
+  "base_url": "https://api.taxamo.com",
+  "docs": "https://api.taxamo.com/swagger",
+  "use_case": "Taxamo’s elegant suite of APIs and comprehensive reporting dashboard enables digital merchants to easily comply with EU regulatory requirements on tax calculation, evidence collection, tax return crea",
+  "domain": "taxamo.com",
+  "aliases": [
+    "payment",
+    "taxamo"
+  ],
+  "key_guide": {
+    "url": "https://api.taxamo.com/swagger",
+    "steps": [
+      "Sign in to Taxamo and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_countries_dict"
+  },
+  "connect_prompt": "Connect Taxamo to Even: call connect_begin(\"taxamo\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TAXAMO_API_KEY",
+    "in": "header",
+    "header": "Token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_countries_dict",
+      "description": "Countries (GET /api/v1/dictionaries/countries)",
+      "method": "GET",
+      "path": "/api/v1/dictionaries/countries",
+      "params": {
+        "tax_supported": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Should only countries with tax supported be listed?"
+        }
+      }
+    },
+    {
+      "name": "locate_my_ip",
+      "description": "Locate IP (GET /api/v1/geoip)",
+      "method": "GET",
+      "path": "/api/v1/geoip",
+      "params": {}
+    },
+    {
+      "name": "get_domestic_summary_report",
+      "description": "Calculate domestic summary",
+      "method": "GET",
+      "path": "/api/v1/reports/domestic/summary",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format. 'xml' and 'csv' values are accepted. Default format - json"
+        },
+        "country_code": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 2-letter country code which will be used for determining which country is domestic."
+        },
+        "currency_code": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO 3-letter currency code, e.g. EUR or USD. Defaults to the one assigned to MOSS calculations for a given country code."
+        },
+        "start_month": {
+          "type": "string",
+          "in": "query",
+          "description": "Period start month in yyyy-MM format."
+        },
+        "end_month": {
+          "type": "string",
+          "in": "query",
+          "description": "Period end month in yyyy-MM format."
+        },
+        "fx_date_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Which date should be used for FX."
+        }
+      },
+      "required": [
+        "country_code",
+        "start_month",
+        "end_month"
+      ]
+    },
+    {
+      "name": "get_detailed_refunds",
+      "description": "Detailed refunds (GET /api/v1/settlement/detailed_refunds)",
+      "method": "GET",
+      "path": "/api/v1/settlement/detailed_refunds",
+      "params": {
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format. 'json' or 'csv'. Default value is 'json'"
+        },
+        "country_codes": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of 2-letter country codes"
+        },
+        "date_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Take only refunds issued at or after the date. Format: yyyy-MM-dd"
+        },
+        "date_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Take only refunds issued at or before the date. Format: yyyy-MM-dd"
+        },
+        "limit": {
+          "type": "number",
+          "in": "query",
+          "description": "Limit (no more than 1000, defaults to 100)."
+        },
+        "offset": {
+          "type": "number",
+          "in": "query",
+          "description": "Offset. Defaults to 0"
+        }
+      }
+    },
+    {
+      "name": "get_settlement_stats_by_country",
+      "description": "Settlement by country (GET /api/v1/stats/settlement/by_country)",
+      "method": "GET",
+      "path": "/api/v1/stats/settlement/by_country",
+      "params": {
+        "date_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Date from in yyyy-MM format."
+        },
+        "date_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Date to in yyyy-MM format."
+        }
+      },
+      "required": [
+        "date_from",
+        "date_to"
+      ]
+    },
+    {
+      "name": "calculate_simple_tax",
+      "description": "Simple tax (GET /api/v1/tax/calculate)",
+      "method": "GET",
+      "path": "/api/v1/tax/calculate",
+      "params": {
+        "product_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Product type, according to dictionary /dictionaries/producttypes."
+        },
+        "invoice_address_city": {
+          "type": "string",
+          "in": "query",
+          "description": "Invoice address/postalcode"
+        },
+        "buyer_credit_card_prefix": {
+          "type": "string",
+          "in": "query",
+          "description": "First 6 digits of buyer's credit card prefix."
+        },
+        "currency_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Currency code for transaction - e.g. EUR."
+        },
+        "invoice_address_region": {
+          "type": "string",
+          "in": "query",
+          "description": "Invoice address/region"
+        },
+        "unit_price": {
+          "type": "number",
+          "in": "query",
+          "description": "Unit price."
+        },
+        "quantity": {
+          "type": "number",
+          "in": "query",
+          "description": "Quantity Defaults to 1."
+        },
+        "buyer_tax_number": {
+          "type": "string",
+          "in": "query",
+          "description": "Buyer's tax number - EU VAT number for example. If using EU VAT number, it is possible to provide country code in it (e.g. IE1234567X) or simply use billingco"
+        },
+        "force_country_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter ISO country code, e.g. FR. Use it to force country code for tax calculation."
+        },
+        "order_date": {
+          "type": "string",
+          "in": "query",
+          "description": "Order date in yyyy-MM-dd format, in merchant's timezone. If provided by the API caller, no timezone conversion is performed. Default value is current date and t"
+        },
+        "amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount. Required if total amount or both unit price and quantity are not provided."
+        },
+        "billing_country_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Billing two letter ISO country code."
+        },
+        "invoice_address_postal_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Invoice address/postalcode"
+        },
+        "total_amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Total amount. Required if amount or both unit price and quantity are not provided."
+        },
+        "tax_deducted": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If the transaction is in a country supported by Taxamo, but the tax is not calculated due to merchant settings or EU B2B transaction for example."
+        }
+      },
+      "required": [
+        "currency_code"
+      ]
+    },
+    {
+      "name": "list_transactions",
+      "description": "Browse transactions (GET /api/v1/transactions)",
+      "method": "GET",
+      "path": "/api/v1/transactions",
+      "params": {
+        "filter_text": {
+          "type": "string",
+          "in": "query",
+          "description": "Filtering expression"
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Offset"
+        },
+        "has_note": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return only transactions with a note field set."
+        },
+        "key_or_custom_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Taxamo provided transaction key or custom id"
+        },
+        "currency_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Three letter ISO currency code."
+        },
+        "order_date_to": {
+          "type": "string",
+          "in": "query",
+          "description": "Order date to in yyyy-MM-dd format."
+        },
+        "sort_reverse": {
+          "type": "boolean",
+          "in": "query",
+          "description": "If true, results are sorted in descending order."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Limit (no more than 1000, defaults to 100)."
+        },
+        "invoice_number": {
+          "type": "string",
+          "in": "query",
+          "description": "Transaction invoice number."
+        },
+        "tax_country_codes": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of two letter ISO tax country codes."
+        },
+        "statuses": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma separated list of of transaction statuses. 'N' - unconfirmed transaction, 'C' - confirmed transaction."
+        },
+        "original_transaction_key": {
+          "type": "string",
+          "in": "query",
+          "description": "Taxamo provided original transaction key"
+        },
+        "order_date_from": {
+          "type": "string",
+          "in": "query",
+          "description": "Order date from in yyyy-MM-dd format."
+        },
+        "total_amount_greater_than": {
+          "type": "string",
+          "in": "query",
+          "description": "Return only transactions with total amount greater than given number. Transactions with total amount equal to a given number (e.g. 0) are not returned."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Output format - supports 'csv' value for this operation."
+        },
+        "total_amount_less_than": {
+          "type": "string",
+          "in": "query",
+          "description": "Return only transactions with total amount less than a given number. Transactions with total amount equal to a given number (e.g. 1) are not returned."
+        },
+        "tax_country_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Two letter ISO tax country code."
+        }
+      }
+    },
+    {
+      "name": "email_refund",
+      "description": "Email credit note (POST /api/v1/transactions/{key}/invoice/refunds/{refund_note_number}/send_email)",
+      "method": "POST",
+      "path": "/api/v1/transactions/{key}/invoice/refunds/{refund_note_number}/send_email",
+      "body": "json",
+      "params": {
+        "key": {
+          "type": "string",
+          "in": "path",
+          "description": "Transaction key."
+        },
+        "refund_note_number": {
+          "type": "string",
+          "in": "path",
+          "description": "Refund note id."
+        },
+        "buyer_email": {
+          "type": "string",
+          "in": "body",
+          "description": "Email to send the credit note/refund note. If not provided, transaction.buyeremail will be used."
+        }
+      },
+      "required": [
+        "key",
+        "refund_note_number"
+      ]
+    },
+    {
+      "name": "list_payments",
+      "description": "List payments (GET /api/v1/transactions/{key}/payments)",
+      "method": "GET",
+      "path": "/api/v1/transactions/{key}/payments",
+      "params": {
+        "limit": {
+          "type": "string",
+          "in": "query",
+          "description": "Max record count (no more than 100, defaults to 10)."
+        },
+        "offset": {
+          "type": "string",
+          "in": "query",
+          "description": "How many records need to be skipped, defaults to 0."
+        },
+        "key": {
+          "type": "string",
+          "in": "path",
+          "description": "Transaction key."
+        }
+      },
+      "required": [
+        "key"
+      ]
+    },
+    {
+      "name": "list_refunds",
+      "description": "Get transaction refunds (GET /api/v1/transactions/{key}/refunds)",
+      "method": "GET",
+      "path": "/api/v1/transactions/{key}/refunds",
+      "params": {
+        "key": {
+          "type": "string",
+          "in": "path",
+          "description": "Transaction key."
+        }
+      },
+      "required": [
+        "key"
+      ]
+    },
+    {
+      "name": "verify_smstoken",
+      "description": "Verify SMS token (GET /api/v1/verification/sms/{token})",
+      "method": "GET",
+      "path": "/api/v1/verification/sms/{token}",
+      "params": {
+        "token": {
+          "type": "string",
+          "in": "path",
+          "description": "Provided token."
+        }
+      },
+      "required": [
+        "token"
+      ]
+    },
+    {
+      "name": "get_currencies_dict",
+      "description": "Currencies (GET /api/v1/dictionaries/currencies)",
+      "method": "GET",
+      "path": "/api/v1/dictionaries/currencies",
+      "params": {}
+    }
+  ]
+}

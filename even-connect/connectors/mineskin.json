@@ -1,0 +1,143 @@
+{
+  "id": "mineskin",
+  "name": "MineSkin",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.mineskin.org",
+  "docs": "https://api.mineskin.org",
+  "use_case": "Client implementations: Java: https://github.com/InventivetalentDev/MineskinClient NodeJS: https://github.com/InventivetalentDev/mineskin-client Examples: https://github.com/MineSkin/examples",
+  "domain": "mineskin.org",
+  "aliases": [
+    "mineskin",
+    "api"
+  ],
+  "key_guide": {
+    "url": "https://api.mineskin.org",
+    "steps": [
+      "Sign in to MineSkin and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_get_delay"
+  },
+  "connect_prompt": "Connect MineSkin to Even: call connect_begin(\"mineskin\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MINESKIN_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "post_generate_upload",
+      "description": "POST /generate/upload (POST /generate/upload)",
+      "method": "POST",
+      "path": "/generate/upload",
+      "body": "form",
+      "params": {}
+    },
+    {
+      "name": "get_get_delay",
+      "description": "GET /get/delay (GET /get/delay)",
+      "method": "GET",
+      "path": "/get/delay",
+      "params": {}
+    },
+    {
+      "name": "get_validate_name_name",
+      "description": "GET /validate/name/{name}",
+      "method": "GET",
+      "path": "/validate/name/{name}",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    {
+      "name": "post_generate_url",
+      "description": "POST /generate/url (POST /generate/url)",
+      "method": "POST",
+      "path": "/generate/url",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_get_id_id",
+      "description": "Deprecated. Use /get/uuid instead.",
+      "method": "GET",
+      "path": "/get/id/{id}",
+      "params": {
+        "id": {
+          "type": "number",
+          "in": "path"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_validate_uuid_uuid",
+      "description": "GET /validate/uuid/{uuid}",
+      "method": "GET",
+      "path": "/validate/uuid/{uuid}",
+      "params": {
+        "uuid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    },
+    {
+      "name": "post_generate_user",
+      "description": "POST /generate/user (POST /generate/user)",
+      "method": "POST",
+      "path": "/generate/user",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_get_list_page",
+      "description": "GET /get/list/{page} (GET /get/list/{page})",
+      "method": "GET",
+      "path": "/get/list/{page}",
+      "params": {
+        "page": {
+          "type": "number",
+          "in": "path",
+          "description": "For reference pagination, the uuid of the last skin in the previous page. For numeric pagination (deprecated), the page number or 'start'."
+        }
+      },
+      "required": [
+        "page"
+      ]
+    },
+    {
+      "name": "get_get_uuid_uuid",
+      "description": "GET /get/uuid/{uuid} (GET /get/uuid/{uuid})",
+      "method": "GET",
+      "path": "/get/uuid/{uuid}",
+      "params": {
+        "uuid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "uuid"
+      ]
+    }
+  ]
+}

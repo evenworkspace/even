@@ -1,0 +1,98 @@
+{
+  "id": "xrates",
+  "name": "XRates",
+  "version": "0.1.0",
+  "category": "Currency Exchange",
+  "base_url": "https://xratesapi.com",
+  "docs": "https://xratesapi.com/docs",
+  "use_case": "Get latest and historical exchange rates aggregated from ECB, CBR and open data feeds for over 300 currencies, and convert amounts.",
+  "domain": "xratesapi.com",
+  "aliases": [
+    "exchange rates",
+    "currency rates",
+    "forex",
+    "ecb rates",
+    "currency conversion"
+  ],
+  "key_guide": {
+    "url": "https://xratesapi.com/register",
+    "steps": [
+      "Create an account at xratesapi.com/register.",
+      "Log in and open the dashboard at xratesapi.com/dashboard to find your key.",
+      "Copy the key and keep it out of client-side code.",
+      "Send it as an Authorization Bearer header. Regenerate it from the dashboard if it is compromised."
+    ],
+    "key_hint": "XRates API key (sent as a Bearer token)"
+  },
+  "verify": {
+    "tool": "get_currencies"
+  },
+  "connect_prompt": "Connect XRates to Even: call connect_begin(\"xrates\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "XRATES_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_currencies",
+      "description": "List the supported currency codes with their full names.",
+      "method": "GET",
+      "path": "/api/v1/currencies",
+      "params": {}
+    },
+    {
+      "name": "get_latest_rates",
+      "description": "Get the latest exchange rates for a base currency, optionally limited to some target currencies.",
+      "method": "GET",
+      "path": "/api/v1/latest",
+      "params": {
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code, defaults to USD."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated target currency codes."
+        }
+      }
+    },
+    {
+      "name": "convert_currency",
+      "description": "Convert an amount from one currency to another, at the latest rates or on a given date.",
+      "method": "GET",
+      "path": "/api/v1/convert",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Target currency code."
+        },
+        "amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount to convert."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "amount"
+      ]
+    }
+  ]
+}

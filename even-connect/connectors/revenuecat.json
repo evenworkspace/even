@@ -1,0 +1,69 @@
+{
+  "id": "revenuecat",
+  "name": "RevenueCat",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.revenuecat.com/v1",
+  "docs": "https://www.revenuecat.com/docs/api-v1",
+  "use_case": "Look up a subscriber's subscription and entitlement data by app user ID, and see which offerings a subscriber is shown.",
+  "domain": "revenuecat.com",
+  "aliases": [
+    "in-app purchases",
+    "subscriptions",
+    "entitlements",
+    "paywall",
+    "subscribers"
+  ],
+  "key_guide": {
+    "url": "https://www.revenuecat.com/docs/welcome/authentication",
+    "steps": [
+      "Open the RevenueCat dashboard and go to the project's API keys.",
+      "Copy a secret API key for server-side use. Public keys are for apps, not for this connector.",
+      "Keep the key out of public areas, because secret keys can access restricted endpoints.",
+      "Send it in the Authorization Bearer header."
+    ],
+    "key_hint": "RevenueCat secret API key (sent as a Bearer token)"
+  },
+  "connect_prompt": "Connect RevenueCat to Even: call connect_begin(\"revenuecat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "REVENUECAT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_subscriber",
+      "description": "Get the subscriber record for an app user ID, including subscriptions, entitlements and purchases.",
+      "method": "GET",
+      "path": "/subscribers/{app_user_id}",
+      "params": {
+        "app_user_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The app user ID of the subscriber."
+        }
+      },
+      "required": [
+        "app_user_id"
+      ]
+    },
+    {
+      "name": "get_subscriber_offerings",
+      "description": "Get the offerings that a subscriber is shown, by app user ID.",
+      "method": "GET",
+      "path": "/subscribers/{app_user_id}/offerings",
+      "params": {
+        "app_user_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The app user ID of the subscriber."
+        }
+      },
+      "required": [
+        "app_user_id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+{
+  "id": "configcat",
+  "name": "ConfigCat Public Management",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://api.configcat.com",
+  "docs": "https://api.configcat.com/docs/v1",
+  "use_case": "Base API URL: https://api.configcat.com If you prefer the swagger documentation, you can find it here: Swagger UI.",
+  "domain": "configcat.com",
+  "aliases": [
+    "developer tools",
+    "configcat",
+    "public",
+    "management"
+  ],
+  "key_guide": {
+    "url": "https://api.configcat.com/docs/v1",
+    "steps": [
+      "Sign in to ConfigCat Public Management and open the developer or API settings.",
+      "Create an username and password (or API token) for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_me"
+  },
+  "connect_prompt": "Connect ConfigCat Public Management to Even: call connect_begin(\"configcat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "CONFIGCAT_API_KEY",
+    "username_label": "Username",
+    "key_label": "Password or API token"
+  },
+  "tools": [
+    {
+      "name": "post_v1_code_references",
+      "description": "POST /v1/code-references",
+      "method": "POST",
+      "path": "/v1/code-references",
+      "body": "json",
+      "params": {
+        "activeBranches": {
+          "type": "array",
+          "in": "body",
+          "description": "The currently active branches of the repository. Each previously uploaded report that belongs to a non-reported active branch is being deleted."
+        },
+        "branch": {
+          "type": "string",
+          "in": "body",
+          "description": "The source control branch on where the scan was performed. (Source of the branch selector on the ConfigCat Dashboard)"
+        },
+        "commitHash": {
+          "type": "string",
+          "in": "body",
+          "description": "The related commit's hash. (Appears on the ConfigCat Dashboard)"
+        },
+        "commitUrl": {
+          "type": "string",
+          "in": "body",
+          "description": "The related commit's URL. (Appears on the ConfigCat Dashboard)"
+        },
+        "configId": {
+          "type": "string",
+          "in": "body",
+          "description": "The Config's identifier the scanning was performed against."
+        },
+        "flagReferences": {
+          "type": "array",
+          "in": "body",
+          "description": "The actual code reference collection."
+        },
+        "repository": {
+          "type": "string",
+          "in": "body",
+          "description": "The source control repository that contains the scanned code. (Source of the repository selector on the ConfigCat Dashboard)"
+        },
+        "uploader": {
+          "type": "string",
+          "in": "body",
+          "description": "The scanning tool's name. (Appears on the ConfigCat Dashboard)"
+        }
+      },
+      "required": [
+        "branch",
+        "configId",
+        "repository"
+      ]
+    },
+    {
+      "name": "get_config",
+      "description": "Get Config (GET /v1/configs/{configId})",
+      "method": "GET",
+      "path": "/v1/configs/{configId}",
+      "params": {
+        "configId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Config."
+        }
+      },
+      "required": [
+        "configId"
+      ]
+    },
+    {
+      "name": "get_deleted_settings",
+      "description": "List Deleted Settings (GET /v1/configs/{configId}/deleted-settings)",
+      "method": "GET",
+      "path": "/v1/configs/{configId}/deleted-settings",
+      "params": {
+        "configId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Config."
+        }
+      },
+      "required": [
+        "configId"
+      ]
+    },
+    {
+      "name": "get_sdk_keys",
+      "description": "Get SDK Key (GET /v1/configs/{configId}/environments/{environmentId})",
+      "method": "GET",
+      "path": "/v1/configs/{configId}/environments/{environmentId}",
+      "params": {
+        "configId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Config."
+        },
+        "environmentId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Environment."
+        }
+      },
+      "required": [
+        "configId",
+        "environmentId"
+      ]
+    },
+    {
+      "name": "get_setting_values",
+      "description": "Get values (GET /v1/configs/{configId}/environments/{environmentId}/values)",
+      "method": "GET",
+      "path": "/v1/configs/{configId}/environments/{environmentId}/values",
+      "params": {
+        "configId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Config."
+        },
+        "environmentId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Environment."
+        }
+      },
+      "required": [
+        "configId",
+        "environmentId"
+      ]
+    },
+    {
+      "name": "get_settings",
+      "description": "List Flags (GET /v1/configs/{configId}/settings)",
+      "method": "GET",
+      "path": "/v1/configs/{configId}/settings",
+      "params": {
+        "configId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Config."
+        }
+      },
+      "required": [
+        "configId"
+      ]
+    },
+    {
+      "name": "get_environment",
+      "description": "Get Environment (GET /v1/environments/{environmentId})",
+      "method": "GET",
+      "path": "/v1/environments/{environmentId}",
+      "params": {
+        "environmentId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Environment."
+        }
+      },
+      "required": [
+        "environmentId"
+      ]
+    },
+    {
+      "name": "get_integration_link_details",
+      "description": "Get Integration link (GET /v1/integrationLink/{integrationLinkType}/{key}/details)",
+      "method": "GET",
+      "path": "/v1/integrationLink/{integrationLinkType}/{key}/details",
+      "params": {
+        "integrationLinkType": {
+          "type": "string",
+          "in": "path",
+          "description": "The integration link's type."
+        },
+        "key": {
+          "type": "string",
+          "in": "path",
+          "description": "The key of the integration link."
+        }
+      },
+      "required": [
+        "integrationLinkType",
+        "key"
+      ]
+    },
+    {
+      "name": "get_me",
+      "description": "Get authenticated user details",
+      "method": "GET",
+      "path": "/v1/me",
+      "params": {}
+    },
+    {
+      "name": "get_organizations",
+      "description": "List Organizations (GET /v1/organizations)",
+      "method": "GET",
+      "path": "/v1/organizations",
+      "params": {}
+    },
+    {
+      "name": "get_organization_members",
+      "description": "List Organization Members",
+      "method": "GET",
+      "path": "/v1/organizations/{organizationId}/members",
+      "params": {
+        "organizationId": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier of the Organization."
+        }
+      },
+      "required": [
+        "organizationId"
+      ]
+    },
+    {
+      "name": "get_products",
+      "description": "List Products (GET /v1/products)",
+      "method": "GET",
+      "path": "/v1/products",
+      "params": {}
+    }
+  ]
+}

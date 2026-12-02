@@ -1,0 +1,139 @@
+{
+  "id": "jobdatalake",
+  "name": "JobDataLake",
+  "version": "0.1.0",
+  "category": "jobs",
+  "base_url": "https://api.jobdatalake.com",
+  "docs": "https://www.jobdatalake.com/docs",
+  "use_case": "Search over a million enriched job listings from 20,000+ companies with salary, skills and seniority filters, and look up individual jobs and companies.",
+  "domain": "jobdatalake.com",
+  "aliases": [
+    "jobs",
+    "job search",
+    "salary",
+    "job listings",
+    "hiring"
+  ],
+  "key_guide": {
+    "url": "https://jobdatalake.com/register",
+    "steps": [
+      "Register a free account at jobdatalake.com/register (includes 1,000 credits).",
+      "Open your account and create an API key.",
+      "Send the key in the X-API-Key header."
+    ],
+    "key_hint": "API key for the X-API-Key header"
+  },
+  "verify": {
+    "tool": "search_jobs"
+  },
+  "connect_prompt": "Connect JobDataLake to Even: call connect_begin(\"jobdatalake\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JOBDATALAKE_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_jobs",
+      "description": "Search job listings by keyword, location, seniority, remote type, skills and salary range.",
+      "method": "GET",
+      "path": "/v1/jobs",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword query (default *)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, default 1."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, default 20, max 100."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "Sort order, default posted_at:desc."
+        },
+        "location": {
+          "type": "string",
+          "in": "query",
+          "description": "Location filter."
+        },
+        "remote_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Remote type filter."
+        },
+        "countries": {
+          "type": "string",
+          "in": "query",
+          "description": "Country filter."
+        },
+        "seniority": {
+          "type": "string",
+          "in": "query",
+          "description": "Seniority level filter."
+        },
+        "skills": {
+          "type": "string",
+          "in": "query",
+          "description": "Skills filter."
+        },
+        "salary_min": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum salary in thousands of USD."
+        },
+        "salary_max": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum salary in thousands of USD."
+        },
+        "posted_after": {
+          "type": "integer",
+          "in": "query",
+          "description": "Only jobs posted after this Unix time in milliseconds."
+        }
+      }
+    },
+    {
+      "name": "get_job",
+      "description": "Get one job listing by its job handle or id.",
+      "method": "GET",
+      "path": "/v1/jobs/{handle}",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "path",
+          "description": "Job handle or id."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    },
+    {
+      "name": "get_company",
+      "description": "Get a company profile by its handle or domain name, for example stripe.com.",
+      "method": "GET",
+      "path": "/v1/companies/{handle}",
+      "params": {
+        "handle": {
+          "type": "string",
+          "in": "path",
+          "description": "Company handle or domain name."
+        }
+      },
+      "required": [
+        "handle"
+      ]
+    }
+  ]
+}

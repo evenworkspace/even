@@ -1,0 +1,258 @@
+{
+  "id": "fire",
+  "name": "Fire Business",
+  "version": "0.1.0",
+  "category": "financial",
+  "base_url": "https://api.fire.com/business",
+  "docs": "https://raw.githubusercontent.com/firefinancialservices/fire-business-api-openapi/master",
+  "use_case": "The fire.com API allows you to deeply integrate Business Account features into your application or back-office systems.",
+  "domain": "fire.com",
+  "aliases": [
+    "financial",
+    "fire",
+    "services",
+    "business"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/firefinancialservices/fire-business-api-openapi/master",
+    "steps": [
+      "Sign in to Fire Business and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_accounts"
+  },
+  "connect_prompt": "Connect Fire Business to Even: call connect_begin(\"fire\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FIRE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_accounts",
+      "description": "List all fire.com Accounts",
+      "method": "GET",
+      "path": "/v1/accounts",
+      "params": {}
+    },
+    {
+      "name": "create_api_application",
+      "description": "Create a new API Application",
+      "method": "POST",
+      "path": "/v1/apps",
+      "body": "json",
+      "params": {
+        "applicationName": {
+          "type": "string",
+          "in": "body",
+          "description": "A name for the API Application to help you identify it"
+        },
+        "enabled": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Whether or not this API Application can be used"
+        },
+        "expiry": {
+          "type": "string",
+          "in": "body",
+          "description": "The date that this API Application can no longer be used."
+        },
+        "ican": {
+          "type": "integer",
+          "in": "body",
+          "description": "The ICAN of one of your Fire accounts. Restrict this API Application to a certan account."
+        },
+        "numberOfPayeeApprovalsRequired": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of approvals required to create a payee in a batch"
+        },
+        "numberOfPaymentApprovalsRequired": {
+          "type": "integer",
+          "in": "body",
+          "description": "Number of approvals required to process a payment in a batch"
+        },
+        "permissions": {
+          "type": "array",
+          "in": "body",
+          "description": "The list of permissions required"
+        }
+      }
+    },
+    {
+      "name": "authenticate",
+      "description": "Authenticate with the API.",
+      "method": "POST",
+      "path": "/v1/apps/accesstokens",
+      "body": "json",
+      "params": {
+        "clientId": {
+          "type": "string",
+          "in": "body",
+          "description": "The Client ID for this API Application"
+        },
+        "clientSecret": {
+          "type": "string",
+          "in": "body",
+          "description": "The SHA256 hash of the nonce above and the app\u2019s Client Key. The Client Key will only be shown to you when you create the app, so don\u2019t forget to save it somewh"
+        },
+        "grantType": {
+          "type": "string",
+          "in": "body",
+          "description": "Always AccessToken. (This will change to refreshtoken in a future release.)"
+        },
+        "nonce": {
+          "type": "integer",
+          "in": "body",
+          "description": "A random non-repeating number used as a salt for the clientSecret below. The simplest nonce is a unix time."
+        },
+        "refreshToken": {
+          "type": "string",
+          "in": "body",
+          "description": "The Refresh Token for this API Application"
+        }
+      }
+    },
+    {
+      "name": "get_list_of_aspsps",
+      "description": "Get list of ASPSPs / Banks",
+      "method": "GET",
+      "path": "/v1/aspsps",
+      "params": {
+        "currency": {
+          "type": "string",
+          "in": "query",
+          "description": "The three letter code for the currency - either EUR or GBP. Use this to filter the list for banks that can be used to pay in a certain currency."
+        }
+      }
+    },
+    {
+      "name": "get_batches",
+      "description": "List batches (GET /v1/batches)",
+      "method": "GET",
+      "path": "/v1/batches",
+      "params": {
+        "batchStatus": {
+          "type": "string",
+          "in": "query"
+        },
+        "batchTypes": {
+          "type": "string",
+          "in": "query"
+        },
+        "orderBy": {
+          "type": "string",
+          "in": "query"
+        },
+        "order": {
+          "type": "string",
+          "in": "query"
+        }
+      }
+    },
+    {
+      "name": "get_listof_cards",
+      "description": "View List of Cards. (GET /v1/cards)",
+      "method": "GET",
+      "path": "/v1/cards",
+      "params": {}
+    },
+    {
+      "name": "get_direct_debits_for_mandate_uuid",
+      "description": "Get all DD payments associated with a direct debit mandate",
+      "method": "GET",
+      "path": "/v1/directdebits",
+      "params": {
+        "mandateUuid": {
+          "type": "string",
+          "in": "query",
+          "description": "The mandate UUID to retrieve"
+        }
+      },
+      "required": [
+        "mandateUuid"
+      ]
+    },
+    {
+      "name": "get_payees",
+      "description": "List all Payee Bank Accounts",
+      "method": "GET",
+      "path": "/v1/payees",
+      "params": {}
+    },
+    {
+      "name": "get_users",
+      "description": "Returns list of all users on your fire.com account",
+      "method": "GET",
+      "path": "/v1/users",
+      "params": {}
+    },
+    {
+      "name": "get_transactions_by_idv3",
+      "description": "List transactions for an account (v3)",
+      "method": "GET",
+      "path": "/v3/accounts/{ican}/transactions",
+      "params": {
+        "ican": {
+          "type": "integer",
+          "in": "path"
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query"
+        },
+        "dateRangeFrom": {
+          "type": "integer",
+          "in": "query"
+        },
+        "dateRangeTo": {
+          "type": "integer",
+          "in": "query"
+        },
+        "startAfter": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "ican"
+      ]
+    },
+    {
+      "name": "get_account_by_id",
+      "description": "Retrieve the details of a fire.com Account",
+      "method": "GET",
+      "path": "/v1/accounts/{ican}",
+      "params": {
+        "ican": {
+          "type": "integer",
+          "in": "path"
+        }
+      },
+      "required": [
+        "ican"
+      ]
+    },
+    {
+      "name": "get_payment_details",
+      "description": "Get Payment Details (GET /v1/payments/{paymentUuid})",
+      "method": "GET",
+      "path": "/v1/payments/{paymentUuid}",
+      "params": {
+        "paymentUuid": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "paymentUuid"
+      ]
+    }
+  ]
+}

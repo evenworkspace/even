@@ -1,0 +1,186 @@
+{
+  "id": "ibm-text-to-speech",
+  "name": "IBM Watson Text to Speech",
+  "version": "0.1.0",
+  "category": "text-to-speech",
+  "base_url": "https://api.us-south.text-to-speech.watson.cloud.ibm.com",
+  "docs": "https://cloud.ibm.com/apidocs/text-to-speech",
+  "use_case": "Synthesize text to audio and list or manage the available voices and custom speech models.",
+  "domain": "cloud.ibm.com",
+  "aliases": [
+    "tts",
+    "speech synthesis",
+    "text-to-speech",
+    "watson",
+    "voice",
+    "audio"
+  ],
+  "key_guide": {
+    "url": "https://cloud.ibm.com/catalog/services/text-to-speech",
+    "steps": [
+      "Create a Text to Speech service instance in the IBM Cloud catalog.",
+      "Open the instance's Manage page.",
+      "Click Show Credentials in the Credentials box.",
+      "Copy the API Key and URL values for the instance."
+    ],
+    "key_hint": "IBM Cloud API key"
+  },
+  "verify": {
+    "tool": "list_voices"
+  },
+  "connect_prompt": "Connect IBM Watson Text to Speech to Even: call connect_begin(\"ibm-text-to-speech\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "basic",
+    "secret": "IBM_TEXT_TO_SPEECH_API_KEY",
+    "username_label": "apikey (the literal string 'apikey'; your IBM Cloud API key is the password)"
+  },
+  "tools": [
+    {
+      "name": "list_voices",
+      "description": "List all available voices for the service with language and dialect details.",
+      "method": "GET",
+      "path": "/v1/voices",
+      "params": {}
+    },
+    {
+      "name": "get_voice",
+      "description": "Get detailed information about a single voice by name.",
+      "method": "GET",
+      "path": "/v1/voices/{voice}",
+      "params": {
+        "voice": {
+          "type": "string",
+          "in": "path",
+          "description": "Voice name, e.g. en-US_MichaelV3Voice."
+        }
+      },
+      "required": [
+        "voice"
+      ]
+    },
+    {
+      "name": "synthesize",
+      "description": "Synthesize text to audio and return the audio stream using the POST interface.",
+      "method": "POST",
+      "path": "/v1/synthesize",
+      "body": "json",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "body",
+          "description": "Text to synthesize, as plain text or SSML."
+        },
+        "voice": {
+          "type": "string",
+          "in": "query",
+          "description": "Voice name. Omit to use the default voice."
+        },
+        "accept": {
+          "type": "string",
+          "in": "query",
+          "description": "Requested audio MIME type, e.g. audio/wav."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "synthesize_get",
+      "description": "Synthesize text to audio using the GET interface with URL-encoded text.",
+      "method": "GET",
+      "path": "/v1/synthesize",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Text to synthesize, URL-encoded, as plain text or SSML."
+        },
+        "voice": {
+          "type": "string",
+          "in": "query",
+          "description": "Voice name. Omit to use the default voice."
+        },
+        "accept": {
+          "type": "string",
+          "in": "query",
+          "description": "Requested audio MIME type, e.g. audio/wav."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "get_pronunciation",
+      "description": "Get the phonetic pronunciation of a word in the context of a voice.",
+      "method": "GET",
+      "path": "/v1/pronunciation",
+      "params": {
+        "text": {
+          "type": "string",
+          "in": "query",
+          "description": "Word for which to return the pronunciation."
+        },
+        "voice": {
+          "type": "string",
+          "in": "query",
+          "description": "Voice name. Omit to use the default voice."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "Phonetic format: ipa or spr."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    },
+    {
+      "name": "list_custom_models",
+      "description": "List custom voice models owned by the service instance.",
+      "method": "GET",
+      "path": "/v1/customizations",
+      "params": {
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language code to filter models, e.g. en-US."
+        }
+      }
+    },
+    {
+      "name": "get_custom_model",
+      "description": "Get detailed information about a single custom voice model.",
+      "method": "GET",
+      "path": "/v1/customizations/{customization_id}",
+      "params": {
+        "customization_id": {
+          "type": "string",
+          "in": "path",
+          "description": "GUID of the custom model."
+        }
+      },
+      "required": [
+        "customization_id"
+      ]
+    },
+    {
+      "name": "list_custom_words",
+      "description": "List custom words and their translations for a custom voice model.",
+      "method": "GET",
+      "path": "/v1/customizations/{customization_id}/words",
+      "params": {
+        "customization_id": {
+          "type": "string",
+          "in": "path",
+          "description": "GUID of the custom model."
+        }
+      },
+      "required": [
+        "customization_id"
+      ]
+    }
+  ]
+}

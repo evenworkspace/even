@@ -1,0 +1,197 @@
+{
+  "id": "pinnwire",
+  "name": "PinnWire",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://pinnwire.com",
+  "docs": "https://pinnwire.com/docs.html",
+  "use_case": "Pull sports betting markets, prematch fixtures and event lines, and check recent odds drops.",
+  "domain": "pinnwire.com",
+  "aliases": [
+    "sports odds",
+    "betting markets",
+    "odds drops",
+    "fixtures",
+    "lines"
+  ],
+  "key_guide": {
+    "url": "https://pinnwire.com/#trial",
+    "steps": [
+      "Open https://pinnwire.com/#trial and request the free trial key.",
+      "Check your email or the page for the issued key.",
+      "Copy the key.",
+      "Paste the key into Even Connect when prompted."
+    ],
+    "key_hint": "PinnWire API key"
+  },
+  "connect_prompt": "Connect PinnWire to Even: call connect_begin(\"pinnwire\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PINNWIRE_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_markets",
+      "description": "List all events for a sport with their markets across periods, live or prematch.",
+      "method": "GET",
+      "path": "/kit/v1/markets",
+      "params": {
+        "sport_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Sport id, or all."
+        },
+        "event_type": {
+          "type": "string",
+          "in": "query",
+          "description": "live (default) or prematch."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return changes since this timestamp."
+        },
+        "include_specials": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include special markets."
+        },
+        "include_alt_units": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include alternate lines."
+        }
+      },
+      "required": [
+        "sport_id"
+      ]
+    },
+    {
+      "name": "get_event_details",
+      "description": "Fetch one event with its full market detail by event id.",
+      "method": "GET",
+      "path": "/kit/v1/details",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Event id."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "list_prematch_fixtures",
+      "description": "List all upcoming prematch fixtures for a sport.",
+      "method": "GET",
+      "path": "/kit/v1/prematch/fixtures",
+      "params": {
+        "sport_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Sport id."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Only return changes since this timestamp."
+        },
+        "include_specials": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include special markets."
+        },
+        "include_alt_units": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include alternate lines."
+        }
+      },
+      "required": [
+        "sport_id"
+      ]
+    },
+    {
+      "name": "get_prematch_lines",
+      "description": "Get compact full-game prematch prices for one event, optionally by market type.",
+      "method": "GET",
+      "path": "/kit/v1/prematch/lines",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Event id."
+        },
+        "market_type": {
+          "type": "string",
+          "in": "query",
+          "description": "One of money_line, spreads, totals, team_total."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "list_odds_drops",
+      "description": "List events whose odds dropped recently, from the last three hours, with drop thresholds.",
+      "method": "GET",
+      "path": "/api/drops",
+      "params": {
+        "mode": {
+          "type": "string",
+          "in": "query",
+          "description": "live or prematch."
+        },
+        "sport_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Sport id."
+        },
+        "min_drop_pct": {
+          "type": "number",
+          "in": "query",
+          "description": "Minimum drop percentage (default 5)."
+        },
+        "max_drop_pct": {
+          "type": "number",
+          "in": "query",
+          "description": "Maximum drop percentage."
+        },
+        "max_age_sec": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum age of the drop in seconds."
+        },
+        "markets": {
+          "type": "string",
+          "in": "query",
+          "description": "Market filter."
+        },
+        "periods": {
+          "type": "string",
+          "in": "query",
+          "description": "Period filter."
+        },
+        "live": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Live events only."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum results (default 500)."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "list_odds_drops"
+  }
+}

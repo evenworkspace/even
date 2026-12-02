@@ -1,0 +1,166 @@
+{
+  "id": "labelixa",
+  "name": "Labelixa",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.labelixa.com",
+  "docs": "https://labelixa.com/docs/api",
+  "use_case": "Render Zebra ZPL labels to PNG or PDF, generate barcodes, and analyze label data.",
+  "domain": "labelixa.com",
+  "aliases": [
+    "zpl",
+    "barcode",
+    "label",
+    "zebra",
+    "printer"
+  ],
+  "key_guide": {
+    "url": "https://labelixa.com/panel",
+    "steps": [
+      "Sign up for a free account at labelixa.com/panel (no card required).",
+      "Open the API section to create an API key.",
+      "Copy the key (it starts with lbx_).",
+      "Send it in the X-API-Key header on every request."
+    ],
+    "key_hint": "lbx_... (Labelixa API key)"
+  },
+  "verify": {
+    "tool": "list_barcode_types"
+  },
+  "connect_prompt": "Connect Labelixa to Even: call connect_begin(\"labelixa\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LABELIXA_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_barcode_types",
+      "description": "Return the catalogue of supported barcode types as JSON.",
+      "method": "GET",
+      "path": "/v1/barcodes/catalog",
+      "params": {}
+    },
+    {
+      "name": "list_plans",
+      "description": "List the plan tiers and their limits.",
+      "method": "GET",
+      "path": "/v1/plans",
+      "params": {}
+    },
+    {
+      "name": "get_usage",
+      "description": "Return the API key usage over the last 7 days. Requires a key.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    },
+    {
+      "name": "list_api_keys",
+      "description": "List the additional API keys on the account.",
+      "method": "GET",
+      "path": "/v1/keys",
+      "params": {}
+    },
+    {
+      "name": "render_label",
+      "description": "Render a ZPL label to an image (PNG default, or PDF via Accept header).",
+      "method": "POST",
+      "path": "/v1/printers/{dpmm}dpmm/labels/{w}x{h}/{index}",
+      "body": "text",
+      "params": {
+        "dpmm": {
+          "type": "integer",
+          "in": "path",
+          "description": "Dot density: 6, 8, 12 or 24 dpmm."
+        },
+        "w": {
+          "type": "number",
+          "in": "path",
+          "description": "Label width in inches."
+        },
+        "h": {
+          "type": "number",
+          "in": "path",
+          "description": "Label height in inches."
+        },
+        "index": {
+          "type": "integer",
+          "in": "path",
+          "description": "Zero-based label index within the stream."
+        },
+        "zpl": {
+          "type": "string",
+          "in": "body",
+          "description": "Raw ZPL label source starting with ^XA and ending with ^XZ."
+        }
+      },
+      "required": [
+        "dpmm",
+        "w",
+        "h",
+        "index",
+        "zpl"
+      ]
+    },
+    {
+      "name": "render_labels_pdf",
+      "description": "Render all labels in a stream into a single multi-page PDF.",
+      "method": "POST",
+      "path": "/v1/printers/{dpmm}dpmm/labels/{w}x{h}/",
+      "body": "text",
+      "params": {
+        "dpmm": {
+          "type": "integer",
+          "in": "path",
+          "description": "Dot density: 6, 8, 12 or 24 dpmm."
+        },
+        "w": {
+          "type": "number",
+          "in": "path",
+          "description": "Label width in inches."
+        },
+        "h": {
+          "type": "number",
+          "in": "path",
+          "description": "Label height in inches."
+        },
+        "zpl": {
+          "type": "string",
+          "in": "body",
+          "description": "Raw ZPL label source starting with ^XA and ending with ^XZ."
+        }
+      },
+      "required": [
+        "dpmm",
+        "w",
+        "h",
+        "zpl"
+      ]
+    },
+    {
+      "name": "analyze_zpl",
+      "description": "Analyze ZPL without rendering it and return a list of findings.",
+      "method": "POST",
+      "path": "/v1/diagnostics",
+      "body": "text",
+      "params": {
+        "zpl": {
+          "type": "string",
+          "in": "body",
+          "description": "Raw ZPL label source to analyze."
+        },
+        "model": {
+          "type": "string",
+          "in": "query",
+          "description": "Printer model (e.g. GK420d) for compatibility findings."
+        }
+      },
+      "required": [
+        "zpl"
+      ]
+    }
+  ]
+}

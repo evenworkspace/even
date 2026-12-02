@@ -1,0 +1,367 @@
+{
+  "id": "thesmsworks",
+  "name": "The SMS Works",
+  "version": "0.1.0",
+  "category": "messaging",
+  "base_url": "https://api.thesmsworks.co.uk/v1",
+  "docs": "https://api.thesmsworks.co.uk/api/swagger",
+  "use_case": "The SMS Works provides a low-cost, reliable SMS API for developers.",
+  "domain": "thesmsworks.co.uk",
+  "aliases": [
+    "messaging",
+    "the",
+    "sms",
+    "works",
+    "thesmsworks"
+  ],
+  "key_guide": {
+    "url": "https://api.thesmsworks.co.uk/api/swagger",
+    "steps": [
+      "Sign in to The SMS Works and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_credits_balance"
+  },
+  "connect_prompt": "Connect The SMS Works to Even: call connect_begin(\"thesmsworks\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "THESMSWORKS_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_batch_batchid",
+      "description": "Retrieve all messages in a batch with the given batch ID",
+      "method": "GET",
+      "path": "/batch/{batchid}",
+      "params": {
+        "batchid": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the batch you would like returned"
+        }
+      },
+      "required": [
+        "batchid"
+      ]
+    },
+    {
+      "name": "get_credits_balance",
+      "description": "Returns the number of credits currently available on the account",
+      "method": "GET",
+      "path": "/credits/balance",
+      "params": {}
+    },
+    {
+      "name": "get_messages_schedule",
+      "description": "Returns a list of messages scheduled from your account, comprising any messages scheduled in the last 3 months and any scheduled to send in the future",
+      "method": "GET",
+      "path": "/messages/schedule",
+      "params": {}
+    },
+    {
+      "name": "get_utils_test",
+      "description": "Returns the customer ID to the caller",
+      "method": "GET",
+      "path": "/utils/test",
+      "params": {}
+    },
+    {
+      "name": "post_batch_any",
+      "description": "Sends a collection of unique SMS messages. Batches may contain up to 5000 messages at a time.",
+      "method": "POST",
+      "path": "/batch/any",
+      "body": "json",
+      "params": {}
+    },
+    {
+      "name": "get_messages_messageid",
+      "description": "Retrieve a logged message by the message ID",
+      "method": "GET",
+      "path": "/messages/{messageid}",
+      "params": {
+        "messageid": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the message you would like returned"
+        }
+      },
+      "required": [
+        "messageid"
+      ]
+    },
+    {
+      "name": "get_utils_errors_errorcode",
+      "description": "Returns a sample error object for the given error code. Useful for designing code to react to errors when they occur for real.",
+      "method": "GET",
+      "path": "/utils/errors/{errorcode}",
+      "params": {
+        "errorcode": {
+          "type": "string",
+          "in": "path",
+          "description": "The code of the error you would like returned"
+        }
+      },
+      "required": [
+        "errorcode"
+      ]
+    },
+    {
+      "name": "post_batch_schedule",
+      "description": "Schedules a batch of SMS messages to be sent at the date time you specify",
+      "method": "POST",
+      "path": "/batch/schedule",
+      "body": "json",
+      "params": {
+        "content": {
+          "type": "string",
+          "in": "body",
+          "description": "Message to send to the recipient"
+        },
+        "deliveryreporturl": {
+          "type": "string",
+          "in": "body",
+          "description": "The url to which we should POST delivery reports to for this message. If none is specified, we'll use the global delivery report URL that you've configured on y"
+        },
+        "destinations": {
+          "type": "array",
+          "in": "body",
+          "description": "Telephone numbers of each of the recipients"
+        },
+        "schedule": {
+          "type": "string",
+          "in": "body",
+          "description": "Date-time at which to send the batch. This is only used by the batch/schedule service."
+        },
+        "sender": {
+          "type": "string",
+          "in": "body",
+          "description": "The sender of the message. Should be no longer than 11 characters for alphanumeric or 15 characters for numeric sender ID's. No spaces or special characters."
+        },
+        "tag": {
+          "type": "string",
+          "in": "body",
+          "description": "An identifying label for the message, which you can use to filter and report on messages you've sent later. Ideal for campaigns. A maximum of 280 characters."
+        },
+        "ttl": {
+          "type": "number",
+          "in": "body",
+          "description": "The number of minutes before the delivery report is deleted. Optional. Omit to prevent delivery report deletion. Integer."
+        },
+        "validity": {
+          "type": "number",
+          "in": "body",
+          "description": "The optional number of minutes to attempt delivery before the message is marked as EXPIRED. Optional. The default is 2880 minutes. Integer."
+        }
+      },
+      "required": [
+        "content",
+        "destinations",
+        "sender"
+      ]
+    },
+    {
+      "name": "send_flash_message",
+      "description": "Sends an SMS flash message, which appears on the recipients lock screen",
+      "method": "POST",
+      "path": "/message/flash",
+      "body": "json",
+      "params": {
+        "content": {
+          "type": "string",
+          "in": "body",
+          "description": "Message to send to the recipient. Content can be up to 1280 characters in length. Messages of 160 characters or fewer are charged 1 credit. If your message is l"
+        },
+        "deliveryreporturl": {
+          "type": "string",
+          "in": "body",
+          "description": "The url to which we should POST delivery reports to for this message. If none is specified, we'll use the global delivery report URL that you've configured on y"
+        },
+        "destination": {
+          "type": "string",
+          "in": "body",
+          "description": "Telephone number of the recipient"
+        },
+        "metadata": {
+          "type": "array",
+          "in": "body"
+        },
+        "responseemail": {
+          "type": "array",
+          "in": "body",
+          "description": "An optional list of email addresses to forward responses to this specific message to. An SMS Works Reply Number is required to use this feature."
+        },
+        "schedule": {
+          "type": "string",
+          "in": "body",
+          "description": "Date at which to send the message. This is only used by the message/schedule service and can be left empty for other services."
+        },
+        "sender": {
+          "type": "string",
+          "in": "body",
+          "description": "The sender of the message. Should be no longer than 11 characters for alphanumeric or 15 characters for numeric sender ID's. No spaces or special characters."
+        },
+        "tag": {
+          "type": "string",
+          "in": "body",
+          "description": "An identifying label for the message, which you can use to filter and report on messages you've sent later. Ideal for campaigns. A maximum of 280 characters."
+        },
+        "ttl": {
+          "type": "number",
+          "in": "body",
+          "description": "The optional number of minutes before the delivery report is deleted. Optional. Omit to prevent delivery report deletion. Integer."
+        },
+        "validity": {
+          "type": "number",
+          "in": "body",
+          "description": "The optional number of minutes to attempt delivery before the message is marked as EXPIRED. Optional. The default is 2880 minutes. Integer."
+        }
+      },
+      "required": [
+        "content",
+        "destination",
+        "sender"
+      ]
+    },
+    {
+      "name": "post_batch_send",
+      "description": "Send a single SMS message to multiple recipients. Batches may contain up to 5000 messages at a time.",
+      "method": "POST",
+      "path": "/batch/send",
+      "body": "json",
+      "params": {
+        "content": {
+          "type": "string",
+          "in": "body",
+          "description": "Message to send to the recipient"
+        },
+        "deliveryreporturl": {
+          "type": "string",
+          "in": "body",
+          "description": "The url to which we should POST delivery reports to for this message. If none is specified, we'll use the global delivery report URL that you've configured on y"
+        },
+        "destinations": {
+          "type": "array",
+          "in": "body",
+          "description": "Telephone numbers of each of the recipients"
+        },
+        "schedule": {
+          "type": "string",
+          "in": "body",
+          "description": "Date-time at which to send the batch. This is only used by the batch/schedule service."
+        },
+        "sender": {
+          "type": "string",
+          "in": "body",
+          "description": "The sender of the message. Should be no longer than 11 characters for alphanumeric or 15 characters for numeric sender ID's. No spaces or special characters."
+        },
+        "tag": {
+          "type": "string",
+          "in": "body",
+          "description": "An identifying label for the message, which you can use to filter and report on messages you've sent later. Ideal for campaigns. A maximum of 280 characters."
+        },
+        "ttl": {
+          "type": "number",
+          "in": "body",
+          "description": "The number of minutes before the delivery report is deleted. Optional. Omit to prevent delivery report deletion. Integer."
+        },
+        "validity": {
+          "type": "number",
+          "in": "body",
+          "description": "The optional number of minutes to attempt delivery before the message is marked as EXPIRED. Optional. The default is 2880 minutes. Integer."
+        }
+      },
+      "required": [
+        "content",
+        "destinations",
+        "sender"
+      ]
+    },
+    {
+      "name": "post_messages",
+      "description": "Retrieve up to 1000 messages matching your search criteria",
+      "method": "POST",
+      "path": "/messages",
+      "body": "json",
+      "params": {
+        "credits": {
+          "type": "number",
+          "in": "body",
+          "description": "The number of credits used on the message. Floating point number."
+        },
+        "destination": {
+          "type": "string",
+          "in": "body",
+          "description": "The phone number of the recipient. Start UK numbers with 44 and drop the leading 0."
+        },
+        "from": {
+          "type": "string",
+          "in": "body",
+          "description": "The date-time from which you would like matching messages"
+        },
+        "keyword": {
+          "type": "string",
+          "in": "body",
+          "description": "The keyword used in the inbound message"
+        },
+        "limit": {
+          "type": "number",
+          "in": "body",
+          "description": "The maximum number of messages that you would like returned in this call. The default is 1000."
+        },
+        "metadata": {
+          "type": "array",
+          "in": "body",
+          "description": "An array of objects containing metadata key/value pairs that have been saved on messages."
+        },
+        "sender": {
+          "type": "string",
+          "in": "body",
+          "description": "The sender of the message (this can be the configured sender name for an outbound message or the senders phone number for an inbound message)."
+        },
+        "skip": {
+          "type": "number",
+          "in": "body",
+          "description": "The number of results you would like to ignore before returning messages. In combination with the 'limit' parameter his can be used to page results, so that you"
+        },
+        "status": {
+          "type": "string",
+          "in": "body",
+          "description": "The status of the messages you would like returned (either 'SENT', 'DELIVERED', 'EXPIRED', 'UNDELIVERABLE', 'REJECTED' or 'INCOMING')"
+        },
+        "to": {
+          "type": "string",
+          "in": "body",
+          "description": "The date-time to which you would like matching messages"
+        },
+        "unread": {
+          "type": "boolean",
+          "in": "body",
+          "description": "In queries for incoming messages ('status' is 'INCOMING'), specify whether you explicitly want unread messages (true) or read messages (false). Omit this parame"
+        }
+      }
+    },
+    {
+      "name": "delete_batches_schedule_batchid",
+      "description": "Cancels a scheduled SMS message",
+      "method": "DELETE",
+      "path": "/batches/schedule/{batchid}",
+      "params": {
+        "batchid": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the batch you would like returned"
+        }
+      },
+      "required": [
+        "batchid"
+      ]
+    }
+  ]
+}

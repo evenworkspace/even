@@ -1,0 +1,156 @@
+{
+  "id": "ais-trail",
+  "name": "AIS Trail",
+  "version": "0.1.0",
+  "category": "Transportation",
+  "base_url": "https://api.aistrail.com",
+  "docs": "https://aistrail.com/docs/",
+  "use_case": "Search vessels by name, look up a ship by MMSI, pull its position track and list ships inside a bounding box.",
+  "domain": "aistrail.com",
+  "aliases": [
+    "ais",
+    "ship tracking",
+    "vessel positions",
+    "marine traffic",
+    "mmsi"
+  ],
+  "key_guide": {
+    "url": "https://app.aistrail.com/keys",
+    "steps": [
+      "Sign in to the AIS Trail dashboard.",
+      "Open the keys page and create a new key.",
+      "Copy the key. It begins with ap_live_.",
+      "Send it as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "ap_live_..."
+  },
+  "connect_prompt": "Connect AIS Trail to Even: call connect_begin(\"ais-trail\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AIS_TRAIL_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_vessels",
+      "description": "Search vessels by name and return matching ships with their MMSI.",
+      "method": "GET",
+      "path": "/v1/vessels/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Vessel name, 2 to 64 characters."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results to return, 1 to 50. Default 20."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Paging offset, 0 to 1000."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "get_vessel",
+      "description": "Get the latest details for one vessel by its 9-digit MMSI.",
+      "method": "GET",
+      "path": "/v1/vessels/{mmsi}",
+      "params": {
+        "mmsi": {
+          "type": "integer",
+          "in": "path",
+          "description": "9-digit MMSI number."
+        }
+      },
+      "required": [
+        "mmsi"
+      ]
+    },
+    {
+      "name": "get_vessel_track",
+      "description": "Get the position track of one vessel over a time range.",
+      "method": "GET",
+      "path": "/v1/vessels/{mmsi}/track",
+      "params": {
+        "mmsi": {
+          "type": "integer",
+          "in": "path",
+          "description": "9-digit MMSI number."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start time in ISO 8601."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End time in ISO 8601."
+        },
+        "resolution": {
+          "type": "string",
+          "in": "query",
+          "description": "raw, 1m or 1h. Default raw."
+        },
+        "format": {
+          "type": "string",
+          "in": "query",
+          "description": "json, geojson, csv or xlsx. Default json."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum points to return."
+        }
+      },
+      "required": [
+        "mmsi"
+      ]
+    },
+    {
+      "name": "get_area_vessels",
+      "description": "List vessels and their positions inside a bounding box.",
+      "method": "GET",
+      "path": "/v1/area",
+      "params": {
+        "bbox": {
+          "type": "string",
+          "in": "query",
+          "description": "lat_min,lon_min,lat_max,lon_max."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start time in ISO 8601."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End time in ISO 8601."
+        },
+        "resolution": {
+          "type": "string",
+          "in": "query",
+          "description": "raw, 1m or 1h."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum results to return."
+        }
+      },
+      "required": [
+        "bbox"
+      ]
+    }
+  ]
+}

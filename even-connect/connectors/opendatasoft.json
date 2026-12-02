@@ -1,0 +1,559 @@
+{
+  "id": "opendatasoft",
+  "name": "Opendatasoft",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://public.opendatasoft.com/api/v2",
+  "docs": "https://opendatasoft.com",
+  "use_case": "Work with Opendatasoft through its API.",
+  "domain": "opendatasoft.com",
+  "aliases": [
+    "open data",
+    "opendatasoft"
+  ],
+  "key_guide": {
+    "url": "https://opendatasoft.com",
+    "steps": [
+      "Sign in to Opendatasoft and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_root"
+  },
+  "connect_prompt": "Connect Opendatasoft to Even: call connect_begin(\"opendatasoft\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENDATASOFT_API_KEY",
+    "in": "query",
+    "query": "apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_root",
+      "description": "API entry point (GET /)",
+      "method": "GET",
+      "path": "/",
+      "params": {}
+    },
+    {
+      "name": "get_pages",
+      "description": "List of all pages from this portal.",
+      "method": "GET",
+      "path": "/pages",
+      "params": {}
+    },
+    {
+      "name": "get_source",
+      "description": "Source entry points (GET /{source})",
+      "method": "GET",
+      "path": "/{source}",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    {
+      "name": "get_dataset",
+      "description": "List of available endpoints for the specified dataset, with metadata and endpoints.",
+      "method": "GET",
+      "path": "/{source}/datasets/{dataset_id}",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        },
+        "dataset_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset identifier."
+        },
+        "select": {
+          "type": "string",
+          "in": "query",
+          "description": "A select expression can be used to add, remove or change fields to return."
+        },
+        "pretty": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Activate pretty print"
+        },
+        "timezone": {
+          "type": "string",
+          "in": "query",
+          "description": "Set timezone for datetime fields"
+        },
+        "include_app_metas": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Explicitely request application metas for each datasets."
+        }
+      },
+      "required": [
+        "source",
+        "dataset_id"
+      ]
+    },
+    {
+      "name": "export_records_csv",
+      "description": "Export dataset in CSV format",
+      "method": "GET",
+      "path": "/{source}/datasets/{dataset_id}/exports/csv",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        },
+        "dataset_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset identifier."
+        },
+        "select": {
+          "type": "string",
+          "in": "query",
+          "description": "A select expression can be used to add, remove or change fields to return."
+        },
+        "where": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of filters."
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Deprecated, use orderby instead."
+        },
+        "order_by": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma-separated list of field names or aggregations to sort on, followed by an order (asc or desc)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return in export."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Index of the first item to return (starting at 0)."
+        },
+        "facet": {
+          "type": "array",
+          "in": "query",
+          "description": "A facet is a field used for simple filtering (through the parameters refine and exclude) or exploration (with the endpoint /facets)."
+        },
+        "refine": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "exclude": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "timezone": {
+          "type": "string",
+          "in": "query",
+          "description": "Set timezone for datetime fields"
+        },
+        "delimiter": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide a different delimiter (default ',')."
+        }
+      },
+      "required": [
+        "source",
+        "dataset_id"
+      ]
+    },
+    {
+      "name": "export_datasets_csv",
+      "description": "Export catalog (source) in CSV format",
+      "method": "GET",
+      "path": "/{source}/exports/csv",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        },
+        "where": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of filters."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Index of the first item to return (starting at 0)."
+        },
+        "search": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of full text search."
+        },
+        "facet": {
+          "type": "array",
+          "in": "query",
+          "description": "A facet is a field used for simple filtering (through the parameters refine and exclude) or exploration (with the endpoint /facets)."
+        },
+        "refine": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "exclude": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "timezone": {
+          "type": "string",
+          "in": "query",
+          "description": "Set timezone for datetime fields"
+        },
+        "include_app_metas": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Explicitely request application metas for each datasets."
+        },
+        "delimiter": {
+          "type": "string",
+          "in": "query",
+          "description": "Provide a different delimiter (default ',')."
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    {
+      "name": "get_metadata_templates_types",
+      "description": "List of available metadata templates types, each with their endpoints.",
+      "method": "GET",
+      "path": "/{source}/metadata_templates",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    {
+      "name": "get_page",
+      "description": "A single page's metadata from this portal",
+      "method": "GET",
+      "path": "/pages/{slug}",
+      "params": {
+        "slug": {
+          "type": "string",
+          "in": "path",
+          "description": "Page slug."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    {
+      "name": "aggregate_datasets",
+      "description": "Deprecated, use /datasets instead.",
+      "method": "GET",
+      "path": "/{source}/aggregates",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        },
+        "select": {
+          "type": "string",
+          "in": "query",
+          "description": "A select expression can be used to add, remove or change fields to return."
+        },
+        "where": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of filters."
+        },
+        "group_by": {
+          "type": "string",
+          "in": "query",
+          "description": "A group by expression defines a grouping function for an aggregation."
+        },
+        "order_by": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma-separated list of field names or aggregations to sort on, followed by an order (asc or desc)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Index of the first item to return (starting at 0)."
+        },
+        "facet": {
+          "type": "array",
+          "in": "query",
+          "description": "A facet is a field used for simple filtering (through the parameters refine and exclude) or exploration (with the endpoint /facets)."
+        },
+        "refine": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "exclude": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        }
+      },
+      "required": [
+        "source"
+      ]
+    },
+    {
+      "name": "aggregate_records",
+      "description": "Deprecated, use /records instead.",
+      "method": "GET",
+      "path": "/{source}/datasets/{dataset_id}/aggregates",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        },
+        "dataset_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset identifier."
+        },
+        "select": {
+          "type": "string",
+          "in": "query",
+          "description": "A select expression can be used to add, remove or change fields to return."
+        },
+        "where": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of filters."
+        },
+        "group_by": {
+          "type": "string",
+          "in": "query",
+          "description": "A group by expression defines a grouping function for an aggregation."
+        },
+        "order_by": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma-separated list of field names or aggregations to sort on, followed by an order (asc or desc)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Index of the first item to return (starting at 0)."
+        },
+        "facet": {
+          "type": "array",
+          "in": "query",
+          "description": "A facet is a field used for simple filtering (through the parameters refine and exclude) or exploration (with the endpoint /facets)."
+        },
+        "refine": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "exclude": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        }
+      },
+      "required": [
+        "source",
+        "dataset_id"
+      ]
+    },
+    {
+      "name": "export_records_geojson",
+      "description": "Export dataset in GEOJSON format",
+      "method": "GET",
+      "path": "/{source}/datasets/{dataset_id}/exports/geojson",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        },
+        "dataset_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset identifier."
+        },
+        "select": {
+          "type": "string",
+          "in": "query",
+          "description": "A select expression can be used to add, remove or change fields to return."
+        },
+        "where": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of filters."
+        },
+        "sort": {
+          "type": "array",
+          "in": "query",
+          "description": "Deprecated, use orderby instead."
+        },
+        "order_by": {
+          "type": "array",
+          "in": "query",
+          "description": "A comma-separated list of field names or aggregations to sort on, followed by an order (asc or desc)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return in export."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Index of the first item to return (starting at 0)."
+        },
+        "search": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of full text search."
+        },
+        "facet": {
+          "type": "array",
+          "in": "query",
+          "description": "A facet is a field used for simple filtering (through the parameters refine and exclude) or exploration (with the endpoint /facets)."
+        },
+        "refine": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "exclude": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "timezone": {
+          "type": "string",
+          "in": "query",
+          "description": "Set timezone for datetime fields"
+        },
+        "pretty": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Activate pretty print"
+        }
+      },
+      "required": [
+        "source",
+        "dataset_id"
+      ]
+    },
+    {
+      "name": "export_datasets_json",
+      "description": "Export catalog (source) in JSON format",
+      "method": "GET",
+      "path": "/{source}/exports/json",
+      "params": {
+        "source": {
+          "type": "string",
+          "in": "path",
+          "description": "Each source represents a different catalog of datasets you'll be able to query."
+        },
+        "where": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of filters."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of items to return."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "query",
+          "description": "Index of the first item to return (starting at 0)."
+        },
+        "search": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of full text search."
+        },
+        "facet": {
+          "type": "array",
+          "in": "query",
+          "description": "A facet is a field used for simple filtering (through the parameters refine and exclude) or exploration (with the endpoint /facets)."
+        },
+        "refine": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "exclude": {
+          "type": "array",
+          "in": "query",
+          "description": "An array of facet filters. For example city:Paris or modified:2019/12."
+        },
+        "pretty": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Activate pretty print"
+        },
+        "timezone": {
+          "type": "string",
+          "in": "query",
+          "description": "Set timezone for datetime fields"
+        },
+        "include_app_metas": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Explicitely request application metas for each datasets."
+        }
+      },
+      "required": [
+        "source"
+      ]
+    }
+  ]
+}

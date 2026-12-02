@@ -1,0 +1,72 @@
+{
+  "id": "courier",
+  "name": "Courier",
+  "version": "0.1.0",
+  "category": "Business",
+  "base_url": "https://api.courier.com",
+  "docs": "https://www.courier.com/docs/reference/",
+  "use_case": "Look up sent notification messages and their status, and read notification lists and audiences.",
+  "domain": "courier.com",
+  "aliases": [
+    "notifications",
+    "messaging",
+    "transactional email",
+    "push",
+    "courier"
+  ],
+  "key_guide": {
+    "url": "https://www.courier.com/docs/reference/",
+    "steps": [
+      "Open the Courier API reference.",
+      "Create or copy an API key from your Courier workspace settings.",
+      "Copy the key and keep it private. The EU datacenter uses https://api.eu.courier.com."
+    ]
+  },
+  "verify": {
+    "tool": "list_lists"
+  },
+  "connect_prompt": "Connect Courier to Even: call connect_begin(\"courier\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "COURIER_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_messages",
+      "description": "List notification messages sent through Courier.",
+      "method": "GET",
+      "path": "/messages"
+    },
+    {
+      "name": "get_message",
+      "description": "Get the status of one Courier message by its ID.",
+      "method": "GET",
+      "path": "/messages/{message_id}",
+      "params": {
+        "message_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The Courier message ID."
+        }
+      },
+      "required": [
+        "message_id"
+      ]
+    },
+    {
+      "name": "list_lists",
+      "description": "List the notification lists in the Courier workspace.",
+      "method": "GET",
+      "path": "/lists"
+    },
+    {
+      "name": "list_audiences",
+      "description": "List all audiences in the Courier workspace.",
+      "method": "GET",
+      "path": "/audiences"
+    }
+  ]
+}

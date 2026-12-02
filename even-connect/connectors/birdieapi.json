@@ -1,0 +1,210 @@
+{
+  "id": "birdieapi",
+  "name": "BirdieAPI",
+  "version": "0.1.0",
+  "category": "sports-and-fitness",
+  "base_url": "https://mcp.birdieapi.com",
+  "docs": "https://birdieapi.com/docs",
+  "use_case": "Query PGA Tour data since 2001: tournament lists, leaderboards, hole-by-hole scorecards, courses, player ratings, and major winner odds.",
+  "domain": "birdieapi.com",
+  "aliases": [
+    "golf",
+    "pga tour",
+    "leaderboard",
+    "golf scores",
+    "golf odds"
+  ],
+  "key_guide": {
+    "url": "https://birdieapi.com/signup",
+    "steps": [
+      "Sign up for a free BirdieAPI key at birdieapi.com/signup (free accounts get 500 credits per month).",
+      "Verify your email address.",
+      "Create a key in the dashboard at birdieapi.com/dashboard/keys.",
+      "Copy the key and keep it secret."
+    ],
+    "key_hint": "BirdieAPI key (sent as the x-api-key header)"
+  },
+  "connect_prompt": "Connect BirdieAPI to Even: call connect_begin(\"birdieapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "BIRDIEAPI_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_tournaments",
+      "description": "List PGA Tour tournaments, optionally filtered by season, status or major.",
+      "method": "POST",
+      "path": "/v1/list_tournaments",
+      "body": "json",
+      "params": {
+        "season": {
+          "type": "string",
+          "in": "body",
+          "description": "Season year, for example 2024."
+        },
+        "status": {
+          "type": "string",
+          "in": "body",
+          "description": "Tournament status: scheduled, live or final."
+        },
+        "major": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Only major championships when true."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results (1 to 200, default 60)."
+        },
+        "offset": {
+          "type": "integer",
+          "in": "body",
+          "description": "Result offset for paging."
+        }
+      }
+    },
+    {
+      "name": "get_leaderboard",
+      "description": "Get the leaderboard for a tournament with hole-by-hole round scores.",
+      "method": "POST",
+      "path": "/v1/get_leaderboard",
+      "body": "json",
+      "params": {
+        "tournament_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Tournament id from list_tournaments."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max entries (1 to 500)."
+        }
+      },
+      "required": [
+        "tournament_id"
+      ]
+    },
+    {
+      "name": "get_course",
+      "description": "Get course details for a tournament, including par and yardages.",
+      "method": "POST",
+      "path": "/v1/get_course",
+      "body": "json",
+      "params": {
+        "tournament_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Tournament id."
+        },
+        "course_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional course id."
+        }
+      },
+      "required": [
+        "tournament_id"
+      ]
+    },
+    {
+      "name": "search_players",
+      "description": "Search PGA Tour players by name.",
+      "method": "POST",
+      "path": "/v1/search_players",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "Player name to search for (at least 2 characters)."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results (1 to 100, default 20)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_player",
+      "description": "Get a player's profile and career summary by player id.",
+      "method": "POST",
+      "path": "/v1/get_player",
+      "body": "json",
+      "params": {
+        "player_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Player id from search_players."
+        }
+      },
+      "required": [
+        "player_id"
+      ]
+    },
+    {
+      "name": "get_ratings",
+      "description": "Get player strength ratings, optionally as of a date.",
+      "method": "POST",
+      "path": "/v1/get_ratings",
+      "body": "json",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max players (1 to 500, default 50)."
+        },
+        "as_of": {
+          "type": "string",
+          "in": "body",
+          "description": "Rating date in YYYY-MM-DD format."
+        },
+        "min_rounds": {
+          "type": "integer",
+          "in": "body",
+          "description": "Minimum rounds played to qualify (default 20)."
+        }
+      }
+    },
+    {
+      "name": "get_winner_odds",
+      "description": "Get winner odds for tournaments, optionally for one tournament, player or major.",
+      "method": "POST",
+      "path": "/v1/get_winner_odds",
+      "body": "json",
+      "params": {
+        "tournament_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional tournament id."
+        },
+        "player_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional player id."
+        },
+        "major": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional major: masters, pga_championship, us_open or the_open."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "body",
+          "description": "Max results (1 to 200, default 20)."
+        }
+      }
+    }
+  ],
+  "verify": {
+    "tool": "list_tournaments"
+  }
+}

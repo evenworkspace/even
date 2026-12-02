@@ -1,0 +1,93 @@
+{
+  "id": "aletheia",
+  "name": "Aletheia",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://api.aletheiaapi.com",
+  "docs": "https://aletheiaapi.com/",
+  "use_case": "Pull stock summary and statistics data, crypto quotes, and insider trading and earnings call data for a symbol.",
+  "domain": "aletheiaapi.com",
+  "aliases": [
+    "stock data",
+    "stock quotes",
+    "crypto quote",
+    "financial data",
+    "market data"
+  ],
+  "key_guide": {
+    "url": "https://aletheiaapi.com/",
+    "steps": [
+      "Open aletheiaapi.com and register for an account (API keys are free).",
+      "Copy your API key from your account.",
+      "Paste the key here. It is sent in a request header named key."
+    ],
+    "key_hint": "32-character API key"
+  },
+  "headers": {
+    "Accept-Version": "2"
+  },
+  "verify": {
+    "tool": "get_version"
+  },
+  "connect_prompt": "Connect Aletheia to Even: call connect_begin(\"aletheia\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ALETHEIA_API_KEY",
+    "in": "header",
+    "header": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_stock_data",
+      "description": "Get stock data for a symbol, optionally limited to specific comma-separated fields.",
+      "method": "GET",
+      "path": "/StockData",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "query",
+          "description": "Symbol of the security, for example AAPL."
+        },
+        "fields": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated field names to return. All fields are returned if omitted."
+        }
+      },
+      "required": [
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_crypto_quote",
+      "description": "Get the quote for a crypto trading symbol.",
+      "method": "GET",
+      "path": "/Crypto",
+      "params": {
+        "symbol": {
+          "type": "string",
+          "in": "query",
+          "description": "Crypto trading symbol, such as BTC."
+        }
+      },
+      "required": [
+        "symbol"
+      ]
+    },
+    {
+      "name": "get_consumption",
+      "description": "Get your monthly API call counts broken down by service.",
+      "method": "GET",
+      "path": "/v2/consumption",
+      "params": {}
+    },
+    {
+      "name": "get_version",
+      "description": "Get the currently deployed Aletheia API version.",
+      "method": "GET",
+      "path": "/version",
+      "params": {}
+    }
+  ]
+}

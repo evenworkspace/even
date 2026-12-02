@@ -1,0 +1,81 @@
+{
+  "id": "lumify",
+  "name": "Lumify",
+  "version": "0.1.0",
+  "category": "sports-fitness",
+  "base_url": "https://lumify.ai",
+  "docs": "https://lumify.ai/docs",
+  "use_case": "List upcoming sports events, get betting intelligence for a single event, and scan the daily forecasts board.",
+  "domain": "lumify.ai",
+  "aliases": [
+    "sports betting",
+    "events",
+    "odds",
+    "forecasts",
+    "sports intelligence"
+  ],
+  "key_guide": {
+    "url": "https://lumify.ai/api-keys",
+    "steps": [
+      "Open https://lumify.ai/api-keys, or use Get instant trial key on https://lumify.ai/docs.",
+      "Sign in or register at https://lumify.ai/register if prompted.",
+      "Create an API key on the API keys page.",
+      "Copy the key (it starts with lmfy-) and paste it into Even Connect."
+    ],
+    "key_hint": "lmfy-... (Lumify API key)"
+  },
+  "connect_prompt": "Connect Lumify to Even: call connect_begin(\"lumify\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "LUMIFY_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "List sports events, filterable by sport and status, with pagination.",
+      "method": "GET",
+      "path": "/v1/events",
+      "params": {
+        "sport": {
+          "type": "string",
+          "in": "query",
+          "description": "Sport code, for example mlb."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Event status, for example scheduled."
+        }
+      }
+    },
+    {
+      "name": "get_event_intelligence",
+      "description": "Get betting intelligence for one event, including bets with probability and fair price where supported.",
+      "method": "GET",
+      "path": "/v1/events/{id}/intelligence",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Event id from the list_events response."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_forecasts_board",
+      "description": "Get the daily intelligence forecasts board for scanning today's picks.",
+      "method": "GET",
+      "path": "/v1/intelligence/forecasts",
+      "params": {}
+    }
+  ],
+  "verify": {
+    "tool": "list_events"
+  }
+}

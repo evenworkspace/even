@@ -1,0 +1,123 @@
+{
+  "id": "currencyscoop",
+  "name": "CurrencyScoop",
+  "version": "0.1.0",
+  "category": "currency-exchange",
+  "base_url": "https://api.currencybeacon.com/v1",
+  "docs": "https://currencybeacon.com/api-documentation",
+  "use_case": "Get latest and historical exchange rates, convert an amount between currencies, and list supported currencies.",
+  "domain": "currencybeacon.com",
+  "aliases": [
+    "exchange rates",
+    "currency",
+    "forex",
+    "convert money",
+    "fx rates"
+  ],
+  "key_guide": {
+    "url": "https://currencybeacon.com/register",
+    "steps": [
+      "Sign up at https://currencybeacon.com/register.",
+      "Register an API key in the dashboard at https://currencybeacon.com/account/dashboard.",
+      "Copy the key and keep it secret. Rotate it in the dashboard if it leaks.",
+      "Paste the key here when Even asks for it."
+    ]
+  },
+  "verify": {
+    "tool": "list_currencies"
+  },
+  "connect_prompt": "Connect CurrencyScoop to Even: call connect_begin(\"currencyscoop\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CURRENCYSCOOP_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_latest_rates",
+      "description": "Get the latest exchange rates for a base currency, optionally limited to specific symbols.",
+      "method": "GET",
+      "path": "/latest",
+      "params": {
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code such as USD. Defaults to USD."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes, for example EUR,GBP,JPY."
+        }
+      }
+    },
+    {
+      "name": "get_historical_rates",
+      "description": "Get exchange rates for a base currency on a specific past date.",
+      "method": "GET",
+      "path": "/historical",
+      "params": {
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Date in YYYY-MM-DD format."
+        },
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code such as USD."
+        },
+        "symbols": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated currency codes."
+        }
+      },
+      "required": [
+        "date"
+      ]
+    },
+    {
+      "name": "convert_currency",
+      "description": "Convert an amount from one currency to another, at the latest rate or on a given date.",
+      "method": "GET",
+      "path": "/convert",
+      "params": {
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Source currency code."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "Target currency code."
+        },
+        "amount": {
+          "type": "number",
+          "in": "query",
+          "description": "Amount to convert."
+        },
+        "date": {
+          "type": "string",
+          "in": "query",
+          "description": "Optional date in YYYY-MM-DD format."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "amount"
+      ]
+    },
+    {
+      "name": "list_currencies",
+      "description": "List the currencies supported by the exchange rate API.",
+      "method": "GET",
+      "path": "/currencies",
+      "params": {}
+    }
+  ]
+}

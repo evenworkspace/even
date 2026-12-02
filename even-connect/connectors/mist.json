@@ -1,0 +1,344 @@
+{
+  "id": "mist",
+  "name": "Mist",
+  "version": "0.1.0",
+  "category": "enterprise",
+  "base_url": "https://api.mist.com",
+  "docs": "https://raw.githubusercontent.com/tmunzer/mist_openapi/main",
+  "use_case": "Version: 0.36.1 Date: March 3, 2022 --- Available Documentation Postman Open API --- Useful links Mist Homepage Mist Documentation Official API Documentation (Mist account required) Mist Blog Mist Upd",
+  "domain": "mist.com",
+  "aliases": [
+    "enterprise",
+    "mist"
+  ],
+  "key_guide": {
+    "url": "https://raw.githubusercontent.com/tmunzer/mist_openapi/main",
+    "steps": [
+      "Sign in to Mist and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_alarm_definitions"
+  },
+  "connect_prompt": "Connect Mist to Even: call connect_begin(\"mist\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MIST_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_alarm_definitions",
+      "description": "getAlarmDefinitions (GET /api/v1/const/alarm_defs)",
+      "method": "GET",
+      "path": "/api/v1/const/alarm_defs",
+      "params": {}
+    },
+    {
+      "name": "get_installer_alarm_templates",
+      "description": "getInstallerAlarmTemplates",
+      "method": "GET",
+      "path": "/api/v1/installer/orgs/{org_id}/alarmtemplates",
+      "params": {
+        "org_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "org_id"
+      ]
+    },
+    {
+      "name": "verify_admin_invite",
+      "description": "verifyAdminInvite (POST /api/v1/invite/verify/{token})",
+      "method": "POST",
+      "path": "/api/v1/invite/verify/{token}",
+      "params": {
+        "token": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "token"
+      ]
+    },
+    {
+      "name": "login",
+      "description": "login (POST /api/v1/login)",
+      "method": "POST",
+      "path": "/api/v1/login",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body"
+        },
+        "password": {
+          "type": "string",
+          "in": "body"
+        },
+        "two_factor": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "email",
+        "password"
+      ]
+    },
+    {
+      "name": "get_oauth2_authorization_url_for_login",
+      "description": "getOAuth2AuthorizationUrlForLogin",
+      "method": "GET",
+      "path": "/api/v1/login/oauth/{provider}",
+      "params": {
+        "provider": {
+          "type": "string",
+          "in": "path"
+        },
+        "forward": {
+          "type": "string",
+          "in": "query"
+        }
+      },
+      "required": [
+        "provider"
+      ]
+    },
+    {
+      "name": "activate_sdk_invite",
+      "description": "activateSdkInvite (POST /api/v1/mobile/verify/{secret})",
+      "method": "POST",
+      "path": "/api/v1/mobile/verify/{secret}",
+      "body": "json",
+      "params": {
+        "secret": {
+          "type": "string",
+          "in": "path"
+        },
+        "device_id": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "secret",
+        "device_id"
+      ]
+    },
+    {
+      "name": "create_msp",
+      "description": "createMsp (POST /api/v1/msps)",
+      "method": "POST",
+      "path": "/api/v1/msps",
+      "body": "json",
+      "params": {
+        "allow_mist": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "created_time": {
+          "type": "integer",
+          "in": "body"
+        },
+        "id": {
+          "type": "string",
+          "in": "body"
+        },
+        "logo_url": {
+          "type": "string",
+          "in": "body",
+          "description": "For advanced tier (uMSPs) only"
+        },
+        "name": {
+          "type": "string",
+          "in": "body"
+        },
+        "tier": {
+          "type": "string",
+          "in": "body"
+        },
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "For advanced tier (uMSPs) only"
+        }
+      }
+    },
+    {
+      "name": "get_msp_details",
+      "description": "getMspDetails (GET /api/v1/msps/{msp_id})",
+      "method": "GET",
+      "path": "/api/v1/msps/{msp_id}",
+      "params": {
+        "msp_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "msp_id"
+      ]
+    },
+    {
+      "name": "get_msp_licenses",
+      "description": "getMspLicenses (GET /api/v1/msps/{msp_id}/licenses)",
+      "method": "GET",
+      "path": "/api/v1/msps/{msp_id}/licenses",
+      "params": {
+        "msp_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "msp_id"
+      ]
+    },
+    {
+      "name": "get_msp_sle",
+      "description": "getMspSle (GET /api/v1/msps/{msp_id}/insights/{metric})",
+      "method": "GET",
+      "path": "/api/v1/msps/{msp_id}/insights/{metric}",
+      "params": {
+        "msp_id": {
+          "type": "string",
+          "in": "path"
+        },
+        "metric": {
+          "type": "string",
+          "in": "path",
+          "description": "see /api/v1/const/insightmetrics for available metrics"
+        },
+        "sle": {
+          "type": "string",
+          "in": "query",
+          "description": "see /api/v1/const/insightmetrics for more details"
+        },
+        "duration": {
+          "type": "string",
+          "in": "query",
+          "description": "For historical stats and/or logs where time range is needed, you can specify the time range in a few different ways:"
+        },
+        "interval": {
+          "type": "string",
+          "in": "query",
+          "description": "Aggregation works by giving a time range plus interval (e.g. 1d, 1h, 10m) where aggregation function would be applied to."
+        },
+        "start": {
+          "type": "integer",
+          "in": "query"
+        },
+        "end": {
+          "type": "integer",
+          "in": "query"
+        }
+      },
+      "required": [
+        "msp_id",
+        "metric"
+      ]
+    },
+    {
+      "name": "get_msp_inventory_by_mac",
+      "description": "getMspInventoryByMac (GET /api/v1/msps/{msp_id}/inventory/{device_mac})",
+      "method": "GET",
+      "path": "/api/v1/msps/{msp_id}/inventory/{device_mac}",
+      "params": {
+        "msp_id": {
+          "type": "string",
+          "in": "path"
+        },
+        "device_mac": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "msp_id",
+        "device_mac"
+      ]
+    },
+    {
+      "name": "invite_msp_admin",
+      "description": "inviteMspAdmin (POST /api/v1/msps/{msp_id}/invites)",
+      "method": "POST",
+      "path": "/api/v1/msps/{msp_id}/invites",
+      "body": "json",
+      "params": {
+        "msp_id": {
+          "type": "string",
+          "in": "path"
+        },
+        "admin_id": {
+          "type": "string",
+          "in": "body"
+        },
+        "email": {
+          "type": "string",
+          "in": "body"
+        },
+        "enable_two_factor": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "first_name": {
+          "type": "string",
+          "in": "body",
+          "description": "for an invite, this is the original first name used"
+        },
+        "hours": {
+          "type": "integer",
+          "in": "body",
+          "description": "how long the invite should be valid"
+        },
+        "last_name": {
+          "type": "string",
+          "in": "body",
+          "description": "for an invite, this is the original last name used"
+        },
+        "oauth_google": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "phone": {
+          "type": "string",
+          "in": "body",
+          "description": "phone number (numbers only, including country code)"
+        },
+        "phone2": {
+          "type": "string",
+          "in": "body",
+          "description": "secondary phone number (numbers only, including country code)"
+        },
+        "privileges": {
+          "type": "array",
+          "in": "body",
+          "description": "list of privileges the admin has on the MSP / Orgs / OrgGroups"
+        },
+        "session_expiry": {
+          "type": "integer",
+          "in": "body"
+        },
+        "tags": {
+          "type": "array",
+          "in": "body"
+        }
+      },
+      "required": [
+        "msp_id",
+        "email",
+        "first_name",
+        "last_name"
+      ]
+    }
+  ]
+}

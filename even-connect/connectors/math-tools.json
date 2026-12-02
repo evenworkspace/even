@@ -1,0 +1,237 @@
+{
+  "id": "math-tools",
+  "name": "Math Tools",
+  "version": "0.1.0",
+  "category": "open-data",
+  "base_url": "https://api.math.tools",
+  "docs": "https://api.math.tools/yaml",
+  "use_case": "All about Numbers. REST access with json/xml/jsonp result support.",
+  "domain": "math.tools",
+  "aliases": [
+    "open data",
+    "numbers",
+    "math"
+  ],
+  "key_guide": {
+    "url": "https://api.math.tools/yaml",
+    "steps": [
+      "Sign in to Math Tools and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_numbers_cardinal"
+  },
+  "connect_prompt": "Connect Math Tools to Even: call connect_begin(\"math-tools\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "MATH_TOOLS_API_KEY",
+    "in": "header",
+    "header": "X-Mathtools-Api-Secret",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_numbers_base",
+      "description": "Convert a given number from one base to another base",
+      "method": "GET",
+      "path": "/numbers/base",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number to convert to the target base"
+        },
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "Base of the supplied number (Optional base 10 assumed by default)"
+        },
+        "to": {
+          "type": "integer",
+          "in": "query",
+          "description": "Target base to convert to"
+        }
+      },
+      "required": [
+        "number",
+        "to"
+      ]
+    },
+    {
+      "name": "get_numbers_cardinal",
+      "description": "Get the cardinal of the given number",
+      "method": "GET",
+      "path": "/numbers/cardinal",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number value"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language to use"
+        }
+      }
+    },
+    {
+      "name": "get_numbers_fact",
+      "description": "Get a random fact about a number",
+      "method": "GET",
+      "path": "/numbers/fact",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number value"
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "get_numbers_is_cube",
+      "description": "Checks whether a given number is a cube number or not.",
+      "method": "GET",
+      "path": "/numbers/is-cube",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number to check"
+        }
+      }
+    },
+    {
+      "name": "get_numbers_nod",
+      "description": "Get the number of the day for current day",
+      "method": "GET",
+      "path": "/numbers/nod",
+      "params": {}
+    },
+    {
+      "name": "get_numbers_numeral_chinese",
+      "description": "Convert base 10 representation of a given number to chinese numeral.",
+      "method": "GET",
+      "path": "/numbers/numeral/chinese",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number to convert"
+        }
+      }
+    },
+    {
+      "name": "get_numbers_pi",
+      "description": "Get digits of pi (\u00cf\u20ac) (GET /numbers/pi)",
+      "method": "GET",
+      "path": "/numbers/pi",
+      "params": {
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional start position"
+        },
+        "to": {
+          "type": "integer",
+          "in": "query",
+          "description": "Optional start position"
+        }
+      }
+    },
+    {
+      "name": "get_numbers_prime_factors",
+      "description": "Get the prime factors of a given number.",
+      "method": "GET",
+      "path": "/numbers/prime/factors",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number to get the factors"
+        }
+      }
+    },
+    {
+      "name": "get_numbers_random",
+      "description": "Generate random number(s)",
+      "method": "GET",
+      "path": "/numbers/random",
+      "params": {
+        "min": {
+          "type": "integer",
+          "in": "query",
+          "description": "Minimum Number value in the range"
+        },
+        "max": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum Number value"
+        },
+        "total": {
+          "type": "integer",
+          "in": "query",
+          "description": "Total number of random numbers to generate. Defaults to 1"
+        }
+      }
+    },
+    {
+      "name": "get_numbers_base_binary",
+      "description": "Convert a given number to binary",
+      "method": "GET",
+      "path": "/numbers/base/binary",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number to convert to binary"
+        },
+        "from": {
+          "type": "integer",
+          "in": "query",
+          "description": "Base of the supplied number (Optional base 10 assumed by default)"
+        }
+      },
+      "required": [
+        "number"
+      ]
+    },
+    {
+      "name": "get_numbers_currency",
+      "description": "Spells out the number as a currency",
+      "method": "GET",
+      "path": "/numbers/currency",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number to spell"
+        },
+        "language": {
+          "type": "string",
+          "in": "query",
+          "description": "Language to use"
+        }
+      }
+    },
+    {
+      "name": "get_numbers_is_palindrome",
+      "description": "Checks whether a given number is a palindrome number or not.",
+      "method": "GET",
+      "path": "/numbers/is-palindrome",
+      "params": {
+        "number": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number to check"
+        }
+      }
+    }
+  ]
+}

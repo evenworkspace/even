@@ -1,0 +1,164 @@
+{
+  "id": "scrapingdog",
+  "name": "ScrapingDog",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.scrapingdog.com",
+  "docs": "https://www.scrapingdog.com/documentation/",
+  "use_case": "Scrape web pages and extract structured data from Google, Amazon, LinkedIn and Google Maps as JSON.",
+  "domain": "scrapingdog.com",
+  "aliases": [
+    "web scraping",
+    "google serp",
+    "amazon",
+    "google maps",
+    "proxy"
+  ],
+  "key_guide": {
+    "url": "https://api.scrapingdog.com/dashboard",
+    "steps": [
+      "Sign up for a free ScrapingDog account.",
+      "Copy your API key from the dashboard.",
+      "Pass the key in the api_key query parameter of every request."
+    ],
+    "key_hint": "ScrapingDog API key from your dashboard"
+  },
+  "connect_prompt": "Connect ScrapingDog to Even: call connect_begin(\"scrapingdog\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCRAPINGDOG_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape",
+      "description": "Scrape any public web page and return its raw HTML, with optional JavaScript rendering.",
+      "method": "GET",
+      "path": "/scrape",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL of the page to scrape."
+        },
+        "dynamic": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Set true to render JavaScript (default false)."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "google_search",
+      "description": "Search Google and return organic results, ads, knowledge graph and SERP features as JSON.",
+      "method": "GET",
+      "path": "/google",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The Google search query."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter country code (default us)."
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Page number, 0 for the first page."
+        },
+        "advance_search": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Return advanced feature snippets (default false)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "amazon_search",
+      "description": "Search Amazon and return product listings with prices, ratings and ASINs as JSON.",
+      "method": "GET",
+      "path": "/amazon/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The Amazon search query."
+        },
+        "domain": {
+          "type": "string",
+          "in": "query",
+          "description": "Amazon TLD such as com, in, de, co.uk."
+        },
+        "page": {
+          "type": "string",
+          "in": "query",
+          "description": "Results page number, starting at 1."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "ISO country code for the marketplace (default us)."
+        }
+      },
+      "required": [
+        "query",
+        "domain",
+        "page",
+        "country"
+      ]
+    },
+    {
+      "name": "google_maps",
+      "description": "Search Google Maps and return business listings with ratings, address, phone and hours.",
+      "method": "GET",
+      "path": "/google_maps",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The Google Maps search query, e.g. coffee."
+        },
+        "ll": {
+          "type": "string",
+          "in": "query",
+          "description": "GPS origin as @latitude,longitude,zoom, e.g. @40.745,-74.008,15z."
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter country code (default us)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "google_maps_reviews",
+      "description": "Fetch reviews for a Google Maps place using its data_id.",
+      "method": "GET",
+      "path": "/google_maps/reviews",
+      "params": {
+        "data_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The data_id of the place from a Google Maps search result."
+        }
+      },
+      "required": [
+        "data_id"
+      ]
+    }
+  ]
+}

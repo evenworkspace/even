@@ -1,0 +1,135 @@
+{
+  "id": "publora",
+  "name": "Publora",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.publora.com/api/v1",
+  "docs": "https://docs.publora.com",
+  "use_case": "Create, schedule and track posts across ten social networks from one endpoint, and list connected platform accounts.",
+  "domain": "publora.com",
+  "aliases": [
+    "social posting",
+    "schedule posts",
+    "multi platform",
+    "publish",
+    "social media"
+  ],
+  "key_guide": {
+    "url": "https://publora.com",
+    "steps": [
+      "Create an account at publora.com. A free tier is available.",
+      "Open API in the dashboard sidebar and click Generate API Key.",
+      "Copy the key right away. It is shown only once."
+    ],
+    "key_hint": "sk_... (shown once when generated)"
+  },
+  "connect_prompt": "Connect Publora to Even: call connect_begin(\"publora\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "PUBLORA_API_KEY",
+    "in": "header",
+    "header": "x-publora-key",
+    "format": "{secret}"
+  },
+  "verify": {
+    "tool": "get_platform_limits"
+  },
+  "tools": [
+    {
+      "name": "create_post",
+      "description": "Create and schedule a post on one or more connected social platforms.",
+      "method": "POST",
+      "path": "/create-post",
+      "body": "json",
+      "params": {
+        "content": {
+          "type": "string",
+          "in": "body",
+          "description": "Post text."
+        },
+        "platforms": {
+          "type": "array",
+          "in": "body",
+          "description": "Connected platform ids, for example twitter-123456789."
+        },
+        "scheduledTime": {
+          "type": "string",
+          "in": "body",
+          "description": "UTC ISO 8601 time, at least five minutes ahead."
+        }
+      },
+      "required": [
+        "content",
+        "platforms"
+      ]
+    },
+    {
+      "name": "get_post",
+      "description": "Get the status of a post group by its postGroupId.",
+      "method": "GET",
+      "path": "/get-post/{postGroupId}",
+      "params": {
+        "postGroupId": {
+          "type": "string",
+          "in": "path",
+          "description": "Post group id returned when the post was created."
+        }
+      },
+      "required": [
+        "postGroupId"
+      ]
+    },
+    {
+      "name": "list_posts",
+      "description": "List posts in the account, filtered by status, platform and schedule dates.",
+      "method": "GET",
+      "path": "/list-posts",
+      "params": {
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "draft, scheduled, published, failed or partially_published."
+        },
+        "platform": {
+          "type": "string",
+          "in": "query",
+          "description": "Bare platform name such as twitter or linkedin."
+        },
+        "fromDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Include posts scheduled on or after this date."
+        },
+        "toDate": {
+          "type": "string",
+          "in": "query",
+          "description": "Include posts scheduled on or before this date."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, starting at 1."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Items per page, 1 to 100. Default 20."
+        }
+      }
+    },
+    {
+      "name": "list_platform_connections",
+      "description": "List the social accounts connected to the Publora account.",
+      "method": "GET",
+      "path": "/platform-connections",
+      "params": {}
+    },
+    {
+      "name": "get_platform_limits",
+      "description": "Get per-platform posting limits for connected accounts.",
+      "method": "GET",
+      "path": "/platform-limits",
+      "params": {}
+    }
+  ]
+}

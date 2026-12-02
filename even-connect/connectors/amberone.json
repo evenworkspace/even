@@ -1,0 +1,148 @@
+{
+  "id": "amberone",
+  "name": "AmberOne",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://hq.amberoneai.com",
+  "docs": "https://scubamike124.github.io/amberone-api/",
+  "use_case": "Turn any website into a build-ready Android, iOS, PWA or Electron app project.",
+  "domain": "amberoneai.com",
+  "aliases": [
+    "mobile app",
+    "pwa",
+    "app generator",
+    "web to app",
+    "capacitor"
+  ],
+  "key_guide": {
+    "url": "https://hq.amberoneai.com",
+    "steps": [
+      "Sign up at hq.amberoneai.com.",
+      "Open Dashboard then Wrapper API / API keys.",
+      "Create a key.",
+      "Copy the key; keys begin wrap_live_."
+    ],
+    "key_hint": "wrap_live_... (sent as Authorization: Bearer)"
+  },
+  "verify": {
+    "tool": "get_account"
+  },
+  "connect_prompt": "Connect AmberOne to Even: call connect_begin(\"amberone\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "AMBERONE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_account",
+      "description": "Get your key, plan, limits and usage. Costs no quota.",
+      "method": "GET",
+      "path": "/api/v1/account",
+      "params": {}
+    },
+    {
+      "name": "scan_website",
+      "description": "Run a synchronous compatibility scan on a website URL.",
+      "method": "POST",
+      "path": "/api/v1/scan",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The website URL to scan."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "create_job",
+      "description": "Submit a website to wrap into an app project.",
+      "method": "POST",
+      "path": "/api/v1/jobs",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "The website URL to wrap."
+        },
+        "platforms": {
+          "type": "array",
+          "in": "body",
+          "description": "Targets, e.g. PWA, ANDROID_PROJECT, IOS_PROJECT, ELECTRON."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "list_jobs",
+      "description": "List wrap jobs, cursor-paginated.",
+      "method": "GET",
+      "path": "/api/v1/jobs",
+      "params": {}
+    },
+    {
+      "name": "get_job",
+      "description": "Get status, scan report and certification for a wrap job.",
+      "method": "GET",
+      "path": "/api/v1/jobs/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_job_logs",
+      "description": "Get log lines for a wrap job.",
+      "method": "GET",
+      "path": "/api/v1/jobs/{id}/logs",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "download_job",
+      "description": "Download the generated project archive as a zip.",
+      "method": "GET",
+      "path": "/api/v1/jobs/{id}/download",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Job id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Get metered consumption, grouped by kind and day.",
+      "method": "GET",
+      "path": "/api/v1/usage",
+      "params": {}
+    }
+  ]
+}

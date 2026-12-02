@@ -1,0 +1,121 @@
+{
+  "id": "cloudmersive-nlp",
+  "name": "Cloudmersive Natural Language Processing",
+  "version": "0.1.0",
+  "category": "text-analysis",
+  "base_url": "https://api.cloudmersive.com",
+  "docs": "https://api.cloudmersive.com/docs/nlp.asp",
+  "use_case": "Analyze text for sentiment, profanity, hate speech and subjectivity, detect languages, extract named entities, and check spelling.",
+  "domain": "cloudmersive.com",
+  "aliases": [
+    "sentiment analysis",
+    "language detection",
+    "named entities",
+    "spellcheck",
+    "text analysis"
+  ],
+  "key_guide": {
+    "url": "https://portal.cloudmersive.com/signup",
+    "steps": [
+      "Sign up for a free Cloudmersive account (600 free calls per month).",
+      "Copy your API key from the Cloudmersive portal.",
+      "Paste the key here. It is sent in the Apikey header."
+    ],
+    "key_hint": "API key sent as Apikey"
+  },
+  "connect_prompt": "Connect Cloudmersive Natural Language Processing to Even: call connect_begin(\"cloudmersive-nlp\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CLOUDMERSIVE_NLP_API_KEY",
+    "in": "header",
+    "header": "Apikey",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "analyze_sentiment",
+      "description": "Run sentiment analysis on English text.",
+      "method": "POST",
+      "path": "/nlp-v2/analytics/sentiment",
+      "body": "json",
+      "params": {
+        "TextToAnalyze": {
+          "type": "string",
+          "in": "body",
+          "description": "English text to analyze."
+        }
+      },
+      "required": [
+        "TextToAnalyze"
+      ]
+    },
+    {
+      "name": "detect_language",
+      "description": "Detect the language of a piece of text.",
+      "method": "POST",
+      "path": "/nlp-v2/language/detect",
+      "body": "json",
+      "params": {
+        "textToDetect": {
+          "type": "string",
+          "in": "body",
+          "description": "Text whose language should be detected."
+        }
+      },
+      "required": [
+        "textToDetect"
+      ]
+    },
+    {
+      "name": "extract_entities",
+      "description": "Extract named entities such as people, places and organizations from text.",
+      "method": "POST",
+      "path": "/nlp-v2/extract-entities",
+      "body": "json",
+      "params": {
+        "InputString": {
+          "type": "string",
+          "in": "body",
+          "description": "Text to extract entities from."
+        }
+      },
+      "required": [
+        "InputString"
+      ]
+    },
+    {
+      "name": "check_word_spelling",
+      "description": "Check one word for spelling and get correction suggestions.",
+      "method": "POST",
+      "path": "/nlp-v2/spellcheck/check/word",
+      "body": "json",
+      "params": {
+        "Word": {
+          "type": "string",
+          "in": "body",
+          "description": "Single word to check."
+        }
+      },
+      "required": [
+        "Word"
+      ]
+    },
+    {
+      "name": "split_sentences",
+      "description": "Split a string of text into its sentences.",
+      "method": "POST",
+      "path": "/nlp-v2/segmentation/sentences",
+      "body": "json",
+      "params": {
+        "InputString": {
+          "type": "string",
+          "in": "body",
+          "description": "Text to split into sentences."
+        }
+      },
+      "required": [
+        "InputString"
+      ]
+    }
+  ]
+}

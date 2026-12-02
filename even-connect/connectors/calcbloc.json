@@ -1,0 +1,113 @@
+{
+  "id": "calcbloc",
+  "name": "CalcBloc",
+  "version": "0.1.0",
+  "category": "finance",
+  "base_url": "https://calcbloc.com/api/v1",
+  "docs": "https://calcbloc.com/developers",
+  "use_case": "Calculate take-home pay and employer cost for a salary, and fetch official tax tables and tax calendars for US, UK, AU, NZ, CA, IE and IN.",
+  "domain": "calcbloc.com",
+  "aliases": [
+    "take home pay",
+    "net salary",
+    "payroll tax",
+    "tax tables",
+    "employer cost"
+  ],
+  "key_guide": {
+    "url": "https://calcbloc.com/developers/keys",
+    "steps": [
+      "Open the CalcBloc developer keys page.",
+      "Enter your email address and tick the attribution box.",
+      "Copy the key when it is shown, since it is displayed only once."
+    ],
+    "key_hint": "API key sent as X-API-Key"
+  },
+  "verify": {
+    "tool": "list_countries"
+  },
+  "connect_prompt": "Connect CalcBloc to Even: call connect_begin(\"calcbloc\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "CALCBLOC_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_countries",
+      "description": "List the countries, regions, years and parameters supported by CalcBloc.",
+      "method": "GET",
+      "path": "/countries",
+      "params": {}
+    },
+    {
+      "name": "calculate_net_salary",
+      "description": "Calculate take-home pay from an annual gross salary for a country and region.",
+      "method": "GET",
+      "path": "/net-salary",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code, such as us, uk, au, nz, ca, ie or in."
+        },
+        "salary": {
+          "type": "number",
+          "in": "query",
+          "description": "Annual gross salary."
+        },
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Region, required for us and ca (for example a US state or Canadian province)."
+        }
+      },
+      "required": [
+        "country",
+        "salary"
+      ]
+    },
+    {
+      "name": "calculate_employer_cost",
+      "description": "Calculate the total employer cost of a salary for a country and region.",
+      "method": "GET",
+      "path": "/employer-cost",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code, such as us, uk, au, nz, ca, ie or in."
+        },
+        "salary": {
+          "type": "number",
+          "in": "query",
+          "description": "Annual gross salary."
+        },
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "Region, required for us, au and ca."
+        }
+      },
+      "required": [
+        "country",
+        "salary"
+      ]
+    },
+    {
+      "name": "get_tax_calendar",
+      "description": "Get tax calendar deadlines, optionally for one country.",
+      "method": "GET",
+      "path": "/tax-calendar",
+      "params": {
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code. Omit to get every country."
+        }
+      }
+    }
+  ]
+}

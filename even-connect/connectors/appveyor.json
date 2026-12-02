@@ -1,0 +1,244 @@
+{
+  "id": "appveyor",
+  "name": "AppVeyor",
+  "version": "0.1.0",
+  "category": "developer-tools",
+  "base_url": "https://ci.appveyor.com/api",
+  "docs": "https://www.appveyor.com/docs/api/",
+  "use_case": "AppVeyor is a hosted continuous integration service which runs on Microsoft Windows.",
+  "domain": "appveyor.com",
+  "aliases": [
+    "developer tools",
+    "appveyor"
+  ],
+  "key_guide": {
+    "url": "https://www.appveyor.com/docs/api/",
+    "steps": [
+      "Sign in to AppVeyor and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_projects"
+  },
+  "connect_prompt": "Connect AppVeyor to Even: call connect_begin(\"appveyor\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APPVEYOR_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_projects",
+      "description": "Get projects (GET /projects)",
+      "method": "GET",
+      "path": "/projects",
+      "params": {}
+    },
+    {
+      "name": "get_build_artifacts",
+      "description": "Get build artifacts (GET /buildjobs/{jobId}/artifacts)",
+      "method": "GET",
+      "path": "/buildjobs/{jobId}/artifacts",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "Build ID (jobId property of BuildJob)"
+        }
+      },
+      "required": [
+        "jobId"
+      ]
+    },
+    {
+      "name": "get_collaborators",
+      "description": "Get collaborators (GET /collaborators)",
+      "method": "GET",
+      "path": "/collaborators",
+      "params": {}
+    },
+    {
+      "name": "get_deployment",
+      "description": "Get deployment (GET /deployments/{deploymentId})",
+      "method": "GET",
+      "path": "/deployments/{deploymentId}",
+      "params": {
+        "deploymentId": {
+          "type": "integer",
+          "in": "path",
+          "description": "Deployment ID (deploymentId property of Deployment)"
+        }
+      },
+      "required": [
+        "deploymentId"
+      ]
+    },
+    {
+      "name": "get_environments",
+      "description": "Get environments (GET /environments)",
+      "method": "GET",
+      "path": "/environments",
+      "params": {}
+    },
+    {
+      "name": "get_roles",
+      "description": "Get roles (GET /roles)",
+      "method": "GET",
+      "path": "/roles",
+      "params": {}
+    },
+    {
+      "name": "get_users",
+      "description": "Get users (GET /users)",
+      "method": "GET",
+      "path": "/users",
+      "params": {}
+    },
+    {
+      "name": "add_project",
+      "description": "Add project (POST /projects)",
+      "method": "POST",
+      "path": "/projects",
+      "body": "json",
+      "params": {
+        "repositoryAuthentication": {
+          "type": "string",
+          "in": "body"
+        },
+        "repositoryName": {
+          "type": "string",
+          "in": "body",
+          "description": "URL when repositoryProvider is git, mercurial, subversion username/project when repositoryProvider is gitHub"
+        },
+        "repositoryPassword": {
+          "type": "string",
+          "in": "body",
+          "description": "Required if repositoryAuthentication is credentials"
+        },
+        "repositoryProvider": {
+          "type": "string",
+          "in": "body"
+        },
+        "repositoryUsername": {
+          "type": "string",
+          "in": "body",
+          "description": "Required if repositoryAuthentication is credentials"
+        }
+      },
+      "required": [
+        "repositoryName",
+        "repositoryProvider"
+      ]
+    },
+    {
+      "name": "get_build_artifact",
+      "description": "Download build artifact (GET /buildjobs/{jobId}/artifacts/{artifactFileName})",
+      "method": "GET",
+      "path": "/buildjobs/{jobId}/artifacts/{artifactFileName}",
+      "params": {
+        "jobId": {
+          "type": "string",
+          "in": "path",
+          "description": "Build ID (jobId property of BuildJob)"
+        },
+        "artifactFileName": {
+          "type": "string",
+          "in": "path",
+          "description": "File name (or path) of a build artifact file."
+        }
+      },
+      "required": [
+        "jobId",
+        "artifactFileName"
+      ]
+    },
+    {
+      "name": "get_collaborator",
+      "description": "Get collaborator (GET /collaborators/{userId})",
+      "method": "GET",
+      "path": "/collaborators/{userId}",
+      "params": {
+        "userId": {
+          "type": "integer",
+          "in": "path",
+          "description": "User ID"
+        }
+      },
+      "required": [
+        "userId"
+      ]
+    },
+    {
+      "name": "start_deployment",
+      "description": "Start deployment (POST /deployments)",
+      "method": "POST",
+      "path": "/deployments",
+      "body": "json",
+      "params": {
+        "accountName": {
+          "type": "string",
+          "in": "body"
+        },
+        "buildJobId": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional job id with artifacts if build contains multiple jobs."
+        },
+        "buildVersion": {
+          "type": "string",
+          "in": "body",
+          "description": "Build to deploy"
+        },
+        "environmentName": {
+          "type": "string",
+          "in": "body"
+        },
+        "environmentVariables": {
+          "type": "object",
+          "in": "body"
+        },
+        "projectSlug": {
+          "type": "string",
+          "in": "body"
+        }
+      },
+      "required": [
+        "accountName",
+        "buildVersion",
+        "environmentName",
+        "projectSlug"
+      ]
+    },
+    {
+      "name": "add_environment",
+      "description": "Add environment (POST /environments)",
+      "method": "POST",
+      "path": "/environments",
+      "body": "json",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "body"
+        },
+        "provider": {
+          "type": "string",
+          "in": "body"
+        },
+        "settings": {
+          "type": "object",
+          "in": "body"
+        }
+      },
+      "required": [
+        "name",
+        "provider",
+        "settings"
+      ]
+    }
+  ]
+}

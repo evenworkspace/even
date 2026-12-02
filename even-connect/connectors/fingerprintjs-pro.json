@@ -1,0 +1,141 @@
+{
+  "id": "fingerprintjs-pro",
+  "name": "FingerprintJS Pro",
+  "version": "0.1.0",
+  "category": "security",
+  "base_url": "https://api.fpjs.io",
+  "docs": "https://docs.fingerprint.com/reference/server-api.md",
+  "use_case": "Fetch identification events and visitor history, filter events by visitor or IP, and tag or flag suspicious events from the Fingerprint Server API.",
+  "domain": "fingerprint.com",
+  "aliases": [
+    "fingerprint",
+    "fraud detection",
+    "bot detection",
+    "device identification",
+    "visitor identification"
+  ],
+  "key_guide": {
+    "url": "https://dashboard.fingerprint.com/api-keys?type=api",
+    "steps": [
+      "Send an identification event from your site, or use an existing one, and note its event_id from the Events page in the dashboard.",
+      "Open API keys > Server API in the dashboard and click New secret key.",
+      "Copy the secret key and send it in the Authorization header as Bearer. Use eu.api.fpjs.io or ap.api.fpjs.io if your workspace is in those regions."
+    ],
+    "key_hint": "Secret key from the Server API section of the dashboard"
+  },
+  "connect_prompt": "Connect FingerprintJS Pro to Even: call connect_begin(\"fingerprintjs-pro\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "FINGERPRINTJS_PRO_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "get_event",
+      "description": "Get all information for one identification event, including Smart Signals.",
+      "method": "GET",
+      "path": "/v4/events/{event_id}",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Identification event id."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "list_events",
+      "description": "List identification events, filtered by visitor id, linked id or IP address.",
+      "method": "GET",
+      "path": "/v4/events",
+      "params": {
+        "visitor_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by visitor id."
+        },
+        "ip_address": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by IP address."
+        },
+        "linked_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by linked id."
+        },
+        "start": {
+          "type": "string",
+          "in": "query",
+          "description": "Start of the time range. Defaults to the last 7 days."
+        },
+        "end": {
+          "type": "string",
+          "in": "query",
+          "description": "End of the time range."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page, 1 to 100. Default 10."
+        }
+      }
+    },
+    {
+      "name": "update_event",
+      "description": "Update the linked id, tags or suspect flag of an identification event.",
+      "method": "PATCH",
+      "path": "/v4/events/{event_id}",
+      "body": "json",
+      "params": {
+        "event_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Identification event id."
+        },
+        "linked_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Your own id to link to this event."
+        },
+        "tags": {
+          "type": "object",
+          "in": "body",
+          "description": "Tags to attach to the event."
+        },
+        "suspect": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Mark the event as suspect or not."
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    {
+      "name": "delete_visitor_data",
+      "description": "Delete all stored data for a visitor id. This is destructive and cannot be undone.",
+      "method": "DELETE",
+      "path": "/v4/visitors/{visitor_id}",
+      "params": {
+        "visitor_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Visitor id whose data should be deleted."
+        }
+      },
+      "required": [
+        "visitor_id"
+      ]
+    }
+  ],
+  "verify": {
+    "tool": "list_events"
+  }
+}

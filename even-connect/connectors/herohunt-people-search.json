@@ -1,0 +1,91 @@
+{
+  "id": "herohunt-people-search",
+  "name": "HeroHunt People Search",
+  "version": "0.1.0",
+  "category": "Jobs",
+  "base_url": "https://api.herohunt.ai/api/v1/people-search",
+  "docs": "https://www.herohunt.ai/people-search-api/docs/",
+  "use_case": "Run natural-language people searches across LinkedIn, GitHub and Stack Overflow for talent sourcing, and check the account's credits.",
+  "domain": "herohunt.ai",
+  "aliases": [
+    "recruiting",
+    "talent search",
+    "sourcing",
+    "candidates",
+    "people search"
+  ],
+  "key_guide": {
+    "url": "https://www.herohunt.ai/api/dashboard",
+    "steps": [
+      "Sign up at herohunt.ai/api/sign-up, or sign in to the dashboard at herohunt.ai/api/dashboard.",
+      "Create an API key from the dashboard.",
+      "Copy the key right away, because it is shown only once.",
+      "Send it in the x-api-key header. The free trial includes 50 credits."
+    ],
+    "key_hint": "ps_live_... (x-api-key header)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect HeroHunt People Search to Even: call connect_begin(\"herohunt-people-search\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HEROHUNT_PEOPLE_SEARCH_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_usage",
+      "description": "Get the plan, remaining credits and rate limit of the account.",
+      "method": "GET",
+      "path": "/account/usage",
+      "params": {}
+    },
+    {
+      "name": "list_api_keys",
+      "description": "List the API key prefixes and scopes on the account, without revealing the keys.",
+      "method": "GET",
+      "path": "/account/keys",
+      "params": {}
+    },
+    {
+      "name": "search_people",
+      "description": "Run a natural-language people search for a candidate profile across LinkedIn, GitHub and Stack Overflow, with optional filters.",
+      "method": "POST",
+      "path": "/search",
+      "body": "json",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "body",
+          "description": "Describes the ideal candidate, in plain language."
+        },
+        "filters": {
+          "type": "object",
+          "in": "body",
+          "description": "Optional filters: locations, platforms (linkedin, github, stackoverflow), skills, languages and currentCompany."
+        },
+        "maxResults": {
+          "type": "integer",
+          "in": "body",
+          "description": "Maximum number of results, 1 to 500 (default 100)."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "body",
+          "description": "Results per page, 1 to 50 (default 10)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "body",
+          "description": "Page number, starting at 1."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  ]
+}

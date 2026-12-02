@@ -1,0 +1,100 @@
+{
+  "id": "xfetch",
+  "name": "xfetch",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://api.xfetch.io",
+  "docs": "https://xfetch.io/docs",
+  "use_case": "Search recent X (Twitter) posts, read profiles and timelines by username, and inspect a tweet's author, quotes and retweeters.",
+  "domain": "xfetch.io",
+  "aliases": [
+    "twitter",
+    "x api",
+    "tweets",
+    "x search",
+    "social graph"
+  ],
+  "key_guide": {
+    "url": "https://xfetch.io",
+    "steps": [
+      "Sign in with Google at xfetch.io. No card is required and 1,000 credits are granted.",
+      "Open the dashboard and mint an API key. One key works across the v1 and v2 APIs.",
+      "Send the key as a Bearer token in the Authorization header."
+    ],
+    "key_hint": "API key from the xfetch dashboard"
+  },
+  "connect_prompt": "Connect xfetch to Even: call connect_begin(\"xfetch\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "XFETCH_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_recent_posts",
+      "description": "Search recent X posts that match a query.",
+      "method": "GET",
+      "path": "/v1/search/recent",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search query text, using X search syntax."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_profile_by_username",
+      "description": "Get an X profile by username, including its recent posts.",
+      "method": "GET",
+      "path": "/v1/profiles/by-username/{username}",
+      "params": {
+        "username": {
+          "type": "string",
+          "in": "path",
+          "description": "X username without the @."
+        }
+      },
+      "required": [
+        "username"
+      ]
+    },
+    {
+      "name": "get_user_tweets",
+      "description": "Get the original posts and reposts for an X user id, paginated.",
+      "method": "GET",
+      "path": "/v1/users/{id}/tweets",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "X user id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "get_tweet_context",
+      "description": "Get the author, quotes and retweeters for a tweet id.",
+      "method": "GET",
+      "path": "/v1/tweets/{id}/context",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Tweet id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

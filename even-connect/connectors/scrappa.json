@@ -1,0 +1,188 @@
+{
+  "id": "scrappa",
+  "name": "Scrappa",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://scrappa.co/api",
+  "docs": "https://scrappa.co/docs",
+  "use_case": "Get structured JSON from Google Search, Google Maps, YouTube and thousands of other web data sources.",
+  "domain": "scrappa.co",
+  "aliases": [
+    "web scraping",
+    "google search",
+    "google maps",
+    "youtube",
+    "serp"
+  ],
+  "key_guide": {
+    "url": "https://scrappa.co/dashboard",
+    "steps": [
+      "Create a free Scrappa account and verify your email.",
+      "Open the API Keys section in the dashboard and create a key.",
+      "Copy the key when it is revealed; it is shown only once.",
+      "Send the key in the X-API-KEY header of every request."
+    ],
+    "key_hint": "Scrappa API token, revealed once at creation"
+  },
+  "verify": {
+    "tool": "get_account_usage"
+  },
+  "connect_prompt": "Connect Scrappa to Even: call connect_begin(\"scrappa\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCRAPPA_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search",
+      "description": "Perform a Google search and return structured results including organic listings and related searches.",
+      "method": "GET",
+      "path": "/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query."
+        },
+        "gl": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code (default us)."
+        },
+        "hl": {
+          "type": "string",
+          "in": "query",
+          "description": "Interface language (default en)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page number, 0-based."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "search_light",
+      "description": "Run a lightweight Google search and return concise structured JSON results.",
+      "method": "GET",
+      "path": "/search-light",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "google_ai_mode",
+      "description": "Fetch a Google AI Mode answer with cited references and markdown for a query.",
+      "method": "GET",
+      "path": "/google-ai-mode/search",
+      "params": {
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query sent to Google AI Mode."
+        },
+        "gl": {
+          "type": "string",
+          "in": "query",
+          "description": "Country code (default us)."
+        },
+        "hl": {
+          "type": "string",
+          "in": "query",
+          "description": "Interface language (default en)."
+        }
+      },
+      "required": [
+        "q"
+      ]
+    },
+    {
+      "name": "maps_reviews",
+      "description": "Fetch Google Maps reviews, ratings and reviewer data for a business by business_id.",
+      "method": "GET",
+      "path": "/maps/reviews",
+      "params": {
+        "business_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The Google business id, e.g. 0x60188b88b7d8f7ab:0x2133080e9923eaac."
+        },
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter reviews by keyword."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Maximum reviews per page."
+        }
+      },
+      "required": [
+        "business_id"
+      ]
+    },
+    {
+      "name": "youtube_search",
+      "description": "Search YouTube and return videos with titles, thumbnails, views and channel info.",
+      "method": "GET",
+      "path": "/youtube/search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "The YouTube search query."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results (default 10, max 20)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "youtube_comments",
+      "description": "Fetch comments for a YouTube video by video_id.",
+      "method": "GET",
+      "path": "/youtube/comments",
+      "params": {
+        "video_id": {
+          "type": "string",
+          "in": "query",
+          "description": "The YouTube video ID."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of comments."
+        }
+      },
+      "required": [
+        "video_id"
+      ]
+    },
+    {
+      "name": "get_account_usage",
+      "description": "Return the current account balance and recent usage.",
+      "method": "GET",
+      "path": "/account/usage",
+      "params": {}
+    }
+  ]
+}

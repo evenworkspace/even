@@ -1,0 +1,71 @@
+{
+  "id": "worldcoinindex",
+  "name": "WorldCoinIndex",
+  "version": "0.1.0",
+  "category": "Cryptocurrency",
+  "base_url": "https://www.worldcoinindex.com/apiservice",
+  "docs": "https://www.worldcoinindex.com/apiservice",
+  "use_case": "Get cryptocurrency prices and ticker data for market pairs, and list the markets with their quote currencies.",
+  "domain": "worldcoinindex.com",
+  "aliases": [
+    "crypto prices",
+    "cryptocurrency",
+    "bitcoin price",
+    "ticker",
+    "coin prices"
+  ],
+  "key_guide": {
+    "url": "https://www.worldcoinindex.com/apiservice",
+    "steps": [
+      "Open the API service page at worldcoinindex.com/apiservice and use the 'Get your key' section.",
+      "Describe the purpose of your use when you request the key.",
+      "Copy the key once it is issued.",
+      "Send it as the key query parameter. The free limit is 1 key per IP and 70 requests per hour."
+    ],
+    "key_hint": "WorldCoinIndex API key (sent as the key query parameter)"
+  },
+  "verify": {
+    "tool": "get_markets"
+  },
+  "connect_prompt": "Connect WorldCoinIndex to Even: call connect_begin(\"worldcoinindex\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "WORLDCOININDEX_API_KEY",
+    "in": "query",
+    "query": "key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_markets",
+      "description": "List the crypto markets with their prices, quoted in the chosen fiat or crypto currency.",
+      "method": "GET",
+      "path": "/v2getmarkets",
+      "params": {
+        "fiat": {
+          "type": "string",
+          "in": "query",
+          "description": "Quote currency code, for example btc."
+        }
+      }
+    },
+    {
+      "name": "get_ticker",
+      "description": "Get the ticker data for one or more market pairs.",
+      "method": "GET",
+      "path": "/ticker",
+      "params": {
+        "label": {
+          "type": "string",
+          "in": "query",
+          "description": "Market pairs, separated by hyphens, for example ethbtc-ltcbtc."
+        },
+        "fiat": {
+          "type": "string",
+          "in": "query",
+          "description": "Quote currency code, for example btc."
+        }
+      }
+    }
+  ]
+}

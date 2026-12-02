@@ -1,0 +1,191 @@
+{
+  "id": "anon-li",
+  "name": "anon.li",
+  "version": "0.1.0",
+  "category": "email",
+  "base_url": "https://anon.li/api/v1",
+  "docs": "https://anon.li/docs/api",
+  "use_case": "Create and manage private email aliases that forward to verified inboxes without exposing a real address.",
+  "domain": "anon.li",
+  "aliases": [
+    "email alias",
+    "alias",
+    "privacy",
+    "forwarding",
+    "disposable email"
+  ],
+  "key_guide": {
+    "url": "https://anon.li/docs/getting-started",
+    "steps": [
+      "Sign in to the anon.li dashboard, with two factor verified if it is enabled.",
+      "Go to Dashboard, API Keys and click Create API Key.",
+      "Give the key a name and copy it at once, because it is shown only once.",
+      "Store the key, which starts with ak_, as ANON_LI_API_KEY."
+    ],
+    "key_hint": "ak_ followed by 32 hex characters"
+  },
+  "verify": {
+    "tool": "list_aliases"
+  },
+  "connect_prompt": "Connect anon.li to Even: call connect_begin(\"anon-li\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "ANON_LI_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Accept": "application/json"
+  },
+  "tools": [
+    {
+      "name": "list_aliases",
+      "description": "List all active and inactive aliases on the account.",
+      "method": "GET",
+      "path": "/alias",
+      "params": {}
+    },
+    {
+      "name": "create_alias",
+      "description": "Create a new email alias that forwards to a verified inbox.",
+      "method": "POST",
+      "path": "/alias",
+      "body": "json",
+      "params": {
+        "local_part": {
+          "type": "string",
+          "in": "body",
+          "description": "The part before the @, required when format is custom."
+        },
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "The domain for the alias, default anon.li."
+        },
+        "format": {
+          "type": "string",
+          "in": "body",
+          "description": "One of random_characters, random_words, uuid or custom."
+        },
+        "recipient_email": {
+          "type": "string",
+          "in": "body",
+          "description": "A verified recipient email to forward to."
+        },
+        "recipient_ids": {
+          "type": "string",
+          "in": "body",
+          "description": "Verified recipient ids for multi recipient routing, first is primary."
+        }
+      }
+    },
+    {
+      "name": "generate_alias",
+      "description": "Quickly generate a random alias on a chosen domain.",
+      "method": "POST",
+      "path": "/alias",
+      "body": "json",
+      "params": {
+        "generate": {
+          "type": "string",
+          "in": "query",
+          "description": "Set to true to generate a random alias."
+        },
+        "domain": {
+          "type": "string",
+          "in": "body",
+          "description": "The domain for the alias, default anon.li."
+        }
+      }
+    },
+    {
+      "name": "get_alias",
+      "description": "Retrieve a single alias by its id.",
+      "method": "GET",
+      "path": "/alias/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Alias id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "update_alias",
+      "description": "Enable or disable an alias or change its forwarding destination.",
+      "method": "PATCH",
+      "path": "/alias/{id}",
+      "body": "json",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Alias id."
+        },
+        "active": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Enable or disable the alias."
+        },
+        "recipient_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Change forwarding to this verified recipient id."
+        },
+        "recipient_email": {
+          "type": "string",
+          "in": "body",
+          "description": "Change forwarding to this verified recipient email."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "delete_alias",
+      "description": "Permanently delete an alias by its id.",
+      "method": "DELETE",
+      "path": "/alias/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Alias id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "list_recipients",
+      "description": "List forwarding recipients with verification and PGP state.",
+      "method": "GET",
+      "path": "/recipient",
+      "params": {}
+    },
+    {
+      "name": "add_recipient",
+      "description": "Add a forwarding address and send it a verification email.",
+      "method": "POST",
+      "path": "/recipient",
+      "body": "json",
+      "params": {
+        "email": {
+          "type": "string",
+          "in": "body",
+          "description": "The email address to add as a recipient."
+        }
+      },
+      "required": [
+        "email"
+      ]
+    }
+  ]
+}

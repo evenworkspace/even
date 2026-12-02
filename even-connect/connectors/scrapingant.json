@@ -1,0 +1,120 @@
+{
+  "id": "scrapingant",
+  "name": "ScrapingAnt",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://api.scrapingant.com/v2",
+  "docs": "https://docs.scrapingant.com/",
+  "use_case": "Scrape any web page with headless Chrome, convert pages to Markdown, and extract structured JSON with AI.",
+  "domain": "scrapingant.com",
+  "aliases": [
+    "web scraping",
+    "proxy",
+    "headless browser",
+    "markdown",
+    "ai extraction"
+  ],
+  "key_guide": {
+    "url": "https://app.scrapingant.com/dashboard",
+    "steps": [
+      "Sign up for a free ScrapingAnt account.",
+      "Open the dashboard and copy your API key.",
+      "Send the key in the x-api-key header of every request."
+    ],
+    "key_hint": "ScrapingAnt API key from your dashboard"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect ScrapingAnt to Even: call connect_begin(\"scrapingant\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SCRAPINGANT_API_KEY",
+    "in": "header",
+    "header": "x-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "scrape_page",
+      "description": "Scrape any public web page and return its HTML, with optional JavaScript rendering and proxies.",
+      "method": "GET",
+      "path": "/general",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL of the page to scrape."
+        },
+        "browser": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Render the page in a real browser (default true)."
+        },
+        "proxy_country": {
+          "type": "string",
+          "in": "query",
+          "description": "Two-letter country code for the proxy."
+        },
+        "timeout": {
+          "type": "integer",
+          "in": "query",
+          "description": "Request timeout in seconds (5-60)."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "scrape_markdown",
+      "description": "Scrape a web page and convert the HTML into clean Markdown for LLMs and RAG.",
+      "method": "GET",
+      "path": "/markdown",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL of the page to convert to Markdown."
+        },
+        "browser": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Render in a real browser (default true)."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "extract_data",
+      "description": "Extract structured JSON fields from a page using AI, based on a free-form description.",
+      "method": "GET",
+      "path": "/extract",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "query",
+          "description": "The URL of the page to extract data from."
+        },
+        "extract_properties": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated list of fields to extract, e.g. title, price, description."
+        }
+      },
+      "required": [
+        "url",
+        "extract_properties"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Return the current subscription plan name and remaining API credits.",
+      "method": "GET",
+      "path": "/usage",
+      "params": {}
+    }
+  ]
+}

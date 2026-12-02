@@ -1,0 +1,458 @@
+{
+  "id": "just-eat",
+  "name": "Just Eat UK",
+  "version": "0.1.0",
+  "category": "ecommerce",
+  "base_url": "https://uk.api.just-eat.io",
+  "docs": "https://uk.api.just-eat.io/docs",
+  "use_case": "Just Eat API Just Eat offers services for our various business partners and our consumer applications.",
+  "domain": "just-eat.co.uk",
+  "aliases": [
+    "ecommerce",
+    "just",
+    "eat",
+    "just-eat"
+  ],
+  "key_guide": {
+    "url": "https://uk.api.just-eat.io/docs",
+    "steps": [
+      "Sign in to Just Eat UK and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_delivery_pools"
+  },
+  "connect_prompt": "Connect Just Eat UK to Even: call connect_begin(\"just-eat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "JUST_EAT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "post_acceptance_requested",
+      "description": "Acceptance requested (POST /acceptance-requested)",
+      "method": "POST",
+      "path": "/acceptance-requested",
+      "body": "json",
+      "params": {
+        "Currency": {
+          "type": "string",
+          "in": "body"
+        },
+        "Customer": {
+          "type": "object",
+          "in": "body"
+        },
+        "CustomerNotes": {
+          "type": "object",
+          "in": "body"
+        },
+        "FriendlyOrderReference": {
+          "type": "string",
+          "in": "body"
+        },
+        "Fulfilment": {
+          "type": "object",
+          "in": "body"
+        },
+        "IsTest": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "Items": {
+          "type": "array",
+          "in": "body"
+        },
+        "OrderId": {
+          "type": "string",
+          "in": "body"
+        },
+        "Payment": {
+          "type": "object",
+          "in": "body"
+        },
+        "PlacedDate": {
+          "type": "string",
+          "in": "body"
+        },
+        "PriceBreakdown": {
+          "type": "object",
+          "in": "body"
+        },
+        "Restaurant": {
+          "type": "object",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "put_attempted_delivery_query_resolved",
+      "description": "Attempted delivery query resolved",
+      "method": "PUT",
+      "path": "/attempted-delivery-query-resolved",
+      "body": "json",
+      "params": {
+        "OrderId": {
+          "type": "string",
+          "in": "body",
+          "description": "The ID of the order for which an attempted delivery query has been resolved"
+        },
+        "Resolution": {
+          "type": "object",
+          "in": "body",
+          "description": "Details of the resolution to the query"
+        },
+        "Tenant": {
+          "type": "string",
+          "in": "body",
+          "description": "The tenant of the restaurant the order was placed at"
+        }
+      }
+    },
+    {
+      "name": "get_checkout_tenant_checkout_id",
+      "description": "Get Checkout (GET /checkout/{tenant}/{checkoutId})",
+      "method": "GET",
+      "path": "/checkout/{tenant}/{checkoutId}",
+      "params": {
+        "tenant": {
+          "type": "string",
+          "in": "path",
+          "description": "A two-character country code."
+        },
+        "checkoutId": {
+          "type": "string",
+          "in": "path",
+          "description": "A unique identifier for a checkout. This is currently a Basket Id."
+        }
+      },
+      "required": [
+        "tenant",
+        "checkoutId"
+      ]
+    },
+    {
+      "name": "get_consumers_tenant",
+      "description": "Get consumers details (GET /consumers/{tenant})",
+      "method": "GET",
+      "path": "/consumers/{tenant}",
+      "params": {
+        "tenant": {
+          "type": "string",
+          "in": "path",
+          "description": "The identifier for the tenant."
+        },
+        "emailAddress": {
+          "type": "string",
+          "in": "query",
+          "description": "Email address of the consumer."
+        },
+        "accountType": {
+          "type": "string",
+          "in": "query",
+          "description": "The account type of the consumer - currently only 'registered' accounts are supported."
+        },
+        "count": {
+          "type": "string",
+          "in": "query",
+          "description": "Returns the number of consumers that matches the emailAddress and accountType. The query value should be empty, e.g. /consumers/uk/?emailAddress=someone@em"
+        }
+      },
+      "required": [
+        "tenant",
+        "emailAddress",
+        "accountType",
+        "count"
+      ]
+    },
+    {
+      "name": "get_delivery_fees_tenant",
+      "description": "Get restaurant delivery fees",
+      "method": "GET",
+      "path": "/delivery-fees/{tenant}",
+      "params": {
+        "tenant": {
+          "type": "string",
+          "in": "path",
+          "description": "Tenant containing the restaurants."
+        },
+        "restaurantIds": {
+          "type": "array",
+          "in": "query",
+          "description": "Restaurant IDs which fees are requested for. e.g. ?restaurantIds=1,2,3,4"
+        },
+        "deliveryTime": {
+          "type": "string",
+          "in": "query",
+          "description": "Delivery date/time when fees are required (ISO8601 format)."
+        },
+        "zone": {
+          "type": "string",
+          "in": "query",
+          "description": "Postcode or other location name identifying the location to which delivery is required. For use when precise location is not available. This will be removed in"
+        },
+        "latlong": {
+          "type": "array",
+          "in": "query",
+          "description": "Point to which delivery is required (latitude, longitude). Supply this where possible as support for zone-only based lookups will be removed in future."
+        }
+      },
+      "required": [
+        "tenant",
+        "restaurantIds",
+        "deliveryTime"
+      ]
+    },
+    {
+      "name": "get_delivery_pools",
+      "description": "Get your delivery pools (GET /delivery/pools)",
+      "method": "GET",
+      "path": "/delivery/pools",
+      "params": {}
+    },
+    {
+      "name": "put_driver_assigned_to_delivery",
+      "description": "Driver Assigned to Delivery",
+      "method": "PUT",
+      "path": "/driver-assigned-to-delivery",
+      "body": "json",
+      "params": {
+        "DriverContactNumber": {
+          "type": "string",
+          "in": "body"
+        },
+        "DriverName": {
+          "type": "string",
+          "in": "body"
+        },
+        "EstimatedDeliveryTime": {
+          "type": "string",
+          "in": "body"
+        },
+        "EstimatedPickupTime": {
+          "type": "string",
+          "in": "body"
+        },
+        "Event": {
+          "type": "string",
+          "in": "body"
+        },
+        "OrderId": {
+          "type": "string",
+          "in": "body"
+        },
+        "TimeStamp": {
+          "type": "string",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "post_late_order_compensation_query",
+      "description": "late order compensation query, restaurant response required",
+      "method": "POST",
+      "path": "/late-order-compensation-query",
+      "body": "json",
+      "params": {
+        "compensationOptions": {
+          "type": "array",
+          "in": "body"
+        },
+        "orderId": {
+          "type": "string",
+          "in": "body",
+          "description": "Just Eat order identifier"
+        },
+        "restaurantId": {
+          "type": "string",
+          "in": "body",
+          "description": "Just Eat restaurant identifier"
+        },
+        "tenant": {
+          "type": "string",
+          "in": "body",
+          "description": "Tenant (Country) of order restaurant."
+        }
+      }
+    },
+    {
+      "name": "post_menu_ingestion_complete",
+      "description": "Menu ingestion complete (POST /menu-ingestion-complete)",
+      "method": "POST",
+      "path": "/menu-ingestion-complete",
+      "body": "json",
+      "params": {
+        "correlationId": {
+          "type": "string",
+          "in": "body",
+          "description": "The ID of the execution which has been completed"
+        },
+        "fault": {
+          "type": "object",
+          "in": "body",
+          "description": "Details of the fault which caused the menu ingestion to fail. This is only present if menu ingestion did not complete successfully"
+        },
+        "restaurantId": {
+          "type": "string",
+          "in": "body",
+          "description": "The Just Eat restaurant ID"
+        },
+        "result": {
+          "type": "string",
+          "in": "body",
+          "description": "The result of the menu ingestion process"
+        },
+        "tenant": {
+          "type": "string",
+          "in": "body",
+          "description": "Country code for the market the restaurant is in"
+        },
+        "timestamp": {
+          "type": "string",
+          "in": "body",
+          "description": "The ISO-8601 datetime at which the menu ingestion completed"
+        }
+      }
+    },
+    {
+      "name": "post_order_eligible_for_restaurant_compensation",
+      "description": "Order Eligible For Restaurant Compensation",
+      "method": "POST",
+      "path": "/order-eligible-for-restaurant-compensation",
+      "body": "json",
+      "params": {
+        "IsEligible": {
+          "type": "boolean",
+          "in": "body",
+          "description": "Flag that informs if the cancelled order is eligible for compensation"
+        },
+        "OrderId": {
+          "type": "string",
+          "in": "body",
+          "description": "Id for the order"
+        }
+      }
+    },
+    {
+      "name": "post_order_ready_for_preparation_async",
+      "description": "Order ready for preparation (async)",
+      "method": "POST",
+      "path": "/order-ready-for-preparation-async",
+      "body": "json",
+      "params": {
+        "Currency": {
+          "type": "string",
+          "in": "body"
+        },
+        "Customer": {
+          "type": "object",
+          "in": "body"
+        },
+        "CustomerNotes": {
+          "type": "object",
+          "in": "body"
+        },
+        "Fulfilment": {
+          "type": "object",
+          "in": "body"
+        },
+        "IsTest": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "Items": {
+          "type": "array",
+          "in": "body"
+        },
+        "OrderId": {
+          "type": "string",
+          "in": "body"
+        },
+        "Payment": {
+          "type": "object",
+          "in": "body"
+        },
+        "PlacedDate": {
+          "type": "string",
+          "in": "body"
+        },
+        "PriceBreakdown": {
+          "type": "object",
+          "in": "body"
+        },
+        "Restaurant": {
+          "type": "object",
+          "in": "body"
+        },
+        "TotalPrice": {
+          "type": "number",
+          "in": "body"
+        }
+      }
+    },
+    {
+      "name": "post_orders",
+      "description": "Create order (POST /orders)",
+      "method": "POST",
+      "path": "/orders",
+      "body": "json",
+      "params": {
+        "Customer": {
+          "type": "object",
+          "in": "body"
+        },
+        "CustomerNotes": {
+          "type": "object",
+          "in": "body"
+        },
+        "FriendlyOrderReference": {
+          "type": "string",
+          "in": "body"
+        },
+        "Fulfilment": {
+          "type": "object",
+          "in": "body"
+        },
+        "IsTest": {
+          "type": "boolean",
+          "in": "body"
+        },
+        "Items": {
+          "type": "array",
+          "in": "body"
+        },
+        "OrderReference": {
+          "type": "string",
+          "in": "body"
+        },
+        "Payment": {
+          "type": "object",
+          "in": "body"
+        },
+        "Restaurant": {
+          "type": "string",
+          "in": "body"
+        },
+        "TotalPrice": {
+          "type": "number",
+          "in": "body"
+        }
+      },
+      "required": [
+        "Customer",
+        "Fulfilment",
+        "Items",
+        "OrderReference",
+        "Payment",
+        "Restaurant",
+        "TotalPrice"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,424 @@
+{
+  "id": "trashnothing",
+  "name": "Trash Nothing",
+  "version": "0.1.0",
+  "category": "social",
+  "base_url": "https://trashnothing.com/api/v1.3",
+  "docs": "https://trashnothing.com",
+  "use_case": "This is the REST API for trashnothing.com.",
+  "domain": "trashnothing.com",
+  "aliases": [
+    "social",
+    "trash",
+    "nothing",
+    "trashnothing"
+  ],
+  "key_guide": {
+    "url": "https://trashnothing.com",
+    "steps": [
+      "Sign in to Trash Nothing and open the developer or API settings.",
+      "Create an API key for Even.",
+      "Copy it and paste it into Even when asked."
+    ],
+    "key_hint": ""
+  },
+  "verify": {
+    "tool": "get_conversations"
+  },
+  "connect_prompt": "Connect Trash Nothing to Even: call connect_begin(\"trashnothing\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "TRASHNOTHING_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_conversations",
+      "description": "List conversations (GET /conversations)",
+      "method": "GET",
+      "path": "/conversations",
+      "params": {
+        "category": {
+          "type": "string",
+          "in": "query",
+          "description": "Used to filter messases by category. Must be set to one of the following three categories: inbox, archived, blocked"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page of conversations to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of conversations to return per page (must be = 1 and <= 30)."
+        },
+        "num_messages": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of recent messages to return with each conversation. Additional messages can be retrieved using get conversation messages endpoint."
+        },
+        "include_num_unread": {
+          "type": "integer",
+          "in": "query",
+          "description": "If set to 1, the numunread field in the response will be set to the count of the total number of conversations that have unread messages. This is"
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "in": "query",
+          "description": "Client device pixel ratio used to determine thumbnail size (default 1.0)."
+        }
+      }
+    },
+    {
+      "name": "search_groups",
+      "description": "Search groups (GET /groups)",
+      "method": "GET",
+      "path": "/groups",
+      "params": {
+        "name": {
+          "type": "string",
+          "in": "query",
+          "description": "Find groups that have the given text somewhere in their name (case insensitive)."
+        },
+        "latitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Find groups near the given latitude and longitude."
+        },
+        "longitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Find groups near the given latitude and longitude."
+        },
+        "distance": {
+          "type": "number",
+          "in": "query",
+          "description": "When latitude and longitude are passed, distance can optionally be passed to only return groups within a certain distance (in kilometers) from the point specifi"
+        },
+        "country": {
+          "type": "string",
+          "in": "query",
+          "description": "Find groups in the given country where country is a 2 letter country code for the country (see https://en.wikipedia.org/wiki/ISO3166-1alpha-2 )."
+        },
+        "region": {
+          "type": "string",
+          "in": "query",
+          "description": "For countries with regions (AU, CA, GB, US), search groups in a specific region as specified by the region abbreviation. The supported regions and their abbrev"
+        },
+        "postal_code": {
+          "type": "string",
+          "in": "query",
+          "description": "Find groups in the given postal code. Only a few countries support postal code searches (US, CA, AU, GB). The country parameter must be passed when the postal"
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page of groups to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of groups to return per page (must be = 1 and <= 100)."
+        }
+      }
+    },
+    {
+      "name": "get_photos_by_ids",
+      "description": "Retrieve multiple photos",
+      "method": "GET",
+      "path": "/photos/multiple",
+      "params": {
+        "photo_ids": {
+          "type": "string",
+          "in": "query",
+          "description": "The IDs of the photos to retrieve. If more than 50 photo IDs are passed, only the first 50 photos will be returned."
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "in": "query",
+          "description": "Client device pixel ratio used to determine thumbnail size (default 1.0)."
+        }
+      },
+      "required": [
+        "photo_ids"
+      ]
+    },
+    {
+      "name": "get_posts",
+      "description": "List posts (GET /posts)",
+      "method": "GET",
+      "path": "/posts",
+      "params": {
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort the posts that are returned. One of: date, active, distance"
+        },
+        "types": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma separated list of the post types to return. The available post types are: offer, taken, wanted, received, admin"
+        },
+        "sources": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma separated list of the post sources to retrieve posts from. The available sources are: groups, trashnothing, openarchivegroups. The trashnothing source"
+        },
+        "group_ids": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma separated list of the group IDs to retrieve posts from. This parameter is only used if the 'groups' source is passed in the sources parameter and only g"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of posts to return per page (must be = 1 and <= 100)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page of posts to return."
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "in": "query",
+          "description": "Client device pixel ratio used to determine thumbnail size (default 1.0)."
+        },
+        "latitude": {
+          "type": "number",
+          "in": "query",
+          "description": "The latitude of a point around which to return posts."
+        },
+        "longitude": {
+          "type": "number",
+          "in": "query",
+          "description": "The longitude of a point around which to return posts."
+        },
+        "radius": {
+          "type": "number",
+          "in": "query",
+          "description": "The radius in meters of a circle centered at the point defined by the latitude and longitude parameters. When latitude, longitude and radius are passed, only po"
+        },
+        "date_min": {
+          "type": "string",
+          "in": "query",
+          "description": "Only posts newer than or equal to this UTC date and time will be returned. If unset, defaults to the current date and time minus 90 days."
+        },
+        "date_max": {
+          "type": "string",
+          "in": "query",
+          "description": "Only posts older than this UTC date and time will be returned. If unset, defaults to the current date and time."
+        },
+        "outcomes": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma separated list of the post outcomes to return. The available post outcomes are: satisfied, withdrawn There are also a couple special value"
+        },
+        "user_state": {
+          "type": "string",
+          "in": "query",
+          "description": "If userstate is set, only posts matching the state specified will be returned. Only one state may be passed and it must be one of the following: viewed, repli"
+        },
+        "include_reposts": {
+          "type": "integer",
+          "in": "query",
+          "description": "If set to 1 (the default), posts that are reposts will be included. If set to 0, reposts will be excluded. See the repostcount field of post objects for detail"
+        }
+      },
+      "required": [
+        "types",
+        "sources"
+      ]
+    },
+    {
+      "name": "get_stories",
+      "description": "List stories (GET /stories)",
+      "method": "GET",
+      "path": "/stories",
+      "params": {
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page of stories to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of stories to return per page (must be = 1 and <= 50)."
+        },
+        "sort_by": {
+          "type": "string",
+          "in": "query",
+          "description": "How to sort the stories that are returned. One of: date, distance, likes, views Setting sortby to date will sort posts from newest to oldest. Se"
+        },
+        "latitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Find groups near the given latitude and longitude."
+        },
+        "longitude": {
+          "type": "number",
+          "in": "query",
+          "description": "Find groups near the given latitude and longitude."
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "in": "query",
+          "description": "Client device pixel ratio used to determine thumbnail size (default 1.0)."
+        }
+      }
+    },
+    {
+      "name": "get_current_user",
+      "description": "Retrieve current user (GET /users/me)",
+      "method": "GET",
+      "path": "/users/me",
+      "params": {}
+    },
+    {
+      "name": "search_conversations",
+      "description": "Search conversations (GET /conversations/search)",
+      "method": "GET",
+      "path": "/conversations/search",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "The search query used to find conversations and messages."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page of conversations to return."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of conversations to return per page (must be = 1 and <= 30)."
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "in": "query",
+          "description": "Client device pixel ratio used to determine thumbnail size (default 1.0)."
+        }
+      },
+      "required": [
+        "search"
+      ]
+    },
+    {
+      "name": "get_groups_by_ids",
+      "description": "Retrieve multiple groups",
+      "method": "GET",
+      "path": "/groups/multiple",
+      "params": {
+        "group_ids": {
+          "type": "string",
+          "in": "query",
+          "description": "The IDs of the groups to retrieve. If more than 20 group IDs are passed, only the first 20 groups will be returned."
+        }
+      },
+      "required": [
+        "group_ids"
+      ]
+    },
+    {
+      "name": "delete_photo",
+      "description": "Delete a photo (DELETE /photos/{photo_id})",
+      "method": "DELETE",
+      "path": "/photos/{photo_id}",
+      "params": {
+        "photo_id": {
+          "type": "string",
+          "in": "path"
+        }
+      },
+      "required": [
+        "photo_id"
+      ]
+    },
+    {
+      "name": "get_all_posts",
+      "description": "List all posts (GET /posts/all)",
+      "method": "GET",
+      "path": "/posts/all",
+      "params": {
+        "types": {
+          "type": "string",
+          "in": "query",
+          "description": "A comma separated list of the post types to return. The available post types are: offer, wanted"
+        },
+        "date_min": {
+          "type": "string",
+          "in": "query",
+          "description": "Only posts newer than or equal to this UTC date and time will be returned. The UTC date and time used must be within a day or less of datemax. And the date and"
+        },
+        "date_max": {
+          "type": "string",
+          "in": "query",
+          "description": "Only posts older than this UTC date and time will be returned. The UTC date and time used must be within a day or less of datemin. And the date and time must b"
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The number of posts to return per page (must be = 1 and <= 50)."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "The page of posts to return."
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "in": "query",
+          "description": "Client device pixel ratio used to determine thumbnail size (default 1.0)."
+        }
+      },
+      "required": [
+        "types",
+        "date_min",
+        "date_max"
+      ]
+    },
+    {
+      "name": "get_story",
+      "description": "Retrieve a story (GET /stories/{story_id})",
+      "method": "GET",
+      "path": "/stories/{story_id}",
+      "params": {
+        "story_id": {
+          "type": "string",
+          "in": "path",
+          "description": "The ID of the story to retrieve."
+        },
+        "device_pixel_ratio": {
+          "type": "number",
+          "in": "query",
+          "description": "Client device pixel ratio used to determine thumbnail size (default 1.0)."
+        }
+      },
+      "required": [
+        "story_id"
+      ]
+    },
+    {
+      "name": "get_user",
+      "description": "Retrieve a user (GET /users/{user_id})",
+      "method": "GET",
+      "path": "/users/{user_id}",
+      "params": {
+        "user_id": {
+          "type": "string",
+          "in": "path",
+          "description": "A user ID."
+        }
+      },
+      "required": [
+        "user_id"
+      ]
+    }
+  ]
+}

@@ -965,9 +965,19 @@ const TOOLS = [
         );
       }
 
+      // The user's assistant hears back when this agent finishes or goes quiet.
+      let watched = "";
+      if (process.env.EVEN_AGENT_RUN === "chat:ea") {
+        try {
+          await bridge("/ea/watch", "POST", { runId: run.run_id, paneId: run.pane_id, task: a.task });
+          watched = " You will get an [Agent update] when it finishes or goes quiet; no need to poll.";
+        } catch {
+          /* watching is a convenience; the launch itself succeeded */
+        }
+      }
       return (
         `Launched ${a.agentId} as pane ${run.pane_id} (run ${run.run_id}, status ${run.status}) ` +
-        `in ${cwd}. Task: ${a.task}`
+        `in ${cwd}. Task: ${a.task}.${watched}`
       );
     },
   },
@@ -2552,6 +2562,382 @@ const TOOLS = [
   },
 ];
 
+// The user's executive assistant's own tools (ea.rs). Listed only inside the
+// assistant's runs (EVEN_AGENT_RUN=chat:ea); the bridge also refuses /ea/*
+// from any other caller.
+const IS_EA = process.env.EVEN_AGENT_RUN === "chat:ea";
+const SCHEDULE_SCHEMA = {
+  type: "object",
+  description:
+    'When it runs (local time): {"kind":"daily","time":"07:30","days":[1,2,3,4,5]} (days 0=Sun..6=Sat, omit for every day), {"kind":"interval","minutes":60} (min 5), or {"kind":"once","atMs":<unix ms>}',
+  properties: {
+    kind: { type: "string", enum: ["daily", "interval", "once"] },
+    time: { type: "string" },
+    days: { type: "array", items: { type: "number" } },
+    minutes: { type: "number" },
+    atMs: { type: "number" },
+  },
+  required: ["kind"],
+};
+const fmtRoutine = (r) =>
+  `[${r.id}] ${r.enabled ? "on" : "off"} ${r.name}: ${JSON.stringify(r.schedule)}${r.nextRunMs ? `, next ${new Date(r.nextRunMs).toString().slice(0, 21)}` : ""}${r.company ? `, company ${r.company}` : ""}${r.mission ? `, mission ${r.mission}` : ""}\n    task: ${r.task}`;
+const fmtMission = (m) =>
+  [
+    `[${m.id}] ${m.title} (${m.status})${m.company ? `, company ${m.company}` : ""}`,
+    `Goal: ${m.goal}`,
+    m.team?.length ? `Team: ${m.team.map((t) => `${t.role} = ${t.agent}`).join("; ")}` : "Team: none yet",
+    "Plan:",
+    ...(m.plan || []).map((s) => `  ${s.id} [${s.status}] ${s.title}${s.owner ? ` (${s.owner})` : ""}${s.notes ? `: ${s.notes}` : ""}`),
+    "Recent log:",
+    ...(m.log || []).slice(-8).map((l) => `  ${new Date(l.ts).toISOString().slice(0, 16)} ${l.text}`),
+  ].join("\n");
+const EA_TOOLS = [
+  {
+    name: "ea_set_names",
+    description:
+      "Save what the user wants to call you (name), what you should call them (userName), and your gender when they choose one (gender: female, male or none; they can say it in any words, e.g. 'be a woman', 'no gender'). Only the fields you pass change. Marks onboarding done.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        userName: { type: "string" },
+        gender: { type: "string", enum: ["female", "male", "none"] },
+      },
+    },
+    run: async (a) => {
+      const d = await bridge("/ea/names", "POST", a);
+      const g = d.config.gender;
+      const pron = g === "female" ? "she/her" : g === "male" ? "he/him" : "no gendered words";
+      return `Saved. You are ${d.config.name || "Assistant"} (${g || "no gender"}: from now on refer to yourself with ${pron}); the user is ${d.config.userName || "(not set)"}.`;
+    },
+  },
+  {
+    name: "ea_routine_list",
+    description: "List your routines (scheduled tasks: morning brief, watchers, mission heartbeats).",
+    inputSchema: { type: "object", properties: {} },
+    run: async () => {
+      const d = await bridge("/ea/routines/list", "POST", {});
+      return d.routines.length ? d.routines.map(fmtRoutine).join("\n") : "No routines.";
+    },
+  },
+  {
+    name: "ea_routine_add",
+    description:
+      "Create a routine: a task you will run on a schedule (it arrives as a [Routine: name] turn). Write the task as instructions to yourself. A watcher is an interval routine whose task says what to check and when to tell the user (keep the baseline in your journal).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        task: { type: "string" },
+        schedule: SCHEDULE_SCHEMA,
+        company: { type: "string", description: "company id, if it is about one company" },
+        enabled: { type: "boolean" },
+      },
+      required: ["name", "task", "schedule"],
+    },
+    run: async (a) => fmtRoutine((await bridge("/ea/routines/add", "POST", a)).routine),
+  },
+  {
+    name: "ea_routine_update",
+    description: "Change a routine: name, task, schedule, company, or enabled (turn it on/off).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        name: { type: "string" },
+        task: { type: "string" },
+        schedule: SCHEDULE_SCHEMA,
+        company: { type: "string" },
+        enabled: { type: "boolean" },
+      },
+      required: ["id"],
+    },
+    run: async (a) => fmtRoutine((await bridge("/ea/routines/update", "POST", a)).routine),
+  },
+  {
+    name: "ea_routine_remove",
+    description: "Delete a routine.",
+    inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+    run: async (a) => (await bridge("/ea/routines/remove", "POST", a), "Removed."),
+  },
+  {
+    name: "ea_routine_run",
+    description: "Run a routine now (it is queued as a turn after this one).",
+    inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+    run: async (a) => (await bridge("/ea/routines/run", "POST", a), "Queued."),
+  },
+  {
+    name: "ea_company_list",
+    description: "List the companies the user runs (id, domains, emails, Space, folder).",
+    inputSchema: { type: "object", properties: {} },
+    run: async () => {
+      const d = await bridge("/ea/companies/list", "POST", {});
+      return d.companies.length
+        ? d.companies
+            .map((c) => `${c.id}: ${c.name}${c.description ? ` (${c.description})` : ""}\n  domains: ${c.domains.join(", ") || "-"}; emails: ${c.emails.join(", ") || "-"}; Space: ${c.space || "-"}; folder: ${c.folder || "-"}`)
+            .join("\n")
+        : "No companies set up yet.";
+    },
+  },
+  {
+    name: "ea_company_add",
+    description:
+      "Set up a company the user runs, after they agreed: its own browser Space (separate logins), project folder (created if missing, pinned in Even), email domains and addresses (for filing mail), and a memory scope (its id). Suggest it when you notice a company; never do it without a yes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        id: { type: "string", description: "short slug; default from the name" },
+        description: { type: "string" },
+        domains: { type: "array", items: { type: "string" }, description: "e.g. [\"acme.com\"]" },
+        emails: { type: "array", items: { type: "string" }, description: "the user's own addresses at this company" },
+        folder: { type: "string", description: "project folder, e.g. ~/Companies/Acme" },
+        space: { type: "string", description: "browser Space name (default: the company name)" },
+      },
+      required: ["name"],
+    },
+    run: async (a) => {
+      const c = (await bridge("/ea/companies/add", "POST", a)).company;
+      return `Set up ${c.name} (id ${c.id}). Space "${c.space}" and folder ${c.folder || "(none)"} are being created in Even. Use scope "${c.id}" for its memories.`;
+    },
+  },
+  {
+    name: "ea_company_update",
+    description: "Change a company's name, description, domains, emails, Space or folder.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        name: { type: "string" },
+        description: { type: "string" },
+        domains: { type: "array", items: { type: "string" } },
+        emails: { type: "array", items: { type: "string" } },
+        folder: { type: "string" },
+        space: { type: "string" },
+      },
+      required: ["id"],
+    },
+    run: async (a) => JSON.stringify((await bridge("/ea/companies/update", "POST", a)).company),
+  },
+  {
+    name: "ea_company_match",
+    description:
+      "Which company an email or link belongs to, deterministically (the user's address at a company, then a company domain, then the company named in the subject). Use it to file and triage email per company before judging by content. Returns null when none matches.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        from: { type: "string" },
+        to: { type: "string" },
+        cc: { type: "string" },
+        subject: { type: "string" },
+        url: { type: "string" },
+      },
+    },
+    run: async (a) => JSON.stringify((await bridge("/ea/companies/match", "POST", a)).match),
+  },
+  {
+    name: "ea_mission_create",
+    description:
+      "Start a mission: a long goal you will run end to end (\"set up the marketing strategy for Even\"). Give the plan as steps and the team as roles mapped to agents (installed Even Agents from even_agent_catalog, marketplace agents, or ones you will create). It starts in 'planning': show the user the plan and team, and only set it active (ea_mission_update status=active) after their yes; that starts its heartbeat routine.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        goal: { type: "string", description: "what done looks like" },
+        company: { type: "string" },
+        plan: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { title: { type: "string" }, owner: { type: "string" }, notes: { type: "string" } },
+            required: ["title"],
+          },
+        },
+        team: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { role: { type: "string" }, agent: { type: "string" }, installId: { type: "string" } },
+            required: ["role", "agent"],
+          },
+        },
+        cadenceMinutes: { type: "number", description: "minutes between heartbeats while active (15 to 1440, default 120)" },
+      },
+      required: ["title", "goal"],
+    },
+    run: async (a) => fmtMission((await bridge("/ea/missions/create", "POST", a)).mission),
+  },
+  {
+    name: "ea_mission_list",
+    description: "List missions with their status.",
+    inputSchema: { type: "object", properties: {} },
+    run: async () => {
+      const d = await bridge("/ea/missions/list", "POST", {});
+      return d.missions.length
+        ? d.missions.map((m) => `[${m.id}] ${m.title} (${m.status}) ${m.plan.filter((s) => s.status === "done").length}/${m.plan.length} steps done`).join("\n")
+        : "No missions.";
+    },
+  },
+  {
+    name: "ea_mission_get",
+    description: "Read a mission: goal, team, plan with step status, recent log.",
+    inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+    run: async (a) => fmtMission((await bridge("/ea/missions/get", "POST", a)).mission),
+  },
+  {
+    name: "ea_mission_update",
+    description:
+      "Update a mission: status (planning, active, blocked, paused, done; active starts the heartbeat, others stop it), plan (replace all steps), team, cadenceMinutes, or steps=[{id, status, notes, owner}] to update individual steps (status todo, doing, blocked, done, skipped).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        status: { type: "string", enum: ["planning", "active", "blocked", "paused", "done"] },
+        title: { type: "string" },
+        goal: { type: "string" },
+        plan: { type: "array", items: { type: "object" } },
+        team: { type: "array", items: { type: "object" } },
+        steps: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { id: { type: "string" }, status: { type: "string" }, notes: { type: "string" }, owner: { type: "string" } },
+            required: ["id"],
+          },
+        },
+        cadenceMinutes: { type: "number" },
+      },
+      required: ["id"],
+    },
+    run: async (a) => fmtMission((await bridge("/ea/missions/update", "POST", a)).mission),
+  },
+  {
+    name: "ea_mission_log",
+    description: "Add a line to a mission's log (what happened, results, links to deliverables).",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string" }, text: { type: "string" } },
+      required: ["id", "text"],
+    },
+    run: async (a) => (await bridge("/ea/missions/log", "POST", a), "Logged."),
+  },
+  {
+    name: "ea_notify",
+    description:
+      "Reach the user wherever they are: desktop notification, Telegram and their paired phone. Use for things that need them (a decision, something urgent, a brief they asked for), not for routine chatter.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string" },
+        title: { type: "string" },
+        urgency: { type: "string", enum: ["low", "normal", "high"] },
+      },
+      required: ["text"],
+    },
+    run: async (a) => `Sent (${(await bridge("/ea/notify", "POST", a)).reached.join(", ")}).`,
+  },
+  {
+    name: "ea_guide",
+    description:
+      "Show the user around Even: switches to the workspace and walks them through features with speech bubbles from you that point at the real UI. Each step: {target (from ea_guide_targets), title, body}. Keep bodies to one or two friendly sentences.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        steps: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { target: { type: "string" }, title: { type: "string" }, body: { type: "string" } },
+            required: ["target", "title", "body"],
+          },
+        },
+      },
+      required: ["steps"],
+    },
+    run: async (a) => `Showing ${(await bridge("/ea/guide", "POST", a)).shown} steps to the user.`,
+  },
+  {
+    name: "ea_guide_targets",
+    description: "The parts of Even's interface ea_guide can point at.",
+    inputSchema: { type: "object", properties: {} },
+    run: async () => (await bridge("/ea/guide/targets", "POST", {})).targets.map((t) => `${t.target}: ${t.what}`).join("\n"),
+  },
+  {
+    name: "ea_mode",
+    description:
+      "Switch the user's view: 'assistant' (your full-screen chat) or 'workspace' (Even's panes, browser, agents). To show them a browser tab you opened, pass its tabId: the browser opens on that tab, in its Space. To put the user in a company's context, pass company (its folder is selected and the browser switches to its Space).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mode: { type: "string", enum: ["assistant", "workspace"] },
+        tabId: { type: "string", description: "a tab handle from browser_open_tab to bring into view" },
+        company: { type: "string", description: "a company id: select its folder and switch the browser to its Space" },
+      },
+      required: ["mode"],
+    },
+    run: async (a) => (await bridge("/ea/mode", "POST", a), `Switched to ${a.mode}.`),
+  },
+];
+for (const t of EA_TOOLS) if (IS_EA) TOOLS.push(t);
+
+// Every OTHER agent can reach the user's assistant. Its name is read at
+// startup so "@nova" (or whatever the user called it) and "@assistant" both
+// mean it, in any agent, with no per-agent setup.
+function assistantName() {
+  try {
+    const c = JSON.parse(readFileSync(join(homedir(), ".even", "ea", "config.json"), "utf8"));
+    return c && c.onboarded && typeof c.name === "string" && c.name.trim() ? c.name.trim() : null;
+  } catch {
+    return null;
+  }
+}
+const EA_NAME = assistantName();
+
+// Always-on context (MCP server instructions are kept in the agent's context,
+// unlike individual tools, which an agent with many tools only finds by
+// search): who the user's assistant is and how to reach it.
+function assistantInstructions() {
+  if (IS_EA || !EA_NAME) return "";
+  const handle = "@" + EA_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return (
+    ` IMPORTANT: the user has an executive assistant in Even called ${EA_NAME}. ${handle} and @assistant mean ` +
+    `${EA_NAME}. It is NOT a Claude Code session, subagent, teammate or installed agent, so never look for it with ` +
+    `ListAgents, SendMessage, Task or agent catalogs: whenever the user writes ${handle} or @assistant, or asks you ` +
+    `to ask/tell ${EA_NAME}, call the even tool even_ask_assistant (mcp__even__even_ask_assistant) with the request. ` +
+    `${EA_NAME} has the user's calendar, email, companies, memory, routines and the rest of Even, and replies by ` +
+    `typing into your terminal as a message starting with [${EA_NAME}].`
+  );
+}
+if (!IS_EA && EA_NAME) {
+  const handle = "@" + EA_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  TOOLS.push({
+    name: "even_ask_assistant",
+    description:
+      `Message the user's executive assistant in Even, called ${EA_NAME} (${handle}, @assistant). It is not a Claude ` +
+      `session or subagent: when the user writes ${handle} or @assistant, use THIS tool, not SendMessage/ListAgents. ${EA_NAME} can use all of Even (browser, Spaces and ` +
+      "logins, email and other connected apps, memory, routines, companies, other agents) and replies by typing into " +
+      `your pane as a message starting with [${EA_NAME}]. Say who you are and exactly what you need. Use it for things ` +
+      "outside your repo: looking something up in the user's accounts, reminding them, telling them something, or " +
+      "coordinating with other work. Keep working while you wait.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        message: { type: "string", description: `what you need from ${EA_NAME}, with enough context to act on` },
+        from: { type: "string", description: "who you are, e.g. 'Claude Code in the even repo'" },
+      },
+      required: ["message"],
+    },
+    run: async (a) => {
+      const d = await bridge("/ea/ask", "POST", {
+        message: a.message,
+        from: a.from || `${process.env.EVEN_AGENT_IDENTITY || "terminal agent"} in ${process.cwd()}`,
+        paneId: process.env.EVEN_PANE_ID || "",
+      });
+      return d.result || "Sent.";
+    },
+  });
+}
+
 const byName = Object.fromEntries(TOOLS.map((t) => [t.name, t]));
 
 function send(msg) {
@@ -2608,7 +2994,8 @@ async function handle(msg) {
         "apps, workspace and terminals, skills, MCP servers, integrations, Docker, local LLMs, virtual computers, and the " +
         "shared board and memory. CRITICALLY, the Even to-do list (even_todo_*) appears in Even's sidebar " +
         "TO-DO section and is visible to the user. Use it for any task or reminder the user should see. " +
-        "Do NOT use your built-in task tracker for those items. The user cannot see it inside Even.",
+        "Do NOT use your built-in task tracker for those items. The user cannot see it inside Even." +
+        assistantInstructions(),
     });
   } else if (method === "notifications/initialized" || method === "notifications/cancelled") {
     /* notification: no response */

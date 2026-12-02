@@ -1,0 +1,111 @@
+{
+  "id": "apogeoapi",
+  "name": "ApogeoAPI",
+  "version": "0.1.0",
+  "category": "geocoding",
+  "base_url": "https://api.apogeoapi.com",
+  "docs": "https://apogeoapi.com",
+  "use_case": "Look up countries, states and cities, IP geolocation, and live exchange rates from one bundled API.",
+  "domain": "apogeoapi.com",
+  "aliases": [
+    "country data",
+    "exchange rates",
+    "ip geolocation",
+    "currency rates",
+    "geo data"
+  ],
+  "key_guide": {
+    "url": "https://app.apogeoapi.com/register",
+    "steps": [
+      "Sign up at app.apogeoapi.com/register.",
+      "Open the dashboard and create an API key.",
+      "Copy the key. It is sent in the X-API-Key header.",
+      "Paste the key into Even when connecting ApogeoAPI."
+    ],
+    "key_hint": "ApogeoAPI key"
+  },
+  "verify": {
+    "tool": "list_countries"
+  },
+  "connect_prompt": "Connect ApogeoAPI to Even: call connect_begin(\"apogeoapi\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "APOGEOAPI_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_countries",
+      "description": "List countries with their details, optionally priced in a chosen base currency.",
+      "method": "GET",
+      "path": "/v1/countries",
+      "params": {
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code for rate data, for example EUR. Default is USD."
+        }
+      }
+    },
+    {
+      "name": "get_country",
+      "description": "Get the details for one country by its ISO 2 letter code.",
+      "method": "GET",
+      "path": "/v1/countries/{iso2}",
+      "params": {
+        "iso2": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO 3166 alpha-2 country code, for example AR."
+        },
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code, for example EUR."
+        }
+      },
+      "required": [
+        "iso2"
+      ]
+    },
+    {
+      "name": "get_currency_rate",
+      "description": "Get the live exchange rate for a country's currency against a base currency.",
+      "method": "GET",
+      "path": "/v1/countries/{iso2}/currency-rate",
+      "params": {
+        "iso2": {
+          "type": "string",
+          "in": "path",
+          "description": "ISO 3166 alpha-2 country code."
+        },
+        "base": {
+          "type": "string",
+          "in": "query",
+          "description": "Base currency code, for example EUR."
+        }
+      },
+      "required": [
+        "iso2"
+      ]
+    },
+    {
+      "name": "lookup_ip_geolocation",
+      "description": "Get the geolocation for an IPv4 or IPv6 address.",
+      "method": "GET",
+      "path": "/v1/ip/{ip}",
+      "params": {
+        "ip": {
+          "type": "string",
+          "in": "path",
+          "description": "IPv4 or IPv6 address to look up."
+        }
+      },
+      "required": [
+        "ip"
+      ]
+    }
+  ]
+}

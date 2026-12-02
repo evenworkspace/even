@@ -1,0 +1,134 @@
+{
+  "id": "host-io",
+  "name": "Host.io",
+  "version": "0.1.0",
+  "category": "domain-data",
+  "base_url": "https://host.io",
+  "docs": "https://host.io/docs",
+  "use_case": "Look up DNS records, scraped site metadata, related domains, and IP geolocation data for any domain.",
+  "domain": "host.io",
+  "aliases": [
+    "domains",
+    "dns",
+    "whois",
+    "backlinks",
+    "hosting",
+    "asn"
+  ],
+  "key_guide": {
+    "url": "https://host.io/dashboard",
+    "steps": [
+      "Sign up for a Host.io account at https://host.io/signup.",
+      "Log in to your account dashboard.",
+      "Copy your API token from the dashboard.",
+      "Pass the token with each request as the token query parameter."
+    ],
+    "key_hint": "Host.io API token"
+  },
+  "connect_prompt": "Connect Host.io to Even: call connect_begin(\"host-io\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "HOST_IO_API_KEY",
+    "in": "query",
+    "query": "token",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_web_metadata",
+      "description": "Get metadata scraped from a domain homepage such as title, description, rank, and outbound links.",
+      "method": "GET",
+      "path": "/api/web/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name, e.g. facebook.com."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "get_dns_records",
+      "description": "Get the DNS records stored for a domain, including A, AAAA, MX, and NS records.",
+      "method": "GET",
+      "path": "/api/dns/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name, e.g. facebook.com."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "get_related_domains",
+      "description": "Get counts of related domains for a domain across IP, ASN, nameservers, backlinks, and redirects.",
+      "method": "GET",
+      "path": "/api/related/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name, e.g. google.com."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "get_full_domain_data",
+      "description": "Get combined web, DNS, related, and IP geolocation data for a domain in a single call.",
+      "method": "GET",
+      "path": "/api/full/{domain}",
+      "params": {
+        "domain": {
+          "type": "string",
+          "in": "path",
+          "description": "Domain name, e.g. google.com."
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    {
+      "name": "get_domains_by_field",
+      "description": "List domains associated with a field value such as an IP, ASN, nameserver, or analytics ID.",
+      "method": "GET",
+      "path": "/api/domains/{field}/{value}",
+      "params": {
+        "field": {
+          "type": "string",
+          "in": "path",
+          "description": "Lookup field: ip, ns, mx, asn, backlinks, redirects, adsense, facebook, twitter, instagram, gtm, googleanalytics, or email."
+        },
+        "value": {
+          "type": "string",
+          "in": "path",
+          "description": "Value to look up, e.g. an IP address or ASN."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page: one of 0, 1, 5, 10, 25, 100, 250, or 1000."
+        },
+        "page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Page of results to view, 0-indexed."
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ]
+    }
+  ]
+}

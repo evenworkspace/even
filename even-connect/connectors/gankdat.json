@@ -1,0 +1,119 @@
+{
+  "id": "gankdat",
+  "name": "gankdat",
+  "version": "0.1.0",
+  "category": "Government",
+  "base_url": "https://gankdat.com",
+  "docs": "https://gankdat.com/docs",
+  "use_case": "Search UK and EU public tenders and UK planning applications, and track daily register changes such as charities and trademarks.",
+  "domain": "gankdat.com",
+  "aliases": [
+    "tenders",
+    "procurement",
+    "uk planning",
+    "public contracts",
+    "uk government data"
+  ],
+  "key_guide": {
+    "url": "https://gankdat.com/account",
+    "steps": [
+      "Go to gankdat.com/account and sign in with the email magic link. No password is needed.",
+      "Create an API key from the dashboard. The free plan includes 250 requests per month.",
+      "Copy the key right away, because it is shown only once.",
+      "Send it as an Authorization Bearer header."
+    ],
+    "key_hint": "fapi_... (Bearer token)"
+  },
+  "verify": {
+    "tool": "get_usage"
+  },
+  "connect_prompt": "Connect gankdat to Even: call connect_begin(\"gankdat\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GANKDAT_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_uk_tenders",
+      "description": "Search UK and EU public procurement notices, with filters for value, CPV codes and status.",
+      "method": "GET",
+      "path": "/v1/data/uk-tenders",
+      "params": {
+        "value_amount_min": {
+          "type": "number",
+          "in": "query",
+          "description": "Minimum tender value amount."
+        },
+        "cpv_codes": {
+          "type": "string",
+          "in": "query",
+          "description": "CPV classification codes to filter by."
+        },
+        "status": {
+          "type": "string",
+          "in": "query",
+          "description": "Tender status to filter by."
+        }
+      }
+    },
+    {
+      "name": "search_uk_planning",
+      "description": "Search UK planning applications, filtered by planning authority, keyword and page size.",
+      "method": "GET",
+      "path": "/v1/data/uk-planning",
+      "params": {
+        "authority": {
+          "type": "string",
+          "in": "query",
+          "description": "Planning authority name to filter by."
+        },
+        "q": {
+          "type": "string",
+          "in": "query",
+          "description": "Keyword search."
+        },
+        "per_page": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page."
+        }
+      }
+    },
+    {
+      "name": "get_register_changes",
+      "description": "Get the daily changes to a register dataset, such as uk-charities, since a given date.",
+      "method": "GET",
+      "path": "/v1/changes/{dataset}",
+      "params": {
+        "dataset": {
+          "type": "string",
+          "in": "path",
+          "description": "Dataset name, for example uk-charities."
+        },
+        "since": {
+          "type": "string",
+          "in": "query",
+          "description": "Return changes from this date onward."
+        },
+        "change": {
+          "type": "string",
+          "in": "query",
+          "description": "Type of change to return."
+        }
+      },
+      "required": [
+        "dataset"
+      ]
+    },
+    {
+      "name": "get_usage",
+      "description": "Show the request usage of the current gankdat API key.",
+      "method": "GET",
+      "path": "/v1/usage",
+      "params": {}
+    }
+  ]
+}

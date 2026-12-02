@@ -1,0 +1,72 @@
+{
+  "id": "gasrent",
+  "name": "Gasrent",
+  "version": "0.1.0",
+  "category": "Cryptocurrency",
+  "base_url": "https://gasrent.click",
+  "docs": "https://gasrent.click/api.html",
+  "use_case": "Check the TRON energy and bandwidth rental balance, list orders and transactions, and fetch a single order's status.",
+  "domain": "gasrent.click",
+  "aliases": [
+    "tron",
+    "energy rental",
+    "bandwidth",
+    "gas",
+    "trx"
+  ],
+  "key_guide": {
+    "url": "https://gasrent.click/api.html",
+    "steps": [
+      "Sign in to the Gasrent cabinet.",
+      "Create an API key in the cabinet. Keys are issued only there.",
+      "Copy the key. It is sent in the X-API-KEY header."
+    ]
+  },
+  "verify": {
+    "tool": "get_balance"
+  },
+  "connect_prompt": "Connect Gasrent to Even: call connect_begin(\"gasrent\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GASRENT_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "get_balance",
+      "description": "Return the Gasrent account balance.",
+      "method": "GET",
+      "path": "/api/v1/balance"
+    },
+    {
+      "name": "list_orders",
+      "description": "List energy and bandwidth rental orders on the account.",
+      "method": "GET",
+      "path": "/api/v1/order"
+    },
+    {
+      "name": "get_order",
+      "description": "Get the status of one Gasrent order by its ID.",
+      "method": "GET",
+      "path": "/api/v1/order/{order_id}",
+      "params": {
+        "order_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Order ID."
+        }
+      },
+      "required": [
+        "order_id"
+      ]
+    },
+    {
+      "name": "list_transactions",
+      "description": "List account transactions on Gasrent.",
+      "method": "GET",
+      "path": "/api/v1/transaction"
+    }
+  ]
+}

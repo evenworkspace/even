@@ -1,0 +1,124 @@
+{
+  "id": "eurovalidate",
+  "name": "EuroValidate",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://api.eurovalidate.com",
+  "docs": "https://api.eurovalidate.com/docs",
+  "use_case": "Validate EU and UK VAT numbers, IBANs, EORI numbers and look up company data from one REST API.",
+  "domain": "eurovalidate.com",
+  "aliases": [
+    "vat",
+    "vies",
+    "iban",
+    "eori",
+    "company lookup"
+  ],
+  "key_guide": {
+    "url": "https://api.eurovalidate.com/v1/auth/signup",
+    "steps": [
+      "Open the EuroValidate signup page and create a free account.",
+      "No credit card is needed for the free tier.",
+      "Copy the API key shown in the dashboard.",
+      "Send it in the X-API-Key header on every request."
+    ],
+    "key_hint": "ev_live_... (EuroValidate API key)"
+  },
+  "verify": {
+    "tool": "get_vies_status"
+  },
+  "connect_prompt": "Connect EuroValidate to Even: call connect_begin(\"eurovalidate\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "EUROVALIDATE_API_KEY",
+    "in": "header",
+    "header": "X-API-Key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "validate_vat",
+      "description": "Validate an EU or UK VAT number and return the registered name and address.",
+      "method": "GET",
+      "path": "/v1/vat/{vat_number}",
+      "params": {
+        "vat_number": {
+          "type": "string",
+          "in": "path",
+          "description": "Full VAT number including country prefix."
+        },
+        "requester_vat": {
+          "type": "string",
+          "in": "query",
+          "description": "Your own VAT number to receive a VIES consultation number."
+        }
+      },
+      "required": [
+        "vat_number"
+      ]
+    },
+    {
+      "name": "validate_iban",
+      "description": "Validate an IBAN and return bank name, BIC and SEPA reachability.",
+      "method": "GET",
+      "path": "/v1/iban/{iban}",
+      "params": {
+        "iban": {
+          "type": "string",
+          "in": "path",
+          "description": "IBAN, with or without spaces."
+        }
+      },
+      "required": [
+        "iban"
+      ]
+    },
+    {
+      "name": "validate_eori",
+      "description": "Validate an EU or UK EORI customs number.",
+      "method": "GET",
+      "path": "/v1/eori/{eori_number}",
+      "params": {
+        "eori_number": {
+          "type": "string",
+          "in": "path",
+          "description": "EORI number including country prefix."
+        }
+      },
+      "required": [
+        "eori_number"
+      ]
+    },
+    {
+      "name": "validate_bundle",
+      "description": "Validate VAT, IBAN and EORI together in a single request.",
+      "method": "POST",
+      "path": "/v1/validate",
+      "body": "json",
+      "params": {
+        "vat_number": {
+          "type": "string",
+          "in": "body",
+          "description": "VAT number to validate."
+        },
+        "iban": {
+          "type": "string",
+          "in": "body",
+          "description": "IBAN to validate."
+        },
+        "eori_number": {
+          "type": "string",
+          "in": "body",
+          "description": "EORI number to validate."
+        }
+      }
+    },
+    {
+      "name": "get_vies_status",
+      "description": "Get the live VIES health status per country.",
+      "method": "GET",
+      "path": "/v1/status",
+      "params": {}
+    }
+  ]
+}

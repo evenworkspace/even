@@ -1,0 +1,231 @@
+{
+  "id": "suprsend",
+  "name": "SuprSend",
+  "version": "0.1.0",
+  "category": "development",
+  "base_url": "https://hub.suprsend.com",
+  "docs": "https://docs.suprsend.com/reference/overview",
+  "use_case": "Trigger multi-channel notification workflows, inspect users and messages, and read tenant and preference data from a SuprSend workspace.",
+  "domain": "suprsend.com",
+  "aliases": [
+    "notifications",
+    "workflows",
+    "email",
+    "sms",
+    "push"
+  ],
+  "key_guide": {
+    "url": "https://app.suprsend.com/en/staging/developers/api-keys",
+    "steps": [
+      "Open the SuprSend dashboard and go to Developers > API Keys.",
+      "Click Generate new key and give it a relevant name.",
+      "Click Create, then copy the key; it is shown only once.",
+      "Store it safely and send it as Authorization: Bearer <key>."
+    ],
+    "key_hint": "Workspace API key from Developers > API Keys"
+  },
+  "verify": {
+    "tool": "list_users"
+  },
+  "connect_prompt": "Connect SuprSend to Even: call connect_begin(\"suprsend\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "SUPRSEND_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "tools": [
+    {
+      "name": "trigger_workflow",
+      "description": "Trigger a multi-step notification workflow for one or more recipients.",
+      "method": "POST",
+      "path": "/trigger/",
+      "body": "json",
+      "params": {
+        "workflow": {
+          "type": "string",
+          "in": "body",
+          "description": "Workflow slug from the dashboard."
+        },
+        "recipients": {
+          "type": "array",
+          "in": "body",
+          "description": "List of recipients as distinct_ids or recipient objects."
+        },
+        "data": {
+          "type": "object",
+          "in": "body",
+          "description": "Variables used to render templates and workflow properties."
+        },
+        "tenant_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional tenant context for the trigger."
+        }
+      },
+      "required": [
+        "workflow",
+        "recipients"
+      ]
+    },
+    {
+      "name": "trigger_event",
+      "description": "Send an event that triggers workflows where the event is the trigger.",
+      "method": "POST",
+      "path": "/event/",
+      "body": "json",
+      "params": {
+        "distinct_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Distinct id of the recipient."
+        },
+        "event": {
+          "type": "string",
+          "in": "body",
+          "description": "Event identifier such as product_purchased."
+        },
+        "properties": {
+          "type": "object",
+          "in": "body",
+          "description": "Event properties used in templates and workflow variables."
+        },
+        "tenant_id": {
+          "type": "string",
+          "in": "body",
+          "description": "Optional tenant associated with the event."
+        }
+      },
+      "required": [
+        "distinct_id",
+        "event"
+      ]
+    },
+    {
+      "name": "get_user",
+      "description": "Fetch a user profile by its distinct id.",
+      "method": "GET",
+      "path": "/v1/user/{distinct_id}/",
+      "params": {
+        "distinct_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique identifier of the user."
+        }
+      },
+      "required": [
+        "distinct_id"
+      ]
+    },
+    {
+      "name": "list_users",
+      "description": "List users in the workspace with cursor pagination.",
+      "method": "GET",
+      "path": "/v1/user/",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of results per page, max 100."
+        },
+        "after": {
+          "type": "string",
+          "in": "query",
+          "description": "Cursor to fetch the next page."
+        },
+        "tenant_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter users associated with a tenant."
+        }
+      }
+    },
+    {
+      "name": "get_tenant",
+      "description": "Fetch a tenant's properties and blocked channel settings.",
+      "method": "GET",
+      "path": "/v1/tenant/{tenant_id}/",
+      "params": {
+        "tenant_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Unique identifier of the tenant."
+        }
+      },
+      "required": [
+        "tenant_id"
+      ]
+    },
+    {
+      "name": "list_templates",
+      "description": "List notification templates in the workspace.",
+      "method": "GET",
+      "path": "/v1/template/",
+      "params": {
+        "is_active": {
+          "type": "boolean",
+          "in": "query",
+          "description": "True for published templates, false for drafts."
+        },
+        "has_channels_any": {
+          "type": "string",
+          "in": "query",
+          "description": "Comma-separated channels such as email,sms,whatsapp."
+        }
+      }
+    },
+    {
+      "name": "get_user_preference",
+      "description": "Fetch a user's notification preferences across all categories and channels.",
+      "method": "GET",
+      "path": "/v1/user/{distinct_id}/preference/",
+      "params": {
+        "distinct_id": {
+          "type": "string",
+          "in": "path",
+          "description": "Distinct id of the user."
+        },
+        "tenant_id": {
+          "type": "string",
+          "in": "query",
+          "description": "Fetch preferences for a specific tenant."
+        },
+        "locale": {
+          "type": "string",
+          "in": "query",
+          "description": "Locale code such as es or fr for translated names."
+        }
+      },
+      "required": [
+        "distinct_id"
+      ]
+    },
+    {
+      "name": "list_messages",
+      "description": "List message delivery logs in the workspace, newest first.",
+      "method": "GET",
+      "path": "/v1/message/",
+      "params": {
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Messages per page, default 10, max 1000."
+        },
+        "channel": {
+          "type": "string",
+          "in": "query",
+          "description": "Filter by channel such as email, sms or inbox."
+        },
+        "created_at_gte": {
+          "type": "string",
+          "in": "query",
+          "description": "RFC3339 lower bound on created_at."
+        }
+      }
+    }
+  ]
+}

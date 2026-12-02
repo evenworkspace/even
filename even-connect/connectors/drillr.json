@@ -1,0 +1,162 @@
+{
+  "id": "drillr",
+  "name": "Drillr",
+  "version": "0.1.0",
+  "category": "Finance",
+  "base_url": "https://gateway.drillr.ai/api/v2",
+  "docs": "https://drillr.ai/docs/api",
+  "use_case": "Resolve tickers, read income statements, company profiles, price snapshots and SEC filing search results for US, China and Japan equities.",
+  "domain": "drillr.ai",
+  "aliases": [
+    "fundamentals",
+    "sec filings",
+    "earnings",
+    "stock prices",
+    "company financials"
+  ],
+  "key_guide": {
+    "url": "https://drillr.ai/account/api-keys",
+    "steps": [
+      "Sign in to Drillr.",
+      "Open API Keys under your account.",
+      "Create a key and copy it. It is shown once.",
+      "Send it in the X-API-KEY header."
+    ]
+  },
+  "verify": {
+    "tool": "resolve_ticker"
+  },
+  "connect_prompt": "Connect Drillr to Even: call connect_begin(\"drillr\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "DRILLR_API_KEY",
+    "in": "header",
+    "header": "X-API-KEY",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "resolve_ticker",
+      "description": "Resolve a company name, code, ISIN, CIK or CUSIP to a ticker, or list stocks in a market.",
+      "method": "GET",
+      "path": "/tickers",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Company name, code, ISIN, CIK or CUSIP."
+        },
+        "market": {
+          "type": "string",
+          "in": "query",
+          "description": "Market code, for example US."
+        }
+      }
+    },
+    {
+      "name": "income_statements",
+      "description": "Get income statements for up to 10 tickers by fiscal year or quarter.",
+      "method": "GET",
+      "path": "/income-statements",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "query",
+          "description": "Up to 10 tickers, comma-separated."
+        },
+        "period": {
+          "type": "string",
+          "in": "query",
+          "description": "FY, Q1, Q2, Q3 or Q4, comma-separated. Default FY."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Periods per ticker, counting back from the latest (max 40). Default 4."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "company_profile",
+      "description": "Get the company profile for up to 50 tickers.",
+      "method": "GET",
+      "path": "/company-profile",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "query",
+          "description": "Up to 50 tickers, comma-separated."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "prices_snapshot",
+      "description": "Get a current price snapshot for up to 50 US common stock tickers.",
+      "method": "GET",
+      "path": "/prices-snapshot",
+      "params": {
+        "ticker": {
+          "type": "string",
+          "in": "query",
+          "description": "Up to 50 US common stock tickers, comma-separated."
+        }
+      },
+      "required": [
+        "ticker"
+      ]
+    },
+    {
+      "name": "filing_search",
+      "description": "Search SEC and regional filings for one ticker by keyword and reporting period.",
+      "method": "GET",
+      "path": "/filing-search",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Keywords or a natural language question."
+        },
+        "ticker": {
+          "type": "string",
+          "in": "query",
+          "description": "A single canonical ticker."
+        },
+        "form_type": {
+          "type": "string",
+          "in": "query",
+          "description": "Form types, comma-separated, for example 10-K."
+        },
+        "from": {
+          "type": "string",
+          "in": "query",
+          "description": "Start of reporting period as YYYY-MM."
+        },
+        "to": {
+          "type": "string",
+          "in": "query",
+          "description": "End of reporting period as YYYY-MM."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per partition, max 50. Default 10."
+        },
+        "include_facts": {
+          "type": "boolean",
+          "in": "query",
+          "description": "Include the facts partition. Default false."
+        }
+      },
+      "required": [
+        "query",
+        "ticker"
+      ]
+    }
+  ]
+}

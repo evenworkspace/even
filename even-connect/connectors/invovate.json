@@ -1,0 +1,172 @@
+{
+  "id": "invovate",
+  "name": "Invovate",
+  "version": "0.1.0",
+  "category": "business",
+  "base_url": "https://invovate.com/api",
+  "docs": "https://invovate.com/api",
+  "use_case": "Generate PDF, JSON or UBL invoices with computed totals from a single JSON POST in 11 languages.",
+  "domain": "invovate.com",
+  "aliases": [
+    "invoice",
+    "pdf invoice",
+    "billing",
+    "ubl",
+    "invoicing"
+  ],
+  "key_guide": {
+    "url": "https://invovate.com/auth?intent=api",
+    "steps": [
+      "Create a free Invovate account and verify your email address.",
+      "Open the dashboard and click Generate API Key.",
+      "Copy the key, which starts with inv_.",
+      "Store it server side as an environment variable."
+    ],
+    "key_hint": "inv_... (Invovate API key)"
+  },
+  "verify": {
+    "tool": "list_webhooks"
+  },
+  "connect_prompt": "Connect Invovate to Even: call connect_begin(\"invovate\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "INVOVATE_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "generate_invoice",
+      "description": "Generate an invoice and return JSON totals, a PDF file or UBL 2.1 XML.",
+      "method": "POST",
+      "path": "/generate-invoice",
+      "body": "json",
+      "params": {
+        "from": {
+          "type": "object",
+          "in": "body",
+          "description": "Sender party with at least a name, plus optional address, email, phone and tax_id."
+        },
+        "to": {
+          "type": "object",
+          "in": "body",
+          "description": "Recipient party with at least a name, plus optional address, email and phone."
+        },
+        "items": {
+          "type": "array",
+          "in": "body",
+          "description": "Line items, each with description, quantity and unit_price, plus optional tax_rate."
+        },
+        "invoice": {
+          "type": "object",
+          "in": "body",
+          "description": "Invoice metadata such as number, date, due_date, currency, language and terms."
+        },
+        "template": {
+          "type": "string",
+          "in": "body",
+          "description": "PDF template: classic, modern, bold, minimal or navy."
+        },
+        "output": {
+          "type": "string",
+          "in": "body",
+          "description": "Output format: json, pdf or ubl. PDF and UBL require an API key."
+        },
+        "global_tax": {
+          "type": "number",
+          "in": "body",
+          "description": "Tax percentage applied to lines without their own tax_rate."
+        },
+        "notes": {
+          "type": "string",
+          "in": "body",
+          "description": "Free-text notes shown at the bottom of the invoice."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "items"
+      ]
+    },
+    {
+      "name": "generate_invoice_batch",
+      "description": "Generate up to 50 invoices in one call, with independent results for each item.",
+      "method": "POST",
+      "path": "/batch",
+      "body": "json",
+      "params": {
+        "invoices": {
+          "type": "array",
+          "in": "body",
+          "description": "Array of invoice request objects, each shaped like generate_invoice input."
+        }
+      },
+      "required": [
+        "invoices"
+      ]
+    },
+    {
+      "name": "list_webhooks",
+      "description": "List the webhook endpoints registered on the account.",
+      "method": "GET",
+      "path": "/webhooks",
+      "params": {}
+    },
+    {
+      "name": "create_webhook",
+      "description": "Register an HTTPS webhook for invoice or batch generated events.",
+      "method": "POST",
+      "path": "/webhooks",
+      "body": "json",
+      "params": {
+        "url": {
+          "type": "string",
+          "in": "body",
+          "description": "Public HTTPS endpoint that receives signed event deliveries."
+        },
+        "events": {
+          "type": "array",
+          "in": "body",
+          "description": "Events to subscribe to: invoice.generated or batch.generated."
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    {
+      "name": "get_webhook",
+      "description": "Get one webhook registration by its id.",
+      "method": "GET",
+      "path": "/webhooks/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Webhook id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    {
+      "name": "delete_webhook",
+      "description": "Delete a webhook registration by its id.",
+      "method": "DELETE",
+      "path": "/webhooks/{id}",
+      "params": {
+        "id": {
+          "type": "string",
+          "in": "path",
+          "description": "Webhook id."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  ]
+}

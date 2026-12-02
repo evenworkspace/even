@@ -1,0 +1,119 @@
+{
+  "id": "google-gemini",
+  "name": "Google Gemini",
+  "version": "0.1.0",
+  "category": "machine-learning",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta",
+  "docs": "https://ai.google.dev/gemini-api/docs",
+  "use_case": "List available Gemini models, generate text or multimodal content, count tokens, create embeddings, and create interactions.",
+  "domain": "ai.google.dev",
+  "aliases": [
+    "gemini",
+    "google ai",
+    "llm",
+    "generative ai",
+    "embeddings"
+  ],
+  "key_guide": {
+    "url": "https://aistudio.google.com/apikey",
+    "steps": [
+      "Open Google AI Studio at aistudio.google.com/apikey.",
+      "Click Create API Key and pick a Google Cloud project.",
+      "Copy the generated key.",
+      "Paste the key into Even when connecting Google Gemini."
+    ],
+    "key_hint": "AIza... (Gemini API key)"
+  },
+  "verify": {
+    "tool": "list_models"
+  },
+  "connect_prompt": "Connect Google Gemini to Even: call connect_begin(\"google-gemini\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "GOOGLE_GEMINI_API_KEY",
+    "in": "header",
+    "header": "x-goog-api-key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "list_models",
+      "description": "List the Gemini models available to this API key.",
+      "method": "GET",
+      "path": "/models"
+    },
+    {
+      "name": "generate_content",
+      "description": "Generate a model response for a prompt or multimodal input using a chosen Gemini model.",
+      "method": "POST",
+      "path": "/models/{model}:generateContent",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "path",
+          "description": "Model name, for example gemini-2.5-flash."
+        }
+      },
+      "required": [
+        "model"
+      ]
+    },
+    {
+      "name": "count_tokens",
+      "description": "Count the tokens a request would use for a given Gemini model before sending it.",
+      "method": "POST",
+      "path": "/models/{model}:countTokens",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "path",
+          "description": "Model name, for example gemini-2.5-flash."
+        }
+      },
+      "required": [
+        "model"
+      ]
+    },
+    {
+      "name": "embed_content",
+      "description": "Create a text embedding vector for content using a Gemini embedding model.",
+      "method": "POST",
+      "path": "/models/{model}:embedContent",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "path",
+          "description": "Embedding model name."
+        }
+      },
+      "required": [
+        "model"
+      ]
+    },
+    {
+      "name": "create_interaction",
+      "description": "Create a Gemini interaction from a model name and input text, or run a managed agent with an environment.",
+      "method": "POST",
+      "path": "/interactions",
+      "body": "json",
+      "params": {
+        "model": {
+          "type": "string",
+          "in": "body",
+          "description": "Model name to run, for example gemini-4-carbon."
+        },
+        "input": {
+          "type": "string",
+          "in": "body",
+          "description": "Prompt text for the interaction."
+        }
+      },
+      "required": [
+        "input"
+      ]
+    }
+  ]
+}

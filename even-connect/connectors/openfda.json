@@ -1,0 +1,76 @@
+{
+  "id": "openfda",
+  "name": "openFDA",
+  "version": "0.1.0",
+  "category": "health",
+  "base_url": "https://api.fda.gov",
+  "docs": "https://open.fda.gov/apis/authentication",
+  "use_case": "Search FDA drug adverse event reports and drug labeling data for safety and product information lookups.",
+  "domain": "fda.gov",
+  "aliases": [
+    "fda",
+    "drugs",
+    "adverse events",
+    "drug labels",
+    "medicine"
+  ],
+  "key_guide": {
+    "url": "https://open.fda.gov/apis/authentication",
+    "steps": [
+      "Open the openFDA authentication page linked above and follow its 'Get your API key' link.",
+      "Sign up for a free key. This means agreeing to the openFDA terms of service.",
+      "Copy the key from your confirmation and paste it here.",
+      "Keep the key private. It is sent as the api_key query parameter."
+    ],
+    "key_hint": "API key from openFDA"
+  },
+  "verify": {
+    "tool": "search_drug_labels"
+  },
+  "connect_prompt": "Connect openFDA to Even: call connect_begin(\"openfda\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OPENFDA_API_KEY",
+    "in": "query",
+    "query": "api_key",
+    "format": "{secret}"
+  },
+  "tools": [
+    {
+      "name": "search_drug_adverse_events",
+      "description": "Search FDA drug adverse event reports, filtered with the openFDA search syntax such as field:term.",
+      "method": "GET",
+      "path": "/drug/event.json",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search expression in the form field:term, for example reactionmeddrapt:\"headache\"."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return, up to 1000 per call."
+        }
+      }
+    },
+    {
+      "name": "search_drug_labels",
+      "description": "Search FDA drug product labeling records, filtered with the openFDA search syntax such as field:term.",
+      "method": "GET",
+      "path": "/drug/label.json",
+      "params": {
+        "search": {
+          "type": "string",
+          "in": "query",
+          "description": "Search expression in the form field:term, for example openfda.brand_name:\"aspirin\"."
+        },
+        "limit": {
+          "type": "integer",
+          "in": "query",
+          "description": "Number of records to return, up to 1000 per call."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "id": "omophub",
+  "name": "OMOPHub",
+  "version": "0.1.0",
+  "category": "health",
+  "base_url": "https://api.omophub.com",
+  "docs": "https://docs.omophub.com",
+  "use_case": "Search OHDSI OMOP medical vocabularies, look up concepts, and map codes between SNOMED CT, ICD-10, LOINC and RxNorm.",
+  "domain": "omophub.com",
+  "aliases": [
+    "medical vocabulary",
+    "snomed",
+    "icd-10",
+    "loinc",
+    "rxnorm",
+    "ohdsi",
+    "omop"
+  ],
+  "key_guide": {
+    "url": "https://docs.omophub.com",
+    "steps": [
+      "Open the OMOPHub docs at https://docs.omophub.com and go to the authentication section.",
+      "Create an API key from your OMOPHub account or dashboard.",
+      "Copy the key. The docs show keys that start with oh_.",
+      "Paste it into Even when prompted; it is sent as a Bearer token."
+    ],
+    "key_hint": "oh_... (OMOPHub API key)"
+  },
+  "connect_prompt": "Connect OMOPHub to Even: call connect_begin(\"omophub\") on the even-connect MCP and walk me through it.",
+  "auth": {
+    "kind": "api_key",
+    "secret": "OMOPHUB_API_KEY",
+    "in": "header",
+    "header": "Authorization",
+    "format": "Bearer {secret}"
+  },
+  "tools": [
+    {
+      "name": "search_concepts",
+      "description": "Search OMOP vocabulary concepts by text, optionally limited to vocabularies such as SNOMED or ICD10CM.",
+      "method": "GET",
+      "path": "/v1/search/concepts",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Search text, for example diabetes."
+        },
+        "vocabulary_ids": {
+          "type": "string",
+          "in": "query",
+          "description": "Vocabulary to restrict the search to, for example SNOMED."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (capped at 200)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "semantic_search",
+      "description": "Find OMOP concepts by meaning rather than exact text using semantic search.",
+      "method": "GET",
+      "path": "/v1/search/semantic",
+      "params": {
+        "query": {
+          "type": "string",
+          "in": "query",
+          "description": "Natural language description of the clinical concept."
+        },
+        "page_size": {
+          "type": "integer",
+          "in": "query",
+          "description": "Results per page (capped at 200)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    {
+      "name": "get_concept",
+      "description": "Get the full details of one OMOP concept by its concept id.",
+      "method": "GET",
+      "path": "/v1/concepts/{concept_id}",
+      "params": {
+        "concept_id": {
+          "type": "string",
+          "in": "path",
+          "description": "OMOP concept id, for example 201826."
+        }
+      },
+      "required": [
+        "concept_id"
+      ]
+    },
+    {
+      "name": "get_concept_mappings",
+      "description": "List the mappings of one OMOP concept to codes in other vocabularies.",
+      "method": "GET",
+      "path": "/v1/concepts/{concept_id}/mappings",
+      "params": {
+        "concept_id": {
+          "type": "string",
+          "in": "path",
+          "description": "OMOP concept id."
+        },
+        "target_vocabularies": {
+          "type": "string",
+          "in": "query",
+          "description": "Target vocabulary to map to, for example ICD10CM."
+        }
+      },
+      "required": [
+        "concept_id"
+      ]
+    },
+    {
+      "name": "resolve_fhir_code",
+      "description": "Resolve a code from a FHIR system (such as SNOMED CT) to its OMOP concept.",
+      "method": "POST",
+      "path": "/v1/fhir/resolve",
+      "body": "json",
+      "params": {
+        "system": {
+          "type": "string",
+          "in": "body",
+          "description": "Code system URI, for example http://snomed.info/sct."
+        },
+        "code": {
+          "type": "string",
+          "in": "body",
+          "description": "The code within that system, for example 44054006."
+        },
+        "resource_type": {
+          "type": "string",
+          "in": "body",
+          "description": "FHIR resource type, for example Condition."
+        }
+      },
+      "required": [
+        "system",
+        "code",
+        "resource_type"
+      ]
+    }
+  ]
+}
