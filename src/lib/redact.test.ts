@@ -24,7 +24,7 @@ describe("redactSecrets", () => {
       "xoxb-1111111111-2222222222-aaaaaaaaaaaaaaaaaaaa",
       "AKIAIOSFODNN7EXAMPLE",
       "AIzaSyA-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "8955784907:AAF7g1ToxAQg8IPktVhkojO21GpC6fhFk9o",
+      "1234567890:AAFakeTokenUsedOnlyInRedactionTests",
       "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.aaaaaaaaaaaaaaaaaaaa",
       // Unbranded: an AWS *secret* key has no prefix at all.
       "wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY",

@@ -2173,7 +2173,7 @@ mod tests {
             "AKIAIOSFODNN7EXAMPLE",
             "AIzaSyA-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "glpat-aaaaaaaaaaaaaaaaaaaa",
-            "8955784907:AAF7g1ToxAQg8IPktVhkojO21GpC6fhFk9o",
+            "1234567890:AAFakeTokenUsedOnlyInRedactionTests",
             "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.aaaaaaaaaaaaaaaaaaaa",
         ] {
             let out = redact_secrets(&format!("value is {secret} ok"));
