@@ -208,3 +208,6 @@ export function useWorkspaces(scope = "a") {
 
   return { workspaces, activeId, active, setActive, create, rename, remove, storeOf };
 }
+
+/** Every Space, outside React. */
+export const listSpaces = (): readonly Workspace[] => listCache;

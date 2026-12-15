@@ -1,0 +1,3 @@
+<!-- The page replaces its card field after every change, as some frameworks do. -->
+<form id=f><label>Card number <span id=h><input id=n></span></label><label>Expiry date <input id=e placeholder=MM/YY></label><label>CVC <input id=c></label></form>
+<script>let done=0;h.addEventListener('change',()=>{if(done++)return;const v=h.firstChild.value;h.innerHTML='<input id=n name=cardnumber>';h.firstChild.value=''})</script>

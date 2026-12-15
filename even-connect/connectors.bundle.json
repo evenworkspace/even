@@ -9178,7 +9178,7 @@
   "base_url": "https://ws.api.video",
   "docs": "https://docs.api.video/openapi/5f0d4679158b8d006ea6f068",
   "use_case": "api.video is an API that encodes on the go to facilitate immediate playback, enhancing viewer streaming experiences across multiple devices and platforms.",
-  "domain": "video",
+  "domain": "api.video",
   "aliases": [
    "media",
    "video"
@@ -46029,129 +46029,6 @@
       "description": "Comma-separated currency codes."
      }
     }
-   }
-  ]
- },
- {
-  "id": "currencyscoop",
-  "name": "CurrencyScoop",
-  "version": "0.1.0",
-  "category": "currency-exchange",
-  "base_url": "https://api.currencybeacon.com/v1",
-  "docs": "https://currencybeacon.com/api-documentation",
-  "use_case": "Get latest and historical exchange rates, convert an amount between currencies, and list supported currencies.",
-  "domain": "currencybeacon.com",
-  "aliases": [
-   "exchange rates",
-   "currency",
-   "forex",
-   "convert money",
-   "fx rates"
-  ],
-  "key_guide": {
-   "url": "https://currencybeacon.com/register",
-   "steps": [
-    "Sign up at https://currencybeacon.com/register.",
-    "Register an API key in the dashboard at https://currencybeacon.com/account/dashboard.",
-    "Copy the key and keep it secret. Rotate it in the dashboard if it leaks.",
-    "Paste the key here when Even asks for it."
-   ]
-  },
-  "verify": {
-   "tool": "list_currencies"
-  },
-  "connect_prompt": "Connect CurrencyScoop to Even: call connect_begin(\"currencyscoop\") on the even-connect MCP and walk me through it.",
-  "auth": {
-   "kind": "api_key",
-   "secret": "CURRENCYSCOOP_API_KEY",
-   "in": "header",
-   "header": "Authorization",
-   "format": "Bearer {secret}"
-  },
-  "tools": [
-   {
-    "name": "get_latest_rates",
-    "description": "Get the latest exchange rates for a base currency, optionally limited to specific symbols.",
-    "method": "GET",
-    "path": "/latest",
-    "params": {
-     "base": {
-      "type": "string",
-      "in": "query",
-      "description": "Base currency code such as USD. Defaults to USD."
-     },
-     "symbols": {
-      "type": "string",
-      "in": "query",
-      "description": "Comma-separated currency codes, for example EUR,GBP,JPY."
-     }
-    }
-   },
-   {
-    "name": "get_historical_rates",
-    "description": "Get exchange rates for a base currency on a specific past date.",
-    "method": "GET",
-    "path": "/historical",
-    "params": {
-     "date": {
-      "type": "string",
-      "in": "query",
-      "description": "Date in YYYY-MM-DD format."
-     },
-     "base": {
-      "type": "string",
-      "in": "query",
-      "description": "Base currency code such as USD."
-     },
-     "symbols": {
-      "type": "string",
-      "in": "query",
-      "description": "Comma-separated currency codes."
-     }
-    },
-    "required": [
-     "date"
-    ]
-   },
-   {
-    "name": "convert_currency",
-    "description": "Convert an amount from one currency to another, at the latest rate or on a given date.",
-    "method": "GET",
-    "path": "/convert",
-    "params": {
-     "from": {
-      "type": "string",
-      "in": "query",
-      "description": "Source currency code."
-     },
-     "to": {
-      "type": "string",
-      "in": "query",
-      "description": "Target currency code."
-     },
-     "amount": {
-      "type": "number",
-      "in": "query",
-      "description": "Amount to convert."
-     },
-     "date": {
-      "type": "string",
-      "in": "query",
-      "description": "Optional date in YYYY-MM-DD format."
-     }
-    },
-    "required": [
-     "from",
-     "to",
-     "amount"
-    ]
-   },
-   {
-    "name": "list_currencies",
-    "description": "List the currencies supported by the exchange rate API.",
-    "method": "GET",
-    "path": "/currencies",
-    "params": {}
    }
   ]
  },
@@ -98948,7 +98825,7 @@
   "base_url": "https://api.kompany.com",
   "docs": "https://api.brex.io/docs",
   "use_case": "API Interface to retrieve company data and products from business registers",
-  "domain": "brex.io",
+  "domain": "kompany.com",
   "aliases": [
    "financial",
    "kyc",
@@ -120152,7 +120029,7 @@
   "base_url": "https://neutrinoapi.net",
   "docs": "https://www.neutrinoapi.com/api",
   "use_case": "The general-purpose API",
-  "domain": "neutrinoapi.net",
+  "domain": "neutrinoapi.com",
   "aliases": [
    "email",
    "messaging",
@@ -122392,7 +122269,7 @@
   "base_url": "https://ob.nordigen.com",
   "docs": "https://ob.nordigen.com/api",
   "use_case": "Work with Nordigen Account Information Services through its API.",
-  "domain": "nordigen.com",
+  "domain": "gocardless.com",
   "aliases": [
    "financial",
    "nordigen",
@@ -147747,157 +147624,6 @@
     },
     "required": [
      "bvn"
-    ]
-   }
-  ]
- },
- {
-  "id": "qr-codes",
-  "name": "QR Codes",
-  "version": "0.1.0",
-  "category": "development",
-  "base_url": "https://qr-api.62-238-102-93.sslip.io",
-  "docs": "https://qr-api.62-238-102-93.sslip.io/docs",
-  "use_case": "Generate QR codes with custom colours and error correction, and embed a logo via a multipart upload.",
-  "domain": "62-238-102-93.sslip.io",
-  "aliases": [
-   "qr code",
-   "qr",
-   "qr generator",
-   "logo qr",
-   "barcode"
-  ],
-  "key_guide": {
-   "url": "https://qr-api.62-238-102-93.sslip.io/docs",
-   "steps": [
-    "Open the API docs page and run the signup endpoint with your email.",
-    "The API returns an x-api-key tied to that email.",
-    "Use the key as the x-api-key header on requests.",
-    "To retrieve keys later, call the recover endpoint with the same email."
-   ],
-   "key_hint": "x-api-key returned by the signup endpoint"
-  },
-  "verify": {
-   "tool": "get_me"
-  },
-  "connect_prompt": "Connect QR Codes to Even: call connect_begin(\"qr-codes\") on the even-connect MCP and walk me through it.",
-  "auth": {
-   "kind": "api_key",
-   "secret": "QR_CODES_API_KEY",
-   "in": "header",
-   "header": "x-api-key",
-   "format": "{secret}"
-  },
-  "tools": [
-   {
-    "name": "get_qr",
-    "description": "Generate a QR code image from query parameters.",
-    "method": "GET",
-    "path": "/qr",
-    "params": {
-     "data": {
-      "type": "string",
-      "in": "query",
-      "description": "Text or URL to encode into the QR code."
-     },
-     "size": {
-      "type": "integer",
-      "in": "query",
-      "description": "Pixel size from 64 to 2000, default 512."
-     },
-     "ec": {
-      "type": "string",
-      "in": "query",
-      "description": "Error correction level: L, M, Q or H."
-     },
-     "fg": {
-      "type": "string",
-      "in": "query",
-      "description": "Foreground colour as a hex value."
-     },
-     "bg": {
-      "type": "string",
-      "in": "query",
-      "description": "Background colour as a hex value."
-     },
-     "fmt": {
-      "type": "string",
-      "in": "query",
-      "description": "Output format: PNG, JPEG or WEBP."
-     }
-    },
-    "required": [
-     "data"
-    ]
-   },
-   {
-    "name": "create_qr_with_logo",
-    "description": "Generate a QR code with an embedded logo image.",
-    "method": "POST",
-    "path": "/qr/logo",
-    "params": {
-     "data": {
-      "type": "string",
-      "in": "query",
-      "description": "Text or URL to encode into the QR code."
-     },
-     "size": {
-      "type": "integer",
-      "in": "query",
-      "description": "Pixel size from 64 to 2000, default 512."
-     },
-     "ec": {
-      "type": "string",
-      "in": "query",
-      "description": "Error correction level Q or H, required for a logo."
-     },
-     "fg": {
-      "type": "string",
-      "in": "query",
-      "description": "Foreground colour as a hex value."
-     },
-     "bg": {
-      "type": "string",
-      "in": "query",
-      "description": "Background colour as a hex value."
-     },
-     "fmt": {
-      "type": "string",
-      "in": "query",
-      "description": "Output format: PNG, JPEG or WEBP."
-     },
-     "logo": {
-      "type": "string",
-      "in": "body",
-      "description": "The logo image file to embed, uploaded as multipart form data."
-     }
-    },
-    "required": [
-     "data",
-     "logo"
-    ]
-   },
-   {
-    "name": "get_me",
-    "description": "Return the account associated with the API key.",
-    "method": "GET",
-    "path": "/me",
-    "params": {}
-   },
-   {
-    "name": "signup",
-    "description": "Register an email and receive an API key for it.",
-    "method": "POST",
-    "path": "/signup",
-    "params": {
-     "email": {
-      "type": "string",
-      "in": "query",
-      "description": "Email address to associate with a new key."
-     }
-    },
-    "required": [
-     "email"
     ]
    }
   ]
@@ -178402,7 +178128,7 @@
   "base_url": "https://chat.stream-io-api.com",
   "docs": "https://getstream.io/chat/docs/",
   "use_case": "Work with Stream Chat through its API.",
-  "domain": "stream-io-api.com",
+  "domain": "getstream.io",
   "aliases": [
    "stream",
    "chat",
@@ -181871,7 +181597,7 @@
   "base_url": "https://api.symanto.net",
   "docs": "https://api.symanto.net/docs/v1",
   "use_case": "We aim to provide the deepest understanding of people through psychology & AI",
-  "domain": "symanto.net",
+  "domain": "symanto.com",
   "aliases": [
    "text",
    "psycholinguistic",
@@ -200503,7 +200229,7 @@
   "base_url": "https://api.vectara.io",
   "docs": "https://docs.vectara.com",
   "use_case": "Vectara is a neural search platform, built for developers to get the most out of their data.",
-  "domain": "vectara.io",
+  "domain": "vectara.com",
   "aliases": [
    "vectara",
    "api"

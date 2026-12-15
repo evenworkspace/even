@@ -15,6 +15,8 @@ import { useOverlay } from "@/lib/overlay";
 import { cn } from "@/lib/utils";
 import { usePins } from "@/lib/pins";
 import {
+  telegramAllowPayments,
+  telegramCanApprove,
   telegramClearToken,
   telegramPairBegin,
   telegramSetEnabled,
@@ -26,6 +28,7 @@ import {
   type TelegramPair,
   type TelegramStatus,
 } from "@/lib/telegram";
+import { plainError } from "@/lib/plainError";
 
 // The codebase has no ui/switch primitive; this matches the one SettingsMenu
 // hand-rolls so the two settings surfaces look identical.
@@ -78,11 +81,13 @@ export function TelegramDialog({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [canApprove, setCanApprove] = useState<boolean | null>(null);
   const { pins } = usePins();
   useOverlay(open);
 
   const refresh = useCallback(() => {
     telegramStatus().then(setStatus).catch(() => {});
+    telegramCanApprove().then(setCanApprove).catch(() => setCanApprove(null));
   }, []);
 
   useEffect(() => {
@@ -108,7 +113,7 @@ export function TelegramDialog({
     try {
       await fn();
     } catch (e) {
-      setError(typeof e === "string" ? e : String(e));
+      setError(plainError(e));
     } finally {
       setBusy(false);
       refresh();
@@ -136,7 +141,7 @@ export function TelegramDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md" data-even-private="pairing">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Send size={16} className="text-primary" />
@@ -263,10 +268,28 @@ export function TelegramDialog({
             )
           )}
 
+          {hasToken && enabled && paired && canApprove === false && (
+            <div className="flex items-center gap-2 rounded-md border border-border px-3 py-2">
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                This chat cannot approve payments or saved details. Allow it only if you are the
+                one who reads it. If an agent has used Telegram in Even, restart Even first.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="ml-auto"
+                disabled={busy}
+                onClick={() => run(telegramAllowPayments)}
+              >
+                Allow
+              </Button>
+            </div>
+          )}
+
           {/* 4. Folder allowlist */}
           {hasToken && enabled && paired && (
             <div className="flex flex-col gap-1.5">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Folders Telegram may reach
               </p>
               {pins.length === 0 ? (

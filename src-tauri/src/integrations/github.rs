@@ -26,7 +26,7 @@ pub struct GithubStatus {
 }
 
 fn run_git(repo: &str, args: &[&str]) -> Option<String> {
-    let out = crate::proc::command("git").arg("-C").arg(repo).args(args).output().ok()?;
+    let out = crate::proc::git().arg("-C").arg(repo).args(args).output().ok()?;
     if !out.status.success() {
         return None;
     }
@@ -55,6 +55,14 @@ fn parse_github(url: &str) -> Option<(String, String)> {
     } else {
         Some((owner, name))
     }
+}
+
+/// "owner/name" when this folder's `origin` is on GitHub: where Even offers to
+/// connect the account.
+#[tauri::command(async)]
+pub fn github_repo(repo_cwd: String) -> Option<String> {
+    let url = run_git(&repo_cwd, &["remote", "get-url", "origin"])?;
+    parse_github(&url).map(|(owner, name)| format!("{owner}/{name}"))
 }
 
 /// The active gh account's token (`gh auth token`), for CLI-auth GitHub.
@@ -228,7 +236,7 @@ pub(crate) fn github_status_impl(repo_cwd: String) -> GithubStatus {
         None => {
             return GithubStatus {
                 available: false,
-                reason: Some("GitHub not connected (enable it in Integrations)".into()),
+                reason: Some("GitHub is not connected. Connect it in Settings, Integrations.".into()),
                 ..Default::default()
             }
         }

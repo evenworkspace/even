@@ -15,8 +15,9 @@ fixed set of meta-tools, so your context never fills with hundreds of schemas.
    tools with input schemas and whether their service is connected.
 2. `connect_execute(tool, arguments)`: run one, e.g.
    `connect_execute(tool: "stripe_list_charges", arguments: {limit: 5})`.
-3. `connect_services()`: the full catalog with connection status and tool
-   lists, when you want the overview instead of a task match.
+3. `connect_services()`: the catalog with connection status and tool lists,
+   40 at a time, when you want the overview instead of a task match. Narrow it
+   with `query` or `connected: true`, page with `offset`.
 
 Pin tools you call repeatedly with `connect_pin(tool)`: they become
 first-class tools on this server (full schema, no search step). Unpin with

@@ -56,6 +56,9 @@ function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${counter}`;
 }
 
+/** An id for a terminal that is about to be made. */
+export const newPaneId = () => uid("pane");
+
 export function newLeaf(data: LeafData = {}): Pane {
   // `id` lets a caller (e.g. an agent launch) force the pane id so backend and
   // frontend agree on it; otherwise a fresh unique id is minted. `collapsed`
@@ -109,6 +112,20 @@ export function addLeafTab(
       ...leaf,
       tabs: [...leafTabs(leaf), { ...data, id: newId }],
       activeTab: newId,
+    })),
+    newId,
+  };
+}
+
+/** Put a fresh session in the place of one tab (an agent started again with
+ *  other options). The caller owns ending the old one. */
+export function replaceLeafTab(tree: Pane, paneId: string, tabId: string, data: Partial<TermTab>): { tree: Pane; newId: string } {
+  const newId = uid("pane");
+  return {
+    tree: mapLeaf(tree, paneId, (leaf) => ({
+      ...leaf,
+      tabs: leafTabs(leaf).map((t) => (t.id === tabId ? { ...data, id: newId } : t)),
+      activeTab: activeTabOf(leaf) === tabId ? newId : leaf.activeTab,
     })),
     newId,
   };

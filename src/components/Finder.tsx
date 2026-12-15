@@ -3,7 +3,12 @@ import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { api, type FsEntry, type DirHit } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
+import { plainError } from "@/lib/plainError";
+
+// What the dialog last showed, so it opens already filled in; the folder is read
+// again behind it.
+const seen: { home: string; entries: Map<string, FsEntry[]> } = { home: "", entries: new Map() };
 
 // Pin a folder: a deep fuzzy search over folders under home (seeded with your
 // pins + recent projects), or browse manually when the query is empty.
@@ -16,18 +21,24 @@ export function Finder({
   onPin: (path: string) => void;
   pinned?: string[];
 }) {
-  const [path, setPath] = useState<string>("");
-  const [entries, setEntries] = useState<FsEntry[]>([]);
+  const [path, setPath] = useState<string>(seen.home);
+  // null = still reading the folder (an empty list means it has no subfolders).
+  const [entries, setEntries] = useState<FsEntry[] | null>(seen.entries.get(seen.home) ?? null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<DirHit[]>([]);
   const [sel, setSel] = useState(0);
   // Known folders (pins + recent projects) seed the search so they always rank.
   const extraRef = useRef<string[]>(pinned);
   const listRef = useRef<HTMLDivElement>(null);
+  // The "New folder" row: its name while open, null when closed.
+  const [newName, setNewName] = useState<string | null>(null);
+  const [newErr, setNewErr] = useState("");
+  const [creating, setCreating] = useState(false);
   const searching = query.trim().length > 0;
 
   // This modal must show over every native webview.
   useOverlay(true);
+  useEscape(onClose);
 
   // Warm the folder index (so the first keystroke is instant) + gather seeds.
   useEffect(() => {
@@ -42,16 +53,26 @@ export function Finder({
   }, []);
 
   useEffect(() => {
-    api.homeDir().then(setPath).catch(() => setPath("/"));
+    api
+      .homeDir()
+      .then((h) => {
+        seen.home = h;
+        setPath((p) => p || h);
+      })
+      .catch(() => setPath((p) => p || "/"));
   }, []);
 
   // Browse listing (only when not searching).
   useEffect(() => {
     if (!path || searching) return;
     let live = true;
+    setEntries(seen.entries.get(path) ?? null);
     api
       .listDir(path)
-      .then((e) => live && setEntries(e))
+      .then((e) => {
+        seen.entries.set(path, e);
+        if (live) setEntries(e);
+      })
       .catch(() => live && setEntries([]));
     return () => {
       live = false;
@@ -89,7 +110,25 @@ export function Finder({
       if (/^[A-Za-z]:$/.test(parent)) return parent + "\\"; // "C:" -> "C:\"
       return parent || "/";
     });
-  const dirs = entries.filter((e) => e.is_dir);
+  const dirs = (entries ?? []).filter((e) => e.is_dir);
+  const closeNew = () => {
+    setNewName(null);
+    setNewErr("");
+  };
+  // Moving elsewhere closes the row, so the folder always lands in the place shown.
+  useEffect(closeNew, [path, searching]);
+  // Create it here and step inside, ready to pin.
+  const createFolder = async () => {
+    if (!newName?.trim() || creating) return;
+    setCreating(true);
+    try {
+      setPath(await api.createFolder(path, newName.trim()));
+    } catch (e) {
+      setNewErr(plainError(e));
+    } finally {
+      setCreating(false);
+    }
+  };
   const choose = (p: string) => {
     onPin(p);
     onClose();
@@ -97,6 +136,7 @@ export function Finder({
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
+      e.preventDefault(); // or the dialog under it closes as well
       onClose();
       return;
     }
@@ -194,9 +234,66 @@ export function Finder({
               <span className="ml-1 truncate text-xs text-muted-foreground" dir="rtl">
                 {path}
               </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto h-7 shrink-0 gap-1.5 px-2 text-xs"
+                disabled={!path}
+                onClick={() => {
+                  setNewErr("");
+                  setNewName((n) => n ?? "");
+                }}
+              >
+                <Icon icon={Icons.folderAdd} size={14} /> New folder
+              </Button>
             </div>
+            {newName !== null && (
+              <form
+                className="border-b border-border px-3 py-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void createFolder();
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <Icon icon={Icons.folder} size={15} className="shrink-0 text-muted-foreground" />
+                  <input
+                    autoFocus
+                    value={newName}
+                    onChange={(e) => {
+                      setNewName(e.target.value);
+                      setNewErr("");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Escape") return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      closeNew();
+                    }}
+                    placeholder="Folder name"
+                    aria-label="Folder name"
+                    aria-invalid={!!newErr}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  />
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={closeNew}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" className="h-7 px-2 text-xs" disabled={!newName.trim() || creating}>
+                    Create
+                  </Button>
+                </div>
+                {newErr && (
+                  <p role="alert" className="mt-1 pl-[23px] text-xs text-destructive">
+                    {newErr}
+                  </p>
+                )}
+              </form>
+            )}
             <div className="min-h-[200px] flex-1 overflow-auto p-1">
-              {dirs.length === 0 && (
+              {entries && dirs.length === 0 && (
                 <p className="px-2 py-3 text-xs text-muted-foreground">No subfolders here.</p>
               )}
               {dirs.map((d) => (

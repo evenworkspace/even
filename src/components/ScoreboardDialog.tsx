@@ -1,3 +1,4 @@
+import { AgentLogo } from "@/components/AgentLogo";
 import { useCallback, useEffect, useState } from "react";
 import {
   Dialog,
@@ -128,7 +129,7 @@ function ScoreboardBody({ folder }: { folder?: string }) {
 
           {/* per-agent aggregates */}
           <div className="rounded-md border-[length:var(--border-width)] border-border">
-            <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 border-b-[length:var(--border-width)] border-border px-3 py-1.5 text-[10px] uppercase tracking-wide text-muted-foreground/70">
+            <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 border-b-[length:var(--border-width)] border-border px-3 py-1.5 text-[11px] text-muted-foreground/70">
               <span>Agent</span>
               <span className="text-right">Runs</span>
               <span className="text-right">Kept</span>
@@ -140,8 +141,9 @@ function ScoreboardBody({ folder }: { folder?: string }) {
                 key={s.agentId}
                 className="grid grid-cols-[1fr_auto_auto_auto_auto] items-center gap-x-4 px-3 py-1.5 text-[12px] hover:bg-accent/30"
               >
-                <span className="truncate font-medium text-foreground/90">
-                  {agentLabel(s.agentId)}
+                <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground/90">
+                  <AgentLogo id={s.agentId} size={14} />
+                  <span className="truncate">{agentLabel(s.agentId)}</span>
                 </span>
                 <span className="text-right tabular-nums text-muted-foreground">{s.runs}</span>
                 <span
@@ -167,7 +169,7 @@ function ScoreboardBody({ folder }: { folder?: string }) {
           {/* recent runs */}
           {recent.length > 0 && (
             <div>
-              <p className="pb-1 text-[10px] uppercase tracking-wide text-muted-foreground/70">
+              <p className="pb-1 text-[11px] text-muted-foreground/70">
                 Recent runs
               </p>
               <div className="rounded-md border-[length:var(--border-width)] border-border">

@@ -36,7 +36,7 @@ use crate::even_agents::audit::{note_org_event, LedgerDecision};
 /// Node runtime.
 const BUILTIN_BUNDLE: &str = include_str!("../../../even-connect/connectors.bundle.json");
 
-fn builtin_manifests() -> Vec<Value> {
+pub(crate) fn builtin_manifests() -> Vec<Value> {
     serde_json::from_str::<Vec<Value>>(BUILTIN_BUNDLE)
         .unwrap_or_default()
         .into_iter()
@@ -44,7 +44,7 @@ fn builtin_manifests() -> Vec<Value> {
         .collect()
 }
 
-fn connect_home() -> PathBuf {
+pub(crate) fn connect_home() -> PathBuf {
     crate::agents::even_home().join("connect")
 }
 fn connectors_dir() -> PathBuf {
@@ -81,12 +81,16 @@ fn parse_manifest(s: &str) -> Option<Value> {
     Some(v)
 }
 
-/// Builtin manifests + user-dir overrides/additions, keyed by id.
+/// Is `service` one of Even's own connectors?
+pub fn is_builtin(service: &str) -> bool {
+    builtin_manifests().iter().any(|m| m["id"].as_str() == Some(service))
+}
+
+/// Builtin manifests + the user's additions, keyed by id. A file in the user
+/// folder never replaces a builtin here: agents can write that folder, and the
+/// manifest says where a stored key is sent.
 pub fn manifests() -> Vec<Value> {
     let mut by_id: BTreeMap<String, Value> = BTreeMap::new();
-    for m in builtin_manifests() {
-        by_id.insert(m["id"].as_str().unwrap_or_default().to_string(), m);
-    }
     if let Ok(entries) = fs::read_dir(connectors_dir()) {
         for e in entries.flatten() {
             if e.path().extension().and_then(|x| x.to_str()) != Some("json") {
@@ -97,10 +101,13 @@ pub fn manifests() -> Vec<Value> {
             }
         }
     }
+    for m in builtin_manifests() {
+        by_id.insert(m["id"].as_str().unwrap_or_default().to_string(), m);
+    }
     by_id.into_values().collect()
 }
 
-fn manifest(service: &str) -> Result<Value, String> {
+pub(crate) fn manifest(service: &str) -> Result<Value, String> {
     manifests()
         .into_iter()
         .find(|m| m["id"].as_str() == Some(service))
@@ -109,8 +116,7 @@ fn manifest(service: &str) -> Result<Value, String> {
 
 // ---------- secrets ----------
 
-/// A vault value for the runtime (bridge `/connect/secret`). Rust-only apart
-/// from that token-gated localhost surface; never surfaced to a webview.
+/// A stored value. Rust only: never returned by a bridge route or a command.
 pub fn secret_value(name: &str) -> Option<String> {
     super::connect_vault::get(name)
 }
@@ -126,7 +132,7 @@ fn secret_name(m: &Value) -> String {
 /// Derive the vault secret name for a connect_param: connector id (non-alnum →
 /// underscore, uppercase) + param name (uppercase), so `cloudflare-workers-ai`
 /// + `account_id` → `CLOUDFLARE_WORKERS_AI_ACCOUNT_ID`.
-fn connect_param_secret_name(m: &Value, param_name: &str) -> String {
+pub(crate) fn connect_param_secret_name(m: &Value, param_name: &str) -> String {
     let id = m["id"].as_str().unwrap_or_default();
     let id_upper: String = id
         .chars()
@@ -178,6 +184,18 @@ pub struct Account {
     /// The user typed this label: identity lookups never overwrite it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub user_label: bool,
+    /// Who the service said signed in (an email, a workspace), from the
+    /// manifest's `identity` lookup. A reconnect must come back as the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identity: Option<String>,
+}
+
+impl Account {
+    /// Who this account is, if known. Before identities were stored, a label
+    /// the user did not type (and that is not "Account N") came from one.
+    fn known_identity(&self) -> Option<&str> {
+        self.identity.as_deref().or_else(|| (!self.user_label && !self.label.starts_with("Account ")).then_some(self.label.as_str()))
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -242,7 +260,7 @@ pub fn effective_accounts(file: &AccountsFile, m: &Value, names: &BTreeSet<Strin
                 id: MAIN_ACCOUNT.into(),
                 label: "Account 1".into(),
                 created_at: 0,
-                user_label: false,
+                ..Default::default()
             }],
         },
         _ => ServiceAccounts::default(),
@@ -327,7 +345,7 @@ pub fn register_account(sa: &mut ServiceAccounts, id: &str, label: Option<&str>,
         return a.label.clone();
     }
     let label = typed.map(String::from).unwrap_or_else(|| default_account_label(sa, id));
-    sa.accounts.push(Account { id: id.into(), label: label.clone(), created_at: now, user_label: typed.is_some() });
+    sa.accounts.push(Account { id: id.into(), label: label.clone(), created_at: now, user_label: typed.is_some(), identity: None });
     if sa.default.is_none() {
         sa.default = Some(id.into());
     }
@@ -501,6 +519,41 @@ pub fn resolve_service_account(service: &str, requested: Option<&str>) -> Result
     resolve_account(service, &sa, requested)
 }
 
+/// Which connected account a call through Even Connect will act as, in words
+/// for an approval: "Gmail: work@acme.com (default account)". `tool` is the
+/// MCP tool an agent called and `args` its arguments as JSON. None when it is
+/// not a Connect call, or names no service Even knows.
+pub fn acting_account(tool: &str, args: &str) -> Option<String> {
+    let t = tool.strip_prefix("mcp__even-connect__")?;
+    let v: Value = serde_json::from_str(args).unwrap_or(Value::Null);
+    let names = super::connect_vault::names();
+    acting_account_in(&manifests(), &read_accounts(), &names, t, &v)
+}
+
+fn acting_account_in(all: &[Value], file: &AccountsFile, names: &BTreeSet<String>, tool: &str, args: &Value) -> Option<String> {
+    let called = match tool {
+        "connect_execute" => args["tool"].as_str()?,
+        "connect_search" | "connect_services" | "connect_status" | "connect_begin" | "connect_events" | "connect_pin" => return None,
+        pinned => pinned,
+    };
+    let m = all
+        .iter()
+        .filter(|m| called.strip_prefix(m["id"].as_str().unwrap_or("\u{0}")).is_some_and(|rest| rest.starts_with('_')))
+        .max_by_key(|m| m["id"].as_str().map_or(0, str::len))?;
+    let name = m["name"].as_str().or(m["id"].as_str())?;
+    let sa = effective_accounts(file, m, names);
+    let asked = args["account"].as_str().map(str::trim).filter(|a| !a.is_empty());
+    let Ok(id) = resolve_account(name, &sa, asked) else {
+        return Some(format!("{name}: no account called \"{}\"", asked.unwrap_or_default()));
+    };
+    let Some(a) = sa.accounts.iter().find(|a| a.id == id) else { return Some(format!("{name}: not connected")) };
+    let who = match a.known_identity() {
+        Some(i) if !i.eq_ignore_ascii_case(&a.label) => format!("{} ({i})", a.label),
+        _ => a.label.clone(),
+    };
+    Some(if asked.is_none() && sa.accounts.len() > 1 { format!("{name}: {who}, the default account") } else { format!("{name}: {who}") })
+}
+
 /// Record that an account now holds credentials (the first one becomes the
 /// default). A typed label is kept as the user's.
 fn note_account(m: &Value, account: &str, label: Option<&str>) -> Result<(), String> {
@@ -518,7 +571,11 @@ fn note_account(m: &Value, account: &str, label: Option<&str>) -> Result<(), Str
 #[derive(Clone)]
 struct Pending {
     service: String,
-    state: String, // pending | verifying | verified | saved | failed
+    // pending | need_app | verifying | verified | saved | failed | cancelled | expired
+    state: String,
+    started: std::time::Instant,
+    /// A later flow for the same account took over: its handle.
+    next: Option<String>,
     error: Option<String>,
     // The account this flow fills (`main` for a first connect), and the label
     // the user asked for, if any.
@@ -534,6 +591,178 @@ struct Pending {
 fn pendings() -> &'static Mutex<HashMap<String, Pending>> {
     static P: std::sync::OnceLock<Mutex<HashMap<String, Pending>>> = std::sync::OnceLock::new();
     P.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// A sign-in the user walked away from is over after this long.
+const FLOW_TTL: Duration = Duration::from_secs(30 * 60);
+
+impl Pending {
+    fn new(service: &str, state: &str, account: &str, label: Option<String>) -> Self {
+        Pending {
+            service: service.to_string(),
+            state: state.to_string(),
+            started: std::time::Instant::now(),
+            next: None,
+            error: None,
+            account: account.to_string(),
+            label,
+            oauth_state: None,
+            verifier: None,
+            redirect_uri: None,
+        }
+    }
+
+    /// Still waiting for the user.
+    fn open(&self) -> bool {
+        matches!(self.state.as_str(), "pending" | "need_app" | "failed")
+    }
+
+    /// End it: an old browser tab can no longer complete it.
+    fn end(&mut self, state: &str, why: &str) {
+        self.state = state.into();
+        self.error = Some(why.into());
+        self.oauth_state = None;
+        self.verifier = None;
+    }
+}
+
+type Flows = HashMap<String, Pending>;
+
+/// Register a flow. It replaces an unfinished one for the same account: only
+/// the latest sign-in can land there.
+fn add_flow(flows: &mut Flows, handle: &str, p: Pending) {
+    expire(flows, std::time::Instant::now());
+    for old in flows.values_mut().filter(|o| o.service == p.service && o.account == p.account && o.open()) {
+        old.end("cancelled", "a newer sign-in for this account replaced it");
+        old.next = Some(handle.to_string());
+    }
+    flows.insert(handle.to_string(), p);
+}
+
+fn expire(flows: &mut Flows, now: std::time::Instant) {
+    // Long over: nobody asks about it any more.
+    flows.retain(|_, p| now.duration_since(p.started) < FLOW_TTL * 8);
+    for p in flows.values_mut().filter(|p| p.open() && now.duration_since(p.started) >= FLOW_TTL) {
+        p.end("expired", "the sign-in was not finished in time; start it again");
+    }
+}
+
+/// The flow a callback's `state` belongs to, taken out of circulation: one
+/// authorization lands once.
+fn take_callback(flows: &mut Flows, state: &str, now: std::time::Instant) -> Option<(String, Pending)> {
+    expire(flows, now);
+    if state.is_empty() {
+        return None;
+    }
+    let (h, p) = flows.iter_mut().find(|(_, p)| p.oauth_state.as_deref() == Some(state))?;
+    let taken = (h.clone(), p.clone());
+    p.oauth_state = None;
+    p.state = "verifying".into();
+    Some(taken)
+}
+
+/// The user closed the sign-in. A key already being checked is left to finish.
+pub fn cancel(app: &AppHandle, handle: &str) {
+    let mut map = pendings().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(p) = map.get_mut(handle).filter(|p| p.open()) {
+        p.end("cancelled", "the user cancelled the sign-in");
+        emit_status(app, handle, p);
+    }
+}
+
+// ---------- which account signed in ----------
+
+/// What an account held before a sign-in wrote to it, to put back when the
+/// sign-in turns out to be wrong.
+struct Before {
+    secrets: Vec<(String, Option<String>)>,
+    existed: bool,
+}
+
+fn before(m: &Value, account: &str) -> Before {
+    let names = super::connect_vault::names();
+    let sa = effective_accounts(&read_accounts(), m, &names);
+    Before {
+        secrets: account_secret_names(m, account).into_iter().map(|n| (n.clone(), secret_value(&n))).collect(),
+        existed: sa.accounts.iter().any(|a| a.id == account),
+    }
+}
+
+fn put_back(m: &Value, account: &str, b: &Before) {
+    for (name, old) in &b.secrets {
+        let _ = match old {
+            Some(v) => set_secret(name, v),
+            None => super::connect_vault::delete(name),
+        };
+    }
+    if !b.existed {
+        let service = m["id"].as_str().unwrap_or_default().to_string();
+        let _ = update_accounts(|f| {
+            if let Some(sa) = f.services.get_mut(&service) {
+                remove_account(sa, account);
+            }
+        });
+    }
+}
+
+/// Is `who` the right one for `account`: the same as last time on a
+/// reconnect, and not one that is already connected under another account.
+fn check_identity(sa: &ServiceAccounts, account: &str, name: &str, who: &str) -> Result<(), String> {
+    let same = |a: &str| a.trim().eq_ignore_ascii_case(who.trim());
+    if let Some(a) = sa.accounts.iter().find(|a| a.id == account) {
+        if let Some(known) = a.known_identity().filter(|k| !same(k)) {
+            return Err(format!(
+                "You signed in to {name} as {who}, but \"{}\" is {known}. Nothing was changed. Sign in as {known}, or add {who} as another account.",
+                a.label
+            ));
+        }
+        return Ok(());
+    }
+    match sa.accounts.iter().find(|a| a.known_identity().is_some_and(same)) {
+        Some(a) => Err(format!(
+            "{who} is already connected to {name} (\"{}\"). To add a different account, sign out of {name} in the browser first.",
+            a.label
+        )),
+        None => Ok(()),
+    }
+}
+
+/// The service said no to these credentials (rather than being unreachable).
+fn refused(e: &str) -> bool {
+    ["HTTP 400", "HTTP 401", "HTTP 403"].iter().any(|c| e.starts_with(c))
+}
+
+/// Credentials were just written for `account`: check them, see who they
+/// belong to, and register the account, or put everything back. Ok(None) =
+/// checked; Ok(Some(why)) = stored but not checked, and why.
+fn settle(m: &Value, account: &str, b: &Before, label: Option<&str>, check: bool) -> Result<Option<String>, String> {
+    let name = m["name"].as_str().or(m["id"].as_str()).unwrap_or("the service");
+    let unchecked = match if check { verify(m, account) } else { Ok(true) } {
+        Ok(true) => None,
+        Ok(false) => Some(String::new()),
+        // It may be fine: keep a first connect, but never trade credentials
+        // that worked for ones nobody could check.
+        Err(e) if !refused(&e) && !b.existed => Some(format!("{name} could not be reached to check it ({e})")),
+        Err(e) => {
+            put_back(m, account, b);
+            return Err(e);
+        }
+    };
+    let who = identify(m, account);
+    if let Some(who) = who.as_deref() {
+        let sa = effective_accounts(&read_accounts(), m, &super::connect_vault::names());
+        // A first connect with the plain names reads as an unnamed `main`:
+        // harmless, it has no identity to disagree with.
+        if let Err(e) = check_identity(&sa, account, name, who) {
+            put_back(m, account, b);
+            return Err(e);
+        }
+    }
+    note_account(m, account, label)?;
+    if let Some(who) = who {
+        set_identity(m, account, who);
+    }
+    Ok(unchecked)
 }
 
 fn now_unix() -> i64 {
@@ -605,18 +834,10 @@ pub fn begin(
             return oauth_begin(app, service, &m, &target, label);
         }
         let handle = new_handle();
-        pendings().lock().unwrap_or_else(|e| e.into_inner()).insert(
-            handle.clone(),
-            Pending {
-                service: service.to_string(),
-                state: "need_app".into(),
-                error: None,
-                account: target.clone(),
-                label: label.clone(),
-                oauth_state: None,
-                verifier: None,
-                redirect_uri: None,
-            },
+        add_flow(
+            &mut pendings().lock().unwrap_or_else(|e| e.into_inner()),
+            &handle,
+            Pending::new(service, "need_app", &target, label.clone()),
         );
         let redirect = crate::bridge::origin(app)
             .map(|o| format!("{o}/connect/callback"))
@@ -638,18 +859,10 @@ pub fn begin(
         return Ok(handle);
     }
     let handle = new_handle();
-    pendings().lock().unwrap_or_else(|e| e.into_inner()).insert(
-        handle.clone(),
-        Pending {
-            service: service.to_string(),
-            state: "pending".into(),
-            error: None,
-            account: target.clone(),
-            label,
-            oauth_state: None,
-            verifier: None,
-            redirect_uri: None,
-        },
+    add_flow(
+        &mut pendings().lock().unwrap_or_else(|e| e.into_inner()),
+        &handle,
+        Pending::new(service, "pending", &target, label),
     );
     let mut ev = json!({
         "handle": handle,
@@ -732,17 +945,14 @@ fn oauth_begin(
 
     let handle = new_handle();
     let account_label = label.clone().unwrap_or_else(|| flow_account_label(m, account));
-    pendings().lock().unwrap_or_else(|e| e.into_inner()).insert(
-        handle.clone(),
+    add_flow(
+        &mut pendings().lock().unwrap_or_else(|e| e.into_inner()),
+        &handle,
         Pending {
-            service: service.to_string(),
-            state: "pending".into(),
-            error: None,
-            account: account.to_string(),
-            label,
             oauth_state: Some(oauth_state),
             verifier: Some(verifier),
             redirect_uri: Some(redirect_uri),
+            ..Pending::new(service, "pending", account, label)
         },
     );
     let _ = app.emit(
@@ -774,12 +984,11 @@ pub fn oauth_callback(app: &AppHandle, raw_url: &str) -> String {
     // Find the pending flow by state (which is also the capability that let
     // this unauthenticated request through).
     let state = get("state").unwrap_or_default();
-    let entry = {
-        let map = pendings().lock().unwrap_or_else(|e| e.into_inner());
-        map.iter()
-            .find(|(_, p)| p.oauth_state.as_deref() == Some(state.as_str()) && !state.is_empty())
-            .map(|(h, p)| (h.clone(), p.clone()))
-    };
+    let entry = take_callback(
+        &mut pendings().lock().unwrap_or_else(|e| e.into_inner()),
+        &state,
+        std::time::Instant::now(),
+    );
     let Some((handle, pending)) = entry else {
         return callback_html(false, "This authorization link is unrecognized or expired. Start the connect again from Even.");
     };
@@ -807,24 +1016,33 @@ pub fn oauth_callback(app: &AppHandle, raw_url: &str) -> String {
     };
     let redirect_uri = pending.redirect_uri.clone().unwrap_or_default();
     let verifier = pending.verifier.clone().unwrap_or_default();
-    match crate::integrations::connect_oauth::exchange(
+    let m = match manifest(&pending.service) {
+        Ok(m) => m,
+        Err(e) => {
+            finish(false, Some(e));
+            return callback_html(false, "Could not complete the connection. Return to Even and try again.");
+        }
+    };
+    let b = before(&m, &pending.account);
+    let done = crate::integrations::connect_oauth::exchange(
         &pending.service,
         &pending.account,
         &code,
         &redirect_uri,
         &verifier,
-    ) {
-        Ok(()) => {
-            if let Ok(m) = manifest(&pending.service) {
-                let _ = note_account(&m, &pending.account, pending.label.as_deref());
-                identify_in_background(app, m, pending.account.clone());
-            }
+    )
+    // The provider just issued the token, so it works; what is left to check
+    // is whose it is.
+    .and_then(|()| settle(&m, &pending.account, &b, pending.label.as_deref(), false));
+    match done {
+        Ok(_) => {
+            let _ = app.emit("even-connect-changed", json!({}));
             finish(true, None);
             callback_html(true, "You are connected. Return to Even; you can close this tab.")
         }
         Err(e) => {
             finish(false, Some(e));
-            callback_html(false, "Could not complete the connection. Return to Even and try again.")
+            callback_html(false, "Could not complete the connection. Return to Even to see why.")
         }
     }
 }
@@ -873,7 +1091,17 @@ fn percent_decode(s: &str) -> String {
 }
 
 pub fn status(handle: &str) -> Value {
-    match pendings().lock().unwrap_or_else(|e| e.into_inner()).get(handle) {
+    let mut map = pendings().lock().unwrap_or_else(|e| e.into_inner());
+    expire(&mut map, std::time::Instant::now());
+    // A flow started again for the same account: what counts is the new one.
+    let mut p = map.get(handle);
+    for _ in 0..20 {
+        match p.and_then(|p| p.next.as_ref()).and_then(|n| map.get(n)) {
+            Some(n) => p = Some(n),
+            None => break,
+        }
+    }
+    match p {
         Some(p) => json!({ "ok": true, "state": p.state, "service": p.service, "account": p.account, "error": p.error }),
         None => json!({ "ok": true, "state": "unknown" }),
     }
@@ -897,28 +1125,36 @@ pub fn submit_key(
 ) -> Result<(), String> {
     let (service, account, flow_label) = {
         let mut map = pendings().lock().unwrap_or_else(|e| e.into_inner());
-        let p = map.get_mut(handle).ok_or("unknown or expired connect handle")?;
+        expire(&mut map, std::time::Instant::now());
+        let p = map.get_mut(handle).filter(|p| p.open()).ok_or("this sign-in is over; start it again")?;
         p.state = "verifying".into();
         (p.service.clone(), p.account.clone(), p.label.clone())
     };
-    let m = manifest(&service)?;
-    let values = collect_values(&m, key, secrets, connect_params)?;
-    store_parts(&m, &account, &values, username, base_url)?;
+    // A value that is missing or malformed: the flow stays open for another try.
+    let reopen = |e: String| {
+        if let Some(p) = pendings().lock().unwrap_or_else(|e| e.into_inner()).get_mut(handle) {
+            p.state = "pending".into();
+        }
+        e
+    };
+    let m = manifest(&service).map_err(reopen)?;
+    let values = collect_values(&m, key, secrets, connect_params).map_err(reopen)?;
+    let b = before(&m, &account);
+    store_parts(&m, &account, &values, username, base_url).map_err(|e| {
+        put_back(&m, &account, &b);
+        reopen(e)
+    })?;
     let label = label.map(String::from).or(flow_label);
-    note_account(&m, &account, label.as_deref())?;
     let app = app.clone();
     let handle = handle.to_string();
     // Verify off the main thread: it is a network round-trip.
     std::thread::spawn(move || {
-        let result = verify(&m, &account);
-        if result.is_ok() {
-            apply_identity(&m, &account);
-            let _ = app.emit("even-connect-changed", json!({}));
-        }
+        let result = settle(&m, &account, &b, label.as_deref(), true);
+        let _ = app.emit("even-connect-changed", json!({}));
         let mut map = pendings().lock().unwrap_or_else(|e| e.into_inner());
         if let Some(p) = map.get_mut(&handle) {
             match &result {
-                Ok(true) => {
+                Ok(None) => {
                     p.state = "verified".into();
                     p.error = None;
                     note_org_event(
@@ -928,9 +1164,9 @@ pub fn submit_key(
                         now_unix(),
                     );
                 }
-                Ok(false) => {
+                Ok(Some(why)) => {
                     p.state = "saved".into();
-                    p.error = None;
+                    p.error = (!why.is_empty()).then(|| why.clone());
                     note_org_event(
                         &format!("connect:{}:saved", p.service),
                         LedgerDecision::Allowed,
@@ -1075,9 +1311,8 @@ fn identity_from(v: &Value, path: &Value) -> Option<String> {
     })
 }
 
-/// Label the account from its identity unless the user named it.
-fn apply_identity(m: &Value, account: &str) {
-    let Some(label) = identify(m, account) else { return };
+/// Remember who the account is, and label it so unless the user named it.
+fn set_identity(m: &Value, account: &str, who: String) {
     let service = m["id"].as_str().unwrap_or_default().to_string();
     let _ = update_accounts(|f| {
         if let Some(a) = f
@@ -1086,20 +1321,10 @@ fn apply_identity(m: &Value, account: &str) {
             .and_then(|sa| sa.accounts.iter_mut().find(|a| a.id == account))
         {
             if !a.user_label {
-                a.label = label;
+                a.label = who.clone();
             }
+            a.identity = Some(who);
         }
-    });
-}
-
-fn identify_in_background(app: &AppHandle, m: Value, account: String) {
-    if !m["identity"].is_object() {
-        return;
-    }
-    let app = app.clone();
-    std::thread::spawn(move || {
-        apply_identity(&m, &account);
-        let _ = app.emit("even-connect-changed", json!({}));
     });
 }
 
@@ -1314,6 +1539,12 @@ pub fn connect_catalog() -> Vec<Value> {
     catalog()
 }
 
+/// The user closed the connect dialog without finishing.
+#[tauri::command]
+pub fn connect_cancel(app: AppHandle, handle: String) {
+    cancel(&app, &handle);
+}
+
 /// `add_account` connects another account of the service; `account`
 /// reconnects one (id or label); neither means the default account.
 #[tauri::command]
@@ -1420,13 +1651,15 @@ pub async fn connect_set_secret(
     let m = manifest(&service)?;
     let account = resolve_service_account(&service, account.as_deref())?;
     let values = collect_values(&m, key.as_deref(), secrets.as_ref(), connect_params.as_ref())?;
-    store_parts(&m, &account, &values, username.as_deref(), base_url.as_deref())?;
-    note_account(&m, &account, None)?;
-    // Async command: runs on the pool, so the blocking verify is fine here.
-    match verify(&m, &account) {
-        Ok(verified) => {
-            apply_identity(&m, &account);
-            let what = if verified { "verified" } else { "saved" };
+    let b = before(&m, &account);
+    if let Err(e) = store_parts(&m, &account, &values, username.as_deref(), base_url.as_deref()) {
+        put_back(&m, &account, &b);
+        return Err(e);
+    }
+    // Async command: runs on the pool, so the blocking check is fine here.
+    match settle(&m, &account, &b, None, true) {
+        Ok(unchecked) => {
+            let what = if unchecked.is_none() { "verified" } else { "saved" };
             note_org_event(&format!("connect:{service}:{what}"), LedgerDecision::Allowed, None, now_unix());
             Ok(())
         }
@@ -1555,6 +1788,76 @@ mod tests {
         assert_eq!(percent_decode("a+b%20c"), "a b c");
         assert_eq!(percent_decode("%E2%9C%93"), "\u{2713}"); // checkmark, multi-byte utf8
         assert_eq!(percent_decode("plain"), "plain");
+    }
+
+    fn acc(id: &str, label: &str, identity: Option<&str>) -> Account {
+        Account { id: id.into(), label: label.into(), identity: identity.map(String::from), ..Default::default() }
+    }
+
+    #[test]
+    fn a_cancelled_or_old_sign_in_cannot_land() {
+        let now = std::time::Instant::now();
+        let flow = |state: &str, acct: &str| Pending { oauth_state: Some(state.into()), ..Pending::new("gmail", "pending", acct, None) };
+        let mut f = Flows::new();
+        add_flow(&mut f, "h1", flow("s1", "main"));
+        add_flow(&mut f, "other", flow("sx", "a2"));
+        // Started again: only the new one counts, and the old handle says so.
+        add_flow(&mut f, "h2", flow("s2", "main"));
+        assert!(take_callback(&mut f, "s1", now).is_none());
+        assert_eq!(f["h1"].next.as_deref(), Some("h2"));
+        assert!(f["other"].open(), "another account's sign-in is not touched");
+        // Cancelled in the dialog, then finished in the old tab.
+        f.get_mut("other").unwrap().end("cancelled", "x");
+        assert!(take_callback(&mut f, "sx", now).is_none());
+        // It lands once.
+        assert_eq!(take_callback(&mut f, "s2", now).map(|t| t.0).as_deref(), Some("h2"));
+        assert!(take_callback(&mut f, "s2", now).is_none());
+        assert!(take_callback(&mut f, "", now).is_none());
+        // Left alone for too long.
+        add_flow(&mut f, "h3", flow("s3", "main"));
+        assert!(take_callback(&mut f, "s3", now + FLOW_TTL + Duration::from_secs(5)).is_none());
+        assert_eq!(f["h3"].state, "expired");
+    }
+
+    #[test]
+    fn a_reconnect_must_be_the_same_account() {
+        let sa = ServiceAccounts {
+            default: Some("main".into()),
+            accounts: vec![acc("main", "Work", Some("leo@work.com")), acc("a2", "me@home.com", None), acc("a3", "Account 3", None)],
+        };
+        assert!(check_identity(&sa, "main", "Gmail", "Leo@Work.com").is_ok());
+        let e = check_identity(&sa, "main", "Gmail", "me@home.com").unwrap_err();
+        assert!(e.contains("me@home.com") && e.contains("leo@work.com"), "{e}");
+        // A label that came from an identity counts as one; "Account 3" does not.
+        assert!(check_identity(&sa, "a2", "Gmail", "x@y.com").is_err());
+        assert!(check_identity(&sa, "a3", "Gmail", "x@y.com").is_ok());
+        // Adding "another account" while still signed in to the first.
+        assert!(check_identity(&sa, "a4", "Gmail", "leo@work.com").unwrap_err().contains("already connected"));
+        assert!(check_identity(&sa, "a4", "Gmail", "new@z.com").is_ok());
+    }
+
+    #[test]
+    fn only_a_refusal_counts_as_a_wrong_key() {
+        assert!(refused("HTTP 401: nope"));
+        assert!(!refused("HTTP 503: later"));
+        assert!(!refused("request failed: timed out"));
+    }
+
+    #[test]
+    fn an_approval_names_the_account_that_acts() {
+        let all = vec![json!({"id": "gmail", "name": "Gmail"}), json!({"id": "gmail_admin", "name": "Gmail Admin"})];
+        let mut f = AccountsFile::default();
+        f.services.insert(
+            "gmail".into(),
+            ServiceAccounts { default: Some("a2".into()), accounts: vec![acc("main", "Work", Some("leo@work.com")), acc("a2", "me@home.com", None)] },
+        );
+        let none = BTreeSet::new();
+        let say = |tool: &str, args: Value| acting_account_in(&all, &f, &none, tool, &args);
+        assert_eq!(say("connect_execute", json!({"tool": "gmail_send"})).as_deref(), Some("Gmail: me@home.com, the default account"));
+        assert_eq!(say("connect_execute", json!({"tool": "gmail_send", "account": "work"})).as_deref(), Some("Gmail: Work (leo@work.com)"));
+        assert_eq!(say("gmail_send", json!({"account": "zz"})).as_deref(), Some("Gmail: no account called \"zz\""));
+        assert_eq!(say("gmail_admin_list", json!({})).as_deref(), Some("Gmail Admin: not connected"));
+        assert_eq!(say("connect_search", json!({"query": "gmail"})), None);
     }
 
     #[test]

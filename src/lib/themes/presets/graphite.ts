@@ -13,6 +13,18 @@ export const graphite: Theme = {
   fonts: { sans: '"IBM Plex Sans", system-ui, sans-serif', mono: '"IBM Plex Mono", ui-monospace, monospace' },
   fontImport: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap",
   icons: { set: "carbon" },
+  // Carbon is flat on purpose: no gradients. The character is in the controls:
+  // square, tall buttons, bottom-ruled fields, a left bar on the selected row.
+  components: {
+    buttons: { shape: "sharp", border: "none", density: "roomy", motion: "none" },
+    inputs: { shape: "sharp", border: "underline" },
+    tabs: { selection: "underline" },
+    badges: { shape: "pill", style: "soft" },
+    cards: { border: "none", header: "plain" },
+    selection: { style: "left-bar" },
+    scrollbars: { style: "thin" },
+    focus: { style: "ring", color: "primary" },
+  },
   light: {
     background: "#ffffff", foreground: "#161616",
     card: "#f4f4f4", "card-foreground": "#161616",
@@ -22,7 +34,7 @@ export const graphite: Theme = {
     muted: "#f4f4f4", "muted-foreground": "#525252",
     accent: "#e8e8e8", "accent-foreground": "#161616",
     destructive: "#da1e28", "destructive-foreground": "#ffffff",
-    border: "#e0e0e0", input: "#f4f4f4", ring: "#0f62fe",
+    border: "#e0e0e0", input: "#e0e0e0", ring: "#0f62fe",
     success: "#24a148", "success-foreground": "#ffffff",
     warning: "#f1c21b", "warning-foreground": "#161616",
     info: "#0043ce", "info-foreground": "#ffffff",
@@ -40,7 +52,7 @@ export const graphite: Theme = {
     muted: "#262626", "muted-foreground": "#c6c6c6",
     accent: "#393939", "accent-foreground": "#f4f4f4",
     destructive: "#fa4d56", "destructive-foreground": "#161616",
-    border: "#393939", input: "#262626", ring: "#4589ff",
+    border: "#393939", input: "#393939", ring: "#4589ff",
     success: "#42be65", "success-foreground": "#161616",
     warning: "#f1c21b", "warning-foreground": "#161616",
     info: "#4589ff", "info-foreground": "#161616",

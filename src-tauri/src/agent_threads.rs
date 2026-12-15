@@ -130,6 +130,13 @@ fn thread_title(v: &serde_json::Value) -> (String, usize) {
     (if text.chars().count() > 60 { format!("{title}…") } else { title }, count)
 }
 
+/// When the thread was last talked in: its newest message's time. (The file's
+/// own time also moves when the thread is renamed or saved again.)
+fn last_message_ms(v: &serde_json::Value) -> Option<u64> {
+    let msgs = v.get("messages")?.as_array()?;
+    msgs.iter().filter_map(|m| m.get("ts").and_then(|t| t.as_u64())).max()
+}
+
 /// Every stored thread of one install, newest first.
 #[tauri::command]
 pub async fn agent_thread_list(install_id: String) -> Result<Vec<ThreadInfo>, String> {
@@ -159,11 +166,9 @@ fn list_in(dir: &PathBuf, install_id: &str) -> Result<Vec<ThreadInfo>, String> {
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
-        let (title, messages) = fs::read_to_string(entry.path())
-            .ok()
-            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-            .map(|v| thread_title(&v))
-            .unwrap_or_default();
+        let v = fs::read_to_string(entry.path()).ok().and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+        let updated_ms = v.as_ref().and_then(last_message_ms).unwrap_or(updated_ms);
+        let (title, messages) = v.map(|v| thread_title(&v)).unwrap_or_default();
         out.push(ThreadInfo { key: key.to_string(), title, updated_ms, messages });
     }
     out.sort_by(|a, b| b.updated_ms.cmp(&a.updated_ms));
@@ -188,6 +193,10 @@ fn prune_in(dir: &PathBuf, keep: &HashSet<String>) -> Result<usize, String> {
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let Some(id) = name.strip_suffix(".json") else { continue };
+        // The assistant is not an installed package, so no list of those names it.
+        if install_of(id) == crate::ea::INSTALL_ID {
+            continue;
+        }
         if !keep.contains(install_of(id)) && fs::remove_file(entry.path()).is_ok() {
             removed += 1;
         }
@@ -220,7 +229,7 @@ mod tests {
         let d = std::env::temp_dir().join(format!("even-threads-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
-        for f in ["keep.json", "keep--t2.json", "gone.json", "notes.txt"] {
+        for f in ["keep.json", "keep--t2.json", "gone.json", "notes.txt", "ea.json", "ea--t1.json"] {
             fs::write(d.join(f), "{}").unwrap();
         }
         let removed = prune_in(&d, &["keep".to_string()].into_iter().collect()).unwrap();
@@ -228,6 +237,7 @@ mod tests {
         assert!(d.join("keep.json").exists());
         assert!(d.join("keep--t2.json").exists(), "every thread of a kept install stays");
         assert!(!d.join("gone.json").exists());
+        assert!(d.join("ea.json").exists() && d.join("ea--t1.json").exists(), "the assistant's chats are never pruned");
         assert!(d.join("notes.txt").exists());
         let _ = fs::remove_dir_all(&d);
     }
@@ -245,5 +255,15 @@ mod tests {
         got.sort();
         assert_eq!(got, [("abc".into(), "first thread".into()), ("abc--t2".into(), "second thread".into())]);
         let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_thread_is_as_old_as_its_newest_message() {
+        let v = serde_json::json!({ "title": "Kept", "messages": [
+            { "role": "user", "ts": 1000 }, { "role": "assistant" }, { "role": "user", "ts": 5000 }, { "role": "assistant" }
+        ]});
+        assert_eq!(last_message_ms(&v), Some(5000));
+        assert_eq!(last_message_ms(&serde_json::json!({ "messages": [{ "role": "user" }] })), None);
+        assert_eq!(thread_title(&v).0, "Kept");
     }
 }

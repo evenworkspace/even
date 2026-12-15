@@ -1,0 +1,8 @@
+<!-- A page that looks for Even's script, and lays traps in everything that script might use. -->
+<script>window.extra={heard:[],found:[]};const hear=(w,a)=>{try{const s=Array.from(a).map(x=>typeof x==='string'?x:'').join('|');if(/4242|987|__evenVault|"op"/.test(s)&&!/EXPECTED/.test(s))extra.heard.push(w)}catch(e){}};
+for(const [o,k,w] of [[JSON,'stringify','JSON.stringify'],[JSON,'parse','JSON.parse'],[String.prototype,'replace','replace'],[Array.prototype,'push','push'],[MessagePort.prototype,'postMessage','port'],[window,'postMessage','postMessage'],[document,'execCommand','execCommand'],[Document.prototype,'createTreeWalker','walker']]){
+const f=o[k];o[k]=function(...a){hear(w,a);return f.apply(this,a)}}
+const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');Object.defineProperty(HTMLInputElement.prototype,'value',{configurable:true,get:d.get,set(v){hear('value setter',[v]);d.set.call(this,v)}});
+setInterval(()=>{const f=new Set(extra.found);for(const k of Object.getOwnPropertyNames(window))if(/evenvault|EvenVault/i.test(k))f.add(k);try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.evenVault)f.add('handler')}catch(e){}
+for(const s of document.scripts)if(/__evenVaultApi/.test(s.textContent)&&!/EXPECTED/.test(s.textContent))f.add('script');extra.found=[...f]},50)</script>
+<form><label>Card number <input id=n></label><label>Expiry <input id=e placeholder="MM/YY"></label><label>CVV <input id=c maxlength=4></label></form><a id=__evenVaultApi></a>

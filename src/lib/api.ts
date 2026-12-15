@@ -49,17 +49,23 @@ export interface DirHit {
   parent: string;
 }
 
+/** Somebody else (an agent, mostly) wrote the file since it was read. */
+export const CHANGED_ON_DISK = "changed-on-disk";
+
 export const api = {
   projects: () => invoke<Project[]>("projects"),
   sessions: (cwd: string) => invoke<SessionDto[]>("sessions", { cwd }),
   board: (cwd: string) => invoke<PostDto[]>("board", { cwd }),
   homeDir: () => invoke<string>("home_dir"),
   listDir: (path: string) => invoke<FsEntry[]>("list_dir", { path }),
+  createFolder: (parent: string, name: string) => invoke<string>("create_folder", { parent, name }),
   readTextFile: (path: string) => invoke<string>("read_text_file", { path }),
   // Read a binary file (e.g. an image) as standard base64, for a data: URL.
   readFileBase64: (path: string) => invoke<string>("read_file_base64", { path }),
-  writeTextFile: (path: string, content: string) =>
-    invoke<void>("write_text_file", { path, content }),
+  /** `base`: what the file held when the edit began. When it holds something
+   *  else now, nothing is written and this fails with CHANGED_ON_DISK. */
+  saveTextFile: (path: string, content: string, base: string | null) =>
+    invoke<void>("save_text_file", { path, content, base }),
   resumeCommand: (id: string) => invoke<ResumeCmd>("resume_command", { id }),
   // Deep folder search for the pin-a-folder finder. `extra` = known folders
   // (pins + recent projects) that are always considered.
@@ -80,7 +86,7 @@ export const api = {
     invoke<{ host: string | null; off: boolean }>("adblock_site_set", { url, enabled }),
   // Installed coding agents (id/label/present) — drives the inline-edit picker.
   agentsDetect: () =>
-    invoke<{ id: string; label: string; present: boolean }[]>("agents_detect"),
+    invoke<import("@/lib/agents").AgentInfo[]>("agents_detect"),
   // Cmd+K inline edit: a chosen agent rewrites the selected region; returns the
   // replacement text the editor applies to the range.
   agentInlineEdit: (a: {

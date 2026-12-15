@@ -20,7 +20,7 @@ export function shellQuote(p: string, isWin: boolean = IS_WIN): string {
 
 export function resolveDropTarget(
   el: Element | null,
-): { kind: "term"; id: string; container: Element } | { kind: "chat"; container: Element } | null {
+): { kind: "term"; id: string; container: Element } | { kind: "chat"; container: Element; target: string } | null {
   if (!el) return null;
   const pane = el.closest?.("[data-term-pane]");
   if (pane) {
@@ -28,7 +28,9 @@ export function resolveDropTarget(
     if (id) return { kind: "term", id, container: pane };
   }
   const chat = el.closest?.("[data-chat-drop]");
-  if (chat) return { kind: "chat", container: chat };
+  // The attribute's value names which chat it is ("assistant", or empty for
+  // an agent panel), so only that composer takes the files.
+  if (chat) return { kind: "chat", container: chat, target: chat.getAttribute("data-chat-drop") ?? "" };
   return null;
 }
 
@@ -83,7 +85,7 @@ export function installTermDrop(): void {
           const text = paths.map((p) => shellQuote(p)).join(" ") + " ";
           void invoke("pty_write", { id: target.id, data: text });
         } else {
-          window.dispatchEvent(new CustomEvent("even-chat-files", { detail: { paths } }));
+          window.dispatchEvent(new CustomEvent("even-chat-files", { detail: { paths, target: target.target } }));
         }
         break;
       }

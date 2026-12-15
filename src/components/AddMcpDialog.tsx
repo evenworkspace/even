@@ -1,14 +1,16 @@
+import { AgentLogo } from "@/components/AgentLogo";
 import { useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import type { AgentInfo } from "@/lib/agents";
 import { httpUrlError, type McpTransport } from "@/lib/mcpTransport";
+import { plainError } from "@/lib/plainError";
 
 const inputCls =
-  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary";
+  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none";
 const areaCls =
-  "min-h-[52px] rounded border border-border bg-background px-2 py-1.5 font-mono text-[12px] text-foreground outline-none focus:border-primary";
+  "min-h-[52px] rounded border border-border bg-background px-2 py-1.5 font-mono text-[12px] text-foreground outline-none";
 
 // Checkboxes for the agents detected on this machine; default all on.
 export function AgentChecks({
@@ -42,6 +44,7 @@ export function AgentChecks({
           }
         >
           <Icon icon={selected[a.id] ? Icons.check : Icons.dot} size={12} className={selected[a.id] ? "text-primary" : ""} />
+          <AgentLogo id={a.id} size={14} />
           {a.label}
         </button>
       ))}
@@ -90,6 +93,7 @@ export function AddMcpDialog({
   const [busy, setBusy] = useState(false);
 
   useOverlay(true);
+  useEscape(onClose);
 
   const urlErr = transport === "http" ? httpUrlError(url) : "";
   const ready =
@@ -130,7 +134,7 @@ export function AddMcpDialog({
       }
       onClose();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setBusy(false);
     }
   };
@@ -308,10 +312,11 @@ export function AddMcpDialog({
 
               {headers.some((h) => h.secret && h.value.trim()) && (
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  Even keeps secret header values in your OS keychain. Codex and opencode read
-                  theirs from an environment variable (shown on the server once added), so the
-                  token never reaches their config files. Claude Code has no such indirection, so
-                  its copy is written into <span className="font-mono">~/.claude.json</span>.
+                  Even keeps secret header values in your OS keychain. Most agents read
+                  theirs from an environment variable (shown on the server once added), so the token
+                  never reaches their config files. Claude Code can't, so its copy is written into{" "}
+                  <span className="font-mono">~/.claude.json</span>. Antigravity can't either, so Even
+                  won't add a server with a secret header to it.
                 </p>
               )}
             </>

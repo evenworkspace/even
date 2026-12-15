@@ -13,6 +13,9 @@
 #
 #   scripts/install-local-build.sh            install the local build
 #   scripts/install-local-build.sh --restore  put the backed-up Even back
+#   scripts/install-local-build.sh --release [vX]  install a published release
+#                                             (default: the latest), checksum
+#                                             and notarization checked
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,6 +42,27 @@ if [ "${1:-}" = "--restore" ]; then
   echo "Restored $(basename "$last")."
   open "$APP"
   exit 0
+fi
+
+if [ "${1:-}" = "--release" ]; then
+  # Install a published release (default: the latest). Needed when a local
+  # build like 0.0.36-local.8 sorts above the release (0.0.36-beta), so the
+  # updater thinks you are already current.
+  tag="${2:-$(curl -fsSL https://updates.even.dev/latest.json | /usr/bin/python3 -c 'import json,sys;print("v"+json.load(sys.stdin)["version"])')}"
+  base="https://github.com/leox255/even-releases/releases/download/$tag"
+  work="$(mktemp -d)"
+  trap 'hdiutil detach "$work/mnt" -quiet 2>/dev/null || true; rm -rf "$work"' EXIT
+  dmg="Even_${tag#v}_universal.dmg"
+  echo "Downloading $dmg ..."
+  curl -fL --progress-bar "$base/$dmg" -o "$work/$dmg"
+  curl -fsSL "$base/SHA256SUMS" -o "$work/SHA256SUMS"
+  want="$(awk -v f="$dmg" '{n=$2; sub(/^\*/,"",n)} n==f {print $1}' "$work/SHA256SUMS")"
+  got="$(shasum -a 256 "$work/$dmg" | awk '{print $1}')"
+  [ -n "$want" ] && [ "$want" = "$got" ] || { echo "Checksum mismatch for $dmg; not installing." >&2; exit 1; }
+  echo "Checksum OK."
+  hdiutil attach "$work/$dmg" -nobrowse -readonly -mountpoint "$work/mnt" -quiet
+  NEW="$work/mnt/Even.app"
+  spctl -a -t exec "$NEW" >/dev/null 2>&1 || { echo "Gatekeeper rejects the downloaded app; not installing." >&2; exit 1; }
 fi
 
 [ -d "$NEW" ] || { echo "No local build at $NEW. Build it first." >&2; exit 1; }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   listWorktrees,
@@ -10,6 +10,9 @@ import {
   pruneWorktrees,
   type WorktreeInfo,
 } from "@/lib/git";
+import { plainError } from "@/lib/plainError";
+import { AgentLogo } from "@/components/AgentLogo";
+import type { AgentRunDto } from "@/lib/agentRuns";
 
 // The worktree manager: lists every git worktree for the active repo and lets
 // you go back to one (Open → a new terminal pane in that worktree) or remove
@@ -19,18 +22,34 @@ import {
 export function WorktreeManager({
   cwd,
   onOpen,
+  runs,
+  onReplay,
+  onContinue,
+  onDiscard,
   onClose,
 }: {
   /** A path inside the repo whose worktrees we list (the active pane's cwd). */
   cwd: string;
   /** Open a worktree path in a fresh terminal pane (NOT flagged for deletion). */
   onOpen: (path: string) => void;
+  /** Agents Even started in copies of their own; the ones that ended show here. */
+  runs: AgentRunDto[];
+  onReplay: (run: AgentRunDto) => void;
+  onContinue: (runId: string) => void;
+  onDiscard: (runId: string) => Promise<void>;
   onClose: () => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const [list, setList] = useState<WorktreeInfo[] | null>(null);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState<WorktreeInfo | null>(null);
+
+  const [drop, setDrop] = useState<AgentRunDto | null>(null);
+  const paths = new Set(list?.map((w) => w.path));
+  const ended = runs
+    .filter((r) => r.status === "ended" && (r.cwd === cwd || r.repo_cwd === cwd || (r.worktree && paths.has(r.worktree))))
+    .sort((a, b) => b.started_at - a.started_at);
 
   const refresh = useCallback(() => {
     if (!cwd) {
@@ -45,7 +64,7 @@ export function WorktreeManager({
       })
       .catch((e) => {
         setList([]);
-        setError(String(e));
+        setError(plainError(e));
       });
   }, [cwd]);
   useEffect(refresh, [refresh]);
@@ -123,12 +142,12 @@ export function WorktreeManager({
                     {w.head}
                   </span>
                   {w.is_main && (
-                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
                       main
                     </span>
                   )}
                   {w.is_current && (
-                    <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-primary">
+                    <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-medium text-primary">
                       current
                     </span>
                   )}
@@ -149,6 +168,26 @@ export function WorktreeManager({
               </button>
             </div>
           ))}
+          {ended.length > 0 && <div className="px-3 pb-1 pt-4 text-[11px] text-muted-foreground">Finished helpers</div>}
+          {ended.map((r) => (
+            <div key={r.run_id} className="flex items-center gap-2 rounded-lg px-3 py-1.5 hover:bg-accent/60">
+              <AgentLogo id={r.agent_id} size={14} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12.5px] text-foreground" title={r.task}>{r.task || r.identity}</div>
+                {r.branch && <div className="truncate font-mono text-[10.5px] text-muted-foreground">{r.branch}</div>}
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => (onReplay(r), onClose())}>Replay</Button>
+              <Button variant="ghost" size="sm" onClick={() => (onContinue(r.run_id), onClose())}>Continue</Button>
+              <button
+                title="Delete its work"
+                aria-label={`Delete the work of ${r.identity}`}
+                onClick={() => setDrop(r)}
+                className="shrink-0 rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-destructive"
+              >
+                <Icon icon={Icons.trash} size={14} />
+              </button>
+            </div>
+          ))}
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2.5">
@@ -161,6 +200,19 @@ export function WorktreeManager({
         </div>
       </div>
 
+      {drop && (
+        <ConfirmDialog
+          title="Delete this helper's work"
+          message={
+            drop.worktree
+              ? `This deletes its copy of the project and its branch${drop.branch ? ` ${drop.branch}` : ""}. Anything not merged is lost.`
+              : "This removes it from the list, with its recording. The files it changed stay."
+          }
+          confirmLabel="Delete"
+          onConfirm={() => void onDiscard(drop.run_id).then(refresh, (e) => setError(plainError(e)))}
+          onClose={() => setDrop(null)}
+        />
+      )}
       {confirm && (
         <ConfirmDialog
           title="Delete worktree"

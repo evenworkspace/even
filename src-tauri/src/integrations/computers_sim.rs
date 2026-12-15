@@ -9,7 +9,7 @@
 //! here on `ComputerConfig.kind`.
 
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -91,14 +91,28 @@ pub fn ios_status() -> Value {
     let Some(x) = xcrun() else {
         return json!({ "available": false, "reason": "iOS Simulator needs a Mac with Xcode." });
     };
-    let runtimes = ios_runtimes(&x);
+    // Asked every few seconds while the Computers list is open; which iOS
+    // versions are installed changes only in Xcode.
+    static SEEN: Mutex<Option<(Instant, Vec<String>)>> = Mutex::new(None);
+    let runtimes = {
+        let mut g = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+        match g.as_ref().filter(|(t, _)| t.elapsed() < Duration::from_secs(60)) {
+            Some((_, names)) => names.clone(),
+            None => {
+                let names: Vec<String> = ios_runtimes(&x).into_iter().map(|r| r.0).collect();
+                // "None yet" is asked again at once, so a new install shows up.
+                *g = (!names.is_empty()).then(|| (Instant::now(), names.clone()));
+                names
+            }
+        }
+    };
     if runtimes.is_empty() {
         return json!({ "available": false, "reason": "No iOS Simulator runtime installed. Install one in Xcode > Settings > Components." });
     }
     let has_idb = idb().is_some() && crate::agents::resolve_bin("idb_companion").is_some();
     json!({
         "available": true,
-        "runtimes": runtimes.iter().map(|r| r.0.clone()).collect::<Vec<_>>(),
+        "runtimes": runtimes,
         "idb": has_idb,
         "reason": if has_idb { "" } else { "Install idb for taps and typing: brew install facebook/fb/idb-companion && pip3 install fb-idb" },
     })
@@ -164,16 +178,48 @@ pub fn ios_create(name: &str, runtime: Option<&str>) -> Result<(String, String),
 }
 
 pub fn ios_booted(udid: &str) -> bool {
-    let Some(x) = xcrun() else { return false };
+    booted_udids().contains(udid)
+}
+
+/// The simulators that are on, from one `simctl` call.
+fn booted_udids() -> HashSet<String> {
+    let Some(x) = xcrun() else { return HashSet::new() };
     run(&x, &["simctl", "list", "devices", "-j"])
         .ok()
         .and_then(|o| serde_json::from_str::<Value>(&o).ok())
-        .map(|v| {
-            v["devices"].as_object().into_iter().flatten().any(|(_, list)| {
-                list.as_array().into_iter().flatten().any(|d| d["udid"] == udid && d["state"] == "Booted")
-            })
-        })
-        .unwrap_or(false)
+        .map(|v| booted_in(&v))
+        .unwrap_or_default()
+}
+
+fn booted_in(v: &Value) -> HashSet<String> {
+    v["devices"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .flat_map(|(_, list)| list.as_array().into_iter().flatten())
+        .filter(|d| d["state"] == "Booted")
+        .filter_map(|d| d["udid"].as_str().map(String::from))
+        .collect()
+}
+
+/// How long one answer serves the polled computer list. Shorter than its 4 s
+/// poll, so each poll asks once, however many iOS computers there are.
+const BOOTED_FRESH: Duration = Duration::from_secs(2);
+static BOOTED: Mutex<Option<(Instant, HashSet<String>)>> = Mutex::new(None);
+
+/// `ios_booted` for the polled list. Anything that acts on the answer uses
+/// `ios_booted`, which always asks.
+pub fn ios_booted_polled(udid: &str) -> bool {
+    let mut g = BOOTED.lock().unwrap_or_else(|e| e.into_inner());
+    if !g.as_ref().is_some_and(|(t, _)| t.elapsed() < BOOTED_FRESH) {
+        *g = Some((Instant::now(), booted_udids()));
+    }
+    g.as_ref().is_some_and(|(_, on)| on.contains(udid))
+}
+
+/// A simulator was started or stopped: the next poll asks again.
+fn forget_booted() {
+    *BOOTED.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 pub fn ios_boot(udid: &str) -> Result<(), String> {
@@ -183,6 +229,7 @@ pub fn ios_boot(udid: &str) -> Result<(), String> {
     }
     // Wait until SpringBoard is up so the first screenshot is not black.
     let _ = run(&x, &["simctl", "bootstatus", udid, "-b"]);
+    forget_booted();
     // A companion left over from the previous boot cannot send input.
     reset_companion(udid);
     // Warm up input in the background: the simulator's HID service starts
@@ -203,6 +250,7 @@ pub fn ios_shutdown(udid: &str) -> Result<(), String> {
     if ios_booted(udid) {
         run(&x, &["simctl", "shutdown", udid])?;
     }
+    forget_booted();
     reset_companion(udid);
     Ok(())
 }
@@ -279,6 +327,12 @@ pub fn ios_rotate(udid: &str, o: &str) -> Result<(), String> {
     }
 }
 
+/// The last line of what a tool said is the reason; the first is its log prefix.
+fn tree_not_ready(said: &str) -> String {
+    let why = said.lines().map(str::trim).filter(|l| !l.is_empty()).next_back().unwrap_or("no answer");
+    format!("The phone cannot list what is on its screen yet ({why}). Try again in a few seconds, or use a screenshot")
+}
+
 pub fn ios_ui_tree(udid: &str) -> Result<Value, String> {
     let i = idb().ok_or("idb is not installed (brew install facebook/fb/idb-companion && pip3 install fb-idb)")?;
     // Right after boot the accessibility service reports "no frontmost
@@ -295,11 +349,16 @@ pub fn ios_ui_tree(udid: &str) -> Result<Value, String> {
             },
             Err(e) => last = e,
         }
+        // A helper left from before the last boot fails every time: start anew, once.
+        if attempt == 0 && (stale_companion(&last) || last.contains("Exception thrown in main")) {
+            reset_companion(udid);
+            continue;
+        }
         if !(last.contains("frontmost") || last.contains("accessibility service") || last.contains("Expecting")) {
             break;
         }
     }
-    Err(format!("iOS accessibility tree unavailable: {}", last.lines().next().unwrap_or("")))
+    Err(tree_not_ready(&last))
 }
 
 /// Add `center: {x, y}` (points) to every element, ready for
@@ -468,9 +527,6 @@ pub fn ios_input(udid: &str, spec: &super::computers::InputSpec, px_size: (u32, 
 
 /// Run a command on the Mac with $UDID set to this simulator (e.g.
 /// `xcrun simctl install $UDID App.app`, `xcrun simctl openurl $UDID https://…`).
-pub fn ios_exec(udid: &str, cmd: &str, timeout_secs: u64) -> Result<super::computers::ExecResult, String> {
-    super::computers::run_local(cmd, timeout_secs, &[("UDID", udid), ("SIMULATOR_UDID", udid)])
-}
 
 // ---------- MJPEG stream for the pane ----------
 
@@ -956,14 +1012,26 @@ pub fn android_stream_url(serial: &str) -> Result<String, String> {
 }
 
 pub fn android_ui_tree(serial: &str) -> Result<String, String> {
-    adb(serial, &["shell", "uiautomator", "dump", "/sdcard/even-ui.xml"])?;
-    adb(serial, &["exec-out", "cat", "/sdcard/even-ui.xml"])
+    // Busy after a boot, it writes no file and still says it went well. The old
+    // file goes first, or the answer would be an earlier screen.
+    let mut last = String::new();
+    for attempt in 0..4 {
+        if attempt > 0 {
+            std::thread::sleep(Duration::from_millis(2000));
+        }
+        let script = "f=/sdcard/even-ui.xml; rm -f $f 2>/dev/null; m=$(uiautomator dump $f 2>&1); cat $f 2>/dev/null || echo \"$m\"";
+        last = adb(serial, &["exec-out", script])?;
+        if last.trim_start().starts_with('<') {
+            return Ok(last);
+        }
+    }
+    Err(tree_not_ready(&last))
 }
 
-pub fn android_exec(serial: &str, cmd: &str, timeout_secs: u64) -> Result<super::computers::ExecResult, String> {
+pub fn android_command(serial: &str, cmd: &str) -> Result<std::process::Command, String> {
     let a = adb_bin().ok_or("adb not found")?;
     let full = format!("{} -s {serial} shell {}", shell_quote_host(&a.to_string_lossy()), shell_quote_host(cmd));
-    super::computers::run_local(&full, timeout_secs, &[("ANDROID_SERIAL", serial)])
+    Ok(super::computers::local_command(&full, &[("ANDROID_SERIAL", serial)]))
 }
 
 fn shell_quote_host(s: &str) -> String {
@@ -973,6 +1041,17 @@ fn shell_quote_host(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_simctl_answer_covers_every_simulator() {
+        let v = json!({ "devices": {
+            "iOS-18": [{ "udid": "a", "state": "Booted" }, { "udid": "b", "state": "Shutdown" }],
+            "iOS-26": [{ "udid": "c", "state": "Booted" }],
+        }});
+        let on = booted_in(&v);
+        assert!(on.contains("a") && on.contains("c") && !on.contains("b"), "{on:?}");
+        assert!(booted_in(&Value::Null).is_empty());
+    }
 
     #[test]
     fn jpeg_split() {

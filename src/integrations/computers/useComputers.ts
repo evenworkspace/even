@@ -47,7 +47,8 @@ export type Computer = {
   provisioned: boolean;
   running: boolean;
   kind?: string;
-  phase: "preparing" | "failed" | "stopped" | "booting" | "provisioning" | "ready";
+  // "paused": running, but asleep or stopped on an error; `step` says which.
+  phase: "preparing" | "failed" | "stopped" | "booting" | "provisioning" | "ready" | "paused";
   step?: string | null;
   ssh_port?: number | null;
   disk_used_mb: number;
@@ -143,6 +144,8 @@ function publish(next: Partial<Snapshot>) {
 }
 
 function tick() {
+  // Nobody is looking: the next tick after they come back catches up.
+  if (document.hidden) return;
   computersStatus()
     .then((status) => publish({ status }))
     .catch(() => {});

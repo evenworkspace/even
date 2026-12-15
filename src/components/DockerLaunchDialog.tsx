@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { openInEvenBrowser } from "@/lib/openInBrowser";
 import { MinimizedPill } from "@/components/MinimizedPill";
 import { templateLogo, monogram } from "@/integrations/docker/logo";
 import { IntegrationLogo } from "@/integrations/logos";
-import { requestAgentLaunch } from "@/lib/agentLaunchBus";
+import { giveTask } from "@/lib/starts";
 import {
   dockerTemplates,
   dockerRefreshCatalog,
@@ -15,9 +15,10 @@ import {
   type Template,
   type Container,
 } from "@/integrations/docker/useDocker";
+import { plainError } from "@/lib/plainError";
 
 // Service logo (dashboard-icons / selfh.st), falling back to a generic glyph.
-function TemplateLogo({ id, name, size = 22 }: { id: string; name?: string; size?: number }) {
+function TemplateLogo({ id, name, logo, size = 22 }: { id: string; name?: string; logo?: string; size?: number }) {
   const [err, setErr] = useState(false);
   if (err) {
     const m = monogram(id, name);
@@ -42,7 +43,7 @@ function TemplateLogo({ id, name, size = 22 }: { id: string; name?: string; size
   }
   return (
     <img
-      src={templateLogo(id)}
+      src={logo || templateLogo(id)}
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
@@ -56,7 +57,7 @@ function TemplateLogo({ id, name, size = 22 }: { id: string; name?: string; size
 function DetailRow({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex gap-3">
-      <span className="w-16 shrink-0 font-mono text-[10px] uppercase tracking-wide text-muted-foreground/70">{k}</span>
+      <span className="w-16 shrink-0 font-mono text-[11px] text-muted-foreground/70">{k}</span>
       <span className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[11px] text-foreground/80">{v}</span>
     </div>
   );
@@ -88,12 +89,12 @@ export function DockerLaunchDialog({
     containers.find((c) => c.template === t.id || c.name === `even-${t.id}`);
 
   // Describe any service → hand a docker task to a headless agent (it has the
-  // even_docker_* tools). Opens the Launch-agent dialog prefilled, so picking the
-  // agent + launching is the user's confirm step.
+  // even_docker_* tools). Opens the + menu with the task, so picking the
+  // agent is the user's confirm step.
   const findAndLaunch = () => {
     const d = desc.trim();
     if (!d) return;
-    requestAgentLaunch(
+    giveTask(
       `Find and launch a self-hosted Docker service for: "${d}".\n\n` +
         `1. Run even_docker_status, if the daemon isn't running, tell me to start Docker, then stop.\n` +
         `2. Check even_docker_templates for an existing match; if there is one, use even_docker_launch.\n` +
@@ -109,6 +110,7 @@ export function DockerLaunchDialog({
   // Hide the native browser webview while the modal is up; when minimized,
   // release it so the user can read the page. State survives either way.
   useOverlay(!minimized);
+  useEscape(() => (detail ? setDetail(null) : onClose()), !minimized);
   useEffect(() => {
     dockerTemplates().then(setTemplates).catch(() => {}); // cached, instant
     void reloadContainers(); // to mark already-launched services
@@ -150,7 +152,7 @@ export function DockerLaunchDialog({
       void reloadContainers();
       setDone(t);
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setBusy(null);
     }
@@ -164,7 +166,7 @@ export function DockerLaunchDialog({
       void reloadContainers();
       setDone(t);
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setBusy(null);
     }
@@ -254,7 +256,7 @@ export function DockerLaunchDialog({
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               placeholder="Search services… e.g. analytics, postgres, redis"
-              className="mb-3 h-8 w-full rounded border border-border bg-background px-2 text-[12px] text-foreground outline-none focus:border-primary"
+              className="mb-3 h-8 w-full rounded border border-border bg-background px-2 text-[12px] text-foreground outline-none"
             />
 
             {err && (
@@ -269,7 +271,7 @@ export function DockerLaunchDialog({
             )}
             {groups.map(([cat, list]) => (
               <div key={cat} className="mb-3">
-                <div className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="mb-1 px-1 text-[11px] font-semibold text-muted-foreground">
                   {cat}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -285,7 +287,7 @@ export function DockerLaunchDialog({
                         className="flex min-w-0 flex-1 items-center gap-2 text-left"
                       >
                         <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-white/5">
-                          <TemplateLogo id={t.id} name={t.name} size={22} />
+                          <TemplateLogo id={t.id} name={t.name} logo={t.logo} size={22} />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[12px] font-medium text-foreground/90">{t.name}</span>
@@ -371,7 +373,7 @@ export function DockerLaunchDialog({
         >
           <div className="flex items-start gap-3 border-b border-border p-4">
             <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-white/5">
-              <TemplateLogo id={detail.id} name={detail.name} size={30} />
+              <TemplateLogo id={detail.id} name={detail.name} logo={detail.logo} size={30} />
             </span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-foreground">{detail.name}</div>

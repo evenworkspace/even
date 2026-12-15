@@ -14,6 +14,8 @@ import { Icon, Icons } from "@/components/icons";
 import { useOverlay } from "@/lib/overlay";
 import { currentThemePalette, qrUrlWithTheme } from "@/lib/pagerTheme";
 import {
+  pagerAllowPayments,
+  pagerApprovers,
   pagerPairBegin,
   pagerPairCancel,
   pagerPairPoll,
@@ -31,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { plainError } from "@/lib/plainError";
 
 // Phone approvals (Agent Pager): pair a phone by QR, list paired phones,
 // send a test notification, unpair. The QR carries a one-time pair code and
@@ -49,12 +52,14 @@ export function PagerDialog({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [approvers, setApprovers] = useState<string[] | null>(null);
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const pairingRef = useRef<PairBegin | null>(null);
   useOverlay(open);
 
   const refresh = useCallback(() => {
     pagerStatus().then(setStatus).catch(() => {});
+    pagerApprovers().then(setApprovers).catch(() => setApprovers(null));
   }, []);
 
   const stopPairing = useCallback((cancelRemote: boolean) => {
@@ -112,11 +117,11 @@ export function PagerDialog({
           }
         } catch (e) {
           stopPairing(false);
-          setError(typeof e === "string" ? e : String(e));
+          setError(plainError(e));
         }
       }, 2000);
     } catch (e) {
-      setError(typeof e === "string" ? e : String(e));
+      setError(plainError(e));
     } finally {
       setBusy(false);
     }
@@ -129,7 +134,7 @@ export function PagerDialog({
       await pagerUnpair(pairingId);
       refresh();
     } catch (e) {
-      setError(typeof e === "string" ? e : String(e));
+      setError(plainError(e));
     }
   };
 
@@ -145,7 +150,7 @@ export function PagerDialog({
           : `Test notification sent to ${delivered} phones.`
       );
     } catch (e) {
-      setError(typeof e === "string" ? e : String(e));
+      setError(plainError(e));
     } finally {
       setBusy(false);
     }
@@ -173,7 +178,7 @@ export function PagerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" data-even-private="pairing">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Smartphone size={17} className="text-primary" />
@@ -222,7 +227,7 @@ export function PagerDialog({
                           <SelectTrigger className="h-7 w-[130px] text-[11px]">
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent data-even-private="pairing">
                             <SelectItem value="approvals">Approvals only</SelectItem>
                             <SelectItem value="full">Full control</SelectItem>
                           </SelectContent>
@@ -230,6 +235,25 @@ export function PagerDialog({
                         <p className="text-[11px] leading-relaxed text-muted-foreground">
                           Full control lets this phone send prompts, watch output, and stop agents.
                         </p>
+                        {approvers && !approvers.includes(p.pairing_id) && (
+                          <div className="flex items-center gap-2">
+                            <p className="text-[11px] leading-relaxed text-muted-foreground">
+                              This phone cannot approve payments or saved details yet.
+                            </p>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="ml-auto h-7 text-[11px]"
+                              onClick={() =>
+                                void pagerAllowPayments(p.pairing_id)
+                                  .then(refresh)
+                                  .catch((e) => setError(plainError(e)))
+                              }
+                            >
+                              Allow
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );

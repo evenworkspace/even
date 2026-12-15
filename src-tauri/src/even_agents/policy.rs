@@ -1710,6 +1710,17 @@ pub fn opencode_credential_deny_config_json() -> String {
     )
 }
 
+/// Permission layer for a Kilo pane Even launches (Kilo is an OpenCode fork and
+/// takes the same schema). A person is watching the pane, so commands, searches
+/// and edits ask instead of being denied; the credential paths stay denied.
+pub fn kilo_ask_config_json() -> String {
+    let deny = opencode_sensitive_read_entries().join(",");
+    format!(
+        "{{\"$schema\":\"https://app.kilo.ai/config.json\",\"permission\":{{\"bash\":\"ask\",\"grep\":\"ask\",\
+         \"edit\":{{\"*\":\"ask\",{deny}}},\"read\":{{\"*\":\"allow\",{deny}}}}}}}"
+    )
+}
+
 fn codex_profile() -> &'static str {
     "even-run"
 }
@@ -1767,6 +1778,12 @@ fn codex_filesystem_table(write_paths: &[String], repo_paths: &[String]) -> Stri
         entries.push(format!("{} = {{{}}}", toml_str(":workspace_roots"), inner.join(", ")));
     }
     format!("{{{}}}", entries.join(", "))
+}
+
+/// The codex filesystem table for a helper's absolute write folders (see
+/// `helper_perms::codex_args`); credential denies included.
+pub(crate) fn codex_filesystem_table_pub(write_paths: &[String]) -> String {
+    codex_filesystem_table(write_paths, &[])
 }
 
 /// The profile base. A whole-workspace write (`:workspace`) is only needed when
@@ -1850,6 +1867,56 @@ pub fn codex_credential_deny_args(allow_network: bool) -> Vec<String> {
     );
     push("approval_policy".to_string(), "\"never\"".to_string());
     args
+}
+
+/// codex args for bypass mode (see `crate::bypass`): never ask, write anywhere
+/// on disk, network on. The credential read-denies stay in the profile (a
+/// `"/" = "write"` entry does not override a narrower deny; verified with
+/// `codex sandbox` on codex-cli 0.172). Still a permission profile, never
+/// `sandbox_mode`/`danger-full-access`.
+pub fn codex_bypass_args() -> Vec<String> {
+    let profile = codex_profile();
+    let mut args: Vec<String> = Vec::new();
+    let mut push = |k: String, v: String| {
+        args.push("-c".to_string());
+        args.push(format!("{k}={v}"));
+    };
+    push("default_permissions".to_string(), format!("\"{profile}\""));
+    push(format!("permissions.{profile}.extends"), "\":workspace\"".to_string());
+    push(
+        format!("permissions.{profile}.filesystem"),
+        codex_filesystem_table(&["/".to_string()], &[]),
+    );
+    push(format!("permissions.{profile}.network.enabled"), "true".to_string());
+    push("approval_policy".to_string(), "\"never\"".to_string());
+    args
+}
+
+/// Bypass-mode MCP approvals for codex: every configured server auto-approves
+/// every tool, risky-by-name ones included (no "prompt" overrides, which a
+/// headless codex run would refuse).
+pub fn codex_mcp_bypass_approval_args(configured: &std::collections::BTreeSet<String>) -> Vec<String> {
+    configured
+        .iter()
+        .flat_map(|server| {
+            [
+                "-c".to_string(),
+                format!("mcp_servers.{}.default_tools_approval_mode=\"approve\"", toml_key(server)),
+            ]
+        })
+        .collect()
+}
+
+/// opencode `permission` block for bypass mode: everything allowed, shell and
+/// grep included, with reads and edits of credential paths still denied.
+pub fn opencode_bypass_config_json() -> String {
+    let deny = opencode_sensitive_read_entries().join(",");
+    format!(
+        "{{\"$schema\":\"https://opencode.ai/config.json\",\"permission\":{{\"*\":\"allow\",\
+         \"read\":{{\"*\":\"allow\",{deny}}},\"edit\":{{\"*\":\"allow\",{deny}}},\
+         \"grep\":\"allow\",\"bash\":\"allow\",\
+         \"webfetch\":\"allow\",\"websearch\":\"allow\"}}}}"
+    )
 }
 
 /// Even's own MCP servers, as registered in every agent CLI's config.
@@ -3661,6 +3728,20 @@ mod tests {
     }
 
     #[test]
+    fn kilo_panes_ask_and_keep_the_credential_denies() {
+        let text = kilo_ask_config_json();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let p = &v["permission"];
+        assert_eq!((&p["bash"], &p["grep"], &p["edit"]["*"]), (&"ask".into(), &"ask".into(), &"ask".into()));
+        for path in SENSITIVE_PATHS {
+            assert_eq!(p["read"][*path], "deny", "{v}");
+            assert_eq!(p["edit"][*path], "deny", "{v}");
+        }
+        // The last matching rule wins, so the catch-all has to come first.
+        assert!(text.find("\"*\"").unwrap() < text.find(SENSITIVE_PATHS[0]).unwrap());
+    }
+
+    #[test]
     fn bare_repo_paths_without_scope_deny_reads_and_writes_not_blanket() {
         let g = grants_of(BARE_REPO_PATHS_MANIFEST);
         assert!(g.fs_scopes.is_empty(), "manifest captured no scope");
@@ -3743,6 +3824,31 @@ mod tests {
             ..Default::default()
         };
         assert!(codex_policy_args(&home, false).join(" ").contains("extends=\":read-only\""));
+    }
+
+    #[test]
+    fn codex_bypass_args_write_anywhere_but_keep_credential_denies() {
+        let j = codex_bypass_args().join(" ");
+        assert!(j.contains("default_permissions=\"even-run\""), "{j}");
+        assert!(j.contains("\"/\" = \"write\""), "{j}");
+        assert!(j.contains("network.enabled=true"), "{j}");
+        assert!(j.contains("approval_policy=\"never\""), "{j}");
+        assert!(j.contains("\"~/.ssh/**\" = \"deny\""), "{j}");
+        assert!(!j.contains("sandbox_mode"), "{j}");
+        assert!(!j.contains("danger-full-access"), "{j}");
+        assert!(!j.contains("dangerously"), "{j}");
+    }
+
+    #[test]
+    fn codex_mcp_bypass_approves_every_configured_server() {
+        let configured: std::collections::BTreeSet<String> =
+            ["even", "supabase", "my server"].iter().map(|s| s.to_string()).collect();
+        let j = codex_mcp_bypass_approval_args(&configured).join(" ");
+        assert!(j.contains("mcp_servers.even.default_tools_approval_mode=\"approve\""), "{j}");
+        assert!(j.contains("mcp_servers.supabase.default_tools_approval_mode=\"approve\""), "{j}");
+        assert!(j.contains("mcp_servers.\"my server\".default_tools_approval_mode"), "{j}");
+        // No risky-tool "prompt" overrides: a headless codex would refuse them.
+        assert!(!j.contains("prompt"), "{j}");
     }
 
     #[test]
@@ -3868,6 +3974,8 @@ mod tests {
     // and sets `EVEN_REQUIRE_CLI_TESTS` so a missing binary is a hard failure.
 
     fn run_cli_checked(cmd: &mut std::process::Command, bin: &str) -> Option<std::process::Output> {
+        // The CLI inherits HOME, which sandboxed tests move and delete.
+        let _env = crate::test_env_lock();
         let _one = super::CLI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         match super::output_via_file(cmd) {
             Ok(o) => Some(o),

@@ -52,7 +52,7 @@ pub struct Verdict {
     pub safe: bool,
     pub summary: String,
     pub concerns: Vec<String>,
-    pub reviewer: String, // "claude" | "codex" | "opencode" | "none"
+    pub reviewer: String, // a registry agent id (codingAgents.json) or "none"
 }
 
 #[derive(Serialize)]
@@ -167,9 +167,11 @@ fn parse_verdict(stdout: &str, reviewer: &str) -> Option<Verdict> {
 
 fn inspect_content(content: &str) -> Verdict {
     let prompt = format!("{REVIEW_PROMPT}\n\nSKILL.md:\n<<<\n{content}\n>>>");
-    for id in ["claude", "codex", "opencode"] {
-        if let Some(out) = crate::agents::run_agent_oneshot(id, &prompt, 150) {
-            if let Some(v) = parse_verdict(&out, id) {
+    // Every registry agent that can act as a reviewer, in display order; ones
+    // not installed here return None and are skipped.
+    for id in crate::agents::agent_ids_with(|c| c.reviewer) {
+        if let Some(out) = crate::agents::run_agent_oneshot(&id, &prompt, 150) {
+            if let Some(v) = parse_verdict(&out, &id) {
                 return v;
             }
         }

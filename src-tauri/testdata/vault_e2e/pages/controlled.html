@@ -1,0 +1,4 @@
+<!-- A controlled input: the page keeps the value, writes it back formatted, and takes one new character at a time. -->
+<form><label>Card number <input id=n inputmode=numeric></label><label>Expiry date <input id=e placeholder="MM / YY"></label><label>CVC <input id=c></label></form>
+<script>function own(el,fmt,max){let state='';el.addEventListener('input',()=>{const d=el.value.replace(/\D/g,'');if(Math.abs(d.length-state.length)<=1&&d.length<=max)state=d;el.value=fmt(state)})}
+own(n,d=>d.replace(/(.{4})(?=.)/g,'$1 '),16);own(e,d=>d.length>2?d.slice(0,2)+' / '+d.slice(2):d,4);own(c,d=>d,4)</script>

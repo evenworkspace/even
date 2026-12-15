@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { Icon, Icons, type IconKind } from "@/components/icons";
+import { Icon, type IconKind } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { OPEN_NAV_GROUP } from "@/components/NavGroup";
 import { track } from "@/lib/telemetry";
+import { navColor, type NavColor } from "@/lib/themes/navColors";
 
 // Normalise a section name for matching ("To-do" → "todo", "MCPs" → "mcps").
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function CollapsibleSection({
   icon,
+  tint,
   iconNode,
   label,
   aliases,
+  tourKey,
   storeId,
   count,
   defaultOpen = false,
@@ -18,12 +22,17 @@ export function CollapsibleSection({
   children,
 }: {
   icon: IconKind;
+  /** The icon's own colour, fitted to the theme. Muted when unset. */
+  tint?: NavColor;
   /** Custom icon element (e.g. a brand logo); overrides `icon` when provided. */
   iconNode?: React.ReactNode;
   label: string;
   /** Extra names `focus_section` accepts for this section. A section the agent
    * tool documents under an older name keeps answering to it after a rename. */
   aliases?: string[];
+  /** The `section-<key>` guides point at; defaults to the label. Set it when a
+   * section is renamed, so guides written for the old name still find it. */
+  tourKey?: string;
   /** Key for the persisted expand/collapse state; defaults to `label`. Set it
    * when a section is renamed, so the user's choice survives the new label. */
   storeId?: string;
@@ -69,6 +78,7 @@ export function CollapsibleSection({
         (mine) => mine === want || mine.startsWith(want) || want.startsWith(mine)
       );
       if (!hit) return;
+      ref.current?.dispatchEvent(new CustomEvent(OPEN_NAV_GROUP, { bubbles: true }));
       setOpen(true);
       try {
         localStorage.setItem(storeKey, "1");
@@ -85,35 +95,41 @@ export function CollapsibleSection({
   }, [label, aliasKey, storeKey]);
 
   return (
-    <div ref={ref} data-tour-section className="border-b border-border/50">
+    <div ref={ref} data-tour-section>
       <div
-        data-tour={`section-${norm(label)}`}
-        className="group/sec flex items-center gap-1 px-1.5 py-1.5 hover:bg-accent/30"
+        data-tour={`section-${tourKey ?? norm(label)}`}
+        className="group/sec flex h-7 items-center rounded-md pr-1 transition-colors hover:bg-sidebar-accent/60"
       >
-        <button onClick={toggle} className="flex flex-1 items-center gap-1.5 text-left">
-          <Icon
-            icon={Icons.chevron}
-            size={12}
-            className={cn("text-muted-foreground transition-transform", open && "rotate-90")}
-          />
-          {iconNode ?? <Icon icon={icon} size={14} className="text-muted-foreground" />}
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {label}
+        <button
+          onClick={toggle}
+          aria-expanded={open}
+          className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md pl-2 pr-1 text-left"
+        >
+          <span
+            className="inline-flex w-4 shrink-0 justify-center text-muted-foreground"
+            style={tint ? { color: navColor(tint) } : undefined}
+          >
+            {iconNode ?? <Icon icon={icon} size={15} />}
           </span>
-          {count !== undefined && (
-            <span className="ml-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 text-muted-foreground">
+          <span className="min-w-0 truncate text-[13px] font-medium text-sidebar-foreground">{label}</span>
+          {/* Nothing to count reads as no number, not as a zero. */}
+          {!!count && (
+            <span
+              className={cn(
+                "ml-auto shrink-0 pl-2 text-[11px] tabular-nums text-muted-foreground",
+                action && "group-focus-within/sec:hidden group-hover/sec:hidden"
+              )}
+            >
               {count}
             </span>
           )}
         </button>
         {action && (
-          <div className="opacity-0 transition group-hover/sec:opacity-100">{action}</div>
+          <div className="hidden shrink-0 items-center group-focus-within/sec:flex group-hover/sec:flex">{action}</div>
         )}
       </div>
-      {/* Indent the list so item icons line up under the section icon (past the
-          chevron), with matching space on the right so row highlights are inset
-          equally on both sides. */}
-      {open && <div className="pb-2 px-3.5">{children}</div>}
+      {/* The list hangs from a hairline under the section's icon. */}
+      {open && <div className="mb-1.5 ml-4 mt-0.5 border-l border-sidebar-border pl-1.5">{children}</div>}
     </div>
   );
 }

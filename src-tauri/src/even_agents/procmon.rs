@@ -107,6 +107,12 @@ pub fn register(install_id: &str, agent: &str, pgid: u32, now_unix: i64) {
     });
 }
 
+/// Every process group registered for any install (procguard reaps the
+/// agent CLIs among them that a previous Even left behind).
+pub fn registered_pgids() -> Vec<u32> {
+    with_reg_read(|map| map.values().flatten().map(|g| g.pgid).collect())
+}
+
 /// One parsed `ps` row.
 struct PsRow {
     pid: u32,
@@ -198,6 +204,76 @@ pub fn kill_process(install_id: &str, pid: u32) -> Result<(), String> {
     Ok(())
 }
 
+/// How long a stopped CLI gets to leave by itself before it is made to.
+const STOP_GRACE: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// End process groups (a chat turn's CLI and what it started), without making
+/// the caller wait: asked first, and after a moment ended by force, with any
+/// tool still running under them. Only groups registered for this install.
+pub fn end_groups(install_id: &str, pgids: Vec<u32>) {
+    let own: Vec<u32> = with_reg_read(|map| {
+        let of = map.get(install_id);
+        pgids.into_iter().filter(|p| *p > 1 && of.is_some_and(|gs| gs.iter().any(|g| g.pgid == *p))).collect()
+    });
+    if !own.is_empty() {
+        std::thread::spawn(move || own.into_iter().for_each(end_now));
+    }
+}
+
+#[cfg(unix)]
+fn end_now(pgid: u32) {
+    let group = -(pgid as libc::pid_t);
+    // SAFETY: plain kill(2) on a group this app started.
+    if unsafe { libc::kill(group, libc::SIGTERM) } != 0 {
+        return; // already gone
+    }
+    let until = std::time::Instant::now() + STOP_GRACE;
+    while std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        // SAFETY: signal 0 only asks whether the group is still there.
+        if unsafe { libc::kill(group, 0) } != 0 {
+            return;
+        }
+    }
+    // A CLI runs its tools in groups of their own, which a signal to its own
+    // group never reaches. Work detached on purpose has another parent by now.
+    let tools = descendants(pgid);
+    // SAFETY: as above, and pids read a moment ago.
+    unsafe {
+        libc::kill(group, libc::SIGKILL);
+        for pid in tools {
+            libc::kill(pid as libc::pid_t, libc::SIGKILL);
+        }
+    }
+}
+
+/// Windows has no process groups: end the process and all it started.
+#[cfg(windows)]
+fn end_now(pid: u32) {
+    let _ = crate::proc::command("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).output();
+}
+
+/// Everything below a process in the process tree.
+#[cfg(unix)]
+fn descendants(root: u32) -> Vec<u32> {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    let mut found = vec![root];
+    let mut at = 0;
+    while at < found.len() {
+        let parent = found[at];
+        at += 1;
+        for (pid, p) in sys.processes() {
+            let pid = pid.as_u32();
+            if p.parent().is_some_and(|pp| pp.as_u32() == parent) && !found.contains(&pid) {
+                found.push(pid);
+            }
+        }
+    }
+    found.split_off(1)
+}
+
 /// List an install's live background/foreground processes (panel Processes
 /// section). Async so `ps` never runs on the main thread.
 #[tauri::command]
@@ -224,6 +300,47 @@ mod tests {
         assert!(!rows.is_empty(), "ps should list something");
         let me = std::process::id();
         assert!(rows.iter().any(|r| r.pid == me), "our own pid should be present");
+    }
+
+    /// A CLI that ignores the polite signal still ends, with the tool it runs
+    /// in a group of its own; a group that is not ours is left alone.
+    #[cfg(unix)]
+    #[test]
+    fn a_stop_ends_a_stubborn_cli_and_its_tool() {
+        use std::os::unix::process::CommandExt;
+        let stubborn = || {
+            std::process::Command::new("bash")
+                .args(["-mc", "trap '' TERM; sleep 60 & echo $!; wait; sleep 60"])
+                .stdout(std::process::Stdio::piped())
+                .process_group(0)
+                .spawn()
+                .unwrap()
+        };
+        let mut child = stubborn();
+        let mut tool = String::new();
+        std::io::BufRead::read_line(&mut std::io::BufReader::new(child.stdout.take().unwrap()), &mut tool).unwrap();
+        let tool: i32 = tool.trim().parse().unwrap();
+        // SAFETY: signal 0 asks, it does not signal.
+        let there = |pid: i32| unsafe { libc::kill(pid, 0) == 0 };
+
+        end_groups("stop-test", vec![child.id()]);
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert!(child.try_wait().unwrap().is_none(), "not registered: left alone");
+
+        // In memory only: the store file belongs to the person running the tests.
+        with_reg_read(|_| ());
+        let group = ProcGroup { pgid: child.id(), agent: "claude".into(), started_unix: 0 };
+        REG.lock().unwrap().as_mut().unwrap().insert("stop-test".into(), vec![group]);
+        let asked = std::time::Instant::now();
+        end_groups("stop-test", vec![child.id()]);
+        assert!(asked.elapsed() < std::time::Duration::from_millis(100), "the caller does not wait");
+        while child.try_wait().unwrap().is_none() {
+            assert!(asked.elapsed() < std::time::Duration::from_secs(10), "still running");
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(!there(tool), "its tool ended too");
+        REG.lock().unwrap().as_mut().unwrap().remove("stop-test");
     }
 
     #[test]

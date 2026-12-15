@@ -60,6 +60,8 @@ export type Template = {
   volumes?: string[];
   ui?: string;
   blurb?: string;
+  /** Logo URL published with the catalog entry (wins over the built-in map). */
+  logo?: string;
   desc?: string; // longer description (detail view)
   site?: string; // official project URL (detail view)
   repo?: string; // source repo URL (detail view)

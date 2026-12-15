@@ -3,6 +3,7 @@ import { even } from "./even";
 import { materia } from "./materia";
 import { graphite } from "./graphite";
 import { nocturne } from "./nocturne";
+import { neonCoast, evergreenChristmas } from "./ambient";
 import {
   tokyomidnight,
   polar,
@@ -58,4 +59,7 @@ export const PRESETS: Theme[] = [
   onyx,
   retrobox,
   solar,
+  // ambient: gradient surfaces, motion, ambient effect and component styling
+  neonCoast,
+  evergreenChristmas,
 ];

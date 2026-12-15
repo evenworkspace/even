@@ -179,7 +179,7 @@ export function Tour({ steps }: { steps: TourStep[] }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="text-[11px] font-medium text-muted-foreground">
             {i + 1} / {steps.length}
           </span>
           <button

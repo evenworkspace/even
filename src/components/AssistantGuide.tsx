@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { listen } from "@tauri-apps/api/event";
 import { IntegrationLogo } from "@/integrations/logos";
 import { useOverlay } from "@/lib/overlay";
+import { comboOf } from "@/lib/shortcuts";
 import { eaName, setMode, useEaConfig } from "@/lib/ea";
 import { dimStyle, measureSpot, ringStyle, spotBox, spotlightTarget } from "@/lib/spotlight";
 
@@ -17,21 +18,19 @@ type Rect = { top: number; left: number; width: number; height: number };
 const W = 340;
 const GAP = 16;
 
-// "section-subagents" -> the sidebar label it came from, so the section can be
+// "section-sessions" -> the sidebar label it came from, so the section can be
 // expanded and scrolled into view before the bubble measures it.
 const SECTION_LABELS: Record<string, string> = {
   "section-pinned": "Pinned",
   "section-files": "Files",
   "section-sessions": "Sessions",
-  "section-subagents": "Sub Agents",
-  "section-agents": "Agents",
+  "section-agents": "Even agents",
   "section-apps": "Apps",
   "section-todo": "To-do",
   "section-connect": "Connect",
   "section-stacks": "Stacks",
   "section-llms": "LLMs",
   "section-computers": "Computers",
-  "section-integrations": "Integrations",
   "section-skills": "Skills",
   "section-mcps": "MCPs",
 };
@@ -300,11 +299,11 @@ export function defaultGuide(name: string): GuideStep[] {
   return [
     { target: "mode-switch", title: "Two doors", body: `This switch moves between me and your workspace. I'm ${name}: ask me for anything and I'll use the workspace for you.` },
     { target: "terminal", title: "Terminals", body: "Shells and coding agents run here. I can open panes, run commands and launch agents in them." },
-    { target: "browser", title: "Browser", body: "A full browser with Spaces. Each Space keeps its own logins, so your companies never mix." },
-    { target: "section-agents", title: "Even Agents", body: "Specialists you can install. I hand them work and bring back the results." },
+    { target: "browser", title: "Browser", body: "Open it from Panels. It is a full browser with Spaces: each Space keeps its own logins, so your companies never mix." },
+    { target: "section-agents", title: "Even agents", body: "Specialists you can install. I hand them work and bring back the results." },
     { target: "section-computers", title: "Computers", body: "Real virtual machines: Ubuntu, Kali, Windows, Android. I can test software on them for you." },
     { target: "section-connect", title: "Connect", body: "Over a thousand services, from email to Stripe. Connect one and I can work in it." },
     { target: "section-todo", title: "To-do", body: "Your list for this folder. I keep it updated when we plan work together." },
-    { target: "mode-switch", title: "That's the tour", body: "Come back to me any time with this switch, or press Cmd 1." },
+    { target: "mode-switch", title: "That's the tour", body: `Come back to me any time with this switch, or press ${comboOf("toggle-assistant")}.` },
   ];
 }

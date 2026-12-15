@@ -1,4 +1,7 @@
+import { AgentLogo } from "@/components/AgentLogo";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { agentsWith, agentCan } from "@/lib/codingAgents";
+import type { AgentInfo } from "@/lib/agents";
 import Editor, { DiffEditor, type BeforeMount } from "@monaco-editor/react";
 import { setupLocalMonaco } from "@/lib/monacoSetup";
 
@@ -7,7 +10,7 @@ import { setupLocalMonaco } from "@/lib/monacoSetup";
 // back to the CDN if it somehow isn't (no regression). See monacoSetup.ts.
 void setupLocalMonaco();
 import { openPath } from "@tauri-apps/plugin-opener";
-import { api } from "@/lib/api";
+import { api, CHANGED_ON_DISK } from "@/lib/api";
 import { gitFileHead } from "@/lib/git";
 import { isDark, loadMode, onThemeChange } from "@/lib/theme";
 import { getActiveTheme, onThemeChange as onEngineThemeChange } from "@/lib/themes/engine";
@@ -17,15 +20,12 @@ import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/Markdown";
 import { cn } from "@/lib/utils";
 import { basename } from "@/lib/paths";
-import { requestAgentLaunch } from "@/lib/agentLaunchBus";
+import { giveTask } from "@/lib/starts";
+import { plainError } from "@/lib/plainError";
 
-type AgentInfo = { id: string; label: string; present: boolean };
 type AiStatus = "input" | "running" | "review" | "error";
-const AI_AGENTS: { id: string; label: string }[] = [
-  { id: "claude", label: "Claude Code" },
-  { id: "codex", label: "Codex" },
-  { id: "opencode", label: "OpenCode" },
-];
+// Agents with a headless inline-edit mode (registry `inline` capability).
+const AI_AGENTS: { id: string; label: string }[] = agentsWith("inline").map((a) => ({ id: a.id, label: a.label }));
 
 // Monaco mono stack. Ends with the bundled "Symbols Nerd Font Mono" so powerline
 // / git / devicon glyphs render even when the primary Nerd Font isn't installed
@@ -316,6 +316,8 @@ type SaveStatus = "idle" | "saving" | "saved" | "error";
 // `editable` turns the viewer into an editor (used for skill docs). `isDefault`
 // marks a built-in even skill: edits are gated behind a one-time warning so a
 // user doesn't silently fork a doc that an app update may overwrite.
+type OpenDoc = { path?: string; base: string; unsaved: string | null; writing: boolean };
+
 export function CodeView({
   path,
   editable = false,
@@ -340,6 +342,54 @@ export function CodeView({
   const [editing, setEditing] = useState(false);
   const [status, setStatus] = useState<SaveStatus>("idle");
   const saveTimer = useRef<number | undefined>(undefined);
+  // The open file: what it held when last read or written, and what the user
+  // typed since. An agent may write the same file at any moment, so a save
+  // names the text it started from and is refused when that is gone.
+  const doc = useRef<OpenDoc>({ path, base: "", unsaved: null, writing: false });
+  const [theirs, setTheirs] = useState(false);
+
+  const save = (d: OpenDoc = doc.current, force = false) => {
+    window.clearTimeout(saveTimer.current);
+    const text = d.unsaved;
+    // One write at a time: the next starts from what this one leaves.
+    if (text === null || !d.path || d.writing) return;
+    d.writing = true;
+    d.unsaved = null;
+    const shown = () => doc.current === d;
+    setStatus("saving");
+    api
+      .saveTextFile(d.path, text, force ? null : d.base)
+      .then(() => {
+        d.base = text;
+        d.writing = false;
+        if (shown()) setTheirs(false);
+        if (d.unsaved !== null) save(d);
+        else if (shown()) setStatus("saved");
+      })
+      .catch((e) => {
+        d.writing = false;
+        d.unsaved ??= text; // still only here
+        if (!shown()) return;
+        setTheirs(e === CHANGED_ON_DISK);
+        setStatus("error");
+      });
+  };
+  /** The user takes what is on disk; their own edits go. */
+  const loadTheirs = () => {
+    const d = doc.current;
+    if (!d.path) return;
+    api
+      .readTextFile(d.path)
+      .then((c) => {
+        if (doc.current !== d) return;
+        d.base = c;
+        d.unsaved = null;
+        setContent(c);
+        setTheirs(false);
+        setStatus("idle");
+      })
+      .catch((e) => doc.current === d && setError(plainError(e)));
+  };
   const [showDiff, setShowDiff] = useState(false);
   const [head, setHead] = useState("");
   useEffect(() => onThemeChange(setDark), []);
@@ -412,7 +462,7 @@ export function CodeView({
         // If the remembered agent isn't installed, fall back to one that is, so
         // inline edit works whichever agents (if any) are present on this machine.
         setAgentId((cur) => {
-          const present = list.filter((a) => a.present);
+          const present = list.filter((a) => a.present && agentCan(a.id, "inline"));
           return present.some((a) => a.id === cur) ? cur : present[0]?.id ?? cur;
         });
       })
@@ -449,7 +499,7 @@ export function CodeView({
       setAiResult(result);
       setAiStatus("review");
     } catch (e) {
-      setAiError(String(e));
+      setAiError(plainError(e));
       setAiStatus("error");
     }
   };
@@ -463,13 +513,8 @@ export function CodeView({
     model.pushEditOperations([], [{ range: aiRange.current, text: aiResult }], () => null);
     const next = model.getValue();
     setContent(next);
-    if (path) {
-      setStatus("saving");
-      api
-        .writeTextFile(path, next)
-        .then(() => setStatus("saved"))
-        .catch(() => setStatus("error"));
-    }
+    doc.current.unsaved = next;
+    save();
     closeAi();
   };
 
@@ -490,7 +535,7 @@ export function CodeView({
       `In \`${rel}\`, ${instr}\n\n` +
       `Focus on this selected region:\n\`\`\`${langFor(path)}\n${selection}\n\`\`\`\n\n` +
       `Make this change plus any necessary related edits across the codebase.`;
-    requestAgentLaunch(task);
+    giveTask(task);
     closeAi();
   };
 
@@ -511,6 +556,9 @@ export function CodeView({
       return;
     }
     let live = true;
+    const d: OpenDoc = { path, base: "", unsaved: null, writing: false };
+    doc.current = d;
+    setTheirs(false);
     setError("");
     setImgSrc("");
     setImgErr(false);
@@ -526,31 +574,47 @@ export function CodeView({
     } else {
       api
         .readTextFile(path)
-        .then((c) => live && setContent(c))
+        .then((c) => {
+          if (!live) return;
+          d.base = c;
+          setContent(c);
+        })
         .catch((e) => {
           if (!live) return;
-          setError(String(e));
+          setError(plainError(e));
           setContent("");
         });
     }
     return () => {
       live = false;
-      window.clearTimeout(saveTimer.current);
+      // What was typed in the last half second is saved, not dropped.
+      save(d);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, kind]);
 
-  // Live view: while viewing a text file (not editing), re-read it so an agent's
-  // edits appear in real time. Images / PDFs are not polled.
+  // Live view: re-read a text file so an agent's edits appear in real time.
+  // While the user edits too, as long as nothing of theirs is unsaved: then
+  // they go on from what the agent wrote. Images / PDFs are not polled.
   useEffect(() => {
-    if (!path || editing || kind === "image" || kind === "pdf") return;
+    if (!path || kind === "image" || kind === "pdf") return;
     const iv = window.setInterval(() => {
+      const d = doc.current;
+      const idle = () => doc.current === d && d.unsaved === null && !d.writing;
+      if (!idle()) return;
+      const base = d.base;
       api
         .readTextFile(path)
-        .then((c) => setContent((prev) => (c === prev ? prev : c)))
+        .then((c) => {
+          // Typed or saved while it was being read: that text is older.
+          if (!idle() || d.base !== base) return;
+          d.base = c;
+          setContent((prev) => (c === prev ? prev : c));
+        })
         .catch(() => {});
     }, 700);
     return () => window.clearInterval(iv);
-  }, [path, editing, kind]);
+  }, [path, kind]);
 
   // The HEAD version for the diff's "original" side (empty = new/untracked file).
   useEffect(() => {
@@ -570,15 +634,14 @@ export function CodeView({
   const onChange = (v: string | undefined) => {
     const next = v ?? "";
     setContent(next);
-    if (!editing || !path) return;
+    const d = doc.current;
+    // The editor was given the text on disk: nothing to save.
+    if (!editing || !path || (next === d.base && d.unsaved === null)) return;
+    d.unsaved = next;
+    if (theirs) return; // the user is asked first
     setStatus("saving");
     window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      api
-        .writeTextFile(path, next)
-        .then(() => setStatus("saved"))
-        .catch(() => setStatus("error"));
-    }, 500);
+    saveTimer.current = window.setTimeout(() => save(d), 500);
   };
 
   if (!path) {
@@ -665,6 +728,18 @@ export function CodeView({
         {!editing && <span className="text-foreground/40">live</span>}
         <span className="ml-auto">{statusText}</span>
       </div>
+      {theirs && (
+        <div role="alert" className="flex items-center gap-2 border-b border-border bg-warning/10 px-3 py-1.5 text-[11px] text-foreground/80">
+          <Icon icon={Icons.info} size={13} className="shrink-0 text-warning" />
+          <span className="flex-1">This file was changed by someone else while you were editing. Your edits are not saved.</span>
+          <Button variant="outline" size="sm" className="h-6 px-2 text-[11px]" onClick={loadTheirs}>
+            Load their version
+          </Button>
+          <Button size="sm" className="h-6 px-2 text-[11px]" onClick={() => save(doc.current, true)}>
+            Keep mine
+          </Button>
+        </div>
+      )}
       <div className="relative min-h-0 flex-1">
         {showDiff ? (
           // keepCurrent*Model: when this editor unmounts (leaving the diff
@@ -756,15 +831,16 @@ export function CodeView({
                         localStorage.setItem("even.inlineEditAgent", a.id);
                         setAiError("");
                       }}
-                      title={present ? a.label : `${a.label} — not installed`}
+                      title={present ? a.label : `${a.label}, not installed`}
                       className={cn(
-                        "rounded px-1.5 py-0.5",
+                        "flex items-center gap-1 rounded px-1.5 py-0.5",
                         agentId === a.id
                           ? "bg-accent text-foreground"
                           : "text-muted-foreground hover:text-foreground",
                         !present && "opacity-50"
                       )}
                     >
+                      <AgentLogo id={a.id} size={12} />
                       {a.label}
                       {!present && " ·!"}
                     </button>

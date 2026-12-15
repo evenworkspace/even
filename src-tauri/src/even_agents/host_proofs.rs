@@ -558,6 +558,8 @@ pub(crate) mod proof_tests {
         }
         // One opencode at a time: concurrent `debug config` runs contend on
         // opencode's own state and come back empty.
+        // The CLI inherits HOME, which sandboxed tests move and delete.
+        let _env = crate::test_env_lock();
         let _one = crate::even_agents::policy::CLI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         match crate::even_agents::policy::output_via_file(&mut c) {
             Ok(o) => Some(o),

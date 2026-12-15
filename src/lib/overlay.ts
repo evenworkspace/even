@@ -125,6 +125,13 @@ export function overlayFreezeCovers(r: Box): boolean {
   return false;
 }
 
+/** True if an overlay that does not freeze covers the rect: the webview there is
+ *  hidden outright, so a popup on top must not bring it back for a snapshot. */
+export function overlayHides(r: Box): boolean {
+  for (const o of overlays.values()) if (!o.freeze && covers(o.rect, r)) return true;
+  return false;
+}
+
 function rectOf(el: HTMLElement | null): OverlayRect {
   if (!el) return { left: 0, top: 0, right: 0, bottom: 0 }; // not mounted yet → covers nothing
   const r = el.getBoundingClientRect();
@@ -192,4 +199,33 @@ export function useOverlay(
       handle.release();
     };
   }, [open, ref, freeze]);
+}
+
+// Dialogs built here by hand: the one opened last closes on Escape, as the
+// library's own do. Something inside that used the key has said so
+// (preventDefault), and keeps it.
+const onEscape: { current: () => void }[] = [];
+
+export function escapePressed(e: Pick<KeyboardEvent, "key" | "defaultPrevented" | "isComposing" | "preventDefault">): void {
+  const top = onEscape[onEscape.length - 1];
+  if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !top) return;
+  e.preventDefault();
+  top.current();
+}
+
+/** Put a dialog on the stack. Returns what takes it off again. */
+export function pushEscape(close: { current: () => void }): () => void {
+  if (!onEscape.length) window.addEventListener("keydown", escapePressed);
+  onEscape.push(close);
+  return () => {
+    const i = onEscape.indexOf(close);
+    if (i >= 0) onEscape.splice(i, 1);
+    if (!onEscape.length) window.removeEventListener("keydown", escapePressed);
+  };
+}
+
+export function useEscape(close: () => void, on = true): void {
+  const latest = useRef(close);
+  latest.current = close;
+  useEffect(() => (on ? pushEscape({ get current() { return latest.current; } }) : undefined), [on]);
 }

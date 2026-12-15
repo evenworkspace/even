@@ -101,10 +101,132 @@ export interface ThemeFonts {
 // Omit to keep the app's default shadows (used by the Even theme).
 export type ShadowStyle = "none" | "flat" | "soft" | "elevated" | "sharp";
 
+// ── Surfaces and ambient effects (all optional) ─────────────────────────────
+// Themes stay pure data: gradients are built from token names or hex colours,
+// effects are picked from a fixed built-in set, and every number is clamped by
+// lib/themes/fx.ts before it reaches the page. A theme without these fields
+// renders exactly as it did before they existed.
+
+// The surfaces a theme may paint a gradient on. Terminals are deliberately
+// absent: xterm paints its own opaque canvas, and the browser pane is a native
+// webview, so neither can (or should) be covered.
+export type FxSurface = "app" | "titlebar" | "sidebar" | "panel" | "composer";
+export const FX_SURFACES: FxSurface[] = ["app", "titlebar", "sidebar", "panel", "composer"];
+
+export type GradientType = "linear" | "radial" | "conic";
+export type GradientPosition =
+  | "center" | "top" | "bottom" | "left" | "right"
+  | "top left" | "top right" | "bottom left" | "bottom right";
+export const GRADIENT_POSITIONS: GradientPosition[] = [
+  "center", "top", "bottom", "left", "right", "top left", "top right", "bottom left", "bottom right",
+];
+
+export interface GradientStop {
+  // A token name ("primary", "accent", ...) or a hex colour (#rgb / #rrggbb).
+  color: string;
+  // Position along the gradient, 0-100. Omit to space stops evenly.
+  at?: number;
+  // Opacity of this stop, 0-1. The stop is drawn OVER the surface's own token
+  // colour, so a low alpha reads as a tint. Clamped, then lowered further if it
+  // would cost the surface's text any contrast below the bar.
+  alpha?: number;
+}
+
+export interface SurfaceGradient {
+  type: GradientType;
+  angle?: number; // degrees; linear direction or conic start
+  position?: GradientPosition; // radial / conic centre
+  stops: GradientStop[]; // 2-5
+}
+
+export type SurfaceGradients = Partial<Record<FxSurface, SurfaceGradient>>;
+export interface ThemeSurfaces {
+  light?: SurfaceGradients;
+  dark?: SurfaceGradients;
+}
+
+// A slow animated gradient over the app background. Pure CSS (transform or
+// filter animation on its own layer), so the compositor does the work.
+export type MotionStyle = "drift" | "rotate" | "hue";
+export type MotionSpeed = "slow" | "very-slow";
+export interface ThemeMotion {
+  style: MotionStyle;
+  speed?: MotionSpeed; // default "slow"
+  intensity?: number; // 0-1 amplitude of the movement, default 0.5
+  light?: SurfaceGradient;
+  dark?: SurfaceGradient;
+}
+
+// A decorative overlay from Even's built-in set. Themes cannot ship code.
+export type AmbientEffectName =
+  | "snow" | "rain" | "stars" | "embers" | "confetti" | "bokeh" | "scanlines" | "grain";
+export const AMBIENT_EFFECTS: AmbientEffectName[] = [
+  "snow", "rain", "stars", "embers", "confetti", "bokeh", "scanlines", "grain",
+];
+export type EffectSpeed = "very-slow" | "slow" | "medium";
+export type EffectSurface = "app" | "titlebar" | "sidebar";
+// A token name or hex, or one per mode.
+export type FxColor = string | { light: string; dark: string };
+export interface ThemeEffect {
+  name: AmbientEffectName;
+  density?: "low" | "medium"; // default "low"
+  speed?: EffectSpeed; // default "slow"
+  color?: FxColor; // default depends on the effect
+  opacity?: number; // 0-0.25, default 0.15
+  // Which surfaces it shows on. Always drawn BEHIND their content. Default ["app"].
+  covers?: EffectSurface[];
+  // Which modes it shows in. Default both.
+  modes?: ("light" | "dark")[];
+}
+
+// ── Components (optional) ────────────────────────────────────────────────────
+// How controls are shaped and styled, so a theme can look authentic rather than
+// recoloured. Pure data: every option is a name from a fixed list or a clamped
+// number, turned into CSS by lib/themes/components.ts and applied through the
+// data-slot / data-even-* hooks Even's own components carry.
+
+export type ControlShape = "sharp" | "rounded" | "pill";
+export type ButtonShape = ControlShape | "slant";
+
+// A button fill: plain token colour, or a gradient of 2-4 stops (token names or
+// hex, optionally one per mode). The label must stay readable on every stop or
+// Even falls back to the solid fill.
+export type ButtonFill =
+  | "solid"
+  | { angle?: number; stops: (FxColor | { color: FxColor; at?: number })[] };
+
+export interface ThemeComponents {
+  // The colour used for hairlines, neon edges, glows, underlines and selection
+  // marks. A token name or hex (or one per mode). Default "primary".
+  accent?: FxColor;
+  buttons?: {
+    shape?: ButtonShape;
+    fill?: { primary?: ButtonFill; secondary?: ButtonFill; destructive?: ButtonFill };
+    // Soft glow around primary buttons.
+    glow?: { color?: FxColor; blur?: number; opacity?: number }; // blur 0-32px, opacity 0-0.6
+    border?: "none" | "solid" | "double" | "neon";
+    font?: "sans" | "display";
+    density?: "compact" | "default" | "roomy";
+    motion?: "none" | "lift" | "glow-pulse"; // hover / press feedback
+  };
+  inputs?: { shape?: ControlShape; border?: "solid" | "underline" | "neon" | "none" };
+  tabs?: { selection?: "pill" | "underline" | "neon-underline" | "block" };
+  badges?: { shape?: ControlShape; style?: "soft" | "solid" | "outline" };
+  cards?: {
+    border?: "solid" | "double" | "accent-hairline" | "neon" | "none";
+    glow?: number; // inner glow opacity 0-0.3
+    header?: "plain" | "caps";
+  };
+  // Selected rows in the sidebar and active items in the title bar.
+  selection?: { style?: "fill" | "pill" | "underline" | "left-bar" | "glow" };
+  scrollbars?: { style?: "thin" | "accent" | "bold" | "hidden" };
+  focus?: { style?: "ring" | "glow"; color?: FxColor };
+}
+
 export interface Theme {
   id: string;
   name: string;
-  group: "design-system" | "editor" | "custom";
+  group: "design-system" | "editor" | "ambient" | "custom";
   author?: string;
   description?: string;
   // shape
@@ -124,8 +246,16 @@ export interface Theme {
   light: TokenSet;
   dark: TokenSet;
   terminal?: { light: TerminalPalette; dark: TerminalPalette };
+  // Optional gradient surfaces, motion background and ambient effect.
+  surfaces?: ThemeSurfaces;
+  motion?: ThemeMotion;
+  effect?: ThemeEffect;
+  // Optional control / component styling.
+  components?: ThemeComponents;
 }
 
 // What persists / what an uploaded custom theme file contains.
 export const CUSTOM_THEMES_KEY = "even.custom-themes.v1";
 export const ACTIVE_THEME_KEY = "even.theme-id.v1";
+// "off" when the user turned theme effects (motion + particles) off.
+export const THEME_FX_KEY = "even.theme-fx.v1";

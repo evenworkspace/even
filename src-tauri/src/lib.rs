@@ -10,16 +10,21 @@
 
 mod adblock;
 mod shields;
+mod assistant_window;
 mod agent_market;
 mod agent_run;
+mod agent_setup;
 mod agent_threads;
+mod agent_updates;
 mod agents;
 mod bridge;
+mod bypass;
 mod browser_history;
 mod browser_import;
 mod clipboard;
 mod cloud;
 mod dirsearch;
+mod dev_switch;
 mod download;
 mod even_agents;
 mod favicon;
@@ -27,6 +32,7 @@ mod gates;
 mod git;
 mod hangs;
 mod headless;
+mod helper_perms;
 mod idle;
 mod input;
 mod integrations;
@@ -34,22 +40,29 @@ mod market;
 mod memory;
 mod ea;
 mod serve;
+mod sites;
 mod menu;
 mod napp;
 mod nbrowser;
 mod passkeys;
 mod pwsave;
+mod ui_control;
+mod vault;
+#[cfg(feature = "vault-e2e")]
+pub use vault::e2e::run as vault_e2e;
 #[cfg(target_os = "linux")]
 mod linux_overlay;
 mod offmain;
+mod own_ui;
 mod pager;
 mod pty_stream;
 mod policy;
 mod proc;
 mod recorder;
-mod relay;
 mod resume_panes;
 mod scoreboard;
+mod agent_usage;
+mod secret_guard;
 mod crash;
 mod deeplink;
 mod telegram;
@@ -62,7 +75,7 @@ mod webkit_storage;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
@@ -204,6 +217,10 @@ fn pty_connect(
     // `npm` launches the app and sets `npm_config_prefix`, which leaks into the
     // shell, breaks nvm, and trips Powerlevel10k's instant prompt. Strip it.
     cmd.env_remove("npm_config_prefix");
+    // Agents Even installed for the user work in its terminals too.
+    if let Some(p) = agent_setup::path_with_ours(std::env::var_os("PATH")) {
+        cmd.env("PATH", p);
+    }
     // Hand every pane the browser-control bridge endpoint so any agent running
     // in it can drive the in-app browser via the even-browser MCP/skill.
     {
@@ -213,6 +230,17 @@ fn pty_connect(
         if let (Some(o), Some(t)) = (origin, token) {
             cmd.env("EVEN_BROWSER_URL", o);
             cmd.env("EVEN_BROWSER_TOKEN", t);
+        }
+    }
+    // A helper agent's pane: drop inherited secrets, add its bridge identity
+    // (helper_perms). No-op for ordinary terminals.
+    {
+        let (remove, set) = helper_perms::pty_env_for_pane(&app, &id);
+        for k in remove {
+            cmd.env_remove(k);
+        }
+        for (k, v) in set {
+            cmd.env(k, v);
         }
     }
     // Route CLI browser-opens (e.g. `gh auth login`) into Even's in-app browser.
@@ -612,14 +640,36 @@ fn basename(path: &str) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
+/// Re-read the agents' session files in the background and tell the sidebar when
+/// something changed. On a connection of its own: after a busy day this runs for
+/// seconds, and the shared one sits behind a lock every session command takes.
+fn refresh_sessions_soon(app: AppHandle) {
+    static BUSY: AtomicBool = AtomicBool::new(false);
+    static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+    let recent = LAST
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(20));
+    if recent || BUSY.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || {
+        let stats = Index::open_default().and_then(|mut index| index.refresh());
+        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now());
+        BUSY.store(false, Ordering::SeqCst);
+        if stats.is_ok_and(|s| s.parsed + s.deleted > 0) {
+            let _ = app.emit("sessions-changed", ());
+        }
+    });
+}
+
 /// Distinct directories that have sessions, newest first — these are "projects".
-#[tauri::command]
+#[tauri::command(async)]
 fn projects(state: State<TermemState>) -> Vec<Project> {
     let mut guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     let Some(index) = guard.as_mut() else {
         return vec![];
     };
-    let _ = index.refresh();
     let sessions =
         query::query(index.conn(), "", Scope::All, &[], None, 1_000_000).unwrap_or_default();
 
@@ -643,8 +693,9 @@ fn projects(state: State<TermemState>) -> Vec<Project> {
 }
 
 /// Sessions in a project's directory tree, newest first.
-#[tauri::command]
-fn sessions(state: State<TermemState>, cwd: String) -> Vec<SessionDto> {
+#[tauri::command(async)]
+fn sessions(app: AppHandle, state: State<TermemState>, cwd: String) -> Vec<SessionDto> {
+    refresh_sessions_soon(app);
     let mut guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     let Some(index) = guard.as_mut() else {
         return vec![];
@@ -670,7 +721,7 @@ fn sessions(state: State<TermemState>, cwd: String) -> Vec<SessionDto> {
 
 /// The shell command + cwd that resumes a session in a new pane. `cmd` is empty
 /// for shell sessions (just open a shell in the directory).
-#[tauri::command]
+#[tauri::command(async)]
 fn resume_command(state: State<TermemState>, id: String) -> Result<ResumeCmd, String> {
     let mut guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     let index = match guard.as_mut() {
@@ -705,7 +756,7 @@ fn resume_command(state: State<TermemState>, id: String) -> Result<ResumeCmd, St
 }
 
 /// Active board posts for a project's directory tree.
-#[tauri::command]
+#[tauri::command(async)]
 fn board(state: State<TermemState>, cwd: String) -> Vec<PostDto> {
     let guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     let Some(index) = guard.as_ref() else {
@@ -798,7 +849,7 @@ mod wake {
     extern "C" fn on_wake() {
         let Some(app) = APP.get() else { return };
         for (label, wv) in app.webviews() {
-            if label == "main" {
+            if crate::own_ui::is_own_ui(&label) {
                 continue;
             }
             let _ = wv.with_webview(|pw| unsafe { even_pause_media(pw.inner()) });
@@ -813,7 +864,7 @@ mod wake {
 
 /// List a directory: subdirectories then files, alphabetical, hidden entries
 /// skipped. Used by both the folder finder and the per-project file tree.
-#[tauri::command]
+#[tauri::command(async)]
 fn list_dir(path: String) -> Result<Vec<FsEntry>, String> {
     let rd = std::fs::read_dir(&path).map_err(|e| e.to_string())?;
     let mut out: Vec<FsEntry> = Vec::new();
@@ -837,8 +888,53 @@ fn list_dir(path: String) -> Result<Vec<FsEntry>, String> {
     Ok(out)
 }
 
+/// Create one new folder inside `parent` (the folder picker). Returns its path.
+#[tauri::command(async)]
+fn create_folder(parent: String, name: String) -> Result<String, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("Give the folder a name.".into());
+    }
+    if name == "." || name == ".." || name.contains(['/', '\\', '\0']) {
+        return Err("A folder name cannot contain slashes.".into());
+    }
+    if cfg!(windows) && (name.contains(['<', '>', ':', '"', '|', '?', '*']) || name.ends_with('.')) {
+        return Err("Windows does not allow that folder name.".into());
+    }
+    let path = std::path::Path::new(&parent).join(name);
+    // Not create_dir_all: an existing folder must be reported, not reused.
+    std::fs::create_dir(&path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => format!("\u{201c}{name}\u{201d} already exists here."),
+        std::io::ErrorKind::PermissionDenied => "Even is not allowed to create folders here.".into(),
+        _ => format!("Could not create the folder: {e}"),
+    })?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod create_folder_tests {
+    use super::create_folder;
+
+    #[test]
+    fn makes_one_folder_and_refuses_bad_names() {
+        let base = std::env::temp_dir().join(format!("even-new-folder-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let parent = base.to_string_lossy().into_owned();
+        let made = create_folder(parent.clone(), "  My app ".into()).unwrap();
+        assert_eq!(std::path::Path::new(&made), base.join("My app"));
+        assert!(base.join("My app").is_dir());
+        assert!(create_folder(parent.clone(), "My app".into()).unwrap_err().contains("already exists"));
+        for bad in ["", "  ", "..", ".", "a/b", "../x", "a\\b"] {
+            assert!(create_folder(parent.clone(), bad.into()).is_err(), "{bad:?}");
+        }
+        assert_eq!(std::fs::read_dir(&base).unwrap().count(), 1);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}
+
 /// Read a UTF-8 text file for the code viewer. Rejects oversized or binary files.
-#[tauri::command]
+#[tauri::command(async)]
 fn read_text_file(path: String) -> Result<String, String> {
     let meta = std::fs::metadata(&path).map_err(|e| e.to_string())?;
     if meta.len() > 2_000_000 {
@@ -851,7 +947,7 @@ fn read_text_file(path: String) -> Result<String, String> {
 /// Read a (binary) file as standard base64 — used by the code viewer to render
 /// images as data: URLs without enabling the asset protocol. Capped so a huge
 /// file can't blow up the webview.
-#[tauri::command]
+#[tauri::command(async)]
 fn read_file_base64(path: String) -> Result<String, String> {
     use base64::Engine;
     let meta = std::fs::metadata(&path).map_err(|e| e.to_string())?;
@@ -910,6 +1006,10 @@ pub fn run() {
         if argv.len() >= 2 && argv[1] == "run" {
             std::process::exit(headless::run_headless(&argv[2..]));
         }
+        // Coding agents start Even this way for recall, search and the board.
+        if argv.len() >= 2 && argv[1] == agents::shared_memory::SERVE_ARG {
+            std::process::exit(agents::shared_memory::serve());
+        }
     }
     // Install the crash panic hook first, so panics during startup are captured.
     crash::init();
@@ -955,7 +1055,6 @@ pub fn run() {
         .manage(gates::GateState::default())
         .manage(pager::PagerState::load())
         .manage(telegram::TelegramState::load())
-        .manage(relay::RelayState::default())
         .manage(dirsearch::DirIndex::default())
         .manage(download::DownloadState::load())
         .setup(|app| {
@@ -1025,7 +1124,11 @@ pub fn run() {
             // samples land in ~/.even/logs/hangs/ (see hangs.rs).
             hangs::start(app.handle().clone());
             // The executive assistant's heartbeat (routines scheduler).
+            // Agent CLIs a previous Even left running are ended before any
+            // turn starts; then what it had in flight is planned for resume.
+            even_agents::procguard::start_launch_reap(even_agents::chat::prepare_launch_resumes);
             ea::start(app.handle().clone());
+            ea::jobs::start_watch(app.handle().clone());
             // `even serve` / Always on: start hidden, keep running when closed.
             serve::start(app.handle());
             // Start the browser-control bridge (localhost HTTP, token-gated).
@@ -1043,6 +1146,8 @@ pub fn run() {
             let _ = agents::ensure_even_memory_files();
             // Install the agent approval-gate hook into ~/.claude/settings.json.
             gates::install_gate_hook();
+            // Bypass mode (agents run without asking) survives restarts.
+            bypass::load();
             // Monitor agents: flip live <-> idle from PTY activity, emit changes.
             agent_run::spawn_watchdog(app.handle().clone());
             // Session survival: continuously capture what runs in each pane so
@@ -1054,10 +1159,6 @@ pub fn run() {
             // Telegram surface: long-polls getUpdates itself (no webhook). Parks
             // until the user enables it and adds a bot token.
             telegram::start_poller(app.handle());
-            // Mission Control relay: materialize the embedded even-relay/relay.mjs
-            // and supervise it (restart on exit); telegraphs the bot state to the
-            // frontend so onboarding lives in Settings instead of a JSON file.
-            relay::start(app.handle().clone());
             // Resume the Even Stacks HTTPS proxy if the user left it enabled, so
             // services keep loading over https://<service>.localhost across restarts.
             integrations::stacks_proxy::resume_if_enabled(app.handle());
@@ -1067,6 +1168,8 @@ pub fn run() {
             // Checkpoint WebKit localStorage logs that sites grew to gigabytes
             // (background thread, first sweep a minute after launch, then every 30 min).
             webkit_storage::start(&app.config().identifier);
+            // What the coding agents used, kept current in the background.
+            agent_usage::start(app.handle().clone());
             // Pull the curated Docker services catalog in the background (cached;
             // built-in templates are the fallback if offline / not yet published).
             std::thread::spawn(|| {
@@ -1079,10 +1182,12 @@ pub fn run() {
             even_agents::builtin::ensure_builtin_agents();
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(own_ui::only_own_ui(tauri::generate_handler![
             pty_connect, pty_write, pty_resize, pty_kill, pty_snapshot, projects, sessions, board,
-            home_dir, list_dir, read_text_file, read_file_base64, resume_command,
+            home_dir, list_dir, create_folder, read_text_file, read_file_base64, resume_command,
             resume_panes::pane_resume_take,
+            resume_panes::pane_agents,
+            resume_panes::pane_agent_session,
             nbrowser::nbrowser_new, nbrowser::nbrowser_bounds, nbrowser::nbrowser_show,
             nbrowser::nbrowser_hide, nbrowser::nbrowser_raise, nbrowser::nbrowser_close, nbrowser::nbrowser_navigate,
             nbrowser::nbrowser_eval, nbrowser::nbrowser_zoom, nbrowser::nbrowser_info,
@@ -1090,11 +1195,13 @@ pub fn run() {
             nbrowser::nbrowser_mute, nbrowser::nbrowser_bg,
             bridge::bridge_set_active, bridge::bridge_set_tabs, bridge::bridge_set_spaces, bridge::bridge_endpoint, bridge::bridge_set_workspace, bridge::bridge_set_screen, bridge::bridge_agent_touches,
             napp::napp_new, napp::napp_set_active,
-            agents::agents_detect, agents::mcp_list, agents::mcp_connect,
+            agents::agents_detect, agent_updates::agent_updates, agent_updates::agent_update,
+            agent_setup::agent_setup_state, agent_setup::agent_install, agent_setup::agent_sign_in,
+            agent_setup::agent_sign_in_code, agent_setup::agent_sign_in_cancel, agent_setup::github_connect, agents::mcp_list, agents::mcp_connect,
             agents::mcp_disconnect, agents::mcp_add, agents::mcp_add_http, agents::mcp_remove,
             agents::skills_list, agents::skill_connect, agents::skill_disconnect,
             agents::skill_create, agents::skill_import, agents::skill_remove,
-            agents::write_text_file, agents::even_bootstrap, agents::termem_install,
+            agents::save_text_file, agents::even_bootstrap,
             agents::agents_rescan, agents::even_install_cli, agents::agent_inline_edit,
             theme::even_theme_publish, theme::even_theme_read,
             todos::todos_list, todos::todos_add, todos::todos_update,
@@ -1105,9 +1212,9 @@ pub fn run() {
             market::pack_list, market::pack_get, market::pack_install,
             market::pack_uninstall, market::pack_recommended_connectors,
             integrations::integrations_list, integrations::integration_enable,
-            integrations::integration_disable, integrations::github::github_status,
+            integrations::integration_disable, integrations::github::github_status, integrations::github::github_repo,
             integrations::connect::connect_catalog, integrations::connect::connect_begin,
-            integrations::connect::connect_status, integrations::connect::connect_submit_key,
+            integrations::connect::connect_status, integrations::connect::connect_cancel, integrations::connect::connect_submit_key,
             integrations::connect::connect_set_secret, integrations::connect::connect_disconnect,
             integrations::connect::connect_oauth_set_app, integrations::connect::connect_set_default,
             integrations::connect::connect_rename_account,
@@ -1127,6 +1234,7 @@ pub fn run() {
             telemetry::telemetry_status,
             telemetry::telemetry_set_consent,
             telemetry::telemetry_track,
+            telemetry::telemetry_usage,
             telemetry::send_feedback,
             cloud::cloud_device_context,
             cloud::cloud_apply_control_state,
@@ -1181,12 +1289,15 @@ pub fn run() {
             recorder::recording_append, recorder::recording_read, recorder::recording_exists,
             recorder::recording_export,
             scoreboard::scoreboard_runs,
+            agent_usage::agent_usage,
             git::git_branch, git::git_status, git::git_file_head, git::git_log, git::git_stage,
             git::git_unstage, git::git_commit, git::git_push,
             git::git_branches, git::git_checkout,
             git::create_worktree, git::remove_worktree, git::worktree_for_branch, pty_shell_idle,
             git::list_worktrees, git::delete_branch, git::prune_worktrees,
             menu::menu_set_layouts,
+            menu::menu_set_shortcuts,
+            menu::menu_pause_shortcuts,
             dirsearch::dir_search, dirsearch::dir_index_warm,
             download::download_settings, download::download_set_ask, download::download_choose_dir,
             download::downloads_list, download::downloads_clear, download::download_cancel,
@@ -1197,9 +1308,13 @@ pub fn run() {
             tor::tor_start, tor::tor_stop, tor::tor_status, tor::tor_new_identity, tor::tor_new_circuit,
             adblock::adblock_site_status, adblock::adblock_site_set,
             gates::gate_decide,
+            helper_perms::helper_perms_catalog,
+            helper_perms::helper_perms_set,
+            bypass::bypass_mode_get,
+            bypass::bypass_mode_set,
             pager::pager_status,
             pager::pager_pair_begin,
-            pager::pager_pair_poll,
+            pager::pager_pair_poll, pager::pager_approvers, pager::pager_allow_payments,
             pager::pager_pair_cancel,
             pager::pager_unpair,
             pager::pager_test,
@@ -1208,6 +1323,7 @@ pub fn run() {
             pager::pager_remote_up,
             pager::pager_set_capability,
             pager::pager_push_chat,
+            pager::pager_send_usage,
             telegram::telegram_status,
             telegram::telegram_set_token,
             telegram::telegram_clear_token,
@@ -1215,8 +1331,7 @@ pub fn run() {
             telegram::telegram_unpair,
             telegram::telegram_set_enabled,
             telegram::telegram_set_folder,
-            telegram::telegram_test,
-            relay::relay_info, relay::relay_set_token,
+            telegram::telegram_test, telegram::telegram_can_approve, telegram::telegram_allow_payments,
             even_agents::manifest::even_agent_parse_manifest,
             even_agents::canonical::even_agent_canonical_digest,
             even_agents::verify::even_agent_verify_package,
@@ -1245,6 +1360,11 @@ pub fn run() {
             even_agents::chat::even_agent_secret_remove,
             even_agents::chat::even_agent_chat_send,
             even_agents::chat::even_agent_chat_start,
+            even_agents::chat::even_agent_chat_cancel,
+            even_agents::chat::even_agent_chat_stop,
+            even_agents::chat::even_agent_chat_live,
+            even_agents::chat::even_agent_chat_compact,
+            even_agents::chat::even_agent_chat_interrupted,
             even_agents::chat::even_agent_chat_agents,
             even_agents::chat::even_agent_chat_history,
             even_agents::chat::even_agent_chat_reset,
@@ -1255,6 +1375,8 @@ pub fn run() {
             even_agents::chat::even_agent_workspace,
             even_agents::chat::even_agent_workspace_create,
             even_agents::chat::even_agent_chat_steer,
+            even_agents::chat::even_agent_chat_bg_tasks,
+            even_agents::chat::even_agent_chat_notify,
             even_agents::secrets::even_secret_set,
             even_agents::secrets::even_secret_set_ref,
             even_agents::secrets::even_secret_status,
@@ -1281,8 +1403,10 @@ pub fn run() {
             serve::ea_always_on_set,
             telegram::ea_remote_reply,
             ea::ea_config_set,
+            ea::model_use::ea_model_use,
             ea::ea_routines,
             ea::ea_tasks,
+            ea::ea_thread_title,
             ea::ea_task_dismiss,
             ea::ea_routine_create,
             ea::ea_company_create,
@@ -1291,15 +1415,61 @@ pub fn run() {
             ea::ea_routine_delete,
             ea::ea_routine_run,
             ea::ea_routine_result,
+            ea::ea_runs,
+            ea::ea_run_get,
+            ea::ea_routine_checklist,
+            ea::ea_mission_measure,
             ea::ea_companies,
             ea::ea_company_set,
             ea::ea_company_delete,
             ea::ea_missions,
             ea::ea_mission_set,
+            ea::jobs::ea_jobs,
+            ea::jobs::ea_job_stop,
+            ea::jobs::ea_job_open,
+            ea::jobs::ea_job_read,
+            ea::attachments::ea_attachment_open,
+            ea::attachments::ea_attachment_reveal,
+            ea::attachments::ea_attachment_preview,
+            ea::stage::ea_stage_bookmarks,
+            ea::stage::ea_stage_bookmark_save,
+            ea::stage::ea_stage_bookmark_remove,
+            ea::stage::ea_stage_find,
+            ea::stage::ea_stage_write_file,
+            ea::stage::ea_stage_read_media,
             memory::memory_list,
             passkeys::passkeys_list,
             pwsave::password_save_answer,
             passkeys::passkeys_delete,
+            vault::vault_overview,
+            vault::vault_unlock,
+            vault::vault_lock,
+            vault::vault_close,
+            vault::vault_use_passphrase,
+            vault::vault_card_save,
+            vault::guided::vault_guided_state,
+            vault::guided::vault_guided_act,
+            vault::guided::vault_guided_start,
+            vault::vault_card_limits,
+            vault::vault_card_reveal,
+            vault::vault_card_profile,
+            vault::vault_card_delete,
+            vault::vault_card_reset_usage,
+            vault::vault_totp_add,
+            vault::vault_totp_add_qr,
+            vault::vault_totp_reveal,
+            vault::vault_totp_delete,
+            vault::vault_identity_get,
+            vault::vault_identity_save,
+            vault::vault_identity_delete,
+            vault::vault_login_reveal,
+            vault::vault_login_delete,
+            vault::vault_audit,
+            vault::vault_grants,
+            vault::vault_grant_revoke,
+            vault::vault_secret_hosts_set,
+            vault::vault_api_key_add,
+            vault::vault_api_key_remove,
             memory::memory_add,
             memory::memory_update,
             memory::memory_confirm,
@@ -1310,8 +1480,19 @@ pub fn run() {
             memory::memory_episodes,
             memory::memory_stats,
             memory::memory_wipe,
-            idle::idle_status
-        ]);
+            memory::tidy::memory_tidy_status,
+            memory::tidy::memory_tidy_run,
+            memory::tidy::memory_tidy_undo,
+            memory::tidy::memory_tidy_config_set,
+            memory::tidy::memory_tidy_flag_resolve,
+            memory::tidy::memory_tidy_take_note,
+            memory::tidy::memory_journal_archive,
+            idle::idle_status,
+            assistant_window::assistant_window_open,
+            assistant_window::assistant_window_close,
+            assistant_window::assistant_window_is_open,
+            assistant_window::main_window_show
+        ]));
 
     // macOS kills WebContent processes under memory pressure (hidden tabs first)
     // and the WKWebView then stays permanently blank white. Revive: the visible
@@ -1327,7 +1508,7 @@ pub fn run() {
     // there's no double-firing. (Linux keeps the DOM listener and no custom menu.)
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     let builder = builder
-        .menu(|app| menu::build(app, &[]))
+        .menu(|app| menu::build(app, &menu::Model::default()))
         .on_menu_event(|app, event| menu::on_event(app, event.id().0.as_str()));
 
     builder
@@ -1338,8 +1519,14 @@ pub fn run() {
             // its own once our owning control connection closes; this makes it
             // immediate and covers a tor that never finished starting.)
             tauri::RunEvent::Exit => {
+                // What agent chats have in flight stays recorded for the next
+                // launch, and their CLIs do not run on unattended.
+                even_agents::inflight::shutdown();
+                even_agents::procguard::kill_our_clis();
+                agent_setup::stop_all();
                 tor::shutdown();
                 serve::shutdown();
+                telemetry::shutdown();
             }
             // Always on: closing the main window hides it; the assistant's
             // routines, Telegram and the pager keep running. Quit from the
@@ -1354,6 +1541,19 @@ pub fn run() {
                     let _ = w.hide();
                 }
             }
+            // The assistant's own window: closing it puts the assistant back
+            // in the main window. (Quitting does not come through here, so a
+            // detached assistant is detached again on the next launch.)
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::CloseRequested { .. },
+                ..
+            } if label == assistant_window::LABEL => assistant_window::closed_by_user(app),
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::Destroyed,
+                ..
+            } if label == "main" => assistant_window::main_gone(app),
             // Dock click (macOS) brings a hidden window back.
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => serve::show_main(app),

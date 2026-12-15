@@ -76,4 +76,23 @@ describe("custom theme store", () => {
     // The three survivors are still there — a rejected import is not destructive.
     expect(loadCustomThemes().length).toBe(3);
   });
+
+  it("keeps a theme's surfaces, motion and effect through save and load", async () => {
+    const { saveCustomThemes, loadCustomThemes } = await import("./engine");
+    const { neonCoast: afterglow, evergreenChristmas: winter } = await import("./presets/ambient");
+    const custom = [winter, afterglow].map((t) => ({ ...t, id: `my-${t.id}`, group: "custom" as const }));
+    saveCustomThemes(custom);
+    const back = loadCustomThemes();
+    expect(back.map((t) => t.id)).toEqual(["my-evergreen-christmas", "my-neon-coast"]);
+    expect(back[0].effect).toEqual(winter.effect);
+    expect(back[1].motion).toEqual(afterglow.motion);
+    expect(back[1].surfaces).toEqual(afterglow.surfaces);
+  });
+
+  it("drops a stored theme whose effect is not one of Even's", async () => {
+    const { saveCustomThemes, loadCustomThemes } = await import("./engine");
+    const { evergreenChristmas: winter } = await import("./presets/ambient");
+    saveCustomThemes([{ ...winter, id: "bad", effect: { name: "fireworks" } } as unknown as Theme]);
+    expect(loadCustomThemes()).toEqual([]);
+  });
 });

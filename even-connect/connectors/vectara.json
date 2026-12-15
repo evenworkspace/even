@@ -6,7 +6,7 @@
   "base_url": "https://api.vectara.io",
   "docs": "https://docs.vectara.com",
   "use_case": "Vectara is a neural search platform, built for developers to get the most out of their data.",
-  "domain": "vectara.io",
+  "domain": "vectara.com",
   "aliases": [
     "vectara",
     "api"

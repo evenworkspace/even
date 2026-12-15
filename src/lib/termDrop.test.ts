@@ -26,13 +26,13 @@ describe("resolveDropTarget", () => {
     } as Element;
   }
 
-  function chatDrop(): Element {
+  function chatDrop(which = ""): Element {
     return {
       closest(_: string): Element | null {
         return null;
       },
-      getAttribute(_: string): string | null {
-        return null;
+      getAttribute(name: string): string | null {
+        return name === "data-chat-drop" ? which : null;
       },
     } as Element;
   }
@@ -72,6 +72,11 @@ describe("resolveDropTarget", () => {
 
   it("detects a chat-drop ancestor when no term pane is present", () => {
     const el = childOf({ "[data-chat-drop]": chatDrop() });
-    expect(resolveDropTarget(el)).toMatchObject({ kind: "chat" });
+    expect(resolveDropTarget(el)).toMatchObject({ kind: "chat", target: "" });
+  });
+
+  it("names which chat took the drop, so only that composer attaches the files", () => {
+    const el = childOf({ "[data-chat-drop]": chatDrop("assistant") });
+    expect(resolveDropTarget(el)).toMatchObject({ kind: "chat", target: "assistant" });
   });
 });

@@ -1,0 +1,777 @@
+{
+  "$comment": "The coding agents Even supports. Single source of truth: the Rust side (src-tauri/src/agents.rs) include_str!s this file and the frontend imports it (src/lib/codingAgents.ts). Order is display order. Capabilities say where Even offers the agent: mcp/skills = the Skills and MCP manager installs into it; launch = Launch agent pane; chat = agent chat panel turns; headless = `even run --agent`; reviewer = marketplace skill safety review; inline = Code view inline edit; plan = launch can start in a read-only plan mode. latest = where its newest version is published (npm:<package>, or a URL whose first version number counts); update = the command that updates it. Keep launch off for an agent that runs tools without asking (Amp) or can't open its own screen with a first message (Kimi Code), and chat/headless off for any agent without Even's permission checks. Adding an agent here without a matching Rust Agent variant fails the registry tests. options = what the + menu and a terminal's bar offer as switches and lists (args: what is added to the command, {} = the picked value; on: the short name shown while it runs; start: only when starting; unless: not together with those; models: the values come from the agent's own model list). resume = how to open a chat again (session: by its id, latest: the newest in this folder, pick: ask which).",
+  "agents": [
+    {
+      "id": "claude",
+      "label": "Claude Code",
+      "shortLabel": "Claude",
+      "chip": "C",
+      "bin": "claude",
+      "aliases": [
+        "claude_code",
+        "claude-code"
+      ],
+      "installHint": "npm install -g @anthropic-ai/claude-code",
+      "docsUrl": "https://docs.claude.com/en/docs/claude-code",
+      "latest": "npm:@anthropic-ai/claude-code",
+      "update": "claude update",
+      "installer": "https://claude.ai/install.sh",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": true,
+        "headless": true,
+        "reviewer": true,
+        "inline": true,
+        "plan": true
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--dangerously-skip-permissions"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--continue"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--permission-mode",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "args": [
+            "--model",
+            "{}"
+          ],
+          "models": true
+        },
+        {
+          "id": "effort",
+          "label": "Effort",
+          "args": [
+            "--effort",
+            "{}"
+          ],
+          "pick": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ],
+      "resume": {
+        "session": [
+          "--resume",
+          "{}"
+        ],
+        "latest": [
+          "--continue"
+        ],
+        "pick": [
+          "--resume"
+        ]
+      }
+    },
+    {
+      "id": "codex",
+      "label": "Codex",
+      "shortLabel": "Codex",
+      "chip": "Cx",
+      "bin": "codex",
+      "aliases": [
+        "codex_cli",
+        "codex-cli"
+      ],
+      "installHint": "npm install -g @openai/codex",
+      "docsUrl": "https://developers.openai.com/codex/cli",
+      "latest": "npm:@openai/codex",
+      "update": "codex update",
+      "installer": "https://chatgpt.com/codex/install.sh",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": true,
+        "headless": true,
+        "reviewer": true,
+        "inline": true,
+        "plan": false
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--dangerously-bypass-approvals-and-sandbox"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "resume",
+            "--last"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Look only, change nothing",
+          "on": "Looks only",
+          "args": [
+            "--sandbox",
+            "read-only"
+          ],
+          "unless": [
+            "skip"
+          ]
+        },
+        {
+          "id": "search",
+          "label": "Search the web",
+          "on": "Web search",
+          "args": [
+            "--search"
+          ]
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "args": [
+            "--model",
+            "{}"
+          ],
+          "models": true
+        },
+        {
+          "id": "effort",
+          "label": "Effort",
+          "args": [
+            "-c",
+            "model_reasoning_effort={}"
+          ],
+          "pick": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ],
+      "resume": {
+        "session": [
+          "resume",
+          "{}"
+        ],
+        "latest": [
+          "resume",
+          "--last"
+        ],
+        "pick": [
+          "resume"
+        ]
+      }
+    },
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "shortLabel": "OpenCode",
+      "chip": "Oc",
+      "bin": "opencode",
+      "aliases": [],
+      "installHint": "npm install -g opencode-ai",
+      "docsUrl": "https://opencode.ai/docs",
+      "latest": "npm:opencode-ai",
+      "update": "opencode upgrade {version}",
+      "installer": "https://opencode.ai/install --version {version} --no-modify-path",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": true,
+        "headless": true,
+        "reviewer": true,
+        "inline": true,
+        "plan": false
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--auto"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--continue"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--agent",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "args": [
+            "--model",
+            "{}"
+          ],
+          "models": true
+        }
+      ],
+      "resume": {
+        "session": [
+          "--session",
+          "{}"
+        ],
+        "latest": [
+          "--continue"
+        ]
+      }
+    },
+    {
+      "id": "grok",
+      "label": "Grok",
+      "shortLabel": "Grok",
+      "chip": "Gk",
+      "bin": "grok",
+      "aliases": [
+        "grok_build",
+        "grok-build"
+      ],
+      "installHint": "curl -fsSL https://x.ai/cli/install.sh | bash",
+      "docsUrl": "https://x.ai/cli",
+      "latest": "https://x.ai/cli/stable",
+      "update": "grok update",
+      "installer": "https://x.ai/cli/install.sh",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": true,
+        "headless": false,
+        "reviewer": true,
+        "inline": false,
+        "plan": true
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--always-approve"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--continue"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--permission-mode",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "args": [
+            "--model",
+            "{}"
+          ],
+          "models": true
+        },
+        {
+          "id": "effort",
+          "label": "Effort",
+          "args": [
+            "--reasoning-effort",
+            "{}"
+          ],
+          "pick": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ],
+      "resume": {
+        "latest": [
+          "--continue"
+        ]
+      }
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini CLI",
+      "shortLabel": "Gemini",
+      "chip": "Gm",
+      "bin": "gemini",
+      "aliases": [
+        "gemini_cli",
+        "gemini-cli"
+      ],
+      "installHint": "npm install -g @google/gemini-cli (needs a Gemini API key)",
+      "docsUrl": "https://geminicli.com/docs",
+      "latest": "npm:@google/gemini-cli",
+      "update": "npm install -g @google/gemini-cli@latest",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": false,
+        "headless": false,
+        "reviewer": true,
+        "inline": false,
+        "plan": false
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--approval-mode",
+            "yolo"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--resume",
+            "latest"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--approval-mode",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        }
+      ],
+      "resume": {
+        "session": [
+          "--session-file",
+          "{}"
+        ],
+        "latest": [
+          "--resume",
+          "latest"
+        ]
+      }
+    },
+    {
+      "id": "antigravity",
+      "label": "Antigravity",
+      "shortLabel": "Antigravity",
+      "chip": "Ag",
+      "bin": "agy",
+      "aliases": [
+        "agy",
+        "antigravity_cli",
+        "antigravity-cli"
+      ],
+      "installHint": "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+      "docsUrl": "https://antigravity.google/docs/cli",
+      "latest": "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/{os}_{arch}.json",
+      "update": "agy update",
+      "installer": "https://antigravity.google/cli/install.sh",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": false,
+        "headless": false,
+        "reviewer": false,
+        "inline": false,
+        "plan": true
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--dangerously-skip-permissions"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--continue"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--mode",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        },
+        {
+          "id": "effort",
+          "label": "Effort",
+          "args": [
+            "--effort",
+            "{}"
+          ],
+          "pick": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ],
+      "resume": {
+        "latest": [
+          "--continue"
+        ]
+      }
+    },
+    {
+      "id": "copilot",
+      "label": "GitHub Copilot CLI",
+      "shortLabel": "Copilot",
+      "chip": "Cp",
+      "bin": "copilot",
+      "aliases": [
+        "copilot_cli",
+        "copilot-cli",
+        "github-copilot"
+      ],
+      "installHint": "npm install -g @github/copilot",
+      "docsUrl": "https://docs.github.com/en/copilot/how-tos/copilot-cli",
+      "latest": "npm:@github/copilot",
+      "update": "copilot update",
+      "installer": "https://gh.io/copilot-install",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": false,
+        "headless": false,
+        "reviewer": false,
+        "inline": false,
+        "plan": true
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--allow-all"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--continue"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--mode",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        }
+      ],
+      "resume": {
+        "latest": [
+          "--continue"
+        ]
+      }
+    },
+    {
+      "id": "kilo",
+      "label": "Kilo CLI",
+      "shortLabel": "Kilo",
+      "chip": "Kl",
+      "bin": "kilo",
+      "aliases": [
+        "kilocode",
+        "kilo_code",
+        "kilo-code"
+      ],
+      "installHint": "npm install -g @kilocode/cli",
+      "docsUrl": "https://kilo.ai/docs/code-with-ai/platforms/cli",
+      "latest": "npm:@kilocode/cli",
+      "update": "kilo upgrade",
+      "installer": "https://kilo.ai/cli/install",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": false,
+        "headless": false,
+        "reviewer": false,
+        "inline": false,
+        "plan": true
+      },
+      "options": [
+        {
+          "id": "skip",
+          "label": "Don't ask for permission",
+          "on": "Doesn't ask",
+          "args": [
+            "--auto"
+          ],
+          "risk": true
+        },
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--continue"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--agent",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "args": [
+            "--model",
+            "{}"
+          ],
+          "models": true
+        }
+      ],
+      "resume": {
+        "session": [
+          "--session",
+          "{}"
+        ],
+        "latest": [
+          "--continue"
+        ]
+      }
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor CLI",
+      "shortLabel": "Cursor",
+      "chip": "Cu",
+      "bin": "cursor-agent",
+      "aliases": [
+        "cursor_agent",
+        "cursor-agent",
+        "cursor-cli"
+      ],
+      "installHint": "curl https://cursor.com/install -fsS | bash (this also replaces any `agent` command in ~/.local/bin, such as Grok's)",
+      "docsUrl": "https://cursor.com/docs/cli",
+      "latest": "https://cursor.com/install",
+      "update": "cursor-agent update",
+      "installer": "https://cursor.com/install",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": false,
+        "chat": false,
+        "headless": false,
+        "reviewer": false,
+        "inline": false,
+        "plan": false
+      }
+    },
+    {
+      "id": "amp",
+      "label": "Amp",
+      "shortLabel": "Amp",
+      "chip": "Am",
+      "bin": "amp",
+      "aliases": [
+        "ampcode"
+      ],
+      "installHint": "curl -fsSL https://ampcode.com/install.sh | bash",
+      "docsUrl": "https://ampcode.com/docs",
+      "latest": "https://static.ampcode.com/cli/cli-version.txt",
+      "update": "amp update",
+      "installer": "https://ampcode.com/install.sh",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": false,
+        "chat": false,
+        "headless": false,
+        "reviewer": false,
+        "inline": false,
+        "plan": false
+      }
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi Code",
+      "shortLabel": "Kimi",
+      "chip": "Km",
+      "bin": "kimi",
+      "aliases": [
+        "kimi_code",
+        "kimi-code"
+      ],
+      "installHint": "npm install -g @moonshot-ai/kimi-code (needs a paid Kimi plan or an API key)",
+      "docsUrl": "https://www.kimi.com/code/docs/en",
+      "latest": "npm:@moonshot-ai/kimi-code",
+      "update": "kimi upgrade --yes",
+      "installer": "https://code.kimi.com/kimi-code/install.sh",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": false,
+        "chat": false,
+        "headless": false,
+        "reviewer": false,
+        "inline": false,
+        "plan": false
+      }
+    },
+    {
+      "id": "qwen",
+      "label": "Qwen Code",
+      "shortLabel": "Qwen",
+      "chip": "Qw",
+      "bin": "qwen",
+      "aliases": [
+        "qwen_code",
+        "qwen-code"
+      ],
+      "installHint": "npm install -g @qwen-code/qwen-code (needs a paid plan or an API key)",
+      "docsUrl": "https://qwenlm.github.io/qwen-code-docs",
+      "latest": "npm:@qwen-code/qwen-code",
+      "update": "npm install -g @qwen-code/qwen-code@latest",
+      "capabilities": {
+        "mcp": true,
+        "skills": true,
+        "launch": true,
+        "chat": false,
+        "headless": false,
+        "reviewer": false,
+        "inline": false,
+        "plan": true
+      },
+      "options": [
+        {
+          "id": "continue",
+          "label": "Continue the last chat",
+          "on": "Continues",
+          "args": [
+            "--continue"
+          ],
+          "start": true
+        },
+        {
+          "id": "plan",
+          "label": "Plan first, change nothing",
+          "on": "Plans first",
+          "args": [
+            "--approval-mode",
+            "plan"
+          ],
+          "unless": [
+            "skip"
+          ]
+        }
+      ],
+      "resume": {
+        "latest": [
+          "--continue"
+        ]
+      }
+    }
+  ]
+}

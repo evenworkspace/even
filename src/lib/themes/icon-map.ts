@@ -71,6 +71,8 @@ export const MAP: Record<string, Row> = {
   mcp: { lucide: "puzzle", "material-symbols": "extension-outline", carbon: "plug", phosphor: "puzzle-piece", tabler: "puzzle", "ant-design": "api-outlined" },
   skill: { lucide: "graduation-cap", "material-symbols": "school-outline", carbon: "education", phosphor: "graduation-cap", tabler: "school", "ant-design": "read-outlined" },
   bookmark: { lucide: "bookmark", "material-symbols": "bookmark-outline", carbon: "bookmark", phosphor: "bookmark-simple", tabler: "bookmark", "ant-design": "book-outlined" },
+  bookmarkFilled: { lucide: "bookmark", "material-symbols": "bookmark", carbon: "bookmark-filled", phosphor: "bookmark-simple-fill", tabler: "bookmark-filled", "ant-design": "book-filled" },
+  bookmarks: { lucide: "library-big", "material-symbols": "collections-bookmark-outline", carbon: "catalog", phosphor: "books", tabler: "books", "ant-design": "book-outlined" },
   key: { lucide: "key", "material-symbols": "key-outline", carbon: "password", phosphor: "key", tabler: "key", "ant-design": "key-outlined" },
   star: { lucide: "star", "material-symbols": "star-outline", carbon: "star", phosphor: "star", tabler: "star", "ant-design": "star-outlined" },
   download: { lucide: "download", "material-symbols": "download", carbon: "download", phosphor: "download-simple", tabler: "download", "ant-design": "download-outlined" },

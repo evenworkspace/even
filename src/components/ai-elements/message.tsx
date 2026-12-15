@@ -53,8 +53,10 @@ export const Message = ({ className, from, ...props }: MessageProps) => (
     className={cn(
       // min-w-0 lets wide children (code blocks / tables) scroll INSIDE the
       // message instead of stretching the whole chat column too wide.
-      "group flex w-full min-w-0 max-w-[95%] flex-col gap-2",
-      from === "user" ? "is-user ml-auto justify-end" : "is-assistant",
+      "group flex w-full min-w-0 flex-col gap-2",
+      // A reply is as wide as the box it is asked from; only the user's own
+      // bubble stays short of the left edge.
+      from === "user" ? "is-user ml-auto max-w-[95%] justify-end" : "is-assistant",
       className
     )}
     {...props}
@@ -72,7 +74,7 @@ export const MessageContent = ({
     className={cn(
       "is-user:dark flex w-fit max-w-full min-w-0 flex-col gap-3 overflow-hidden text-[13px]",
       "group-[.is-user]:ml-auto group-[.is-user]:rounded-lg group-[.is-user]:bg-secondary group-[.is-user]:px-4 group-[.is-user]:py-3 group-[.is-user]:text-foreground",
-      "group-[.is-assistant]:text-foreground",
+      "group-[.is-assistant]:w-full group-[.is-assistant]:text-foreground",
       className
     )}
     {...props}

@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
-  "windows": ["main"],
+  "description": "For Even's own interface only. Listed by webview: browser tabs and apps live inside the main window, so a window entry would cover them too. 'assistant' is the assistant in its own window.",
+  "webviews": ["main", "assistant"],
   "permissions": [
     "core:default",
     "opener:default",

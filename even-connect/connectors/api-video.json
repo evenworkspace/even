@@ -6,7 +6,7 @@
   "base_url": "https://ws.api.video",
   "docs": "https://docs.api.video/openapi/5f0d4679158b8d006ea6f068",
   "use_case": "api.video is an API that encodes on the go to facilitate immediate playback, enhancing viewer streaming experiences across multiple devices and platforms.",
-  "domain": "video",
+  "domain": "api.video",
   "aliases": [
     "media",
     "video"

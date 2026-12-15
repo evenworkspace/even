@@ -57,4 +57,36 @@ describe("theme publishing", () => {
     const { publishActiveTheme } = await import("./publish");
     expect(() => publishActiveTheme()).not.toThrow();
   });
+
+  it("publishes a theme's clamped fx and the effects setting", async () => {
+    localStorage.setItem("even.theme-id.v1", "evergreen-christmas");
+    localStorage.setItem("even.theme-fx.v1", "off");
+    try {
+      const { activeThemeSnapshot } = await import("./publish");
+      const snap = activeThemeSnapshot();
+      expect(snap.themeId).toBe("evergreen-christmas");
+      expect(snap.fx?.dark.effect?.name).toBe("snow");
+      expect(snap.fx?.dark.surfaces.app).toMatch(/^radial-gradient\(/);
+      expect(snap.fxEnabled).toBe(false);
+      // Still a plain JSON object the Rust side accepts.
+      expect(() => JSON.parse(JSON.stringify(snap))).not.toThrow();
+    } finally {
+      localStorage.removeItem("even.theme-id.v1");
+      localStorage.removeItem("even.theme-fx.v1");
+    }
+  });
+
+  it("omits fx for a theme without it", async () => {
+    // Graphite has component styling but no surfaces, motion or effect, so its
+    // snapshot must not carry an fx block.
+    localStorage.setItem("even.theme-id.v1", "graphite");
+    try {
+      const { activeThemeSnapshot } = await import("./publish");
+      const snap = activeThemeSnapshot();
+      expect(snap.fx).toBeUndefined();
+      expect(snap.fxEnabled).toBe(true);
+    } finally {
+      localStorage.removeItem("even.theme-id.v1");
+    }
+  });
 });

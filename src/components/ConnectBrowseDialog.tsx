@@ -264,11 +264,11 @@ export function ConnectBrowseDialog({ onClose }: { onClose: () => void }) {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search 1,000+ services… e.g. stripe, calendar, github"
-              className="mb-3 h-8 w-full rounded border border-border bg-background px-2 text-[12px] text-foreground outline-none focus:border-primary"
+              className="mb-3 h-8 w-full rounded border border-border bg-background px-2 text-[12px] text-foreground outline-none"
             />
             {groups.map(([category, list]) => (
               <div key={category} className="mb-3">
-                <div className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="mb-1 px-1 text-[11px] font-semibold text-muted-foreground">
                   {cat(category)} <span className="text-muted-foreground/60">{list.length}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -368,7 +368,7 @@ export function ConnectBrowseDialog({ onClose }: { onClose: () => void }) {
             <div className="min-h-0 flex-1 overflow-auto p-4">
               {detail.useCase && (
                 <div className="rounded-lg border border-primary/25 bg-primary/5 p-3">
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <div className="mb-1 text-[11px] font-semibold text-primary">
                     What your agents can do
                   </div>
                   <p className="text-[12.5px] leading-relaxed text-foreground/85">{detail.useCase}</p>
@@ -376,7 +376,7 @@ export function ConnectBrowseDialog({ onClose }: { onClose: () => void }) {
               )}
               {detail.toolNames?.length ? (
                 <div className="mt-3">
-                  <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">
                     Tools
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -394,7 +394,7 @@ export function ConnectBrowseDialog({ onClose }: { onClose: () => void }) {
               {detail.connectPrompt && (
                 <div className="mt-3 rounded-lg border border-primary/25 bg-primary/[0.04] p-3">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">
+                    <span className="text-[11px] font-semibold text-primary">
                       Let an agent connect it
                     </span>
                     <button
@@ -410,13 +410,13 @@ export function ConnectBrowseDialog({ onClose }: { onClose: () => void }) {
                     {detail.connectPrompt}
                   </code>
                   <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground/80">
-                    Paste into Claude Code, Codex, OpenCode, or any agent in Even to connect it hands-free.
+                    Paste into any of your coding agents in Even to connect it hands-free.
                   </p>
                 </div>
               )}
               {(detail.accounts?.length ?? 0) > 0 && (
                 <div className="mt-3">
-                  <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">
                     Accounts
                   </div>
                   <ConnectAccounts

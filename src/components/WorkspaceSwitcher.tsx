@@ -62,7 +62,7 @@ export function WorkspaceSwitcher({
             ref={menuRef}
             className="absolute right-0 top-full z-50 mt-1 w-60 overflow-hidden rounded-lg border border-border bg-popover py-1 shadow-2xl"
           >
-            <div className="px-2 pb-1 pt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+            <div className="px-2 pb-1 pt-0.5 text-[11px] text-muted-foreground">
               Workspaces
             </div>
             {workspaces.map((w) => (

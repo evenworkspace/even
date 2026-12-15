@@ -343,16 +343,31 @@ pub fn ensure_wrapper_installed() -> Result<(), String> {
     let cur = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
     let parent = dest.parent().ok_or("wrapper path has no parent")?;
     std::fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
-    let need_copy = match (std::fs::metadata(&dest), std::fs::metadata(&cur)) {
-        (Ok(d), Ok(c)) => match (d.modified(), c.modified()) {
-            (Ok(dm), Ok(cm)) => cm > dm, // refresh when the app binary is newer
-            _ => true,
-        },
-        _ => true, // dest missing
-    };
-    if need_copy {
-        std::fs::copy(&cur, &dest).map_err(|e| format!("copy wrapper: {e}"))?;
-        set_executable(&dest)?;
+    // macOS kills a copy of a signed app's binary run from outside its bundle, so
+    // there the helper is a link. (The launch socket compares resolved paths.)
+    #[cfg(target_os = "macos")]
+    {
+        if std::fs::read_link(&dest).ok().as_deref() == Some(cur.as_path()) {
+            return Ok(());
+        }
+        let tmp = dest.with_extension(format!("{}.tmp", std::process::id()));
+        let _ = std::fs::remove_file(&tmp);
+        std::os::unix::fs::symlink(&cur, &tmp).map_err(|e| format!("link wrapper: {e}"))?;
+        std::fs::rename(&tmp, &dest).map_err(|e| format!("replace wrapper: {e}"))?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let need_copy = match (std::fs::metadata(&dest), std::fs::metadata(&cur)) {
+            (Ok(d), Ok(c)) => match (d.modified(), c.modified()) {
+                (Ok(dm), Ok(cm)) => cm > dm, // refresh when the app binary is newer
+                _ => true,
+            },
+            _ => true, // dest missing
+        };
+        if need_copy {
+            std::fs::copy(&cur, &dest).map_err(|e| format!("copy wrapper: {e}"))?;
+            set_executable(&dest)?;
+        }
     }
     Ok(())
 }

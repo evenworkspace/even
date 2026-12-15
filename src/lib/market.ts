@@ -20,7 +20,7 @@ export type Verdict = {
   safe: boolean;
   summary: string;
   concerns: string[];
-  reviewer: string; // "claude" | "codex" | "opencode" | "none"
+  reviewer: string; // a registry agent id (codingAgents.json) or "none"
 };
 
 export type InspectResult = { skill: MarketSkill; verdict: Verdict };

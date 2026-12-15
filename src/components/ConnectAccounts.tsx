@@ -2,6 +2,7 @@ import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Icon, Icons } from "@/components/icons";
 import type { ConnectAccount, ConnectService } from "@/components/ConnectBrowseDialog";
+import { plainError } from "@/lib/plainError";
 
 // The accounts of one Even Connect service: each with its label, a default
 // marker (or "Make default"), and its own Disconnect, plus "Add account".
@@ -35,7 +36,7 @@ export function ConnectAccounts({
     setError("");
     void invoke(cmd, args)
       .then(onChanged)
-      .catch((e) => setError(String(e)))
+      .catch((e) => setError(plainError(e)))
       .finally(() => setBusy(null));
   };
   const makeDefault = (a: ConnectAccount) =>
@@ -106,7 +107,7 @@ export function ConnectAccounts({
       ))}
       <button
         onClick={() =>
-          onAdd ? onAdd() : void connectAddAccount(service).catch((e) => setError(String(e)))
+          onAdd ? onAdd() : void connectAddAccount(service).catch((e) => setError(plainError(e)))
         }
         data-even-ui={`connect-add-account-${service.id}`}
         className={

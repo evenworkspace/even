@@ -1,0 +1,6 @@
+<!-- Drop-downs the site built itself. The buttons would send the form if nothing stopped it. -->
+<form><label>Card number <input id=n></label><button id=m role=combobox aria-haspopup=listbox aria-controls=ml aria-label="Expiry month">Month</button><ul id=ml role=listbox hidden></ul>
+<button id=y role=combobox aria-haspopup=listbox aria-controls=yl aria-label="Expiry year">Year</button><ul id=yl role=listbox hidden></ul><label>CVC <input id=c></label></form>
+<script>function dd(b,l,o){b.addEventListener('mousedown',()=>setTimeout(()=>{l.hidden=false;l.innerHTML=o.map(t=>'<li role=option>'+t+'</li>').join('')},60));
+l.addEventListener('click',e=>{b.textContent=e.target.textContent;l.hidden=true})}
+dd(m,ml,['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);dd(y,yl,Array.from({length:20},(_,i)=>String(2026+i)))</script>

@@ -72,6 +72,55 @@ jobs:
           EVEN_REQUIRE_CLI_TESTS: "1"
         run: cargo test --locked --lib
 
+  # Assistant Vault on every OS (src-tauri/src/vault/platform.rs): macOS
+  # Keychain + Touch ID, Windows Credential Manager/DPAPI + Windows Hello,
+  # Linux Secret Service or an argon2id passphrase + polkit. Checks that each
+  # OS compiles its own backend and runs the vault unit tests there.
+  vault-platforms:
+    name: vault (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      EVEN_TEST_MANIFEST: "1" # Windows cannot start the test program without it (build.rs)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux deps (Tauri)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: cargo-vault-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: cargo check
+        working-directory: src-tauri
+        run: cargo check --locked --lib
+      - name: vault unit tests
+        working-directory: src-tauri
+        # No keychain prompts in CI: the vault tests use in-memory key stores.
+        run: "cargo test --locked --lib -- vault:: ui_control connect_broker connect_call telegram:: pager:: dev_switch own_ui sites:: input:: secret_guard gates::"
+      # Opens a real web view (WKWebView, WebView2, WebKitGTK) on local pages and
+      # checks what a fill puts where. Throwaway home, test card numbers.
+      - name: vault fills real pages
+        if: runner.os != 'Linux'
+        working-directory: src-tauri
+        run: cargo test --locked --features vault-e2e --test vault_e2e
+      - name: vault fills real pages (Linux)
+        if: runner.os == 'Linux'
+        working-directory: src-tauri
+        run: |
+          sudo apt-get install -y xvfb xdotool
+          pkg-config --modversion webkit2gtk-4.1
+          xvfb-run -a -s "-screen 0 1280x1024x24" cargo test --locked --features vault-e2e --test vault_e2e
+
   # Dependency vulnerability scanning — a standard enterprise procurement ask.
   # Non-blocking for now (audit advisories can appear faster than fixes ship);
   # surfaces issues in the tracker without failing every unrelated PR.

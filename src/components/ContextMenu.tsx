@@ -67,12 +67,14 @@ export function ContextMenu({
       />
       <div
         ref={ref}
+        role="menu"
         style={{ top: pos.y, left: pos.x }}
         className="fixed z-[61] min-w-[170px] overflow-hidden rounded-md border border-border bg-popover py-1 text-popover-foreground shadow-xl duration-100 animate-in fade-in-0 zoom-in-95"
       >
         {items.map((it, i) => (
           <button
             key={i}
+            role="menuitem"
             onClick={() => {
               it.onSelect();
               onClose();

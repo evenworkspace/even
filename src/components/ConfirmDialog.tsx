@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 
 // A small modal confirm for destructive actions (removing an MCP / skill).
 // Used instead of window.confirm, which Tauri webviews don't reliably provide.
@@ -25,6 +25,7 @@ export function ConfirmDialog({
   onClose: () => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const [checked, setChecked] = useState<boolean[]>(() =>
     (checkboxes ?? []).map((c) => c.defaultChecked ?? true)
   );

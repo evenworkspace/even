@@ -122,8 +122,11 @@ inside Even. Either way the agent then:
 An alternative to the secure key field when the user explicitly provides the key
 to the agent (e.g. "here is the API key, connect this service for me"). The
 agent drives Even's own UI directly through the `even_ui_*` tools, which are
-CONSTRAINED: they accept only a selector (and text), never raw JavaScript, and
-target the `main` webview where Even's React UI runs.
+CONSTRAINED: they accept only a simple selector (and text), never raw JavaScript,
+and target the `main` webview where Even's React UI runs. A selector can name an
+element (`#id`, `.class`, `[data-even-ui="..."]`, `button:nth-of-type(2)`) but
+not test what a field holds, and the parts of Even closed to agents answer "not
+found" (`src-tauri/src/ui_control.rs`).
 
 The exact sequence:
 
@@ -296,12 +299,26 @@ Every keychain write is read back through a fresh entry before it counts.
   working, and later writes the keychain refuses land there too, so a machine
   without a usable keychain degrades to the old behaviour instead of losing
   keys.
-- The Node runtime never touches the keychain. It resolves a secret from the
-  env var, then `secrets.json` only while that file exists (tests and dev use
-  `EVEN_CONNECT_HOME`), then the bridge `POST /connect/secret {name, account}`,
-  cached 60s per name and account. If the bridge is unreachable and nothing
-  else has the value, the call fails with "open Even" rather than "not
-  connected".
+- The Node runtime an agent starts never sees a keychain value. It uses a value
+  itself only when its own env var or `secrets.json` already has it (tests and
+  dev use `EVEN_CONNECT_HOME`). Otherwise it asks Even two things:
+  `POST /connect/have {service, account}` answers which names are stored, and
+  `POST /connect/call {service, tool, args, account}` asks Even to make the
+  call (`/connect/poll` does the same for a trigger). If Even is not running
+  the call fails with "open Even" rather than "not connected".
+- Even makes the call in `src-tauri/src/integrations/connect_broker.rs`: it
+  checks where the key would go, then runs the copy of the runtime built into
+  the app as a short process of its own. Values go in on stdin, the answer
+  comes out with the values removed, the process ends. Agents cannot change
+  that copy.
+- Where a key may go: a built-in connector's key goes to that connector's own
+  service without a question. A connector from `~/.even/connect/connectors`
+  could have been written by an agent, so Even asks the first time, per key and
+  host, the same way `even_secret_request` does. A key with a strict host list
+  goes only to hosts on its list.
+- A file in `~/.even/connect/connectors` with the id of a built-in connector is
+  ignored when Even makes the call, because the manifest decides where the key
+  is sent. Give a changed copy its own id.
 
 ### 5.3.1 Accounts
 
@@ -322,8 +339,8 @@ A service can hold several connected accounts (a personal and a work Gmail).
   instance URL, connect params. The first account connected is the default.
 - The OAuth app (`<SECRET>_CLIENT_ID/_CLIENT_SECRET`) belongs to the service: a
   second Google account reuses it, only its tokens are its own. OAuth begin,
-  callback, token storage, and refresh all carry the account; the bridge
-  `/connect/refresh` takes `{service, account}`.
+  callback, token storage, and refresh all carry the account. Even refreshes
+  an expired token itself, once, while it makes a call.
 - Labels: a connector may declare `identity: { tool, path }` (a GET tool and a
   dot path, or a list of fallback paths). Even runs it after connecting and
   labels the account with the result (Gmail `profile.emailAddress`, Stripe

@@ -14,6 +14,7 @@
 // Run: node even-connect/test/accounts.mjs
 
 import { createServer } from "node:http";
+import { broker } from "./engine.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -57,11 +58,11 @@ const vault = {
   RZ_KEY: "key-rz",
 };
 const refreshes = [];
-const secretAsks = [];
+const asks = [];
 const mockBridge = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
-  req.on("end", () => {
+  req.on("end", async () => {
     res.setHeader("Content-Type", "application/json");
     if (req.headers["x-even-token"] !== BRIDGE_TOKEN) {
       res.statusCode = 403;
@@ -69,14 +70,18 @@ const mockBridge = createServer((req, res) => {
     }
     const f = JSON.parse(body || "{}");
     const path = new URL(req.url, "http://x").pathname;
-    if (path === "/connect/secret") {
-      secretAsks.push(`${f.name}|${f.account}`);
-      return res.end(JSON.stringify({ ok: true, value: vault[stored(f.name, f.account)] || null }));
-    }
-    if (path === "/connect/refresh") {
-      refreshes.push(`${f.service}|${f.account}`);
-      vault[stored("OAUTHY_TOKEN", f.account)] = `fresh-${f.account}`;
-      return res.end(JSON.stringify({ ok: true }));
+    const brokered = await broker(path, f, {
+      dir,
+      home,
+      vault: (name, account) => vault[stored(name, account)],
+      refresh: (service, account) => {
+        refreshes.push(`${service}|${account}`);
+        vault[stored("OAUTHY_TOKEN", account)] = `fresh-${account}`;
+      },
+    });
+    if (brokered) {
+      asks.push(`${path}|${f.service}|${f.account}`);
+      return res.end(JSON.stringify(brokered));
     }
     if (path === "/connect/begin") return res.end(JSON.stringify({ ok: true, handle: "h-1", echo: f }));
     if (path === "/connect/status") return res.end(JSON.stringify({ ok: true, state: "verified", service: "echo", account: "a2" }));
@@ -231,9 +236,9 @@ try {
   check("omitted account = the default (a2)", authOf(await exec("echo_whoami")) === "Bearer key-work");
   check("secrets.json still read while it exists", authOf(await exec("echo_whoami", "Side project")) === "Bearer key-side");
   check(
-    "secret lookups carry the account to the bridge",
-    secretAsks.includes("ECHO_KEY|a2") && secretAsks.includes("ECHO_KEY|main"),
-    JSON.stringify(secretAsks),
+    "brokered calls carry the account to Even",
+    asks.includes("/connect/call|echo|a2") && asks.includes("/connect/call|echo|main"),
+    JSON.stringify(asks),
   );
   const unknown = await exec("echo_whoami", "nobody");
   check("unknown account is a clear error listing accounts", unknown.isError && unknown.text.includes('no account "nobody"') && unknown.text.includes("a2 (Work)"), unknown.text);

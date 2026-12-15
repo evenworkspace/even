@@ -26,6 +26,7 @@ fn main() {
         println!("cargo:rerun-if-changed=mouse_track.m");
         println!("cargo:rerun-if-changed=passkeys.m");
         println!("cargo:rerun-if-changed=pwsave.m");
+        println!("cargo:rerun-if-changed=vault.m");
         println!("cargo:rerun-if-changed=Even.info.plist");
         cc::Build::new()
             .file("snapshot.m")
@@ -44,6 +45,7 @@ fn main() {
             .file("mouse_track.m")
             .file("passkeys.m")
             .file("pwsave.m")
+            .file("vault.m")
             .flag("-fobjc-arc")
             .compile("even_native");
         println!("cargo:rustc-link-lib=framework=WebKit");
@@ -55,6 +57,28 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=Network");
         // passkeys.m: Touch ID / password confirmation for Even Passkeys.
         println!("cargo:rustc-link-lib=framework=LocalAuthentication");
+        // vault.m: CIDetector QR decoding for TOTP setup images.
+        println!("cargo:rustc-link-lib=framework=CoreImage");
+    }
+    // CI's Windows tests only. The app's manifest (common controls v6, which the
+    // dialogs need) goes into the app, not into the test program, and Windows
+    // then refuses to start the tests. Release builds never set this.
+    println!("cargo:rerun-if-env-changed=EVEN_TEST_MANIFEST");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") && std::env::var_os("EVEN_TEST_MANIFEST").is_some() {
+        let file = std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("test.manifest");
+        std::fs::write(&file, TEST_MANIFEST).unwrap();
+        println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+        println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", file.display());
+        let windows = tauri_build::WindowsAttributes::new_without_app_manifest();
+        tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows)).expect("tauri build");
+        return;
     }
     tauri_build::build()
 }
+
+const TEST_MANIFEST: &str = r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <dependency><dependentAssembly>
+    <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0"
+      processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*" />
+  </dependentAssembly></dependency>
+</assembly>"#;

@@ -233,7 +233,8 @@ export const pickFile = () => invoke<string | null>("even_agent_pick_file");
 
 export type ChatReply = { agent: string; text: string };
 export type ModelInfo = { id: string; label: string };
-export type AgentModels = { agent: string; models: ModelInfo[] };
+/** `note`: why an installed agent has no models to pick (not signed in, …). */
+export type AgentModels = { agent: string; models: ModelInfo[]; note?: string };
 
 /// Send one chat turn to an installed agent; returns which agent answered + its reply.
 /// `agent` picks the coding agent; `model` picks its model (empty = the agent default).
@@ -252,7 +253,12 @@ export const chatSend = (
 
 export type ChatStreamMsg = {
   request_id: string;
-  kind: "delta" | "reasoning" | "tool" | "tool_result" | "session" | "done" | "error";
+  // "adopt": the agent began a reply no request is waiting on (a background
+  // task finished, or a follow-up landed just after the last turn ended); it
+  // carries install_id + thread so the UI can open a reply for it.
+  // "bg_tasks": the background tasks running in a thread now (Claude only);
+  // "bg_done": one of them ended. Both carry install_id + thread.
+  kind: "delta" | "reasoning" | "tool" | "tool_result" | "session" | "done" | "error" | "adopt" | "bg_tasks" | "bg_done";
   text?: string;
   name?: string;
   session_id?: string;
@@ -262,7 +268,49 @@ export type ChatStreamMsg = {
   toolId?: string;
   toolInput?: string;
   toolOutput?: string;
+  /** "tool_result": the tool did not work. */
+  toolFailed?: boolean;
+  /** When the event happened (ms). */
+  at?: number;
+  install_id?: string;
+  thread?: string;
+  tasks?: BgTask[];
+  task?: BgTaskEnd;
+  /** The event's number (see LiveRun). */
+  seq?: number;
 };
+
+/** What a running (or just finished) reply has streamed so far, for a window
+ *  that reloaded mid-answer. Live events numbered above `seq` follow it. */
+export type LiveRun = {
+  requestId: string;
+  installId: string;
+  thread?: string | null;
+  adopted: boolean;
+  done: boolean;
+  seq: number;
+  events: ChatStreamMsg[];
+};
+export const chatLive = () => invoke<LiveRun[]>("even_agent_chat_live");
+
+/** The next turn of this thread starts a fresh session with only the last few
+ *  messages, whatever its size. */
+export const chatCompact = (installId: string, thread?: string) =>
+  invoke<void>("even_agent_chat_compact", { installId, thread });
+
+/** A background task (Bash run_in_background, a background sub-agent,
+ *  Monitor) that outlives the turn that started it. */
+export type BgTask = { id: string; kind: string; description: string; started_ms: number };
+/** A background task ended. `status` is the CLI's word: completed, failed, stopped. */
+export type BgTaskEnd = { id: string; status: string; summary: string; description: string; duration_ms?: number | null };
+
+/** The background tasks running in every chat thread now (empty after an Even restart). */
+export const chatBgTasks = () =>
+  invoke<{ install_id: string; thread?: string; tasks: BgTask[] }[]>("even_agent_chat_bg_tasks");
+
+/** A native notification titled with the agent's name. */
+export const chatNotify = (installId: string, body: string) =>
+  invoke<void>("even_agent_chat_notify", { installId, body });
 
 /// Start a STREAMING chat turn. Results arrive as "even-agent-chat" Tauri events
 /// (filter by requestId). Claude streams token-by-token; codex/opencode emit one delta.
@@ -279,6 +327,12 @@ export const chatStart = (
     // Where the user is talking from (the assistant only): desktop, phone,
     // telegram, or routine for its own scheduled turns.
     channel?: string;
+    // File paths: listed for the agent to read; Claude also gets images inline.
+    attachments?: string[];
+    // The routine this turn runs (the assistant): one run per routine at a time.
+    routine?: string;
+    // The interrupted run this turn picks up after a restart (chatInterrupted).
+    inflight?: string[];
   }
 ) =>
   invoke<void>("even_agent_chat_start", {
@@ -293,12 +347,49 @@ export const chatStart = (
     // thread); the backend replays and records only that thread's turns.
     thread: opts.thread,
     channel: opts.channel,
+    attachments: opts.attachments?.length ? opts.attachments : undefined,
+    routine: opts.routine,
+    inflight: opts.inflight?.length ? opts.inflight : undefined,
   });
+
+/** What a chat thread had in flight when Even last quit: resume it, or only
+ *  say why not ("too_old", "gave_up"). Given once per launch. */
+export type InterruptedRun = {
+  installId: string;
+  thread?: string;
+  action: "resume" | "too_old" | "gave_up";
+  agent: string;
+  model?: string | null;
+  cwd?: string | null;
+  sessionId?: string | null;
+  channel: string;
+  routineId?: string | null;
+  inflight: string[];
+  prompt: string;
+  notice: string;
+};
+export const chatInterrupted = () => invoke<InterruptedRun[]>("even_agent_chat_interrupted");
+
+/** The user stopped a thread: drop the turns waiting on it in the backend. */
+export const chatCancel = (installId: string, thread?: string) =>
+  invoke<string[]>("even_agent_chat_cancel", { installId, thread });
+
+/// Stop ONE thread's turn: drop what waits on it and end the process its turn
+/// runs in. The agent's other threads keep going. `requestIds`: the replies
+/// running when the user pressed Stop; a stop that arrives after they ended
+/// does not touch the next one.
+export const chatStop = (installId: string, thread?: string, requestIds?: string[]) =>
+  invoke<void>("even_agent_chat_stop", { installId, thread, requestIds });
 
 /// Steer a RUNNING turn: deliver a follow-up into it without stopping it.
 /// Resolves false when no steerable turn is running (queue it instead).
-export const chatSteer = (installId: string, message: string, thread?: string) =>
-  invoke<boolean>("even_agent_chat_steer", { installId, message, thread });
+export const chatSteer = (installId: string, message: string, thread?: string, attachments?: string[]) =>
+  invoke<boolean>("even_agent_chat_steer", {
+    installId,
+    message,
+    thread,
+    attachments: attachments?.length ? attachments : undefined,
+  });
 
 /// The coding agents this install can chat through (installed + registered).
 export const chatAgents = (installId: string) =>

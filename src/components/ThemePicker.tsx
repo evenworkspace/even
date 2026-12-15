@@ -17,10 +17,108 @@ import {
   saveCustomThemes,
   ThemeStoreFullError,
   setActiveTheme,
+  normalizeTheme,
   validateTheme,
 } from "@/lib/themes/engine";
 import { even } from "@/lib/themes/presets/even";
+import { loadFxEnabled, resolveFx, setFxEnabled, type ResolvedEffect } from "@/lib/themes/fx";
+import { resolveComponents } from "@/lib/themes/components";
 import type { Theme } from "@/lib/themes/types";
+import { plainError } from "@/lib/plainError";
+
+const EFFECT_LABEL: Record<ResolvedEffect["name"], string> = {
+  snow: "Snow",
+  rain: "Rain",
+  stars: "Stars",
+  embers: "Embers",
+  confetti: "Confetti",
+  bokeh: "Bokeh",
+  scanlines: "Scanlines",
+  grain: "Film grain",
+};
+
+// Fixed scatter so every card hints its effect the same way on each render.
+const HINT_DOTS = [
+  [8, 30], [22, 62], [35, 18], [47, 78], [58, 40], [70, 12], [82, 66], [91, 34], [15, 88], [64, 90], [40, 50], [77, 84],
+];
+
+// A still, miniature version of the theme's effect for the gallery card.
+function EffectHint({ effect }: { effect: ResolvedEffect }) {
+  const c = effect.colors;
+  // Previews are small, so lift the opacity a little to make the hint legible.
+  const op = Math.min(0.6, effect.opacity * 2.4);
+  if (effect.name === "scanlines") {
+    return (
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{ opacity: op, backgroundImage: `repeating-linear-gradient(to bottom, ${c[0]} 0 1px, transparent 1px 3px)` }}
+      />
+    );
+  }
+  if (effect.name === "grain") {
+    return (
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          opacity: op,
+          backgroundImage: `radial-gradient(${c[0]} 0.5px, transparent 0.6px)`,
+          backgroundSize: "3px 3px",
+        }}
+      />
+    );
+  }
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      {HINT_DOTS.map(([x, y], i) => {
+        const color = c[i % c.length];
+        const base = { left: `${x}%`, top: `${y}%`, opacity: op, background: color } as const;
+        if (effect.name === "bokeh")
+          return i < 4 ? (
+            <span key={i} className="absolute h-6 w-6 rounded-full blur-[3px]" style={{ ...base, opacity: op * 0.6 }} />
+          ) : null;
+        if (effect.name === "rain")
+          return <span key={i} className="absolute h-2 w-px rotate-12" style={base} />;
+        if (effect.name === "confetti")
+          return <span key={i} className="absolute h-[2px] w-1" style={{ ...base, transform: `rotate(${i * 37}deg)` }} />;
+        return <span key={i} className={cn("absolute rounded-full", i % 3 ? "h-[2px] w-[2px]" : "h-[3px] w-[3px]")} style={base} />;
+      })}
+    </div>
+  );
+}
+
+// "Theme effects" setting: motion and particles. Gradients are not affected.
+function FxToggle() {
+  const [on, setOn] = useState(loadFxEnabled);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      data-even-ui="theme-effects-toggle"
+      onClick={() => {
+        setFxEnabled(!on);
+        setOn(!on);
+      }}
+      title="Motion backgrounds and ambient effects. Gradients stay on."
+      className="flex shrink-0 items-center gap-2 rounded-md px-1.5 py-1 text-[12px] text-foreground hover:bg-accent"
+    >
+      Theme effects
+      <span
+        className={cn(
+          "relative h-4 w-7 rounded-full border transition-colors",
+          on ? "border-primary bg-primary" : "border-border bg-muted",
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full transition-[left]",
+            on ? "left-[13px] bg-primary-foreground" : "left-px bg-muted-foreground",
+          )}
+        />
+      </span>
+    </button>
+  );
+}
 
 // A theme card: swatch preview (uses the theme's DARK palette for a consistent
 // gallery), the font name, a radius corner sample, and selection state.
@@ -36,6 +134,11 @@ function ThemeCard({
   onDelete?: () => void;
 }) {
   const p = theme.dark;
+  // The gallery shows the dark variant, so show its surfaces and effect too.
+  const fx = resolveFx(theme).dark;
+  const comp = resolveComponents(theme);
+  const btn = theme.components?.buttons;
+  const appImage = [fx.motion?.css, fx.surfaces.app].filter(Boolean).join(",") || undefined;
   return (
     <button
       onClick={onSelect}
@@ -47,9 +150,18 @@ function ThemeCard({
       {/* mini window preview */}
       <div
         className="relative h-20 w-full overflow-hidden rounded-md border"
-        style={{ background: p.background, borderColor: p.border, borderRadius: `min(${theme.radius}, 0.5rem)` }}
+        style={{
+          backgroundColor: p.background,
+          backgroundImage: appImage,
+          borderColor: p.border,
+          borderRadius: `min(${theme.radius}, 0.5rem)`,
+        }}
       >
-        <div className="flex h-5 items-center gap-1 px-2" style={{ background: p.sidebar, borderBottom: `1px solid ${p.border}` }}>
+        {fx.effect && <EffectHint effect={fx.effect} />}
+        <div
+          className="relative flex h-5 items-center gap-1 px-2"
+          style={{ backgroundColor: p.sidebar, backgroundImage: fx.surfaces.titlebar, borderBottom: `1px solid ${p.border}` }}
+        >
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.destructive }} />
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.warning }} />
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.success }} />
@@ -57,7 +169,17 @@ function ThemeCard({
         <div className="flex gap-1.5 p-2">
           <span
             className="px-2 py-1 text-[9px] font-semibold"
-            style={{ background: p.primary, color: p["primary-foreground"], borderRadius: theme.radius, fontFamily: theme.fonts.sans }}
+            style={{
+              backgroundColor: p.primary,
+              backgroundImage: comp?.dark.fills.primary.css ?? undefined,
+              color: p["primary-foreground"],
+              borderRadius: btn?.shape === "pill" ? 999 : btn?.shape === "sharp" || btn?.shape === "slant" ? 0 : theme.radius,
+              transform: btn?.shape === "slant" ? "skewX(-10deg)" : undefined,
+              boxShadow: comp?.dark.glow?.shadow,
+              fontFamily: btn?.font === "display" ? (theme.fonts.display ?? theme.fonts.sans) : theme.fonts.sans,
+              textTransform: theme.controls?.transform,
+              letterSpacing: theme.controls?.tracking,
+            }}
           >
             Button
           </span>
@@ -76,11 +198,16 @@ function ThemeCard({
       </div>
       <div className="flex items-center justify-between">
         <div className="min-w-0">
-          <div className="truncate text-[12px] font-medium" style={{ fontFamily: theme.fonts.sans }}>
+          <div className="truncate text-[12px] font-medium" style={{ fontFamily: theme.fonts.display ?? theme.fonts.sans }}>
             {theme.name}
           </div>
           {theme.author && <div className="truncate text-[10px] text-muted-foreground">{theme.author}</div>}
         </div>
+        {(fx.effect || fx.motion) && (
+          <span className="ml-auto mr-1 shrink-0 truncate rounded border border-border/70 px-1 py-px text-[9px] text-muted-foreground">
+            {fx.effect ? EFFECT_LABEL[fx.effect.name] : "Motion"}
+          </span>
+        )}
         {active && <Icon icon={Icons.check} size={14} className="shrink-0 text-primary" />}
       </div>
       {onDelete && (
@@ -139,7 +266,7 @@ export function ThemePicker({ open, onOpenChange }: { open: boolean; onOpenChang
       setImportErr("That is not valid JSON.");
       return;
     }
-    const list = Array.isArray(parsed) ? parsed : [parsed];
+    const list = (Array.isArray(parsed) ? parsed : [parsed]).map(normalizeTheme);
     if (!list.length) {
       setImportErr("That file contains no themes.");
       return;
@@ -172,7 +299,7 @@ export function ThemePicker({ open, onOpenChange }: { open: boolean; onOpenChang
             `Import fewer at a time, or remove some custom themes first.`,
         );
       } else {
-        setImportErr(`Could not save the themes: ${String(e)}`);
+        setImportErr(`Could not save the themes: ${plainError(e)}`);
       }
       return;
     }
@@ -207,17 +334,21 @@ export function ThemePicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const groups: { key: Theme["group"]; label: string }[] = [
     { key: "design-system", label: "Design systems" },
     { key: "editor", label: "Editor themes" },
+    { key: "ambient", label: "Ambient" },
     { key: "custom", label: "Custom" },
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-2rem)] max-w-3xl! gap-0 overflow-hidden p-0">
-        <DialogHeader className="border-b border-border px-5 py-3.5">
-          <DialogTitle className="text-sm">Themes</DialogTitle>
-          <DialogDescription className="text-[12px]">
-            Restyle every surface of Even. Pick a design system or import your own.
-          </DialogDescription>
+        <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border px-5 py-3.5 pr-12">
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="text-sm">Themes</DialogTitle>
+            <DialogDescription className="text-[12px]">
+              Restyle every surface of Even. Pick a design system or import your own.
+            </DialogDescription>
+          </div>
+          <FxToggle />
         </DialogHeader>
 
         <ScrollArea className="max-h-[60vh]">
@@ -227,7 +358,7 @@ export function ThemePicker({ open, onOpenChange }: { open: boolean; onOpenChang
               if (key !== "custom" && list.length === 0) return null;
               return (
                 <div key={key}>
-                  <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <div className="mb-2 text-[11px] font-medium text-muted-foreground">
                     {label}
                   </div>
                   {key === "custom" && list.length === 0 ? (
@@ -269,7 +400,7 @@ export function ThemePicker({ open, onOpenChange }: { open: boolean; onOpenChang
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder="Paste a theme, or a whole pack, as JSON…"
-                className="h-24 w-full resize-none rounded-md border border-input bg-transparent p-2 font-mono text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="h-24 w-full resize-none rounded-md border border-input bg-transparent p-2 font-mono text-[11px] outline-none"
               />
               {importErr && <p className="text-[11px] text-destructive">{importErr}</p>}
               <div className="flex items-center gap-2">

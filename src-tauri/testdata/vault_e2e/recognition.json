@@ -1,0 +1,547 @@
+[
+ {
+  "name": "microsoft",
+  "html": "<form><div><label for=pidlInput_accountHolderName>Cardholder name</label><input id=pidlInput_accountHolderName type=text maxlength=64></div>\n<div><label for=pidlInput_accountToken>Card number</label><input id=pidlInput_accountToken type=tel maxlength=19></div>\n<div><label id=lm for=pidlInput_expiryMonth>MM</label><select id=pidlInput_expiryMonth><option value=\"\">MM</option><option value=1>01</option><option value=2>02</option><option value=3>03</option><option value=4>04</option><option value=5>05</option><option value=6>06</option><option value=7>07</option><option value=8>08</option><option value=9>09</option><option value=10>10</option><option value=11>11</option><option value=12>12</option></select>\n<select id=pidlInput_expiryYear aria-label=YY><option value=\"\">YY</option><option value=2026>26</option><option value=2027>27</option><option value=2028>28</option><option value=2029>29</option><option value=2030>30</option><option value=2031>31</option><option value=2032>32</option><option value=2033>33</option><option value=2034>34</option><option value=2035>35</option><option value=2036>36</option><option value=2037>37</option><option value=2038>38</option><option value=2039>39</option></select></div>\n<div><label for=pidlInput_cvvToken>CVV</label><input id=pidlInput_cvvToken type=tel maxlength=4></div></form>",
+  "kinds": [
+   "name",
+   "number",
+   "expMonth",
+   "expYear",
+   "csc"
+  ]
+ },
+ {
+  "name": "microsoft ids only",
+  "html": "<form><input id=pidlInput_accountToken maxlength=19><input id=pidlInput_cvvToken maxlength=4></form>",
+  "kinds": [
+   "number",
+   "csc"
+  ]
+ },
+ {
+  "name": "autocomplete",
+  "html": "<input autocomplete=cc-number><input autocomplete='section-a billing cc-exp'><input autocomplete=cc-csc><input autocomplete=cc-name>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "camel and snake",
+  "html": "<input name=cardNumber><input name=card_expiry_date><input name=cardCvv2 maxlength=4><input name=cardholderName>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "placeholder only",
+  "html": "<input placeholder='1234 1234 1234 1234' maxlength=19 inputmode=numeric><input placeholder='MM / YY'><input placeholder=CVC>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ]
+ },
+ {
+  "name": "label after",
+  "html": "<div><span>Card number</span><div><input></div></div><div><span>Expiration date</span><div><input></div></div><div><span>Security code</span><div><input maxlength=4></div></div>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ]
+ },
+ {
+  "name": "two boxes",
+  "html": "<input name=ccnum><fieldset><legend>Expiry date</legend><input maxlength=2 placeholder=MM><input maxlength=2 placeholder=YY></fieldset><input name=cvv>",
+  "kinds": [
+   "number",
+   "expMonth",
+   "expYear",
+   "csc"
+  ]
+ },
+ {
+  "name": "two boxes no hint",
+  "html": "<input name=ccnum><fieldset><legend>Expiry date</legend><input maxlength=2><input maxlength=2></fieldset><input name=cvv>",
+  "kinds": [
+   "number",
+   "expMonth",
+   "expYear",
+   "csc"
+  ]
+ },
+ {
+  "name": "selects without names",
+  "html": "<input name=ccnum><select><option>Month</option><option value=0>January</option><option value=1>February</option><option value=2>March</option><option value=3>April</option><option value=4>May</option><option value=5>June</option><option value=6>July</option><option value=7>August</option><option value=8>September</option><option value=9>October</option><option value=10>November</option><option value=11>December</option></select><select><option>Year</option><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option><option>2031</option><option>2032</option><option>2033</option><option>2034</option><option>2035</option><option>2036</option><option>2037</option><option>2038</option><option>2039</option></select><input name=cvv>",
+  "kinds": [
+   "number",
+   "expMonth",
+   "expYear",
+   "csc"
+  ]
+ },
+ {
+  "name": "birth date lists",
+  "html": "<input name=ccnum><input name=cvv><label>Date of birth <select name=birthMonth><option value=0>January</option><option value=1>February</option><option value=2>March</option><option value=3>April</option><option value=4>May</option><option value=5>June</option><option value=6>July</option><option value=7>August</option><option value=8>September</option><option value=9>October</option><option value=10>November</option><option value=11>December</option></select></label><select name=birthYear><option>1940</option><option>1941</option><option>1942</option><option>1943</option><option>1944</option><option>1945</option><option>1946</option><option>1947</option><option>1948</option><option>1949</option><option>1950</option><option>1951</option><option>1952</option><option>1953</option><option>1954</option><option>1955</option><option>1956</option><option>1957</option><option>1958</option><option>1959</option><option>1960</option><option>1961</option><option>1962</option><option>1963</option><option>1964</option><option>1965</option><option>1966</option><option>1967</option><option>1968</option><option>1969</option><option>1970</option><option>1971</option><option>1972</option><option>1973</option><option>1974</option><option>1975</option><option>1976</option><option>1977</option><option>1978</option><option>1979</option><option>1980</option><option>1981</option><option>1982</option><option>1983</option><option>1984</option><option>1985</option><option>1986</option><option>1987</option><option>1988</option><option>1989</option><option>1990</option><option>1991</option><option>1992</option><option>1993</option><option>1994</option><option>1995</option><option>1996</option><option>1997</option><option>1998</option><option>1999</option><option>2000</option><option>2001</option><option>2002</option><option>2003</option><option>2004</option><option>2005</option><option>2006</option><option>2007</option><option>2008</option><option>2009</option><option>2010</option><option>2011</option><option>2012</option><option>2013</option><option>2014</option><option>2015</option><option>2016</option><option>2017</option><option>2018</option><option>2019</option></select>",
+  "kinds": [
+   "number",
+   "csc"
+  ]
+ },
+ {
+  "name": "month input",
+  "html": "<input name=ccnum><label>Expires <input type=month></label><input name=cvv>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ]
+ },
+ {
+  "name": "split number",
+  "html": "<form><fieldset><legend>Card number</legend><input maxlength=4><input maxlength=4><input maxlength=4><input maxlength=4></fieldset><label>Expiry MM/YY<input></label><label>CVV<input maxlength=3></label></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ]
+ },
+ {
+  "name": "custom dropdowns",
+  "html": "<input name=cardNumber><button type=button role=combobox aria-label='Expiry month'>Month</button><div role=combobox tabindex=0 aria-label='Expiry year'>Year</div><input name=cvc>",
+  "kinds": [
+   "number",
+   "expMonth",
+   "expYear",
+   "csc"
+  ]
+ },
+ {
+  "name": "nested shadow roots",
+  "html": "<div id=h></div><script>const a=h.attachShadow({mode:'open'});a.innerHTML='<div id=i></div><label for=c>CVC</label><input id=c>';const b=a.getElementById('i').attachShadow({mode:'open'});b.innerHTML='<label for=n>Card number</label><input id=n><label for=e>Expiry</label><input id=e>'</script>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ]
+ },
+ {
+  "name": "vue and angular",
+  "html": "<input formcontrolname=creditCardNumber><input ng-model='x.expirationDate'><input formcontrolname=securityCode>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ]
+ },
+ {
+  "name": "adyen field",
+  "html": "<input data-fieldtype=encryptedCardNumber id=encryptedCardNumber aria-label='Card number'>",
+  "kinds": [
+   "number"
+  ]
+ },
+ {
+  "name": "adyen code",
+  "html": "<input data-fieldtype=encryptedSecurityCode aria-label='Security code'>",
+  "kinds": [
+   "csc"
+  ]
+ },
+ {
+  "name": "adyen expiry",
+  "html": "<input data-fieldtype=encryptedExpiryDate>",
+  "kinds": [
+   "exp"
+  ]
+ },
+ {
+  "name": "late code",
+  "html": "<input name=cardnumber><div style='display:none'><input name=cvv></div>",
+  "kinds": [
+   "number"
+  ],
+  "later": [
+   "csc"
+  ]
+ },
+ {
+  "name": "language es",
+  "html": "<form><p><label for=fes1>Número de tarjeta</label><input id=fes1></p><p><label for=fes2>Fecha de caducidad</label><input id=fes2></p><p><label for=fes3>Código de seguridad</label><input id=fes3></p><p><label for=fes4>Titular de la tarjeta</label><input id=fes4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language fr",
+  "html": "<form><p><label for=ffr1>Numéro de carte</label><input id=ffr1></p><p><label for=ffr2>Date d’expiration</label><input id=ffr2></p><p><label for=ffr3>Cryptogramme visuel</label><input id=ffr3></p><p><label for=ffr4>Nom sur la carte</label><input id=ffr4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language de",
+  "html": "<form><p><label for=fde1>Kartennummer</label><input id=fde1></p><p><label for=fde2>Gültig bis</label><input id=fde2></p><p><label for=fde3>Prüfziffer</label><input id=fde3></p><p><label for=fde4>Karteninhaber</label><input id=fde4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language pt",
+  "html": "<form><p><label for=fpt1>Número do cartão</label><input id=fpt1></p><p><label for=fpt2>Validade</label><input id=fpt2></p><p><label for=fpt3>Código de segurança</label><input id=fpt3></p><p><label for=fpt4>Nome no cartão</label><input id=fpt4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language it",
+  "html": "<form><p><label for=fit1>Numero della carta</label><input id=fit1></p><p><label for=fit2>Scadenza</label><input id=fit2></p><p><label for=fit3>Codice di sicurezza</label><input id=fit3></p><p><label for=fit4>Titolare della carta</label><input id=fit4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language nl",
+  "html": "<form><p><label for=fnl1>Kaartnummer</label><input id=fnl1></p><p><label for=fnl2>Vervaldatum</label><input id=fnl2></p><p><label for=fnl3>Beveiligingscode</label><input id=fnl3></p><p><label for=fnl4>Naam op kaart</label><input id=fnl4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language sw",
+  "html": "<form><p><label for=fsw1>Nambari ya kadi</label><input id=fsw1></p><p><label for=fsw2>Tarehe ya kumalizika</label><input id=fsw2></p><p><label for=fsw3>Msimbo wa usalama</label><input id=fsw3></p><p><label for=fsw4>Jina kwenye kadi</label><input id=fsw4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language ar",
+  "html": "<form><p><label for=far1>رقم البطاقة</label><input id=far1></p><p><label for=far2>تاريخ الانتهاء</label><input id=far2></p><p><label for=far3>رمز الأمان</label><input id=far3></p><p><label for=far4>الاسم على البطاقة</label><input id=far4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language ja",
+  "html": "<form><p><label for=fja1>カード番号</label><input id=fja1></p><p><label for=fja2>有効期限</label><input id=fja2></p><p><label for=fja3>セキュリティコード</label><input id=fja3></p><p><label for=fja4>カード名義人</label><input id=fja4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "language zh",
+  "html": "<form><p><label for=fzh1>卡号</label><input id=fzh1></p><p><label for=fzh2>有效期</label><input id=fzh2></p><p><label for=fzh3>安全码</label><input id=fzh3></p><p><label for=fzh4>持卡人姓名</label><input id=fzh4></p></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc",
+   "name"
+  ]
+ },
+ {
+  "name": "not a card: gift card",
+  "html": "<label>Gift card number <input name=giftCardNumber maxlength=19></label><label>PIN <input maxlength=4></label>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: gift card marked as a card",
+  "html": "<label>Gift card number <input autocomplete=cc-number></label><label>Gift card security code<input maxlength=4></label>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: loyalty",
+  "html": "<label>Loyalty card number <input name=cardNumber maxlength=16></label>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: search",
+  "html": "<input name=q placeholder='Search cards'><input type=search name=cardnumber><input name=search_card_number>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: phone",
+  "html": "<label>Phone number <input type=tel name=phone maxlength=16></label><label>Mobile <input type=tel></label>",
+  "kinds": [
+   "phone"
+  ]
+ },
+ {
+  "name": "not a card: iban",
+  "html": "<label>IBAN <input name=iban maxlength=34></label><label>Account number <input name=accountNumber maxlength=17 inputmode=numeric></label><label>Sort code <input name=sortCode></label>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: login",
+  "html": "<form><input name=username><input type=password name=password><input name=otp maxlength=6 placeholder='Security code'></form>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: order number",
+  "html": "<label>Order number <input name=order_number maxlength=19></label>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: passport",
+  "html": "<label>Passport number<input></label><label>Passport expiry date<input></label>",
+  "kinds": []
+ },
+ {
+  "name": "not a card: id card",
+  "html": "<label>National ID card number<input></label>",
+  "kinds": []
+ },
+ {
+  "name": "hidden: display",
+  "html": "<input name=cardnumber style='display:none'><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "hidden: visibility",
+  "html": "<input name=cardnumber style='visibility:hidden'><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "hidden: opacity",
+  "html": "<input name=cardnumber style='opacity:0'><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "hidden: tiny",
+  "html": "<input name=cardnumber style='width:1px;height:1px;padding:0;border:0'><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "hidden: off screen",
+  "html": "<input name=cardnumber style='position:absolute;left:-9999px'><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "hidden: faint parents",
+  "html": "<div style='opacity:.25'><div style='opacity:.25'><input name=cardnumber></div></div><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "hidden: covered",
+  "html": "<div style='position:relative;width:300px;height:40px'><input name=cardnumber style='width:300px;height:40px'><div style='position:absolute;inset:0;background:#fff'>Win a prize</div></div><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "hidden: clipped",
+  "html": "<div style='overflow:hidden;width:0;height:0'><input name=cardnumber></div><input name=cvc>",
+  "kinds": [
+   "csc"
+  ],
+  "later": [
+   "number"
+  ]
+ },
+ {
+  "name": "floating label",
+  "html": "<div style='position:relative'><input id=x name=cardnumber style='width:300px;height:40px'><label for=x style='position:absolute;left:0;top:0;width:300px;height:40px'>Card number</label></div><input name=cvc>",
+  "kinds": [
+   "number",
+   "csc"
+  ]
+ },
+ {
+  "name": "bank and card together",
+  "html": "<form><label>Bank account number <input name=bankAccount maxlength=17></label><label>Card number <input name=n maxlength=19></label><label>CVV <input name=c></label></form>",
+  "kinds": [
+   "number",
+   "csc"
+  ]
+ },
+ {
+  "name": "not new: order[card][number]",
+  "html": "<input name='order[card][number]'><input name='order[card][expiry]'><input name='order[card][cvv]'>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ]
+ },
+ {
+  "name": "codes in words",
+  "html": "<label>Código de verificación <input></label>",
+  "kinds": [
+   "otp"
+  ],
+  "mode": "totp"
+ },
+ {
+  "name": "details",
+  "html": "<input name=first_name><input name=lastName><input type=email name=mail><input name=addressLine1><input name=city><input name=zip>",
+  "kinds": [
+   "givenName",
+   "familyName",
+   "email",
+   "address1",
+   "city",
+   "postal"
+  ],
+  "mode": "identity"
+ },
+ {
+  "name": "wallet words nearby",
+  "html": "<h2>Pay with gift card or card</h2><label>Card number<input></label><p>We accept Visa, Diners Club</p><label>Security code<input></label><label>Promo code<input name=promo></label>",
+  "kinds": [
+   "number",
+   "csc"
+  ]
+ },
+ {
+  "name": "two forms, either could be the one",
+  "html": "<form><input name=cardnumber><input name=cvc></form><form><input name=cardnumber><input name=cvc></form>",
+  "kinds": [],
+  "unclear": true
+ },
+ {
+  "name": "experience is not expiry",
+  "html": "<input name=cardnumber><input name=cvc><label>Years of experience<input name=experience></label>",
+  "kinds": [
+   "number",
+   "csc"
+  ]
+ },
+ {
+  "name": "account number alone",
+  "html": "<label>Account number<input name=accountNumber maxlength=17 inputmode=numeric></label><label>Date<input></label>",
+  "kinds": []
+ },
+ {
+  "name": "french number sign",
+  "html": "<label>N° de carte<input></label><label>CVV<input></label>",
+  "kinds": [
+   "number",
+   "csc"
+  ]
+ },
+ {
+  "name": "look-alike outside the form",
+  "html": "<input autocomplete=cc-number><form><label>Card number <input id=x></label><label>Expiry <input placeholder=MM/YY></label><input name=cvc></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ],
+  "whole": true
+ },
+ {
+  "name": "look-alike in the form",
+  "html": "<form><input autocomplete=cc-number name=cardnumber><label>Nickname <input></label><input name=cardnumber><input name=exp-date><input name=cvc></form>",
+  "kinds": [],
+  "unclear": true
+ },
+ {
+  "name": "the form is not a form",
+  "html": "<div><input name=cardnumber></div><div><div><input name=cardnumber></div><div><input name=exp-date><input name=cvc></div></div>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ],
+  "whole": true
+ },
+ {
+  "name": "a number on its own",
+  "html": "<input name=cardnumber><p>Pay below</p>",
+  "kinds": [
+   "number"
+  ],
+  "whole": false
+ },
+ {
+  "name": "hidden helper in the form",
+  "html": "<form><input name=cardnumber style='display:none'><input name=cardnumber><input name=exp-date><input name=cvc></form>",
+  "kinds": [
+   "number",
+   "exp",
+   "csc"
+  ],
+  "later": [
+   "number"
+  ],
+  "whole": true
+ },
+ {
+  "name": "hidden copy of the form",
+  "html": "<form style='display:none'><input name=cardnumber><input name=exp-date><input name=cvc></form><input name=cardnumber>",
+  "kinds": [
+   "number"
+  ],
+  "later": [
+   "number",
+   "exp",
+   "csc"
+  ],
+  "whole": false
+ }
+]

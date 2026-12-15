@@ -1,3 +1,4 @@
+import { withCombo } from "@/lib/shortcuts";
 import { useMemo, useRef, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Favicon } from "@/components/Favicon";
@@ -40,7 +41,8 @@ export function BookmarksMenu({ wsId, onOpen }: { wsId: string; onOpen: (url: st
   return (
     <div className="relative">
       <button
-        title="Bookmarks"
+        title={withCombo("Bookmarks", "browser-bookmarks")}
+        data-even-ui="browser-bookmarks"
         onClick={() => setOpen((v) => !v)}
         className={
           "rounded p-1 hover:bg-accent " +

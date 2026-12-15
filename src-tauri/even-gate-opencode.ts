@@ -157,6 +157,31 @@ export const EvenGate = async () => {
         throw new Error("Even denied a command that is not in this agent's allowlist.")
       }
 
+      // Helper permissions: a helper (pane run "run-N") declared its folders,
+      // shell, web and Even tools up front. Even checks the call and asks the
+      // human when it is outside that set (this blocks while the card waits);
+      // bypass mode never widens it. Even's own MCP tools are checked by the
+      // Even MCP servers, so they are skipped here.
+      const run = process.env.EVEN_AGENT_RUN || ""
+      if (run.startsWith("run-") && !/^even(?:-memory|-connect)?_/.test(tool)) {
+        let guard: any = null
+        try {
+          guard = await call("/helper/guard", {
+            runId: run,
+            identity: process.env.EVEN_AGENT_IDENTITY || "",
+            tool,
+            input: args,
+            cwd: process.cwd(),
+          })
+        } catch {
+          guard = null // bridge down: the posture below still applies
+        }
+        if (guard && guard.decision === "deny") {
+          throw new Error(guard.reason || "Outside this helper's permissions.")
+        }
+        if (guard && guard.decision === "allow" && guard.asked) return
+      }
+
       const risky = tool === "bash" ? riskyBash(command) : RISKY_MCP.test(tool)
 
       // Flight recorder: record NATIVE tool calls (bash, read, write, ...) so an

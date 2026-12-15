@@ -1,0 +1,3 @@
+<!-- Puts the fields back to how it wants them, over and over. -->
+<form id=f><label>Card number <input id=n autocomplete=cc-number></label><label>Expiry <input id=e autocomplete=cc-exp placeholder="MM/YY"></label><label>CVC <input id=c autocomplete=cc-csc></label></form>
+<script>const on=()=>{for(const i of [f,n,e,c])if(i.getAttribute('autocomplete')==='off')i.setAttribute('autocomplete','on')};new MutationObserver(on).observe(f,{attributes:true,subtree:true,attributeFilter:['autocomplete']});setInterval(on,10);addEventListener('pagehide',on)</script>

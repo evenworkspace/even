@@ -63,27 +63,39 @@ fn find_install(install_id: &str) -> Option<InstallRecord> {
         .find(|r| r.install_id == install_id)
 }
 
+/// Whether Even runs chat turns (and so routines, missions and phone chats) on
+/// this agent. Only agents that reach Even's permission checks qualify.
+fn can_chat(agent: &str) -> bool {
+    crate::agents::agent_spec(agent).is_some_and(|s| s.id == agent && s.capabilities.chat)
+}
+
 /// The coding agents this install can chat through: the agents its components were
 /// registered into that are actually present, else any installed agent. Drives the
 /// model picker in the panel.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_chat_agents(install_id: String) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     if let Some(rec) = find_install(&install_id) {
         for comp in &rec.components {
             for a in &comp.agents {
-                if !out.contains(a) && crate::agents::tool_present(a) {
+                // A package may be registered into agents Even can't chat through.
+                if !out.contains(a) && can_chat(a) && crate::agents::tool_present(a) {
                     out.push(a.clone());
                 }
             }
         }
     }
     if out.is_empty() {
-        for a in ["claude", "codex", "opencode", "grok"] {
-            if crate::agents::tool_present(a) {
-                out.push(a.to_string());
+        for a in crate::agents::agent_ids_with(|c| c.chat) {
+            if crate::agents::tool_present(&a) {
+                out.push(a);
             }
         }
+    }
+    // The assistant has no permission rules, so it can also run on the agents
+    // that ask Even over their protocol (see acp_agents).
+    if install_id == crate::ea::INSTALL_ID {
+        out.extend(super::acp_agents::ids().filter(|a| crate::agents::agent_installed(a)).map(String::from));
     }
     out
 }
@@ -92,7 +104,10 @@ pub fn even_agent_chat_agents(install_id: String) -> Vec<String> {
 /// agent the package registered into; else the first installed agent.
 fn resolve_chat_agent(install_id: &str, requested: Option<&str>) -> Result<String, String> {
     if let Some(a) = requested {
-        if crate::agents::tool_present(a) {
+        if can_chat(a) && crate::agents::tool_present(a) {
+            return Ok(a.to_string());
+        }
+        if install_id == crate::ea::INSTALL_ID && super::acp_agents::adapter(a).is_some() && crate::agents::agent_installed(a) {
             return Ok(a.to_string());
         }
     }
@@ -216,11 +231,12 @@ fn mention_slug(name: &str) -> String {
 /// deterministically (ordered by install time then id; a duplicate name gets a
 /// short install-id suffix so every agent stays addressable).
 pub(crate) fn mention_catalog() -> Vec<MentionEntry> {
-    let mut recs: Vec<InstallRecord> = installer::list_install_records()
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|r| matches!(r.state, installer::InstallState::Active))
-        .collect();
+    mention_entries(&installer::list_install_records().unwrap_or_default())
+}
+
+fn mention_entries(records: &[InstallRecord]) -> Vec<MentionEntry> {
+    let mut recs: Vec<InstallRecord> =
+        records.iter().filter(|r| matches!(r.state, installer::InstallState::Active)).cloned().collect();
     recs.sort_by(|a, b| {
         a.installed_at.cmp(&b.installed_at).then_with(|| a.install_id.cmp(&b.install_id))
     });
@@ -576,6 +592,7 @@ pub(crate) fn run_delegated(
     };
     append_chat_turn(&entry.install_id, "user", &format!("[delegated by {host_label}] {task}"));
     let timeout = timeout_secs.unwrap_or(600).clamp(30, 900);
+    let record = crate::ea::runs::helper_started(host_install, &entry.name, &entry.install_id, &agent, "@-mention delegation");
     let result = crate::agents::run_agent_chat_turn(
         &agent,
         &prompt,
@@ -603,6 +620,7 @@ pub(crate) fn run_delegated(
         Some(if result.is_ok() { "ok" } else { "error" }),
         now,
     );
+    crate::ea::runs::helper_finished(&record, result.as_deref().map_err(|e| e.as_str()));
     match result {
         Ok(text) => {
             append_chat_turn(&entry.install_id, "assistant", &text);
@@ -621,6 +639,17 @@ pub(crate) fn run_delegated(
 /// distinct `error_code` so a meta agent can branch on it instead of parsing prose.
 fn invoke_failure(code: &str, message: &str) -> serde_json::Value {
     serde_json::json!({ "ok": false, "error_code": code, "error": message })
+}
+
+/// By install id, then by the name the catalog gives it, then by the name of one
+/// that is off. An update leaves the old version's record behind under the same
+/// name, so the active one has to be asked for first.
+fn find_callee(records: &[InstallRecord], target: &str) -> Option<InstallRecord> {
+    let by_id = |id: &str| records.iter().find(|r| r.install_id == id);
+    by_id(target)
+        .or_else(|| mention_entries(records).iter().find(|m| m.slug == target).and_then(|m| by_id(&m.install_id)))
+        .or_else(|| records.iter().find(|r| mention_slug(&callee_label(r)) == target))
+        .cloned()
 }
 
 /// The structured error code for a callee install that is present but not
@@ -658,14 +687,16 @@ fn claude_perm_args_effective(
     callee: &InstallRecord,
     policy: &crate::even_agents::policy::PolicyInvocation,
 ) -> Vec<String> {
+    let bypass = crate::bypass::enabled();
     if callee.install_id.starts_with("pager:") {
-        return Vec::new();
+        return if bypass { crate::bypass::claude_args() } else { Vec::new() };
     }
     if policy.auto_mode {
         return crate::even_agents::policy::claude_bypass_args();
     }
     match &policy.grants {
         Some(g) => crate::even_agents::policy::claude_permission_args(g),
+        None if bypass => crate::bypass::claude_args(),
         None => crate::even_agents::policy::claude_legacy_args(),
     }
 }
@@ -680,6 +711,9 @@ fn codex_args_effective(
 ) -> Vec<String> {
     use crate::even_agents::policy as p;
     let grants = if callee.install_id.starts_with("pager:") || policy.auto_mode { None } else { policy.grants.as_ref() };
+    if grants.is_none() && crate::bypass::enabled() {
+        return crate::bypass::codex_args();
+    }
     let mut args = match grants {
         Some(g) => p::codex_policy_args(g, false),
         None => p::codex_credential_deny_args(false),
@@ -721,21 +755,8 @@ pub(crate) fn invoke_agent(
     // either way. The record (not just the active catalog) is what tells a
     // "not installed" apart from a "installed but not active" policy denial.
     let records = installer::list_install_records().unwrap_or_default();
-    let callee = match records.iter().find(|r| r.install_id == target).cloned() {
-        Some(r) => r,
-        None => match records
-            .iter()
-            .find(|r| mention_slug(&callee_label(r)) == target)
-            .cloned()
-        {
-            Some(r) => r,
-            None => {
-                return invoke_failure(
-                    "callee_not_installed",
-                    &format!("no Even Agent matches '{install_id}'"),
-                )
-            }
-        },
+    let Some(callee) = find_callee(&records, target) else {
+        return invoke_failure("callee_not_installed", &format!("no Even Agent matches '{install_id}'"));
     };
     if host_install == Some(callee.install_id.as_str()) {
         return invoke_failure("self_invoke", "an agent cannot invoke itself");
@@ -793,6 +814,13 @@ pub(crate) fn invoke_agent(
     };
     append_chat_turn(&callee.install_id, "user", &format!("[invoked by {host_label}] {prompt}"));
     let timeout = timeout_secs.unwrap_or(600).clamp(30, 900);
+    let record = crate::ea::runs::helper_started(
+        host_install,
+        &callee_label(&callee),
+        &callee.install_id,
+        &coding_agent,
+        "even_agent_invoke",
+    );
     let outcome = crate::agents::run_agent_chat_turn_outcome(
         &coding_agent,
         &prompt_full,
@@ -824,6 +852,7 @@ pub(crate) fn invoke_agent(
     );
     let name = callee_label(&callee);
     if let crate::agents::TurnRun::Ok(text) = &outcome {
+        crate::ea::runs::helper_finished(&record, Ok(text));
         append_chat_turn(&callee.install_id, "assistant", text);
         return serde_json::json!({
             "ok": true,
@@ -841,6 +870,7 @@ pub(crate) fn invoke_agent(
         crate::agents::TurnRun::ExitFailed(e) => format!("{name} failed: {e}"),
         crate::agents::TurnRun::Ok(_) => unreachable!(),
     };
+    crate::ea::runs::helper_finished(&record, Err(&message));
     invoke_failure(code, &message)
 }
 
@@ -873,7 +903,7 @@ pub(crate) fn install_label(install_id: &str) -> Option<String> {
         .filter(|s| !s.trim().is_empty())
 }
 
-fn display_name(install_id: &str) -> String {
+pub(crate) fn display_name(install_id: &str) -> String {
     if install_id == crate::ea::INSTALL_ID {
         return crate::ea::display_name();
     }
@@ -1007,9 +1037,11 @@ fn append_chat_turn_in(install_id: &str, thread: Option<&str>, role: &str, text:
     if text.trim().is_empty() {
         return;
     }
-    // The assistant's conversation is also its searchable memory log.
+    // The assistant's conversation is also its searchable memory log. A
+    // routine run's own thread is logged as the routine it is, and a side chat
+    // under its own channel, whatever the main conversation's is meanwhile.
     if install_id == crate::ea::INSTALL_ID {
-        crate::ea::log_turn(role, text);
+        crate::ea::log_turn(thread, role, text);
     }
     let Ok(p) = chat_history_path(install_id) else { return };
     if let Some(parent) = p.parent() {
@@ -1079,7 +1111,21 @@ pub fn even_agent_chat_history(install_id: String) -> Result<Vec<ChatTurn>, Stri
 /// starts with no memory of what came before, while the durable transcript (and
 /// the History tab) keep the whole record.
 #[tauri::command]
-pub fn even_agent_chat_reset(install_id: String, thread: Option<String>) -> Result<(), String> {
+pub fn even_agent_chat_reset(app: tauri::AppHandle, install_id: String, thread: Option<String>) -> Result<(), String> {
+    // A cleared thread must not keep talking to the old conversation's process,
+    // run what waited on it, or be picked up after a restart.
+    let thread = norm_thread(thread.as_deref());
+    let key = steer_key(&install_id, thread.as_deref());
+    crate::even_agents::live_session::close(&key);
+    crate::even_agents::live_replay::forget(&install_id, thread.as_deref());
+    compact_asked().remove(&key);
+    // Drop the records before the process dies. A quit in between would
+    // otherwise keep them and pick the cleared thread back up.
+    let dropped = crate::even_agents::inflight::take_thread(&install_id, thread.as_deref(), false);
+    release_routines(&app, &dropped);
+    for rid in crate::even_agents::turn_gate::cancel(&key, false) {
+        crate::even_agents::inflight::end(&rid);
+    }
     let p = chat_history_path(&install_id)?;
     if !p.exists() {
         return Ok(()); // nothing recorded yet: already a clean thread
@@ -1127,8 +1173,267 @@ fn clip(s: &str, max: usize) -> String {
 ///
 /// `turns` must NOT include the message being sent this turn.
 fn history_preamble(turns: &[ChatTurn]) -> Option<String> {
-    let recent: &[ChatTurn] = if turns.len() > HISTORY_TURNS {
-        &turns[turns.len() - HISTORY_TURNS..]
+    history_preamble_in(turns, HISTORY_TURNS, HISTORY_CHARS)
+}
+
+/// When the assistant's session passes this much context (input plus cached
+/// tokens of its last request), the next turn starts fresh. This is the limit
+/// when the model's window is not known; see `compact_limit`.
+const EA_COMPACT_TOKENS: u64 = 80_000;
+
+/// The limit for a model: two fifths of its context window (80k of a 200k
+/// window), so a small local model is compacted before it overflows and a
+/// large one is not compacted for nothing. Capped, because every turn pays
+/// for the context it carries.
+fn compact_limit(window: Option<u64>) -> u64 {
+    window.filter(|w| *w > 0).map_or(EA_COMPACT_TOKENS, |w| (w * 2 / 5).clamp(6_000, 160_000))
+}
+
+/// What a resumable session carries now, and how much its model can hold.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+struct SessionUsage {
+    tokens: u64,
+    window: Option<u64>,
+}
+
+/// What a fresh assistant run gets replayed: just the last few turns. Its
+/// journal and memory arrive with every turn anyway.
+const EA_HISTORY_TURNS: usize = 8;
+const EA_HISTORY_CHARS: usize = 8_000;
+
+/// A session whose usage cannot be read (a new CLI version, a pruned store)
+/// compacts after this many resumed turns instead.
+const EA_COMPACT_TURNS: u32 = 12;
+
+/// Compact when the session's context is known to be over its model's limit,
+/// or, when its usage cannot be read, after EA_COMPACT_TURNS turns.
+fn should_compact(usage: Option<SessionUsage>, turns: u32) -> bool {
+    match usage {
+        Some(u) => u.tokens > compact_limit(u.window),
+        None => turns >= EA_COMPACT_TURNS,
+    }
+}
+
+/// Whether this turn starts a fresh session instead of resuming: the user
+/// asked for it, or (the assistant) the session is over its limit. Never while
+/// a turn or a background task runs in the live process: closing it would end
+/// that work. A request of the user's then stands until it can be met.
+fn compaction_due(asked: bool, automatic: bool, usage: impl FnOnce() -> Option<SessionUsage>, turns: u32, live_busy: bool) -> bool {
+    !live_busy && (asked || (automatic && should_compact(usage(), turns)))
+}
+
+/// Threads the user asked to compact, until their next turn.
+fn compact_asked() -> std::sync::MutexGuard<'static, std::collections::HashSet<String>> {
+    static A: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> = std::sync::OnceLock::new();
+    A.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// "Compact" in the chat menu: the next turn starts a fresh session with the
+/// last few messages instead of the whole conversation. The thread on screen
+/// and its transcript stay as they are.
+#[tauri::command]
+pub fn even_agent_chat_compact(install_id: String, thread: Option<String>) {
+    let thread = norm_thread(thread.as_deref());
+    compact_asked().insert(steer_key(&install_id, thread.as_deref()));
+}
+
+/// The context size of a resumable session, per coding agent. Each CLI writes
+/// its token usage to its own store. None when that cannot be read.
+fn session_usage(agent: &str, session_id: &str, model: Option<&str>) -> Option<SessionUsage> {
+    if session_id.is_empty() || !session_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return None;
+    }
+    match agent {
+        "claude" => claude_session_context(session_id).map(|tokens| SessionUsage { tokens, window: Some(claude_window(model)) }),
+        "codex" => codex_session_context(session_id),
+        "grok" => grok_session_context(&home_path()?.join(".grok").join("sessions"), session_id),
+        "opencode" => opencode_session_context(&home_path()?, session_id),
+        a if super::acp_agents::adapter(a).is_some() => {
+            super::acp_agents::session_usage(session_id).map(|(tokens, window)| SessionUsage { tokens, window: Some(window) })
+        }
+        _ => None,
+    }
+}
+
+/// Claude Code's windows: 200k, or 1M for the long-context variants, which
+/// carry "[1m]" in their id.
+fn claude_window(model: Option<&str>) -> u64 {
+    if model.is_some_and(|m| m.to_ascii_lowercase().contains("[1m]")) {
+        1_000_000
+    } else {
+        200_000
+    }
+}
+
+/// Grok: `~/.grok/sessions/<folder>/<session>/signals.json`.
+fn grok_session_context(root: &std::path::Path, session_id: &str) -> Option<SessionUsage> {
+    let file = std::fs::read_dir(root).ok()?.flatten().map(|d| d.path().join(session_id).join("signals.json")).find(|p| p.is_file())?;
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
+    let tokens = v.get("contextTokensUsed")?.as_u64().filter(|t| *t > 0)?;
+    Some(SessionUsage { tokens, window: v.get("contextWindowTokens").and_then(|w| w.as_u64()) })
+}
+
+/// OpenCode: the `tokens` of the session's newest answer in its database, and
+/// the model's window from its model list.
+fn opencode_session_context(home: &std::path::Path, session_id: &str) -> Option<SessionUsage> {
+    let db = home.join(".local").join("share").join("opencode").join("opencode.db");
+    let conn = rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX).ok()?;
+    let _ = conn.busy_timeout(std::time::Duration::from_millis(500));
+    let mut q = conn.prepare("select data from message where session_id = ?1 order by time_created desc limit 20").ok()?;
+    let rows = q.query_map([session_id], |r| r.get::<_, String>(0)).ok()?;
+    let (tokens, provider, model) = rows.flatten().find_map(|d| opencode_tokens(&d))?;
+    let window = std::fs::read_to_string(home.join(".cache").join("opencode").join("models.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.get(&provider)?.get("models")?.get(&model)?.get("limit")?.get("context")?.as_u64());
+    Some(SessionUsage { tokens, window })
+}
+
+/// The context one OpenCode answer was given, with its provider and model.
+fn opencode_tokens(data: &str) -> Option<(u64, String, String)> {
+    let v: serde_json::Value = serde_json::from_str(data).ok()?;
+    let t = v.get("tokens")?;
+    let n = |p: &str| t.pointer(p).and_then(|x| x.as_u64()).unwrap_or(0);
+    let total = n("/input") + n("/cache/read") + n("/cache/write");
+    let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    (total > 0).then(|| (total, s("providerID"), s("modelID")))
+}
+
+fn home_path() -> Option<std::path::PathBuf> {
+    std::env::var("HOME").ok().filter(|h| !h.is_empty()).map(std::path::PathBuf::from)
+}
+
+/// The last ~1 MB of a transcript (the newest usage is at the end).
+fn read_tail(path: &std::path::Path) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path).ok()?;
+    let len = f.metadata().ok()?.len();
+    const TAIL: u64 = 1 << 20;
+    f.seek(SeekFrom::Start(len.saturating_sub(TAIL))).ok()?;
+    let mut buf = Vec::new();
+    f.read_to_end(&mut buf).ok()?;
+    Some(String::from_utf8_lossy(&buf).into_owned())
+}
+
+/// Codex: `~/.codex/sessions/YYYY/MM/DD/rollout-<ts>-<session>.jsonl`, whose
+/// `token_count` events carry the last request's input tokens (cached included).
+fn codex_session_context(session_id: &str) -> Option<SessionUsage> {
+    let root = home_path()?.join(".codex").join("sessions");
+    let suffix = format!("-{session_id}.jsonl");
+    let mut stack = vec![root];
+    let mut found = None;
+    while let Some(dir) = stack.pop() {
+        for e in std::fs::read_dir(&dir).ok()?.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.ends_with(&suffix)) {
+                found = Some(p);
+                break;
+            }
+        }
+        if found.is_some() {
+            break;
+        }
+    }
+    last_codex_tokens(&read_tail(&found?)?)
+}
+
+fn last_codex_tokens(jsonl: &str) -> Option<SessionUsage> {
+    jsonl.lines().rev().find_map(|line| {
+        if !line.contains("\"token_count\"") {
+            return None;
+        }
+        let v: serde_json::Value = serde_json::from_str(line).ok()?;
+        let info = v.get("payload")?.get("info")?;
+        Some(SessionUsage {
+            tokens: info.get("last_token_usage")?.get("input_tokens")?.as_u64()?,
+            window: info.get("model_context_window").and_then(|w| w.as_u64()),
+        })
+    })
+}
+
+/// Resumed turns per assistant session, kept in `~/.even/ea/session-turns.json`
+/// (the fallback measure for agents whose usage Even cannot read).
+fn ea_turns_path() -> Option<std::path::PathBuf> {
+    Some(home_path()?.join(".even").join("ea").join("session-turns.json"))
+}
+
+fn ea_session_turns(session_id: &str) -> u32 {
+    ea_turns_path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<std::collections::HashMap<String, u32>>(&t).ok())
+        .and_then(|m| m.get(session_id).copied())
+        .unwrap_or(0)
+}
+
+fn note_ea_session_turn(session_id: &str) {
+    let Some(p) = ea_turns_path() else { return };
+    let mut m: std::collections::HashMap<String, u32> =
+        std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    *m.entry(session_id.to_string()).or_insert(0) += 1;
+    // Keep the file small: old sessions are never resumed again.
+    if m.len() > 200 {
+        m.retain(|_, n| *n > 0);
+        let mut keys: Vec<String> = m.keys().cloned().collect();
+        keys.sort();
+        for k in keys.into_iter().take(m.len() - 100) {
+            m.remove(&k);
+        }
+    }
+    if let Some(dir) = p.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(t) = serde_json::to_string(&m) {
+        let _ = std::fs::write(&p, t);
+    }
+}
+
+/// The context size of a Claude Code session: input + cache read + cache
+/// creation tokens of the last assistant message in its transcript
+/// (`~/.claude/projects/<dir>/<session>.jsonl`). None when the transcript is
+/// not found or has no usage yet.
+fn claude_session_context(session_id: &str) -> Option<u64> {
+    let root = home_path()?.join(".claude").join("projects");
+    let name = format!("{session_id}.jsonl");
+    let path = std::fs::read_dir(&root).ok()?.flatten().map(|d| d.path().join(&name)).find(|p| p.is_file())?;
+    last_usage_tokens(&read_tail(&path)?)
+}
+
+fn last_usage_tokens(jsonl: &str) -> Option<u64> {
+    jsonl.lines().rev().find_map(|line| {
+        if !line.contains("\"usage\"") {
+            return None;
+        }
+        let v: serde_json::Value = serde_json::from_str(line).ok()?;
+        if v.get("type").and_then(|t| t.as_str()) != Some("assistant") {
+            return None;
+        }
+        let u = v.get("message")?.get("usage")?;
+        let n = |k: &str| u.get(k).and_then(|x| x.as_u64()).unwrap_or(0);
+        Some(n("input_tokens") + n("cache_read_input_tokens") + n("cache_creation_input_tokens"))
+    })
+}
+
+/// A replayed message names the files that were attached to it. One that has
+/// been deleted since is said to be gone, so the agent does not try to open it.
+fn mark_missing_files(text: &str) -> String {
+    const HEAD: &str = "[Attached files]";
+    let Some(at) = text.rfind(HEAD) else { return text.to_string() };
+    let (before, list) = text.split_at(at);
+    let list: Vec<String> = list
+        .lines()
+        .map(|l| match l.trim().strip_prefix("- ").map(str::trim) {
+            Some(p) if p.starts_with('/') && !std::path::Path::new(p).exists() => format!("{l} (deleted since, do not open it)"),
+            _ => l.to_string(),
+        })
+        .collect();
+    format!("{before}{}", list.join("\n"))
+}
+
+fn history_preamble_in(turns: &[ChatTurn], max_turns: usize, max_chars: usize) -> Option<String> {
+    let recent: &[ChatTurn] = if turns.len() > max_turns {
+        &turns[turns.len() - max_turns..]
     } else {
         turns
     };
@@ -1137,13 +1442,13 @@ fn history_preamble(turns: &[ChatTurn]) -> Option<String> {
     let mut blocks: Vec<String> = Vec::new();
     let mut used = 0usize;
     for t in recent.iter().rev() {
-        let text = clip(&t.text, HISTORY_TURN_CHARS);
+        let text = clip(&mark_missing_files(&t.text), HISTORY_TURN_CHARS);
         if text.is_empty() {
             continue;
         }
         let who = if t.role == "assistant" { "You" } else { "User" };
         let block = format!("{who}: {text}");
-        if used + block.len() > HISTORY_CHARS {
+        if used + block.len() > max_chars {
             break;
         }
         used += block.len();
@@ -1160,6 +1465,28 @@ fn history_preamble(turns: &[ChatTurn]) -> Option<String> {
          request. Do not greet the user again or re-introduce yourself.",
         blocks.join("\n\n")
     ))
+}
+
+/// The prompt of a run that does not resume a session: who it is, the end of
+/// the conversation, then the message.
+fn fresh_prompt(identity: Option<String>, prior: &[ChatTurn], is_ea: bool, compacted: bool, message: &str) -> String {
+    let replay = if is_ea { history_preamble_in(prior, EA_HISTORY_TURNS, EA_HISTORY_CHARS) } else { history_preamble(prior) };
+    let replay = replay.map(|h| match (compacted, is_ea) {
+        (true, true) => format!(
+            "{h}\n\n(Older turns were compacted away to keep context small. Your journal and memory above \
+             hold what still matters; use memory_search or ea_runs_search for anything older.)"
+        ),
+        (true, false) => format!("{h}\n\n(Older turns were compacted away to keep context small. Ask if you need something from them.)"),
+        _ => h,
+    });
+    let with_history = match replay {
+        Some(h) => format!("{h}\n\n---\n\n{message}"),
+        None => message.to_string(),
+    };
+    match identity {
+        Some(identity) => format!("{identity}\n\n---\n\n{with_history}"),
+        None => with_history,
+    }
 }
 
 /// Save a pasted image (clipboard paste into the chat composer) to
@@ -1221,6 +1548,12 @@ pub async fn even_agent_chat_send(
     if message.is_empty() {
         return Err("empty message".into());
     }
+    // The streaming path owns the one process per conversation. This older
+    // one-shot command must not start a second one beside it.
+    let key = steer_key(&install_id, None);
+    if crate::even_agents::live_session::get(&key).is_some() || crate::even_agents::turn_gate::busy(&key) {
+        return Err("this conversation already has a turn running".into());
+    }
     let agent = resolve_chat_agent(&install_id, agent.as_deref())?;
     let identity_label = display_name(&install_id);
     // `run_token` is this turn's credential: held until the agent process is
@@ -1248,27 +1581,125 @@ pub async fn even_agent_chat_send(
 
 // ---------------- streaming chat (S-UI-2b v2) ----------------
 
-#[derive(Clone, Serialize)]
-struct StreamMsg {
-    request_id: String,
+#[derive(Clone, Serialize, Default)]
+pub(crate) struct StreamMsg {
+    pub(crate) request_id: String,
     /// "delta" | "reasoning" | "tool" | "tool_result" | "session" | "done" | "error"
-    kind: String,
+    pub(crate) kind: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    text: Option<String>,
+    pub(crate) text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    name: Option<String>,
+    pub(crate) name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    session_id: Option<String>,
+    pub(crate) session_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    agent: Option<String>,
+    pub(crate) agent: Option<String>,
     // Tool-call detail so the UI can show real parameters + output (not just the
     // name). `tool_id` correlates a "tool" event with its later "tool_result".
     #[serde(skip_serializing_if = "Option::is_none", rename = "toolId")]
-    tool_id: Option<String>,
+    pub(crate) tool_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", rename = "toolInput")]
-    tool_input: Option<String>,
+    pub(crate) tool_input: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", rename = "toolOutput")]
-    tool_output: Option<String>,
+    pub(crate) tool_output: Option<String>,
+    // "tool_result": the tool did not work.
+    #[serde(skip_serializing_if = "std::ops::Not::not", rename = "toolFailed")]
+    pub(crate) tool_failed: bool,
+    // When the event happened (ms): how long a step took, also for a window
+    // that reads the record later.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) at: Option<i64>,
+    // Set on "adopt" only: the thread a reply nobody asked for belongs to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) install_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) thread: Option<String>,
+    // "bg_tasks": the background tasks running in the thread now (all of them).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) tasks: Option<Vec<crate::even_agents::live_session::BgTask>>,
+    // "bg_done": one background task ended.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) task: Option<crate::even_agents::live_session::TaskEnd>,
+    // The event's number, so a window that reloads mid-answer can go on from
+    // the record it is handed without a gap or a repeat (see live_replay).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) seq: Option<u64>,
+}
+
+/// A live Claude session's event as the UI's stream message.
+fn stream_msg_from(request_id: &str, out: crate::even_agents::live_session::Out, install_id: &str, thread: Option<&str>) -> StreamMsg {
+    use crate::even_agents::live_session::Out;
+    let mut m = StreamMsg {
+        request_id: request_id.to_string(),
+        kind: String::new(),
+        text: None,
+        name: None,
+        session_id: None,
+        agent: Some("claude".into()),
+        tool_id: None,
+        tool_input: None,
+        tool_output: None,
+        install_id: None,
+        thread: None,
+        ..Default::default()
+    };
+    match out {
+        Out::Session(sid) => {
+            m.kind = "session".into();
+            m.session_id = Some(sid);
+        }
+        Out::Delta(t) => {
+            m.kind = "delta".into();
+            m.text = Some(t);
+        }
+        Out::Reasoning(t) => {
+            m.kind = "reasoning".into();
+            m.text = Some(t);
+        }
+        Out::Tool { id, name, input } => {
+            m.kind = "tool".into();
+            m.tool_id = Some(id);
+            m.name = name;
+            m.tool_input = input;
+        }
+        Out::ToolResult { id, output, failed } => {
+            m.kind = "tool_result".into();
+            m.tool_failed = failed;
+            m.tool_id = Some(id);
+            m.tool_output = Some(output);
+        }
+        Out::Done => m.kind = "done".into(),
+        Out::Stopped => {
+            m.kind = "done".into();
+            m.text = Some("stopped".into());
+        }
+        Out::HandedOver => {
+            m.kind = "done".into();
+            m.text = Some("handover".into());
+        }
+        Out::Error(e) => {
+            m.kind = "error".into();
+            m.text = Some(e);
+        }
+        Out::Adopt => {
+            m.kind = "adopt".into();
+            m.install_id = Some(install_id.to_string());
+            m.thread = thread.map(str::to_string);
+        }
+        Out::Tasks(t) => {
+            m.kind = "bg_tasks".into();
+            m.install_id = Some(install_id.to_string());
+            m.thread = thread.map(str::to_string);
+            m.tasks = Some(t);
+        }
+        Out::TaskEnded(e) => {
+            m.kind = "bg_done".into();
+            m.install_id = Some(install_id.to_string());
+            m.thread = thread.map(str::to_string);
+            m.task = Some(e);
+        }
+    }
+    m
 }
 
 /// Start a streaming chat turn. Returns immediately; results stream as Tauri events
@@ -1288,21 +1719,42 @@ pub fn even_agent_chat_start(
     resume_session: Option<String>,
     thread: Option<String>,
     channel: Option<String>,
+    attachments: Option<Vec<String>>,
+    routine: Option<String>,
+    inflight: Option<Vec<String>>,
 ) -> Result<(), String> {
     use tauri::Emitter;
     let thread = norm_thread(thread.as_deref());
-    let message = message.trim().to_string();
+    // Attached files ride along as paths the agent can read (listed under the
+    // message, which is also what the transcript keeps); Claude also gets the
+    // images inline as content blocks.
+    let att = crate::even_agents::live_session::Attachments::load(attachments.as_deref().unwrap_or(&[]));
+    let message = att.annotate(message.trim());
     if message.is_empty() {
         return Err("empty message".into());
     }
+    // The user's own words (not a routine or another agent): the vault lets
+    // an agent save a two-step key only in a flow the user started.
+    if routine.is_none() && !matches!(channel.as_deref(), Some("routine" | "agent")) {
+        crate::vault::note_user_message(&install_id, &message);
+    }
     let is_ea = install_id == crate::ea::INSTALL_ID;
-    let ea_channel = channel
-        .as_deref()
-        .filter(|c| matches!(*c, "desktop" | "phone" | "telegram" | "routine" | "agent"))
-        .unwrap_or("desktop")
-        .to_string();
-    if is_ea {
-        crate::ea::set_channel(&ea_channel);
+    // A routine run works in its own background thread of the assistant: same
+    // identity, tools and policy, its own process and context.
+    let routine_thread = is_ea && crate::ea::is_routine_thread(thread.as_deref());
+    let ea_channel = if routine_thread {
+        "routine".to_string()
+    } else {
+        channel
+            .as_deref()
+            .filter(|c| matches!(*c, "desktop" | "phone" | "telegram" | "routine" | "agent"))
+            .unwrap_or("desktop")
+            .to_string()
+    };
+    // What this thread's memory log is filed under. Each thread has its own:
+    // one running beside the main conversation must not change that one's.
+    if is_ea && !routine_thread {
+        crate::ea::set_thread_channel(thread.as_deref(), &ea_channel);
     }
     // The assistant runs on the agent + model chosen in its picker (EaConfig),
     // for every surface: desktop, phone, Telegram and routines. When that CLI is
@@ -1324,10 +1776,48 @@ pub fn even_agent_chat_start(
     } else {
         resolve_chat_agent(&install_id, agent.as_deref())?
     };
+    if routine.is_none() && !matches!(channel.as_deref(), Some("routine" | "agent")) {
+        crate::ea::model_use::note(&agent, model.as_deref());
+    }
     let identity_label = display_name(&install_id);
-    let (extra_env, run_token) = chat_env(&app, &install_id, &identity_label);
+    let (mut extra_env, run_token) = chat_env(&app, &install_id, &identity_label);
+    // Named the way run history names it, so a wait is found again.
+    extra_env.push((
+        "EVEN_AGENT_THREAD".into(),
+        thread.as_deref().map_or_else(|| install_id.clone(), |t| format!("{install_id}--{t}")),
+    ));
+    if let Some(t) = &run_token {
+        t.set_thread(thread.as_deref());
+    }
     let opencode_policy = OpencodePolicy::from_env(opencode_policy_env(&install_id));
     let claude_args = claude_perm_args(&install_id);
+    // The assistant's own compaction: once its Claude session carries more
+    // than EA_COMPACT_TOKENS of context, the next turn starts a fresh session
+    // instead of resuming. That turn gets the identity, the per-turn context
+    // (memory, journal, what is due) and only the last few turns, so the
+    // context stays small and usage low however long the chat runs.
+    let mut resume_session = resume_session;
+    let mut compacted = false;
+    {
+        let key = steer_key(&install_id, thread.as_deref());
+        let asked = compact_asked().contains(&key);
+        let sid = resume_session.clone().filter(|s| !s.is_empty());
+        if let Some(sid) = sid.as_deref().filter(|_| is_ea || asked) {
+            let live_busy = crate::even_agents::live_session::get(&key).is_some_and(|s| s.is_busy() || s.has_background());
+            let turns = ea_session_turns(sid);
+            if compaction_due(asked, is_ea, || session_usage(&agent, sid, model.as_deref()), turns, live_busy) {
+                eprintln!("even: {install_id} {agent} session {sid} ({turns} turns): compacting to a fresh session");
+                crate::even_agents::live_session::close(&key);
+                resume_session = None;
+                compacted = true;
+            } else if is_ea {
+                note_ea_session_turn(sid);
+            }
+        }
+        if compacted || sid.is_none() {
+            compact_asked().remove(&key);
+        }
+    }
     let resuming = resume_session.as_deref().map(|s| !s.is_empty()).unwrap_or(false);
     let user_msg = message.clone();
     // @even-<agent> mentions: when the message tags other installed agents,
@@ -1349,13 +1839,17 @@ pub fn even_agent_chat_start(
     // session surviving. Built from the user's words, before any preamble.
     let message = if is_ea {
         let who = match ea_channel.as_str() {
+            "routine" if routine_thread => "Scheduled routine (not the user). It runs in its own background session, \
+                 beside your conversation with the user, which goes on without it. Do the task, then end with a \
+                 one-line summary: that line is what the user and your main conversation see"
+                .to_string(),
             "routine" => "Scheduled routine or agent update (not the user)".to_string(),
             "agent" => "Message from another agent (not the user)".to_string(),
             c => format!("Message from the user (via {c})"),
         };
         format!(
             "{}\n---\n{who}:\n{message}",
-            crate::ea::turn_context(&user_msg, &ea_channel)
+            crate::ea::turn_context(&user_msg, &ea_channel, thread.as_deref())
         )
     } else {
         message
@@ -1368,31 +1862,159 @@ pub fn even_agent_chat_start(
     // after a restart, an agent the CLI cannot resume, or a session the CLI has
     // since pruned.
     let prior = read_chat_history(&install_id, thread.as_deref(), HISTORY_TURNS);
-    let fresh_prompt = {
-        let with_history = match history_preamble(&prior) {
-            Some(h) => format!("{h}\n\n---\n\n{message}"),
-            None => message.clone(),
-        };
-        match build_identity(&install_id) {
-            Some(identity) => format!("{identity}\n\n---\n\n{with_history}"),
-            None => with_history,
-        }
-    };
+    let fresh_prompt = fresh_prompt(build_identity(&install_id), &prior, is_ea, compacted, &message);
     // A resumed turn sends the bare message and keeps `fresh_prompt` in reserve:
     // it is what the retry runs on if the session turns out to be unresumable.
-    let prompt = if resuming { message } else { fresh_prompt.clone() };
+    let prompt = if resuming { message.clone() } else { fresh_prompt.clone() };
     let retry_prompt = fresh_prompt;
+
+    // One run per routine: a second turn for a routine whose run is still
+    // running or waiting is dropped (the UI removes its empty reply).
+    let routine_id = routine.filter(|r| is_ea && !r.trim().is_empty());
+    if let Some(r) = routine_id.as_deref() {
+        if let Some(other) = crate::even_agents::inflight::routine_in_flight(r).filter(|o| *o != request_id) {
+            eprintln!("even: routine {r} skipped: its run ({other}) is still in flight");
+            emit_plain(&app, &request_id, "done", Some("skipped".into()));
+            return Ok(());
+        }
+    }
+    let channel_name = if is_ea { ea_channel.clone() } else { channel.clone().unwrap_or_default() };
+    let background = crate::even_agents::turn_gate::is_background(&channel_name);
+    let key = steer_key(&install_id, thread.as_deref());
 
     // Durable history: record the user turn now; accumulate the streamed assistant text and
     // record it when the turn completes.
     append_chat_turn_in(&install_id, thread.as_deref(), "user", &user_msg);
+    crate::even_agents::live_replay::open(&request_id, &install_id, thread.as_deref());
+
+    // In flight until the turn ends: what a restart picks back up.
+    let held = agent == "claude"
+        && background
+        && (crate::even_agents::live_session::busy(&key) || !crate::even_agents::turn_gate::waiting(&key).is_empty());
+    crate::even_agents::inflight::begin(
+        crate::even_agents::inflight::Run {
+            install_id: install_id.clone(),
+            thread: thread.clone(),
+            request_id: request_id.clone(),
+            agent: agent.clone(),
+            model: model.clone().filter(|m| !m.is_empty()),
+            cwd: cwd.clone().filter(|c| !c.is_empty()),
+            session_id: resume_session.clone().filter(|s| !s.is_empty()),
+            channel: channel_name.clone(),
+            routine_id: routine_id.clone(),
+            message: user_msg.clone(),
+            kind: if held { "queued".into() } else { "running".into() },
+            ..Default::default()
+        },
+        inflight.as_deref().unwrap_or(&[]),
+    );
+
+    // Claude: the thread's ONE live process. A message for a thread that has
+    // one goes into it (mid-turn it joins the running turn); only a thread
+    // with none starts a process. See live_session for why.
+    if agent == "claude" {
+        use crate::even_agents::live_session::{self, user_line, Launch, Out, Spec};
+        let emit_app = app.clone();
+        let (e_install, e_thread, e_key) = (install_id.clone(), thread.clone(), key.clone());
+        let (e_model, e_cwd) = (model.clone().filter(|m| !m.is_empty()), cwd.clone().filter(|c| !c.is_empty()));
+        let last_sid: std::sync::Arc<std::sync::Mutex<Option<String>>> = std::sync::Arc::default();
+        let emit: live_session::Emitter = std::sync::Arc::new(move |rid: &str, out: Out| {
+            // Keep the in-flight record in step (this emitter serves every
+            // request the thread's process takes, joined ones included).
+            match &out {
+                Out::Session(sid) => {
+                    *last_sid.lock().unwrap_or_else(|e| e.into_inner()) = Some(sid.clone());
+                    crate::even_agents::inflight::session(rid, sid);
+                }
+                Out::Done | Out::Error(_) | Out::HandedOver | Out::Stopped => {
+                    turn_ended(&emit_app, rid);
+                    crate::even_agents::turn_gate::claude_turn_ended(&e_key);
+                }
+                Out::Tasks(list) => {
+                    let sid = last_sid.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                    crate::even_agents::inflight::tasks(&e_install, e_thread.as_deref(), "claude", e_model.as_deref(), e_cwd.as_deref(), sid.as_deref(), list);
+                }
+                _ => {}
+            }
+            if e_install == crate::ea::INSTALL_ID {
+                crate::ea::runs::note_bg_event(&out, e_thread.as_deref());
+            }
+            crate::even_agents::live_replay::send(&emit_app, stream_msg_from(rid, out, &e_install, e_thread.as_deref()));
+        });
+        let (h_install, h_thread) = (install_id.clone(), thread.clone());
+        let history: live_session::HistorySink =
+            std::sync::Arc::new(move |text: &str| append_chat_turn_in(&h_install, h_thread.as_deref(), "assistant", text));
+        let (s_cwd, s_model, s_args, s_resume) = (cwd.clone(), model.clone(), claude_args.clone(), resume_session.clone());
+        let spawn = move |resume: bool| {
+            crate::agents::spawn_claude_stream(
+                "",
+                s_cwd.as_deref(),
+                &extra_env,
+                s_model.as_deref(),
+                if resume { s_resume.as_deref() } else { None },
+                &s_args,
+                true,
+            )
+        };
+        let p_install = install_id.clone();
+        let launch = Launch {
+            spec: Spec { model: model.clone().filter(|m| !m.is_empty()), cwd: cwd.clone().filter(|c| !c.is_empty()), args: claude_args.clone() },
+            request_id: request_id.clone(),
+            live_line: user_line(&message, &att.images),
+            spawn_line: user_line(&prompt, &att.images),
+            retry_line: resuming.then(|| user_line(&retry_prompt, &att.images)),
+            spawn: Box::new(spawn),
+            on_spawned: Box::new(move |pid| crate::even_agents::procmon::register(&p_install, "claude", pid, now_secs())),
+            emit,
+            history,
+            guard: Box::new(run_token),
+            resume_session: resume_session.clone().filter(|_| resuming),
+        };
+        if held {
+            // A routine or agent update while a reply is running: it waits
+            // for the process to be idle instead of folding into that reply.
+            let (h_app, h_key, h_rid) = (app.clone(), key.clone(), request_id.clone());
+            crate::even_agents::turn_gate::hold(
+                &key,
+                &request_id,
+                Box::new(move || {
+                    if let Err(e) = live_session::send(&h_key, launch) {
+                        emit_plain(&h_app, &h_rid, "error", Some(e));
+                        turn_ended(&h_app, &h_rid);
+                    }
+                }),
+            );
+            return Ok(());
+        }
+        live_session::send(&key, launch).inspect_err(|_| {
+            turn_ended(&app, &request_id);
+        })?;
+        if stopped_early(&request_id) {
+            return even_agent_chat_stop(app, install_id, thread, Some(vec![request_id]));
+        }
+        return Ok(());
+    }
+
     let hist_install = install_id.clone();
     let hist_thread = thread.clone();
     let assistant_acc = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
     let acc_for_emit = assistant_acc.clone();
 
-    std::thread::spawn(move || {
+    let gate_key = key.clone();
+    let gate_rid = request_id.clone();
+    let job_key = key.clone();
+    let job = move || {
         use std::sync::atomic::{AtomicBool, Ordering};
+        // The processes this turn starts belong to its thread (a stop of the
+        // thread ends them, and only them).
+        let _turn = TurnThread::enter(&job_key, &request_id);
+        if stopped_early(&request_id) {
+            emit_plain(&app, &request_id, "done", Some("stopped".into()));
+            turn_ended(&app, &request_id);
+            return;
+        }
+        // Orphans of the previous Even are gone before anything resumes.
+        crate::even_agents::procguard::wait_launch_reap();
         // A resumed turn is attempted first; if the coding agent cannot resume the
         // session (pruned transcript, a session from another machine, a CLI that
         // renumbered its threads) the run dies without producing anything. Rather
@@ -1406,6 +2028,17 @@ pub fn even_agent_chat_start(
         let swallowed: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
         let emit = |kind: &str, text: Option<String>, name: Option<String>, session_id: Option<String>| {
+            // The user stopped it: the chat was told at once, and what the CLI
+            // says as it goes down is not shown. Never run again either.
+            if turn_stopped(&job_key) {
+                produced.store(true, Ordering::Relaxed);
+                return;
+            }
+            if kind == "session" {
+                if let Some(sid) = session_id.as_deref() {
+                    crate::even_agents::inflight::session(&request_id, sid);
+                }
+            }
             if kind == "delta" {
                 if let Some(t) = text.as_ref() {
                     if let Ok(mut a) = acc_for_emit.lock() {
@@ -1432,8 +2065,8 @@ pub fn even_agent_chat_start(
                 *swallowed.lock().unwrap_or_else(|e| e.into_inner()) = text;
                 return;
             }
-            let _ = app.emit(
-                "even-agent-chat",
+            crate::even_agents::live_replay::send(
+                &app,
                 StreamMsg {
                     request_id: request_id.clone(),
                     kind: kind.to_string(),
@@ -1444,6 +2077,9 @@ pub fn even_agent_chat_start(
                     tool_id: None,
                     tool_input: None,
                     tool_output: None,
+                    install_id: None,
+                    thread: None,
+                    ..Default::default()
                 },
             );
         };
@@ -1451,6 +2087,7 @@ pub fn even_agent_chat_start(
         // Tool detail events (params + output), correlated by `id`. kind is "tool"
         // (name + optional input) or "tool_result" (output). The UI upserts a tool
         // block by id, so a "tool" then its "tool_result" fill one block.
+        // "tool_failed" is a "tool_result" of a tool that did not work.
         let emit_tool = |kind: &str,
                          id: String,
                          name: Option<String>,
@@ -1459,11 +2096,15 @@ pub fn even_agent_chat_start(
             // Tool activity counts as real output: a turn that got this far must
             // never be retried, or its side effects would run twice.
             produced.store(true, Ordering::Relaxed);
-            let _ = app.emit(
-                "even-agent-chat",
+            if turn_stopped(&job_key) {
+                return;
+            }
+            crate::even_agents::live_replay::send(
+                &app,
                 StreamMsg {
                     request_id: request_id.clone(),
-                    kind: kind.to_string(),
+                    kind: if kind == "tool_failed" { "tool_result" } else { kind }.to_string(),
+                    tool_failed: kind == "tool_failed",
                     text: None,
                     name,
                     session_id: None,
@@ -1471,6 +2112,9 @@ pub fn even_agent_chat_start(
                     tool_id: Some(id),
                     tool_input: input,
                     tool_output: output,
+                    install_id: None,
+                    thread: None,
+                    ..Default::default()
                 },
             );
         };
@@ -1489,7 +2133,7 @@ pub fn even_agent_chat_start(
                 &emit_tool,
                 Some(&steer_key(&install_id, thread.as_deref())),
             ),
-            "claude" | "grok" => stream_claude(
+            "grok" => stream_claude(
                 agent.as_str(),
                 &install_id,
                 prompt,
@@ -1502,7 +2146,6 @@ pub fn even_agent_chat_start(
                 &emit_tool,
                 // Grok's headless mode (a turn with permission rules) has no
                 // streaming input: its follow-ups queue.
-                (agent == "claude").then(|| steer_key(&install_id, thread.as_deref())).as_deref(),
             ),
             "codex" => stream_codex_app(
                 &install_id,
@@ -1527,6 +2170,17 @@ pub fn even_agent_chat_start(
                 &emit,
                 &emit_tool,
                 Some(&steer_key(&install_id, thread.as_deref())),
+            ),
+            a if super::acp_agents::adapter(a).is_some() => super::acp_agents::stream(
+                a,
+                &install_id,
+                prompt,
+                cwd.as_deref(),
+                &extra_env,
+                model.as_deref(),
+                resume,
+                &emit,
+                &emit_tool,
             ),
             // Unknown agent: one-shot fallback.
             _ => match crate::agents::run_agent_chat_turn(&agent, prompt, cwd.as_deref(), &extra_env, model.as_deref(), &claude_args, &codex_args, &opencode_policy, delegating, 600) {
@@ -1559,8 +2213,251 @@ pub fn even_agent_chat_start(
         // Persist the accumulated assistant turn (best-effort).
         let final_text = assistant_acc.lock().map(|a| a.clone()).unwrap_or_default();
         append_chat_turn_in(&hist_install, hist_thread.as_deref(), "assistant", &final_text);
-    });
+        turn_ended(&app, &request_id);
+    };
+    // One turn at a time per thread: a turn for a thread that has one
+    // running waits for it (user messages ahead of background runs).
+    if !crate::even_agents::turn_gate::submit(&gate_key, &gate_rid, background, Box::new(job)) {
+        crate::even_agents::inflight::queued(&gate_rid);
+    }
     Ok(())
+}
+
+/// A bare stream event for a request (no agent output behind it).
+fn emit_plain(app: &tauri::AppHandle, request_id: &str, kind: &str, text: Option<String>) {
+    crate::even_agents::live_replay::send(
+        app,
+        StreamMsg {
+            request_id: request_id.to_string(),
+            kind: kind.to_string(),
+            text,
+            name: None,
+            session_id: None,
+            agent: None,
+            tool_id: None,
+            tool_input: None,
+            tool_output: None,
+            install_id: None,
+            thread: None,
+            ..Default::default()
+        },
+    );
+}
+
+/// A request's turn is over: drop its in-flight record, and free its routines
+/// to fire again.
+fn turn_ended(app: &tauri::AppHandle, request_id: &str) {
+    let Some(run) = crate::even_agents::inflight::end(request_id) else { return };
+    release_routines(app, &[run]);
+}
+
+/// Free every routine a record was holding, and tell the drawer when one was.
+fn release_routines(app: &tauri::AppHandle, runs: &[crate::even_agents::inflight::Run]) {
+    use tauri::Emitter;
+    let mut changed = false;
+    for run in runs {
+        for id in run.routines() {
+            if crate::ea::routines::finished(&id) {
+                changed = true;
+            }
+        }
+    }
+    if changed {
+        let _ = app.emit("ea-routines-changed", ());
+    }
+}
+
+/// The user stopped a thread's reply: the routines and agent updates waiting
+/// behind it are dropped (they never start), and the running turn and its
+/// background tasks are forgotten, so a quit does not pick them back up.
+/// The user's own waiting messages still go. The running process is stopped
+/// by the caller.
+#[tauri::command]
+pub fn even_agent_chat_cancel(app: tauri::AppHandle, install_id: String, thread: Option<String>) -> Vec<String> {
+    let thread = norm_thread(thread.as_deref());
+    let key = steer_key(&install_id, thread.as_deref());
+    let dropped = crate::even_agents::turn_gate::cancel(&key, true);
+    for rid in &dropped {
+        emit_plain(&app, rid, "done", Some("skipped".into()));
+        turn_ended(&app, rid);
+    }
+    let stopped = crate::even_agents::inflight::take_thread(&install_id, thread.as_deref(), true);
+    release_routines(&app, &stopped);
+    dropped
+}
+
+// ---- stopping ONE thread ----
+//
+// Per-turn engines (codex, grok, opencode, one-shot claude) run each turn on
+// the thread's gate chain; the process groups a turn starts are noted under
+// its thread key, so a stop ends that thread's work and nothing else (the
+// assistant's routine runs are threads of the same install).
+
+thread_local! {
+    static TURN_KEY: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The turn running on a thread's gate chain.
+#[derive(Default)]
+struct Turn {
+    request_id: String,
+    groups: Vec<u32>,
+    /// The user stopped it: its end is a stop, not a failure, and it is not
+    /// retried.
+    stopped: bool,
+}
+
+type Turns = std::collections::HashMap<String, Turn>;
+
+fn turns() -> std::sync::MutexGuard<'static, Turns> {
+    static G: std::sync::OnceLock<std::sync::Mutex<Turns>> = std::sync::OnceLock::new();
+    G.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Mark a thread's running turn stopped, and return its process groups. With
+/// `ids`, only when it is one of those requests: a stop that arrives after the
+/// next turn started must not end that one. None = nothing matched. The request
+/// is given back the first time only: that is when the chat is told.
+fn stop_turn(turns: &mut Turns, key: &str, ids: Option<&[String]>) -> Option<(Vec<u32>, Option<String>)> {
+    let t = turns.get_mut(key).filter(|t| ids.is_none_or(|ids| ids.contains(&t.request_id)))?;
+    let first = !std::mem::replace(&mut t.stopped, true);
+    Some((t.groups.clone(), first.then(|| t.request_id.clone())))
+}
+
+/// Replies stopped in the moment before their process was known.
+fn early_stops() -> std::sync::MutexGuard<'static, Vec<String>> {
+    static G: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    G.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Was this reply stopped before it started. Answers yes once.
+fn stopped_early(request_id: &str) -> bool {
+    let mut e = early_stops();
+    let at = e.iter().position(|r| r == request_id);
+    at.map(|i| e.remove(i)).is_some()
+}
+
+/// Marks the running turn's thread on this OS thread for as long as it lives.
+struct TurnThread;
+
+impl TurnThread {
+    fn enter(key: &str, request_id: &str) -> Self {
+        TURN_KEY.with(|k| *k.borrow_mut() = Some(key.to_string()));
+        turns().insert(key.to_string(), Turn { request_id: request_id.to_string(), ..Default::default() });
+        TurnThread
+    }
+}
+
+impl Drop for TurnThread {
+    fn drop(&mut self) {
+        if let Some(key) = TURN_KEY.with(|k| k.borrow_mut().take()) {
+            turns().remove(&key);
+        }
+    }
+}
+
+/// Did the user stop this OS thread's turn.
+fn turn_stopped(key: &str) -> bool {
+    turns().get(key).is_some_and(|t| t.stopped)
+}
+
+/// Register a turn's process group with procmon, and under its thread. A turn
+/// that was stopped while its process was starting ends here.
+pub(super) fn register_turn_process(install_id: &str, cli: &str, pgid: u32) {
+    crate::even_agents::procmon::register(install_id, cli, pgid, now_secs());
+    let Some(key) = TURN_KEY.with(|k| k.borrow().clone()) else { return };
+    let stopped = {
+        let mut t = turns();
+        let turn = t.entry(key).or_default();
+        turn.groups.push(pgid);
+        turn.stopped
+    };
+    if stopped {
+        crate::even_agents::procmon::end_groups(install_id, vec![pgid]);
+    }
+}
+
+/// Stop one thread: what waits on it is dropped (as `even_agent_chat_cancel`
+/// does), and the process its turn runs in is ended (its group: the CLI and
+/// what it started). The agent's other threads are not touched. The chat is
+/// told first: the reply ends the moment the user asks, not when the process
+/// has wound down.
+///
+/// `request_ids` are the replies the user saw running when they pressed Stop.
+/// When none of them runs any more (the turn ended, and the next one may have
+/// started), nothing is ended. Without ids the whole thread is stopped.
+#[tauri::command(async)]
+pub fn even_agent_chat_stop(
+    app: tauri::AppHandle,
+    install_id: String,
+    thread: Option<String>,
+    request_ids: Option<Vec<String>>,
+) -> Result<(), String> {
+    let thread = norm_thread(thread.as_deref());
+    let key = steer_key(&install_id, thread.as_deref());
+    let ids = request_ids.as_deref().filter(|v| !v.is_empty());
+    for rid in crate::even_agents::turn_gate::cancel_ids(&key, ids) {
+        emit_plain(&app, &rid, "done", Some("skipped".into()));
+        turn_ended(&app, &rid);
+    }
+    let turn = stop_turn(&mut turns(), &key, ids);
+    let mut matched = turn.is_some();
+    let (mut groups, rid) = turn.unwrap_or_default();
+    if let Some(rid) = rid.filter(|r| !r.is_empty()) {
+        emit_plain(&app, &rid, "done", Some("stopped".into()));
+    }
+    if let Some(s) = crate::even_agents::live_session::get(&key) {
+        if s.stop(ids) {
+            matched = true;
+            let pid = s.pid();
+            if pid > 0 {
+                groups.push(pid);
+            }
+        }
+    }
+    if !matched {
+        if let Some(ids) = ids {
+            // It ended already, or it has not started yet: then it stops as it does.
+            let mut early = early_stops();
+            early.extend(ids.iter().cloned());
+            let over = early.len().saturating_sub(64);
+            early.drain(..over);
+            return Ok(());
+        }
+    }
+    crate::even_agents::procmon::end_groups(&install_id, groups);
+    let stopped = crate::even_agents::inflight::take_thread(&install_id, thread.as_deref(), true);
+    release_routines(&app, &stopped);
+    Ok(())
+}
+
+/// What every running (or just finished) reply has streamed so far: a window
+/// that reloaded mid-answer rebuilds it from this.
+#[tauri::command]
+pub fn even_agent_chat_live() -> Vec<crate::even_agents::live_replay::LiveRun> {
+    crate::even_agents::live_replay::snapshot()
+}
+
+/// At launch, once the previous run's orphans are gone: plan the resumes, and
+/// keep routines marked running only where their run is being resumed.
+pub(crate) fn prepare_launch_resumes() {
+    let plan = crate::even_agents::inflight::prepare_launch();
+    let keep: std::collections::HashSet<String> = plan
+        .iter()
+        .filter(|r| r.action == "resume")
+        .flat_map(|r| r.routine_ids.iter().cloned().chain(r.routine_id.clone()))
+        .collect();
+    crate::ea::routines::clear_running_except(&keep);
+    for r in &keep {
+        crate::ea::routines::mark_running(r);
+    }
+}
+
+/// After a launch: what agent chats had in flight when Even last quit, one
+/// entry per thread (resume it, or say why not). Once per launch.
+#[tauri::command]
+pub async fn even_agent_chat_interrupted() -> Vec<crate::even_agents::inflight::Resume> {
+    tauri::async_runtime::spawn_blocking(crate::even_agents::inflight::take_plan).await.unwrap_or_default()
 }
 
 /// Capability-derived Claude permission flags for an install (S4-runtime). Empty for a
@@ -1578,17 +2475,26 @@ fn claude_perm_args(install_id: &str) -> Vec<String> {
     // only on risky Bash or a destructive MCP call, which then needs a human on
     // whichever surface is paired. That is strictly better than skipping
     // permissions outright, and it is the same posture a terminal launch gets.
+    //
+    // Bypass mode (read per turn, so a toggle lands on the next turn) gives
+    // every run WITHOUT a capability allowlist Claude's never-ask posture. An
+    // install that declared an allowlist keeps it: bypass removes the asking,
+    // not the agent's declared boundary.
+    let bypass = crate::bypass::enabled();
     if install_id.starts_with("pager:") {
-        return Vec::new();
+        return if bypass { crate::bypass::claude_args() } else { Vec::new() };
     }
     match find_install(install_id) {
         // User-enabled auto mode: skip the capability allowlist, keep credential denies.
         Some(r) if r.auto_mode => crate::even_agents::policy::claude_bypass_args(),
         Some(r) => match r.policy_grants {
             Some(g) => crate::even_agents::policy::claude_permission_args(&g),
+            None if bypass => crate::bypass::claude_args(),
             // Legacy record: hook-supervised, but credential paths stay denied.
             None => crate::even_agents::policy::claude_legacy_args(),
         },
+        // The assistant ("ea") and other unrecorded runs.
+        None if bypass => crate::bypass::claude_args(),
         None => Vec::new(),
     }
 }
@@ -1605,6 +2511,11 @@ fn codex_policy_args_for(install_id: &str, allow_network: bool) -> Vec<String> {
             _ => None,
         }
     };
+    // Bypass mode (read per turn): no allowlist to keep, so codex gets its
+    // never-ask posture. Codex runs no hooks; this is its only bypass surface.
+    if grants.is_none() && crate::bypass::enabled() {
+        return crate::bypass::codex_args();
+    }
     let mut args = match &grants {
         Some(g) => policy::codex_policy_args(g, allow_network),
         None => policy::codex_credential_deny_args(allow_network),
@@ -1622,9 +2533,16 @@ fn codex_policy_args_for(install_id: &str, allow_network: bool) -> Vec<String> {
 /// mode still carries the credential-path denies.
 fn opencode_policy_env(install_id: &str) -> Vec<(String, String)> {
     use crate::even_agents::policy;
+    // No allowlist to keep (phone chat, the assistant, legacy, auto mode):
+    // bypass mode (read per turn) widens this to allow-all with a shell; the
+    // credential-path denies stay either way.
     let credential_only = || {
         (
-            policy::opencode_credential_deny_config_json(),
+            if crate::bypass::enabled() {
+                crate::bypass::opencode_config_json()
+            } else {
+                policy::opencode_credential_deny_config_json()
+            },
             "any".to_string(),
             String::new(),
         )
@@ -1668,9 +2586,16 @@ fn opencode_policy_env_effective(
     policy: &crate::even_agents::policy::PolicyInvocation,
 ) -> Vec<(String, String)> {
     use crate::even_agents::policy;
+    // No allowlist to keep (phone chat, the assistant, legacy, auto mode):
+    // bypass mode (read per turn) widens this to allow-all with a shell; the
+    // credential-path denies stay either way.
     let credential_only = || {
         (
-            policy::opencode_credential_deny_config_json(),
+            if crate::bypass::enabled() {
+                crate::bypass::opencode_config_json()
+            } else {
+                policy::opencode_credential_deny_config_json()
+            },
             "any".to_string(),
             String::new(),
         )
@@ -1696,38 +2621,22 @@ fn opencode_policy_env_effective(
     ]
 }
 
-/// Flatten a Claude tool_result `content` (a string, or an array of text/other
-/// blocks) into displayable text for the tool block's output.
-fn tool_result_text(content: Option<&serde_json::Value>) -> String {
-    match content {
-        Some(serde_json::Value::String(s)) => s.clone(),
-        Some(serde_json::Value::Array(arr)) => arr
-            .iter()
-            .filter_map(|b| b.get("text").and_then(|t| t.as_str()).map(String::from))
-            .collect::<Vec<_>>()
-            .join("\n"),
-        Some(other) => other.to_string(),
-        None => String::new(),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
 // ---------------- mid-turn steering ----------------
 //
-// A Claude chat turn runs with streaming input: the prompt goes in on stdin
-// as a stream-json user message and stdin stays open for the whole turn, so a
-// follow-up the user sends while the agent works is written straight in and
-// folded in at its next step, without stopping the turn (verified against the
-// CLI: a "change of plan" sent mid-run was obeyed in the same turn). stdin is
-// closed at the turn's `result`, which ends the process.
+// A follow-up the user sends while the agent works is delivered into the
+// running turn and folded in at its next step, without stopping it (verified
+// against the CLIs: a "change of plan" sent mid-run was obeyed in the same
+// turn). Claude's live session (live_session) takes it on the process's
+// stdin; Codex, OpenCode and Grok's ACP mode register a sink here for the
+// length of their turn.
 
 /// Delivers one follow-up into a running turn; false = it could not (the turn
 /// just ended or its pipe closed), so the caller queues the message instead.
 type SteerSink = Box<dyn FnMut(&str) -> bool + Send>;
 
 /// Running turns that accept follow-ups, keyed by `steer_key`. Each agent
-/// registers its own sink: Claude writes a stream-json user line to its stdin,
-/// Codex sends `turn/steer` to its app-server.
+/// registers its own sink: Codex sends `turn/steer` to its app-server,
+/// OpenCode and Grok use their own servers' calls.
 fn steer_registry() -> &'static std::sync::Mutex<std::collections::HashMap<String, SteerSink>> {
     static R: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, SteerSink>>> = std::sync::OnceLock::new();
     R.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
@@ -1747,39 +2656,83 @@ fn steer_key(install_id: &str, thread: Option<&str>) -> String {
     format!("{install_id}|{}", thread.unwrap_or(""))
 }
 
-fn user_message_line(text: &str) -> String {
-    serde_json::json!({
-        "type": "user",
-        "message": { "role": "user", "content": [ { "type": "text", "text": text } ] }
-    })
-    .to_string()
-        + "\n"
+/// The background tasks running in every agent chat thread right now, so a
+/// reloaded UI shows them again. Empty after an Even restart (the processes,
+/// and so their tasks, are gone).
+#[derive(Serialize)]
+pub struct ThreadTasks {
+    install_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    thread: Option<String>,
+    tasks: Vec<crate::even_agents::live_session::BgTask>,
+}
+
+#[tauri::command]
+pub fn even_agent_chat_bg_tasks() -> Vec<ThreadTasks> {
+    crate::even_agents::live_session::running_tasks()
+        .into_iter()
+        .filter_map(|(key, tasks)| {
+            let (install, thread) = key.split_once('|')?;
+            Some(ThreadTasks { install_id: install.to_string(), thread: (!thread.is_empty()).then(|| thread.to_string()), tasks })
+        })
+        .collect()
+}
+
+/// A native notification for an agent chat (a background task finished while
+/// the user was elsewhere). Titled with the agent's name.
+#[tauri::command]
+pub fn even_agent_chat_notify(install_id: String, body: String) {
+    crate::ea::os_notification(&display_name(&install_id), &body);
 }
 
 /// Send a follow-up into a RUNNING chat turn. Ok(true) = delivered (the agent
 /// folds it in without stopping); Ok(false) = no steerable turn is running
-/// (codex/opencode, or the turn just ended), so the caller queues it instead.
+/// (the turn just ended, or the agent cannot be steered), so the caller sends
+/// it as the next turn instead. `attachments` are file paths: listed in the
+/// text for the agent to read, and images go to Claude inline.
 #[tauri::command]
-pub fn even_agent_chat_steer(install_id: String, thread: Option<String>, message: String) -> Result<bool, String> {
+pub fn even_agent_chat_steer(
+    install_id: String,
+    thread: Option<String>,
+    message: String,
+    attachments: Option<Vec<String>>,
+) -> Result<bool, String> {
+    use crate::even_agents::live_session::{self, Attachments};
     let thread = norm_thread(thread.as_deref());
-    let text = message.trim();
+    let att = Attachments::load(attachments.as_deref().unwrap_or(&[]));
+    let text = att.annotate(message.trim());
+    crate::vault::note_user_message(&install_id, &text);
+    let joined = || {
+        crate::even_agents::live_replay::split(&install_id, thread.as_deref());
+        append_chat_turn_in(&install_id, thread.as_deref(), "user", &text);
+    };
     if text.is_empty() {
         return Err("empty message".into());
     }
     let key = steer_key(&install_id, thread.as_deref());
+    let framed = format!("[Follow-up from the user while you work: take it into account and keep going]\n{text}");
+    // Claude: the thread's live process.
+    if let Some(ok) = live_session::steer(&key, &live_session::user_line(&framed, &att.images)) {
+        if ok {
+            joined();
+        }
+        return Ok(ok);
+    }
     let mut reg = steer_registry().lock().unwrap_or_else(|e| e.into_inner());
     let Some(sink) = reg.get_mut(&key) else { return Ok(false) };
-    if !sink(&format!("[Follow-up from the user while you work: take it into account and keep going]\n{text}")) {
+    if !sink(&framed) {
         reg.remove(&key);
         return Ok(false);
     }
     drop(reg);
-    append_chat_turn_in(&install_id, thread.as_deref(), "user", text);
+    joined();
     Ok(true)
 }
 
-/// One streamed turn on Claude Code, or on Grok (`cli` = "grok"), whose
-/// `streaming-messages-json` output is the same event stream.
+/// One streamed turn on Grok's headless mode (`--output-format
+/// streaming-messages-json`), which is Claude Code's stream-json. Claude itself
+/// runs as a persistent session (see `live_session`); this is the one-shot path.
+#[allow(clippy::too_many_arguments)]
 fn stream_claude(
     cli: &str,
     install_id: &str,
@@ -1791,27 +2744,13 @@ fn stream_claude(
     claude_args: &[String],
     emit: &dyn Fn(&str, Option<String>, Option<String>, Option<String>),
     emit_tool: &dyn Fn(&str, String, Option<String>, Option<String>, Option<String>),
-    // Some(key): run with streaming input so follow-ups can steer this turn.
-    steer: Option<&str>,
 ) {
-    // content-block index -> (tool_use id, name, accumulated input JSON). Claude
-    // streams a tool call's args as `input_json_delta` chunks between
-    // content_block_start and content_block_stop; we accumulate and flush on stop.
-    let mut tool_blocks: std::collections::HashMap<i64, (String, String, String)> =
-        std::collections::HashMap::new();
+    use crate::even_agents::live_session::{ClaudeEv, ClaudeParser};
     use std::io::{BufRead, BufReader};
     let spawned = if cli == "grok" {
         crate::agents::spawn_grok_stream(prompt, cwd, extra_env, model, resume_session, claude_args)
     } else {
-        crate::agents::spawn_claude_stream(
-            prompt,
-            cwd,
-            extra_env,
-            model,
-            resume_session,
-            claude_args,
-            steer.is_some(),
-        )
+        crate::agents::spawn_claude_stream(prompt, cwd, extra_env, model, resume_session, claude_args, false)
     };
     let mut child = match spawned {
         Ok(c) => c,
@@ -1820,143 +2759,33 @@ fn stream_claude(
             return;
         }
     };
-    // Streaming input: hand over the prompt and keep stdin for follow-ups.
-    if let Some(key) = steer {
-        use std::io::Write;
-        if let Some(mut stdin) = child.stdin.take() {
-            if stdin.write_all(user_message_line(prompt).as_bytes()).and_then(|_| stdin.flush()).is_err() {
-                emit("error", Some("could not start the claude turn".into()), None, None);
-                let _ = child.kill();
-                return;
-            }
-            let mut stdin = stdin;
-            let sink: SteerSink = Box::new(move |text: &str| {
-                stdin.write_all(user_message_line(text).as_bytes()).and_then(|_| stdin.flush()).is_ok()
-            });
-            steer_registry().lock().unwrap_or_else(|e| e.into_inner()).insert(key.to_string(), sink);
-        }
-    }
-    // However the turn ends, forget the sink (dropping it closes stdin, which
-    // ends the process).
-    let _end_steer = EndSteer(steer.map(String::from));
-    crate::even_agents::procmon::register(install_id, cli, child.id(), now_secs());
+    register_turn_process(install_id, cli, child.id());
     let Some(stdout) = child.stdout.take() else {
         emit("error", Some(format!("no stdout from {cli}")), None, None);
         return;
     };
+    let mut parser = ClaudeParser::default();
     let mut saw_result = false;
     for line in BufReader::new(stdout).lines() {
-        let line = match line {
-            Ok(l) => l,
-            Err(_) => break,
-        };
-        if line.trim().is_empty() {
-            continue;
-        }
-        let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else {
-            continue;
-        };
-        match v.get("type").and_then(|t| t.as_str()) {
-            Some("system") => {
-                if v.get("subtype").and_then(|s| s.as_str()) == Some("init") {
-                    if let Some(sid) = v.get("session_id").and_then(|s| s.as_str()) {
-                        emit("session", None, None, Some(sid.to_string()));
+        let Ok(line) = line else { break };
+        for ev in parser.parse(&line) {
+            match ev {
+                ClaudeEv::Init(sid) => emit("session", None, None, Some(sid)),
+                ClaudeEv::Delta(t) => emit("delta", Some(t), None, None),
+                ClaudeEv::Reasoning(t) => emit("reasoning", Some(t), None, None),
+                ClaudeEv::ToolStart { id, name } => emit_tool("tool", id, Some(name), None, None),
+                ClaudeEv::ToolInput { id, name, input } => emit_tool("tool", id, Some(name), input, None),
+                ClaudeEv::ToolResult { id, output, failed } => emit_tool(result_kind(failed), id, None, None, Some(output)),
+                ClaudeEv::Echo | ClaudeEv::Background(_) | ClaudeEv::TaskNote(_) => {}
+                ClaudeEv::Result { is_error, text, session_id } => {
+                    saw_result = true;
+                    if is_error {
+                        emit("error", Some(text), None, session_id);
+                    } else {
+                        emit("done", None, None, session_id);
                     }
                 }
             }
-            Some("stream_event") => {
-                let ev = v.get("event");
-                match ev.and_then(|e| e.get("type")).and_then(|t| t.as_str()) {
-                    Some("content_block_delta") => {
-                        let delta = ev.and_then(|e| e.get("delta"));
-                        // Text deltas -> the answer.
-                        if let Some(txt) = delta.and_then(|d| d.get("text")).and_then(|t| t.as_str()) {
-                            if !txt.is_empty() {
-                                emit("delta", Some(txt.to_string()), None, None);
-                            }
-                        }
-                        // Extended-thinking deltas -> chain-of-thought (rendered separately).
-                        if delta.and_then(|d| d.get("type")).and_then(|t| t.as_str()) == Some("thinking_delta") {
-                            if let Some(th) = delta.and_then(|d| d.get("thinking")).and_then(|t| t.as_str()) {
-                                if !th.is_empty() {
-                                    emit("reasoning", Some(th.to_string()), None, None);
-                                }
-                            }
-                        }
-                        // Tool-args deltas -> accumulate this block's input JSON.
-                        if delta.and_then(|d| d.get("type")).and_then(|t| t.as_str()) == Some("input_json_delta") {
-                            if let (Some(idx), Some(pj)) = (
-                                ev.and_then(|e| e.get("index")).and_then(|i| i.as_i64()),
-                                delta.and_then(|d| d.get("partial_json")).and_then(|p| p.as_str()),
-                            ) {
-                                if let Some(b) = tool_blocks.get_mut(&idx) {
-                                    b.2.push_str(pj);
-                                }
-                            }
-                        }
-                    }
-                    Some("content_block_start") => {
-                        let cb = ev.and_then(|e| e.get("content_block"));
-                        if cb.and_then(|c| c.get("type")).and_then(|t| t.as_str()) == Some("tool_use") {
-                            let idx = ev.and_then(|e| e.get("index")).and_then(|i| i.as_i64()).unwrap_or(0);
-                            let id = cb
-                                .and_then(|c| c.get("id"))
-                                .and_then(|i| i.as_str())
-                                .map(String::from)
-                                .unwrap_or_else(|| format!("tool-{idx}"));
-                            let name = cb.and_then(|c| c.get("name")).and_then(|n| n.as_str()).unwrap_or("tool").to_string();
-                            // Show the block immediately (running); input fills in on stop.
-                            emit_tool("tool", id.clone(), Some(name.clone()), None, None);
-                            tool_blocks.insert(idx, (id, name, String::new()));
-                        }
-                    }
-                    Some("content_block_stop") => {
-                        let idx = ev.and_then(|e| e.get("index")).and_then(|i| i.as_i64()).unwrap_or(0);
-                        if let Some((id, name, input)) = tool_blocks.remove(&idx) {
-                            let input = if input.trim().is_empty() { None } else { Some(input) };
-                            emit_tool("tool", id, Some(name), input, None);
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            // Tool results come back as `user` messages; correlate by tool_use_id.
-            Some("user") => {
-                if let Some(content) = v.pointer("/message/content").and_then(|c| c.as_array()) {
-                    for block in content {
-                        if block.get("type").and_then(|t| t.as_str()) == Some("tool_result") {
-                            if let Some(id) = block.get("tool_use_id").and_then(|i| i.as_str()) {
-                                emit_tool(
-                                    "tool_result",
-                                    id.to_string(),
-                                    None,
-                                    None,
-                                    Some(tool_result_text(block.get("content"))),
-                                );
-                            }
-                        }
-                    }
-                }
-            }
-            Some("result") => {
-                saw_result = true;
-                // The turn is over: close stdin so the CLI exits.
-                if let Some(k) = steer {
-                    steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
-                }
-                let sid = v.get("session_id").and_then(|s| s.as_str()).map(String::from);
-                if v.get("is_error").and_then(|b| b.as_bool()).unwrap_or(false) {
-                    let msg = v
-                        .get("result")
-                        .and_then(|r| r.as_str())
-                        .unwrap_or("the agent reported an error")
-                        .to_string();
-                    emit("error", Some(msg), None, sid);
-                } else {
-                    emit("done", None, None, sid);
-                }
-            }
-            _ => {}
         }
     }
     let status = child.wait();
@@ -1998,7 +2827,7 @@ fn stream_codex_app(
             return;
         }
     };
-    crate::even_agents::procmon::register(install_id, "codex", child.id(), now_secs());
+    register_turn_process(install_id, "codex", child.id());
     let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         emit("error", Some("could not talk to the codex app server".into()), None, None);
         let _ = child.kill();
@@ -2129,7 +2958,7 @@ fn stream_codex_app(
                         if let Some((id, name, input, output)) = codex_app_tool(&item, m == "item/completed") {
                             emit_tool("tool", id.clone(), Some(name), input, None);
                             if let Some(out) = output {
-                                emit_tool("tool_result", id, None, None, Some(out));
+                                emit_tool(result_kind(codex_app_tool_failed(&item)), id, None, None, Some(out));
                             }
                         } else if m == "item/completed" && item.get("type").and_then(|t| t.as_str()) == Some("agentMessage") && emitted {
                             // Separate consecutive messages (a steer reply follows
@@ -2150,8 +2979,10 @@ fn stream_codex_app(
                             steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
                         }
                         match p.pointer("/turn/error/message").and_then(|m| m.as_str()) {
-                            Some(e) if !emitted => emit("error", Some(format!("codex: {e}")), None, None),
-                            _ => emit("done", None, None, None),
+                            // Also after partial text: what was said stays, and
+                            // the user is told the answer is cut short.
+                            Some(e) => emit("error", Some(format!("codex: {e}")), None, None),
+                            None => emit("done", None, None, None),
                         }
                         finished = true;
                         break;
@@ -2168,11 +2999,16 @@ fn stream_codex_app(
     let _ = child.kill();
     let _ = child.wait();
     if !finished {
-        if emitted {
-            emit("done", None, None, None);
-        } else {
-            emit("error", Some("the codex agent exited before completing".into()), None, None);
-        }
+        emit("error", Some(cut_short("codex", emitted)), None, None);
+    }
+}
+
+/// What a turn whose process ended on its own says: never "done".
+fn cut_short(cli: &str, emitted: bool) -> String {
+    if emitted {
+        format!("{cli} ended before the answer was complete. What it said so far is above.")
+    } else {
+        format!("the {cli} agent exited before completing")
     }
 }
 
@@ -2208,6 +3044,17 @@ fn codex_app_tool(item: &serde_json::Value, completed: bool) -> Option<(String, 
         "webSearch" => Some((id, "WebSearch".into(), item.get("query").map(|q| q.to_string()), completed.then(String::new))),
         _ => None,
     }
+}
+
+/// Did a finished Codex item fail: a command that exited non-zero, or a tool
+/// that answered with an error.
+fn codex_app_tool_failed(item: &serde_json::Value) -> bool {
+    item.get("exitCode").and_then(|c| c.as_i64()).is_some_and(|c| c != 0) || item.get("error").is_some_and(|e| !e.is_null())
+}
+
+/// What `emit_tool` is told for a tool's result.
+pub(crate) fn result_kind(failed: bool) -> &'static str {
+    if failed { "tool_failed" } else { "tool_result" }
 }
 
 /// A random RFC 4122 v4 id (Grok wants one per interjection).
@@ -2252,7 +3099,7 @@ fn stream_grok_acp(
             return;
         }
     };
-    crate::even_agents::procmon::register(install_id, "grok", child.id(), now_secs());
+    register_turn_process(install_id, "grok", child.id());
     let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         emit("error", Some("could not talk to grok".into()), None, None);
         let _ = child.kill();
@@ -2349,8 +3196,8 @@ fn stream_grok_acp(
                         steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
                     }
                     match err {
-                        Some(e) if !emitted => emit("error", Some(format!("grok: {e}")), None, None),
-                        _ => emit("done", None, None, None),
+                        Some(e) => emit("error", Some(format!("grok: {e}")), None, None),
+                        None => emit("done", None, None, None),
                     }
                     finished = true;
                     break;
@@ -2402,7 +3249,7 @@ fn stream_grok_acp(
                                 .map(String::from)
                                 .or_else(|| u.pointer("/content/0/content/text").and_then(|t| t.as_str()).map(String::from))
                                 .unwrap_or_else(|| u.get("rawOutput").map(|r| r.to_string()).unwrap_or_default());
-                            emit_tool("tool_result", id, None, None, Some(out));
+                            emit_tool(result_kind(status == "failed"), id, None, None, Some(out));
                         }
                     }
                     _ => {}
@@ -2518,7 +3365,7 @@ fn stream_opencode_serve(
             return;
         }
     };
-    crate::even_agents::procmon::register(install_id, "opencode", child.id(), now_secs());
+    register_turn_process(install_id, "opencode", child.id());
     // Keep stderr's tail for a failure reason (an expired key and the like).
     let stderr_tail = child.stderr.take().map(|err| {
         std::thread::spawn(move || {
@@ -2618,6 +3465,7 @@ fn stream_opencode_serve(
     let mut parts: std::collections::HashMap<String, (String, usize)> = std::collections::HashMap::new();
     let mut emitted = false;
     let mut busy_seen = false;
+    let mut idle = false;
     let mut error: Option<String> = None;
     for line in BufReader::new(events.into_reader()).lines() {
         let Ok(line) = line else { break };
@@ -2696,7 +3544,7 @@ fn stream_opencode_serve(
                             }
                             Some("error") => {
                                 let out = state.get("error").and_then(|o| o.as_str()).unwrap_or("error").to_string();
-                                emit_tool("tool_result", id, None, None, Some(out));
+                                emit_tool("tool_failed", id, None, None, Some(out));
                             }
                             _ => {}
                         }
@@ -2713,7 +3561,10 @@ fn stream_opencode_serve(
                 let msg = p.pointer("/error/data/message").and_then(|m| m.as_str()).unwrap_or("opencode reported an error");
                 error = Some(format!("OpenCode: {msg}"));
             }
-            "session.idle" if busy_seen => break,
+            "session.idle" if busy_seen => {
+                idle = true;
+                break;
+            }
             _ => {}
         }
     }
@@ -2721,8 +3572,10 @@ fn stream_opencode_serve(
         steer_registry().lock().unwrap_or_else(|e| e.into_inner()).remove(k);
     }
     match error {
-        Some(e) if !emitted => emit("error", Some(e), None, None),
-        _ if emitted => emit("done", None, None, None),
+        Some(e) => emit("error", Some(e), None, None),
+        // The server went away mid-answer.
+        None if !idle => emit("error", Some(cut_short("opencode", emitted)), None, None),
+        None if emitted => emit("done", None, None, None),
         _ => emit("error", Some("the opencode agent finished without a reply".into()), None, None),
     }
 }
@@ -2771,6 +3624,10 @@ pub struct ModelInfo {
 pub struct AgentModels {
     pub agent: String,
     pub models: Vec<ModelInfo>,
+    /// Why this installed agent has nothing to choose (not signed in, or Even
+    /// cannot run the assistant on it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// Selectable models per agent, restricted to what each CLI actually accepts so
@@ -2820,39 +3677,45 @@ fn cached_models(agent: &str, fetch: fn() -> Vec<ModelInfo>) -> Vec<ModelInfo> {
 }
 
 /// Claude Code has no model-list command, but every model id it can run is in
-/// its binary. The newest version of each family it knows (dated snapshots
-/// aside), as exact ids: "claude-opus-5-5" -> "Claude Opus 5.5". Follows Claude
-/// Code's own updates; empty if the binary can't be read.
+/// its binary. Every version of each family since 4.5 (dated snapshots aside),
+/// newest first, as exact ids: "claude-opus-5-5" -> "Claude Opus 5.5". Follows
+/// Claude Code's own updates; empty if the binary can't be read.
 fn claude_models() -> Vec<ModelInfo> {
     let Some(path) = crate::agents::resolve_bin("claude") else { return Vec::new() };
     let Ok(bytes) = std::fs::read(std::fs::canonicalize(&path).unwrap_or_else(|_| path.into())) else {
         return Vec::new();
     };
-    newest_claude_models(&bytes)
+    claude_models_in(&bytes)
 }
 
-fn newest_claude_models(bytes: &[u8]) -> Vec<ModelInfo> {
-    let re = regex::bytes::Regex::new(r"claude-(fable|opus|sonnet|haiku)-(\d{1,2})-(\d{1,2})(-\d{8})?").unwrap();
-    let mut best: std::collections::HashMap<String, (u32, u32)> = std::collections::HashMap::new();
+/// Older ones are retired.
+const OLDEST_CLAUDE: (u32, u32) = (4, 5);
+
+fn claude_models_in(bytes: &[u8]) -> Vec<ModelInfo> {
+    let re = regex::bytes::Regex::new(r"claude-(fable|opus|sonnet|haiku)-(\d{1,2})(?:-(\d{1,2}))?").unwrap();
+    let mut found: std::collections::BTreeSet<(String, (u32, u32))> = Default::default();
     for c in re.captures_iter(bytes) {
-        if c.get(4).is_some() {
-            continue; // dated snapshot of an older release
-        }
-        let fam = String::from_utf8_lossy(&c[1]).to_string();
-        let (Ok(maj), Ok(min)) = (String::from_utf8_lossy(&c[2]).parse::<u32>(), String::from_utf8_lossy(&c[3]).parse::<u32>()) else {
+        // More digits follow: a dated snapshot ("claude-opus-4-20250514").
+        let rest = &bytes[c.get(0).unwrap().end()..];
+        let digit = |i: usize| rest.get(i).is_some_and(|b| b.is_ascii_digit());
+        if digit(0) || (matches!(rest.first(), Some(b'-' | b'@')) && digit(1)) {
             continue;
-        };
-        let e = best.entry(fam).or_insert((maj, min));
-        if (maj, min) > *e {
-            *e = (maj, min);
+        }
+        let num = |i: usize| c.get(i).and_then(|m| std::str::from_utf8(m.as_bytes()).ok()?.parse::<u32>().ok());
+        let v = (num(2).unwrap_or(0), num(3).unwrap_or(0));
+        if v >= OLDEST_CLAUDE {
+            found.insert((String::from_utf8_lossy(&c[1]).to_string(), v));
         }
     }
     ["fable", "opus", "sonnet", "haiku"]
         .iter()
-        .filter_map(|f| {
-            let (maj, min) = best.get(*f)?;
+        .flat_map(|f| found.iter().rev().filter(move |(fam, _)| fam == f))
+        .map(|(f, (maj, min))| {
             let name = format!("{}{}", f[..1].to_uppercase(), &f[1..]);
-            Some(ModelInfo { id: format!("claude-{f}-{maj}-{min}"), label: format!("Claude {name} {maj}.{min}") })
+            match min {
+                0 => ModelInfo { id: format!("claude-{f}-{maj}"), label: format!("Claude {name} {maj}") },
+                _ => ModelInfo { id: format!("claude-{f}-{maj}-{min}"), label: format!("Claude {name} {maj}.{min}") },
+            }
         })
         .collect()
 }
@@ -2925,7 +3788,8 @@ fn opencode_models() -> Vec<ModelInfo> {
     let Some(mut c) = crate::agents::tool_command("opencode") else {
         return Vec::new();
     };
-    let Ok(out) = c.arg("models").output() else {
+    c.arg("models");
+    let Some(out) = crate::agents::output_with_timeout(c, 90) else {
         return Vec::new();
     };
     if !out.status.success() {
@@ -2946,41 +3810,115 @@ fn opencode_models() -> Vec<ModelInfo> {
             let low = l.to_lowercase();
             !NON_CHAT.iter().any(|k| low.contains(k))
         })
-        .map(|l| ModelInfo { id: l.to_string(), label: l.to_string() })
+        .map(|l| ModelInfo { id: l.to_string(), label: opencode_label(l) })
         .collect()
 }
 
-/// Per-agent model catalog for the picker: "Auto (agent default)" plus only the
-/// models the installed CLI actually accepts (claude /model aliases, codex
-/// lineup, live opencode list). Deduped by id.
+/// "opencode/deepseek-v4.1-flash-free" -> "DeepSeek V4.1 Flash (free)". A model
+/// from another provider names it: "Claude Opus 5 5 (openrouter)".
+fn opencode_label(id: &str) -> String {
+    let (provider, rest) = id.split_once('/').unwrap_or(("", id));
+    let name = rest.rsplit('/').next().unwrap_or(rest);
+    let (name, free) = match name.strip_suffix("-free").or_else(|| name.strip_suffix(":free")) {
+        Some(n) => (n, true),
+        None => (name, false),
+    };
+    let words: Vec<String> = name
+        .split(['-', '_', ':'])
+        .filter(|w| !w.is_empty())
+        .map(|w| match w.to_lowercase().as_str() {
+            "deepseek" => "DeepSeek".into(),
+            "minimax" => "MiniMax".into(),
+            "gpt" | "glm" | "vl" | "ai" | "oss" => w.to_uppercase(),
+            "mimo" => "MiMo".into(),
+            _ if w.is_ascii() => w[..1].to_uppercase() + &w[1..],
+            _ => w.to_string(),
+        })
+        .collect();
+    let label = words.join(" ");
+    match (provider, free) {
+        ("opencode" | "", true) => format!("{label} (free)"),
+        ("opencode" | "", false) => label,
+        (p, true) => format!("{label} (free, {p})"),
+        (p, false) => format!("{label} ({p})"),
+    }
+}
+
+#[cfg(test)]
+mod opencode_label_tests {
+    #[test]
+    fn model_ids_read_as_names() {
+        let l = super::opencode_label;
+        assert_eq!(l("opencode/deepseek-v4.1-flash-free"), "DeepSeek V4.1 Flash (free)");
+        assert_eq!(l("opencode/big-pickle"), "Big Pickle");
+        assert_eq!(l("openrouter/z-ai/glm-5.3"), "GLM 5.3 (openrouter)");
+        assert_eq!(l("x/é-1"), "é 1 (x)", "never splits a letter");
+    }
+}
+
+/// The models of an agent the assistant reaches over its protocol. A failure
+/// (mostly: not signed in) is remembered for a moment, so opening the picker
+/// does not start every CLI again.
+fn acp_models(agent: &str) -> Result<Vec<ModelInfo>, String> {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    use std::time::{Duration, Instant};
+    type Kept = HashMap<String, (Instant, Result<Vec<ModelInfo>, String>)>;
+    static KEPT: OnceLock<Mutex<Kept>> = OnceLock::new();
+    let kept = KEPT.get_or_init(Mutex::default);
+    if let Some((at, r)) = kept.lock().unwrap_or_else(|e| e.into_inner()).get(agent) {
+        if at.elapsed() < Duration::from_secs(if r.is_ok() { 3600 } else { 60 }) {
+            return r.clone();
+        }
+    }
+    let r = super::acp_agents::models(agent);
+    kept.lock().unwrap_or_else(|e| e.into_inner()).insert(agent.to_string(), (Instant::now(), r.clone()));
+    r
+}
+
+fn agent_models_of(agent: String) -> AgentModels {
+    let mut note = None;
+    let or_curated = |live: Vec<ModelInfo>| if live.is_empty() { curated_models(&agent) } else { live };
+    let list = match agent.as_str() {
+        "opencode" => cached_models("opencode", opencode_models),
+        "grok" => cached_models("grok", grok_models),
+        "claude" => or_curated(cached_models("claude", claude_models)),
+        "codex" => or_curated(cached_models("codex", codex_models)),
+        a if super::acp_agents::adapter(a).is_some() => acp_models(a).unwrap_or_else(|e| {
+            note = Some(e);
+            Vec::new()
+        }),
+        a => curated_models(a),
+    };
+    if note.is_some() {
+        return AgentModels { agent, models: Vec::new(), note };
+    }
+    let mut seen = std::collections::HashSet::new();
+    let auto = ModelInfo { id: String::new(), label: "Auto (agent default)".into() };
+    let models = std::iter::once(auto).chain(list).filter(|m| seen.insert(m.id.to_lowercase())).collect();
+    AgentModels { agent, models, note }
+}
+
+/// Per-agent model catalog for the picker: "Auto (agent default)" plus the
+/// models each installed CLI accepts, asked from the CLI itself. For the
+/// assistant, an installed agent with nothing to choose is listed too, with
+/// the reason.
 #[tauri::command]
 pub async fn even_agent_models(install_id: String) -> Result<Vec<AgentModels>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        use std::collections::HashSet;
+        let is_ea = install_id == crate::ea::INSTALL_ID;
         let agents = even_agent_chat_agents(install_id);
-        let mut out = Vec::new();
-        for agent in agents {
-            let mut models = vec![ModelInfo { id: String::new(), label: "Auto (agent default)".into() }];
-            let mut seen: HashSet<String> = HashSet::new();
-            let list = match agent.as_str() {
-                "opencode" => cached_models("opencode", opencode_models),
-                "grok" => cached_models("grok", grok_models),
-                "claude" => {
-                    let live = cached_models("claude", claude_models);
-                    if live.is_empty() { curated_models("claude") } else { live }
-                }
-                "codex" => {
-                    let live = cached_models("codex", codex_models);
-                    if live.is_empty() { curated_models("codex") } else { live }
-                }
-                other => curated_models(other),
-            };
-            for m in list {
-                if seen.insert(m.id.to_lowercase()) {
-                    models.push(m);
+        let mut out: Vec<AgentModels> = std::thread::scope(|s| {
+            let asked: Vec<_> = agents.iter().map(|a| s.spawn(|| agent_models_of(a.clone()))).collect();
+            asked.into_iter().filter_map(|t| t.join().ok()).collect()
+        });
+        if is_ea {
+            for id in crate::agents::agent_ids_with(|_| true) {
+                if !agents.contains(&id) && crate::agents::agent_installed(&id) {
+                    let note = format!("The assistant can't run on {} yet: it has no way to ask Even before it acts.", crate::agents::agent_label(&id));
+                    out.push(AgentModels { agent: id, models: Vec::new(), note: Some(note) });
                 }
             }
-            out.push(AgentModels { agent, models });
         }
         out
     })
@@ -3082,7 +4020,7 @@ pub struct AgentSecret {
 
 /// The secrets this agent declares it needs + whether each is set, so the panel can
 /// show what to provide before chatting. Values never cross the boundary.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_secrets(install_id: String) -> Result<Vec<AgentSecret>, String> {
     let rec = find_install(&install_id).ok_or("no such install")?;
     let mut out = Vec::new();
@@ -3141,19 +4079,194 @@ pub fn even_agent_secret_add(
 
 #[cfg(test)]
 mod tests {
+
     #[test]
-    fn claude_models_are_the_newest_exact_versions_in_the_binary() {
-        let bin = b"..claude-opus-4-8..claude-opus-5-5..claude-sonnet-4-5-20250929..claude-sonnet-5-5..claude-fable-5-1..claude-fable-5-2..claude-haiku-4-5..";
-        let got: Vec<(String, String)> = super::newest_claude_models(bin).into_iter().map(|m| (m.id, m.label)).collect();
+    fn last_usage_tokens_reads_the_newest_assistant_usage() {
+        let jsonl = concat!(
+            r#"{"type":"assistant","message":{"usage":{"input_tokens":5,"cache_read_input_tokens":40000,"cache_creation_input_tokens":3000}}}"#, "\n",
+            r#"{"type":"user","message":{"content":"hi"}}"#, "\n",
+            r#"{"type":"assistant","message":{"usage":{"input_tokens":2,"cache_read_input_tokens":90000,"cache_creation_input_tokens":1000}}}"#, "\n",
+            r#"{"type":"result","usage":{"input_tokens":999999}}"#, "\n",
+        );
+        assert_eq!(super::last_usage_tokens(jsonl), Some(91_002));
+        assert_eq!(super::last_usage_tokens("{\"type\":\"user\"}"), None);
+    }
+
+    fn used(tokens: u64, window: Option<u64>) -> Option<super::SessionUsage> {
+        Some(super::SessionUsage { tokens, window })
+    }
+
+    #[test]
+    fn each_agents_store_gives_its_token_use() {
+        let jsonl = concat!(
+            r#"{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":21878}}}}"#, "\n",
+            r#"{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":95000},"model_context_window":258400}}}"#, "\n",
+            r#"{"type":"response_item","payload":{}}"#, "\n",
+        );
+        assert_eq!(super::last_codex_tokens(jsonl), used(95_000, Some(258_400)));
+
+        let home = std::env::temp_dir().join(format!("even-usage-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let g = home.join("grok").join("%2Ftmp").join("abc-1");
+        std::fs::create_dir_all(&g).unwrap();
+        std::fs::write(g.join("signals.json"), r#"{"contextTokensUsed":1337,"contextWindowTokens":256000}"#).unwrap();
+        assert_eq!(super::grok_session_context(&home.join("grok"), "abc-1"), used(1337, Some(256_000)));
+        assert_eq!(super::grok_session_context(&home.join("grok"), "other"), None);
+
+        let dir = home.join(".local/share/opencode");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(home.join(".cache/opencode")).unwrap();
+        std::fs::write(home.join(".cache/opencode/models.json"), r#"{"lab":{"models":{"small":{"limit":{"context":32000}}}}}"#).unwrap();
+        let c = rusqlite::Connection::open(dir.join("opencode.db")).unwrap();
+        c.execute_batch("create table message (id text, session_id text, time_created integer, data text)").unwrap();
+        for (i, d) in [
+            r#"{"role":"assistant","providerID":"lab","modelID":"small","tokens":{"input":10,"cache":{"read":5,"write":0}}}"#,
+            r#"{"role":"assistant","providerID":"lab","modelID":"small","tokens":{"input":9000,"cache":{"read":5000,"write":100}}}"#,
+            r#"{"role":"user"}"#,
+        ]
+        .iter()
+        .enumerate()
+        {
+            c.execute("insert into message values (?1, 'ses_1', ?2, ?3)", rusqlite::params![format!("m{i}"), i as i64, d]).unwrap();
+        }
+        drop(c);
+        assert_eq!(super::opencode_session_context(&home, "ses_1"), used(14_100, Some(32_000)));
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn the_compaction_limit_follows_the_models_window() {
+        use super::{claude_window, compact_limit, should_compact};
+        assert_eq!(compact_limit(None), 80_000);
+        assert_eq!(compact_limit(Some(claude_window(Some("opus")))), 80_000);
+        assert!(compact_limit(Some(claude_window(Some("sonnet[1m]")))) > 80_000);
+        // The same 14k is too much for a 32k model and nothing for a 200k one.
+        assert!(should_compact(used(14_100, Some(32_000)), 1));
+        assert!(!should_compact(used(14_100, Some(200_000)), 40));
+        // Usage that cannot be read falls back to the turn count.
+        assert!(!should_compact(None, 11));
+        assert!(should_compact(None, 12));
+    }
+
+    #[test]
+    fn automatic_and_manual_compaction_are_separate() {
+        use super::compaction_due as due;
+        // Automatic: over the limit, and nothing running that it would end.
+        assert!(due(false, true, || used(90_000, None), 1, false));
+        assert!(!due(false, true, || used(90_000, None), 1, true));
+        assert!(!due(false, true, || used(10_000, None), 1, false));
+        // Only the assistant compacts on its own; other agents' CLIs do it.
+        assert!(!due(false, false, || used(900_000, None), 99, false));
+        // Manual: whatever the size, for any agent, and it waits for the turn.
+        assert!(due(true, false, || used(10, None), 0, false));
+        assert!(!due(true, false, || used(10, None), 0, true));
+    }
+
+    #[test]
+    fn a_compacted_turn_carries_the_end_of_the_conversation() {
+        let turns: Vec<ChatTurn> = (0..20)
+            .map(|i| ChatTurn { role: if i % 2 == 0 { "user".into() } else { "assistant".into() }, text: format!("turn {i}."), ts: 0, thread: None })
+            .collect();
+        let p = super::fresh_prompt(Some("You are Eden".into()), &turns, true, true, "next question");
+        assert!(p.starts_with("You are Eden"));
+        assert!(p.contains("turn 19.") && !p.contains("turn 3."));
+        assert!(p.contains("Older turns were compacted away"));
+        assert!(p.trim_end().ends_with("next question"));
+        assert!(!super::fresh_prompt(None, &turns, true, false, "q").contains("compacted away"));
+    }
+
+    #[test]
+    fn a_replayed_attachment_that_is_gone_says_so() {
+        let here = std::env::temp_dir().join(format!("even-att-{}.txt", std::process::id()));
+        std::fs::write(&here, "x").unwrap();
+        let text = format!("see these\n\n[Attached files]\n- {}\n- /nope/gone.pdf", here.display());
+        let turns = [ChatTurn { role: "user".into(), text, ts: 0, thread: None }];
+        let h = super::history_preamble_in(&turns, 8, 8_000).unwrap();
+        assert!(h.contains("- /nope/gone.pdf (deleted since"), "{h}");
+        assert!(h.contains(&format!("- {}\n", here.display())), "{h}");
+        let _ = std::fs::remove_file(here);
+    }
+
+    #[test]
+    fn a_stop_before_the_start_is_kept_for_that_reply_only() {
+        super::early_stops().push("early-1".into());
+        assert!(!super::stopped_early("early-2"));
+        assert!(super::stopped_early("early-1"));
+        assert!(!super::stopped_early("early-1"));
+    }
+
+    #[test]
+    fn a_stop_only_ends_the_turn_it_was_meant_for() {
+        use super::{stop_turn, Turn, Turns};
+        let mut t = Turns::new();
+        t.insert("k".into(), Turn { request_id: "r2".into(), groups: vec![42], stopped: false });
+        assert_eq!(stop_turn(&mut t, "k", Some(&["r1".to_string()])), None, "r1 had already ended");
+        assert!(!t["k"].stopped);
+        assert_eq!(stop_turn(&mut t, "k", Some(&["r2".to_string()])), Some((vec![42], Some("r2".into()))));
+        assert!(t["k"].stopped);
+        assert_eq!(stop_turn(&mut t, "k", None), Some((vec![42], None)), "a second press tells the chat nothing new");
+        assert_eq!(stop_turn(&mut t, "other", None), None);
+    }
+
+    #[test]
+    fn assistant_replay_keeps_only_the_last_turns() {
+        let turns: Vec<ChatTurn> = (0..20)
+            .map(|i| ChatTurn { role: if i % 2 == 0 { "user".into() } else { "assistant".into() }, text: format!("turn {i}"), ts: 0, thread: None })
+            .collect();
+        let h = super::history_preamble_in(&turns, super::EA_HISTORY_TURNS, super::EA_HISTORY_CHARS).unwrap();
+        assert!(h.contains("turn 19") && h.contains("turn 12"));
+        assert!(!h.contains("turn 11"));
+    }
+
+    /// Bypass mode reaches the assistant and phone chats (no allowlist) on the
+    /// next turn, for all three permission surfaces, and is gone again when off.
+    #[test]
+    fn bypass_mode_sets_the_never_ask_posture_per_turn() {
+        crate::bypass::set_live(true);
+        for id in ["ea", "pager:abc"] {
+            let c = claude_perm_args(id).join(" ");
+            assert!(c.contains("--permission-mode bypassPermissions"), "{id}: {c}");
+            let x = codex_policy_args_for(id, false).join(" ");
+            assert!(x.contains("\"/\" = \"write\""), "{id}: {x}");
+            let o = opencode_policy_env(id);
+            assert!(o[0].1.contains("\"bash\":\"allow\""), "{id}: {o:?}");
+        }
+        crate::bypass::set_live(false);
+        for id in ["ea", "pager:abc"] {
+            let c = claude_perm_args(id).join(" ");
+            assert!(!c.contains("bypassPermissions"), "{id}: {c}");
+            let x = codex_policy_args_for(id, false).join(" ");
+            assert!(!x.contains("\"/\" = \"write\""), "{id}: {x}");
+            let o = opencode_policy_env(id);
+            assert!(o[0].1.contains("\"bash\":\"deny\""), "{id}: {o:?}");
+        }
+    }
+    #[test]
+    fn claude_models_are_the_exact_versions_in_the_binary() {
+        let bin = b"..claude-opus-4-8..claude-opus-5-5..claude-sonnet-4-5-20250929..claude-sonnet-5-5..claude-fable-5-1..claude-fable-5-2..claude-haiku-4-5..claude-opus-5[1m]..claude-opus-4-20250514..claude-opus-4-1@20250805..claude-haiku-3-5..";
+        let got: Vec<(String, String)> = super::claude_models_in(bin).into_iter().map(|m| (m.id, m.label)).collect();
         assert_eq!(
             got,
             [
                 ("claude-fable-5-2".to_string(), "Claude Fable 5.2".to_string()),
+                ("claude-fable-5-1".to_string(), "Claude Fable 5.1".to_string()),
                 ("claude-opus-5-5".to_string(), "Claude Opus 5.5".to_string()),
+                ("claude-opus-5".to_string(), "Claude Opus 5".to_string()),
+                ("claude-opus-4-8".to_string(), "Claude Opus 4.8".to_string()),
                 ("claude-sonnet-5-5".to_string(), "Claude Sonnet 5.5".to_string()),
                 ("claude-haiku-4-5".to_string(), "Claude Haiku 4.5".to_string()),
             ]
         );
+    }
+
+    /// What the assistant's picker shows on this machine.
+    #[test]
+    #[ignore]
+    fn models_live() {
+        for a in tauri::async_runtime::block_on(super::even_agent_models("ea".into())).unwrap() {
+            let ids: Vec<_> = a.models.iter().map(|m| m.id.as_str()).collect();
+            println!("{} {} {:?} {:?}", a.agent, ids.len(), &ids[..ids.len().min(12)], a.note);
+        }
     }
 
     #[test]
@@ -3201,6 +4314,19 @@ mod tests {
     }
 
     use super::*;
+
+    /// Routines, missions, phone chats and delegation all pick their agent here.
+    #[test]
+    fn only_agents_under_evens_permission_checks_can_chat() {
+        for id in ["claude", "codex", "opencode", "grok"] {
+            assert!(can_chat(id), "{id}");
+        }
+        for id in ["gemini", "antigravity", "copilot", "kilo", "cursor", "amp", "kimi", "qwen", "sh"] {
+            assert!(!can_chat(id), "{id}");
+            // Asked for by name, it is never the one that answers.
+            assert_ne!(resolve_chat_agent("no-such-install", Some(id)).ok().as_deref(), Some(id));
+        }
+    }
 
     #[test]
     fn agent_tabs_report_roundtrip() {
@@ -3387,6 +4513,33 @@ mod tests {
         }
         assert_eq!(turns.len(), 1);
         assert_eq!(turns[0].text, "new thread");
+    }
+
+    #[test]
+    fn an_updated_agent_is_found_by_its_name() {
+        let rec = |id: &str, name: &str, state: &str, at: &str| -> InstallRecord {
+            serde_json::from_value(serde_json::json!({
+                "install_id": id, "package_id": "even/x", "version": "1.0.0", "display_name": name,
+                "payload_digest": "", "package_key": "", "version_key": id, "state": state, "installed_at": at,
+            }))
+            .unwrap()
+        };
+        let all = [
+            rec("old1", "Thinking Pack", "superseded", "2026-01-01"),
+            rec("new1", "Thinking Pack", "active", "2026-02-01"),
+            rec("twin", "Thinking Pack", "active", "2026-03-01"),
+            rec("gone", "Movie Night", "removed", "2026-01-01"),
+        ];
+        let id = |t: &str| find_callee(&all, t).map(|r| r.install_id);
+        assert_eq!(id("thinking-pack").as_deref(), Some("new1"));
+        // Every name the catalog gives can be used.
+        for m in mention_entries(&all) {
+            assert_eq!(id(&m.slug), Some(m.install_id));
+        }
+        assert_eq!(id("old1").as_deref(), Some("old1"));
+        // One that is off is still named, so the answer can say that it is off.
+        assert_eq!(id("movie-night").as_deref(), Some("gone"));
+        assert_eq!(id("nope"), None);
     }
 
     #[test]

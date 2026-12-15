@@ -5,7 +5,8 @@ import { Icon, Icons } from "@/components/icons";
 import { overlayCovers, useOverlay } from "@/lib/overlay";
 import { useFreezeFrame } from "@/lib/freezeFrame";
 import { isSplashGone, onSplashGone } from "@/lib/ready";
-import { onShortcut, IS_MAC } from "@/lib/shortcuts";
+import { comboOf, onShortcut, useShortcuts, withCombo, IS_MAC } from "@/lib/shortcuts";
+import { getMode } from "@/lib/ea";
 import { consumePendingOpenUrl, clearPendingOpenUrl } from "@/lib/openInBrowser";
 import { cn } from "@/lib/utils";
 import { hasActiveDownloads } from "@/lib/downloads";
@@ -23,7 +24,9 @@ import { TOR_PURPLE, TOR_STORE, torNewCircuit, torNewIdentity, torStart, torStat
 import { TorBar, TorGlyph, TorWaiting } from "@/components/TorRouting";
 import { useSplitBrowser, setFocusedBrowser, isFocusedBrowser, maximizedBrowser, useMaximizedBrowser } from "@/lib/browserSplit";
 import { ImportChromeDialog } from "@/components/ImportChromeDialog";
+import { GuidedFillBar } from "@/components/GuidedFillBar";
 import { AdblockShield } from "@/components/AdblockShield";
+import { plainError } from "@/lib/plainError";
 
 // Native in-app browser. Each tab is a real WKWebView embedded as a child of the
 // main window (Tauri's unstable multi-webview API). The OS renders it directly,
@@ -290,6 +293,24 @@ const isBlank = (u: string) =>
 
 type Suggestion = { url: string; title: string; kind: "history" | "bookmark" };
 
+function hardReloadHint(): string {
+  const key = comboOf("browser-hard-reload");
+  return `${withCombo("Reload", "browser-reload")}. Shift-click${key ? ` or ${key}` : ""} for a hard reload`;
+}
+
+/** Put the playing video (the largest one) in a window that floats on top. */
+const DETACH_VIDEO =
+  "(function(){" +
+  "var v=Array.from(document.querySelectorAll('video')).filter(function(v){return !v.paused&&v.readyState>=2&&v.videoWidth>0});" +
+  "if(!v.length){console.log('[even detach] no playing video found');return}" +
+  "v.sort(function(a,b){return(b.videoWidth*b.videoHeight)-(a.videoWidth*a.videoHeight)});" +
+  "var el=v[0];" +
+  "el.removeAttribute('nopictureinpicture');el.removeAttribute('disablePictureInPicture');" +
+  "if(el.requestPictureInPicture){el.requestPictureInPicture().catch(function(e){console.log('[even detach] PiP error:',e)})}" +
+  "else if(el.webkitSetPresentationMode){el.webkitSetPresentationMode('picture-in-picture')}" +
+  "else{console.log('[even detach] PiP not supported')}" +
+  "})()";
+
 export function BrowserPane({
   fullscreen,
   onToggleFullscreen,
@@ -343,6 +364,7 @@ export function BrowserPane({
   // submitted with (the password itself stays in the backend, see pwsave.rs).
   const [pwOffers, setPwOffers] = useState<Record<string, { host: string; username: string; update: boolean }>>({});
   const [pwOpen, setPwOpen] = useState(false);
+  const [pwError, setPwError] = useState("");
   const pwRef = useRef<HTMLDivElement>(null);
   // The active workspace's data store — saved logins are keyed by it.
   const storeId = ws.active?.storeId ?? "default";
@@ -372,9 +394,11 @@ export function BrowserPane({
   // Inject a saved login into the active tab's form. The password is looked up
   // and typed by the backend; it never enters the frontend.
   const fillPassword = (username: string) => {
-    setPwOpen(false);
-    const url = tabs.find((t) => t.id === activeId)?.url || "";
-    void invoke("password_fill", { label: label(activeId), storeId, url, username }).catch(() => {});
+    setPwError("");
+    void invoke("password_fill", { label: label(activeId), username })
+      .then(() => setPwOpen(false))
+      // Keep the menu open and say why, for example "reload the page first".
+      .catch((e) => setPwError(plainError(e)));
   };
   // Active tab remembered per workspace, so switching back restores it.
   const lastTabPerWs = useRef<Record<string, string>>({});
@@ -441,6 +465,8 @@ export function BrowserPane({
   tabsRef.current = tabs;
   const activeRef = useRef(activeId);
   activeRef.current = activeId;
+  const paneRef = useRef<HTMLDivElement>(null);
+  useShortcuts(); // the tooltips name the keys
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const wsActiveRef = useRef(ws.activeId);
@@ -716,7 +742,7 @@ export function BrowserPane({
     } catch (e) {
       // Refused (tor dropped, unsupported OS): stay parked, retried when tor is ready.
       pendingTorRef.current.set(id, url);
-      setTorErrors((er) => ({ ...er, [id]: String(e) }));
+      setTorErrors((er) => ({ ...er, [id]: plainError(e) }));
       return;
     }
     setTorErrors((er) => dropKey(er, id));
@@ -1755,6 +1781,11 @@ export function BrowserPane({
     void invoke("nbrowser_mute", { label: label(id), muted }).catch(() => {});
   };
 
+  const openExternal = () => {
+    const u = tabs.find((t) => t.id === activeId)?.url;
+    if (u && u !== "about:blank") void invoke("nbrowser_open_external", { url: u }).catch(() => {});
+  };
+
   // Keyboard shortcuts the browser owns (only while the pane is visible). A ref
   // keeps the single subscription pointing at the latest closures (fresh tabs).
   const scRef = useRef<(id: string) => void>(() => {});
@@ -1762,6 +1793,9 @@ export function BrowserPane({
     // Only the visible, focused browser acts — otherwise a shortcut would fire
     // in both side-by-side browsers at once.
     if (!visibleRef.current || !isFocusedBrowser(paneId)) return;
+    // Behind the assistant: Cmd+W there must not close a tab nobody sees.
+    if (getMode() === "assistant") return;
+    const menu = (ui: string) => paneRef.current?.querySelector<HTMLElement>(`[data-even-ui="${ui}"]`)?.click();
     const ts = tabsRef.current;
     const act = activeRef.current;
     const idx = ts.findIndex((t) => t.id === act);
@@ -1775,6 +1809,14 @@ export function BrowserPane({
       case "browser-reload": if (act) reloadTab(act); break;
       case "browser-hard-reload": if (act) reloadTab(act, true); break;
       case "browser-fullscreen": onToggleFullscreen(); break;
+      case "browser-address": addrRef.current?.focus(); break;
+      case "browser-bookmark": if (activeTab && canBookmark) toggleBookmark(ws.activeId, activeUrl, tabTitle(activeTab)); break;
+      case "browser-bookmarks":
+      case "browser-history":
+      case "browser-downloads": menu(id); break;
+      case "browser-split": setSplitOn(!splitOn); break;
+      case "browser-external": openExternal(); break;
+      case "browser-pip": evalActive(DETACH_VIDEO); break;
     }
   };
   useEffect(() => onShortcut((id) => scRef.current(id)), []);
@@ -1833,6 +1875,7 @@ export function BrowserPane({
 
   return (
     <div
+      ref={paneRef}
       className="flex h-full w-full flex-col bg-card"
       onMouseDownCapture={() => setFocusedBrowser(paneId)}
     >
@@ -1893,7 +1936,7 @@ export function BrowserPane({
         ))}
         <button
           onClick={() => void newTab()}
-          title="New tab"
+          title={withCombo("New tab", "browser-new-tab")}
           className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
         >
           <Icon icon={Icons.fontPlus} size={13} />
@@ -1903,15 +1946,15 @@ export function BrowserPane({
 
       {/* toolbar */}
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-1.5">
-        <button onClick={() => evalActive("history.back()")} title="Back" className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button onClick={() => evalActive("history.back()")} title={withCombo("Back", "browser-back")} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
           <Icon icon={Icons.back} size={15} />
         </button>
-        <button onClick={() => evalActive("history.forward()")} title="Forward" className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button onClick={() => evalActive("history.forward()")} title={withCombo("Forward", "browser-forward")} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
           <Icon icon={Icons.forward} size={15} />
         </button>
         <button
           onClick={(e) => reloadTab(activeId, e.shiftKey)}
-          title={`Reload (Shift-click or ${IS_MAC ? "⌘⇧R" : "Ctrl+Shift+R"} for a hard reload)`}
+          title={hardReloadHint()}
           className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <Icon icon={Icons.reload} size={15} className={activeTab?.loading ? "animate-spin" : undefined} />
@@ -1977,7 +2020,7 @@ export function BrowserPane({
               onClick={() => {
                 if (activeTab) toggleBookmark(ws.activeId, activeUrl, tabTitle(activeTab));
               }}
-              title={pageBookmarked ? "Remove bookmark" : "Bookmark this page"}
+              title={withCombo(pageBookmarked ? "Remove bookmark" : "Bookmark this page", "browser-bookmark")}
               className={cn(
                 "absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 hover:bg-accent",
                 pageBookmarked ? "text-primary" : "text-muted-foreground hover:text-foreground"
@@ -2022,7 +2065,10 @@ export function BrowserPane({
         {pwAccounts.length > 0 && (
           <div className="relative">
             <button
-              onClick={() => setPwOpen((v) => !v)}
+              onClick={() => {
+                setPwError("");
+                setPwOpen((v) => !v);
+              }}
               title="Saved logins for this site"
               className="rounded p-1 text-primary hover:bg-accent"
             >
@@ -2033,7 +2079,7 @@ export function BrowserPane({
                 ref={pwRef}
                 className="absolute right-0 top-full z-50 mt-1 min-w-44 overflow-hidden rounded-md border border-border bg-popover py-1 shadow-2xl"
               >
-                <div className="px-2.5 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+                <div className="px-2.5 py-1 text-[11px] text-muted-foreground">
                   Fill login
                 </div>
                 {pwAccounts.map((u) => (
@@ -2046,6 +2092,11 @@ export function BrowserPane({
                     <span className="min-w-0 flex-1 truncate text-foreground/90">{u}</span>
                   </button>
                 ))}
+                {pwError && (
+                  <div role="alert" className="max-w-64 px-2.5 py-1.5 text-[11px] text-destructive">
+                    {pwError}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -2054,10 +2105,7 @@ export function BrowserPane({
         <HistoryMenu wsId={ws.activeId} onOpen={(url) => openPopupRef.current(url)} />
         <DownloadsMenu />
         <button
-          onClick={() => {
-            const u = tabs.find((t) => t.id === activeId)?.url;
-            if (u && u !== "about:blank") void invoke("nbrowser_open_external", { url: u }).catch(() => {});
-          }}
+          onClick={openExternal}
           title="Open in system browser (for passkeys / sign-in)"
           className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
         >
@@ -2065,7 +2113,7 @@ export function BrowserPane({
         </button>
         <button
           onClick={() => setSplitOn(!splitOn)}
-          title={splitOn ? "Close the second browser" : "Split: open a second browser"}
+          title={withCombo(splitOn ? "Close the second browser" : "Split: open a second browser", "browser-split")}
           className={
             "rounded p-1 hover:bg-accent " +
             (splitOn ? "text-primary" : "text-muted-foreground hover:text-foreground")
@@ -2075,24 +2123,13 @@ export function BrowserPane({
         </button>
         <button
           onClick={onToggleFullscreen}
-          title={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+          title={withCombo(fullscreen ? "Exit fullscreen" : "Fullscreen", "browser-fullscreen")}
           className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <Icon icon={fullscreen ? Icons.minimize : Icons.maximize} size={15} />
         </button>
         <button
-          onClick={() => evalActive(
-            "(function(){" +
-            "var v=Array.from(document.querySelectorAll('video')).filter(function(v){return !v.paused&&v.readyState>=2&&v.videoWidth>0});" +
-            "if(!v.length){console.log('[even detach] no playing video found');return}" +
-            "v.sort(function(a,b){return(b.videoWidth*b.videoHeight)-(a.videoWidth*a.videoHeight)});" +
-            "var el=v[0];" +
-            "el.removeAttribute('nopictureinpicture');el.removeAttribute('disablePictureInPicture');" +
-            "if(el.requestPictureInPicture){el.requestPictureInPicture().catch(function(e){console.log('[even detach] PiP error:',e)})}" +
-            "else if(el.webkitSetPresentationMode){el.webkitSetPresentationMode('picture-in-picture')}" +
-            "else{console.log('[even detach] PiP not supported')}" +
-            "})()"
-          )}
+          onClick={() => evalActive(DETACH_VIDEO)}
           title="Detach video (Picture-in-Picture)"
           className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
         >
@@ -2150,6 +2187,9 @@ export function BrowserPane({
           </button>
         </div>
       )}
+
+      {/* Guided card fill: the user clicks each box on the page. */}
+      <GuidedFillBar label={label(activeId)} />
 
       {/* Passkey handoff: the site asked to sign in with a passkey Even does
           not hold (one saved in iCloud Keychain by Safari, say). Offer the

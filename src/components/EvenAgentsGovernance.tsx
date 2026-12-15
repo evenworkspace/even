@@ -9,6 +9,7 @@ import {
   type OrgPolicySummary,
   type WhoAmI,
 } from "@/lib/agentPackages";
+import { plainError } from "@/lib/plainError";
 
 // S6: org governance — policy status + pending install approvals an admin/approver can
 // sign locally. Renders nothing in plain dev (no policy + no pending requests).
@@ -34,7 +35,7 @@ export function EvenAgentsGovernance() {
       })
       .catch((e) => {
         setSummary(null);
-        setPolicyError(String(e));
+        setPolicyError(plainError(e));
       });
     void orgWhoami().then(setMe).catch(() => setMe(null));
     void approvalsPending().then(setPending).catch(() => setPending([]));
@@ -56,7 +57,7 @@ export function EvenAgentsGovernance() {
     setError(null);
     void approvalGrant(id)
       .then(() => refresh())
-      .catch((e) => setError(String(e)))
+      .catch((e) => setError(plainError(e)))
       .finally(() => setBusy(null));
   };
 
@@ -97,7 +98,8 @@ export function EvenAgentsGovernance() {
       )}
 
       {pending.length > 0 && (
-        <div className="space-y-0.5">
+        // Signing an approval is the user's alone, like every other one.
+        <div className="space-y-0.5" data-even-private="org-approval">
           <p className="text-[9.5px] font-medium text-muted-foreground/70">
             Pending approvals ({pending.length})
           </p>

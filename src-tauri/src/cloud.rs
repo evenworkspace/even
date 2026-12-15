@@ -53,7 +53,7 @@ fn device_name() -> String {
     "This device".to_string()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cloud_device_context() -> Result<CloudDeviceContext, String> {
     let approver = LocalApprover::load_or_create(&OsKeychain)?;
     Ok(CloudDeviceContext {
@@ -225,7 +225,7 @@ pub fn cloud_sync_key_store(user_id: String, dek_base64: String) -> Result<(), S
     sync_key_store_in(&OsKeychain, &user_id, &dek_base64)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cloud_sync_key_load(user_id: String) -> Result<Option<String>, String> {
     sync_key_load_in(&OsKeychain, &user_id)
 }

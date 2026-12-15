@@ -31,6 +31,19 @@ describe("ago", () => {
 });
 
 describe("formatAuditEntry", () => {
+  it("never shows an empty line", () => {
+    const text = (kind: object, decision = "allowed") => formatAuditEntry({ ...base, decision, kind } as unknown as AuditEntry).text;
+    expect(text({ kind: "vault_op", action: "fill", item: "Work card (Visa 4242)", site: "https://shop.example", amount: "6.96 USD" })).toBe(
+      "Vault: Work card (Visa 4242) filled, 6.96 USD on shop.example",
+    );
+    expect(text({ kind: "remote_approval", gate_id: "g", tool: "Bash", device_label: "iPhone" }, "denied")).toContain("Bash denied from iPhone");
+    expect(text({ kind: "remote_kill", targets: ["run-1"], device_label: "iPhone" })).toBe("run-1 stopped from iPhone");
+    expect(text({ kind: "remote_chat", target: "ea", device_label: "iPhone", chars: 9 })).toBe("Message to ea from iPhone");
+    expect(text({ kind: "memory_read", mode: "recall", rows: 14 })).toBe("Memory read (recall), 14 found");
+    expect(text({ kind: "agent_run", action: "secret_used", run_id: "chat:ea", folder: "api.x.com", status: "X_KEY" })).toBe("Key X_KEY used with api.x.com by ea");
+    expect(text({ kind: "something_new" })).toBe("something new");
+  });
+
   it("formats a saved key without ever including a value", () => {
     const row = formatAuditEntry({
       ...base,

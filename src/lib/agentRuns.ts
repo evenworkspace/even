@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { HelperPerms, PermsRequest } from "@/lib/helperPerms";
 
 // Live + historical agent runs, persisted by the backend (~/.even/agents.json)
 // so they survive restarts. status: "live" | "idle" | "ended". Field names are
@@ -24,6 +25,10 @@ export type AgentRunDto = {
   command: string;
   worktree: string | null;
   branch: string | null;
+  /** What this helper may touch, declared at launch (null only on old records). */
+  perms?: HelperPerms | null;
+  /** One compact line describing `perms`, for the helper's row. */
+  perms_summary?: string;
 };
 
 export type AgentDisplayStatus = "live" | "idle" | "stuck" | "ended";
@@ -41,8 +46,24 @@ export function displayStatus(r: AgentRunDto, now: number): AgentDisplayStatus {
   return "live";
 }
 
-export const agentLaunch = (agentId: string, cwd: string, task: string, isolate: boolean, plan = false) =>
-  invoke<AgentRunDto>("agent_launch", { agentId, cwd, task, isolate, plan });
+export const agentLaunch = (
+  agentId: string,
+  cwd: string,
+  task: string,
+  isolate: boolean,
+  plan = false,
+  perms?: PermsRequest,
+  launcherRun?: string
+) =>
+  invoke<AgentRunDto>("agent_launch", {
+    agentId,
+    cwd,
+    task,
+    isolate,
+    plan,
+    perms: perms ?? null,
+    launcherRun: launcherRun ?? null,
+  });
 export const agentOrchestrate = (agentId: string, cwd: string, goal: string) =>
   invoke<AgentRunDto>("agent_orchestrate", { agentId, cwd, goal });
 export const agentStop = (runId: string) => invoke<void>("agent_stop", { runId });

@@ -237,7 +237,7 @@ fn build_app_webview(
         return Ok(());
     }
     let window = app.get_window("main").ok_or("no main window")?;
-    let target = tauri::Url::parse(url.trim())
+    let target = crate::own_ui::check_agent_address(app, url)
         .unwrap_or_else(|_| tauri::Url::parse("about:blank").unwrap());
     // Handle window.open / target=_blank natively. NewWindowResponse::Allow uses
     // wry's built-in popup: it creates the popup inline with the caller's webview
@@ -248,15 +248,29 @@ fn build_app_webview(
     let app_dl = app.clone();
     let dl_store = store.clone();
     let label_pl = label.to_string();
+    let (app_nav, label_nav) = (app.clone(), label.to_string());
+    let (app_pl, app_pop, label_pop) = (app.clone(), app.clone(), label.to_string());
     let builder = crate::nbrowser::apply_store(
         WebviewBuilder::new(label, WebviewUrl::External(target))
             .user_agent(crate::nbrowser::ua())
             // First-commit tracking: until a navigation commits, wry queues eval
             // JS and drops the callback, so the bridge refuses evals on an
             // uncommitted webview (see nbrowser::is_uncommitted).
-            .on_page_load(move |_wv, payload| {
+            .on_navigation(move |u| {
+                let ok = crate::own_ui::navigation_ok(&app_nav, &label_nav, u);
+                if !ok {
+                    crate::own_ui::note_refused(&label_nav, u);
+                }
+                ok
+            })
+            .on_page_load(move |wv, payload| {
+                if crate::own_ui::bad_page(&app_pl, &label_pl, payload.url()) {
+                    let _ = wv.navigate(tauri::Url::parse("about:blank").unwrap());
+                    return;
+                }
                 if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                     crate::nbrowser::mark_committed(&label_pl);
+                    crate::vault::scripted::committed(&wv, payload.url());
                 }
             })
             // Make Flutter / canvas-app text input work in this child webview (see FOCUS_SHIM).
@@ -264,7 +278,13 @@ fn build_app_webview(
             // Fix WebKit's gray dead-zone on `in oklab` fade-to-transparent gradients.
             .initialization_script(crate::nbrowser::GRADIENT_FIX)
             .initialization_script(APP_SHIM)
-            .on_new_window(|_url, _features| NewWindowResponse::Allow)
+            .on_new_window(move |url, _features| {
+                if !crate::own_ui::popup_ok(&app_pop, url.as_str()) {
+                    return NewWindowResponse::Deny;
+                }
+                crate::vault::scripted::popup_opened(&label_pop);
+                NewWindowResponse::Allow
+            })
             // Apps can trigger downloads too — route them through the same logic.
             .on_download(move |_wv, event| crate::download::handle(&app_dl, dl_store.as_deref(), event)),
         store.as_deref(),
@@ -294,6 +314,10 @@ fn build_app_webview(
     // webmail logins bounce without this, see cookie_ports.m). No-op elsewhere.
     // The same proxy runs Shields' per-navigation hook (adblock.m).
     crate::bridge::install_cookie_ports_fix(&webview);
+    // Even's isolated script, on every OS. Apps are never filled; it names their
+    // pages, so a scripted app counts for its site (vault/scripted.rs), and it
+    // types for agents.
+    crate::vault::fill::install(&webview);
     // macOS: report cursor entry into this webview so the frontend can clear
     // pointer-derived UI state (pane-divider hover) that the DOM can no longer
     // clear itself. Needs the ptr->label registry entry to name the event.
@@ -322,6 +346,8 @@ fn build_app_webview(
             if app2.get_webview(&label2).is_none() {
                 set_app_active(&label2, false);
                 crate::nbrowser::untrack(&label2);
+                crate::own_ui::forget(&label2);
+                crate::vault::forget_tab(&label2);
                 break;
             }
             if !app_is_active(&label2) {

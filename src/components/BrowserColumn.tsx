@@ -21,7 +21,7 @@ export function BrowserColumn({
   const maxed = useMaximizedBrowser();
   const fs = maxed === paneId;
   return (
-    <div className="flex h-full flex-col bg-card">
+    <div className="flex h-full flex-col bg-card" data-fx-surface="panel">
       <div className={cn("min-h-0 flex-1", fs && "fixed inset-0 top-11 z-30")}>
         <BrowserPane
           paneId={paneId}

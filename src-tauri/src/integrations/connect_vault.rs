@@ -10,12 +10,14 @@
 //! - `secrets.json` (0600): the pre-keychain store. On startup every value in
 //!   it moves into the keychain and the file is removed. It survives only when
 //!   the keychain refuses a value (no keychain on a headless Linux box, a
-//!   locked keychain): those entries stay in the file and keep working, and
-//!   new writes the keychain refuses land there too. No plaintext backup is
-//!   kept after a clean migration; that would defeat the point of the move.
+//!   locked keychain): those old entries stay in the file and keep working.
+//!   NEW writes never land in a plain file: a value the keychain refuses goes
+//!   into the encrypted Assistant Vault (vault::api_key_put) or is refused.
+//!   A plain file is readable by any agent with a shell, which is exactly
+//!   what brokered key use exists to prevent.
 //!
-//! The Node runtime never reads the keychain. It asks the bridge
-//! (`/connect/secret`), which reads through `get` here.
+//! The Node runtime an agent starts never sees a value. It asks Even to make
+//! the call (connect_broker.rs), which reads through `get` here.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -180,9 +182,9 @@ impl<'a> Vault<'a> {
         self.read_legacy().get(name).cloned().filter(|v| !v.is_empty())
     }
 
-    /// Store a value in the keychain. When the keychain refuses it the value
-    /// goes to secrets.json (0600) instead, so connecting still works on a
-    /// machine without a usable keychain; returns whether the keychain took it.
+    /// Store a value in the keychain. When the keychain refuses it, this
+    /// returns Err and writes nothing: never a plain-text fallback. (The
+    /// module-level `set` then tries the encrypted Assistant Vault.)
     pub fn set(&self, name: &str, value: &str) -> Result<bool, String> {
         let mut index = self.read_index();
         let mut legacy = self.read_legacy();
@@ -196,14 +198,8 @@ impl<'a> Vault<'a> {
                 Ok(true)
             }
             Err(e) => {
-                eprintln!("even-connect: keychain refused {name} ({e}); keeping it in secrets.json");
-                if index.remove(name) {
-                    self.store.delete(name);
-                    self.write_index(&index)?;
-                }
-                legacy.insert(name.to_string(), value.to_string());
-                self.write_legacy(&legacy)?;
-                Ok(false)
+                eprintln!("even-connect: keychain refused {name} ({e})");
+                Err(format!("the keychain refused {name} ({e})"))
             }
         }
     }
@@ -315,20 +311,45 @@ pub fn get(name: &str) -> Option<String> {
     let v = {
         let _g = lock();
         Vault::new(store(), &h).get(name)
-    }?;
+    };
+    let v = v.or_else(|| crate::vault::api_key_get(name))?;
     cache().insert(key, v.clone());
     Some(v)
 }
 
-pub fn names() -> BTreeSet<String> {
-    let _g = lock();
-    Vault::new(store(), &home()).names()
+/// Values already read from the keychain this session (the lookup cache), so
+/// redaction can cut them from agent-facing text without touching the
+/// keychain. Never logged.
+/// Secrets only: an instance address or account id is not one.
+pub fn cached_values() -> Vec<String> {
+    cache().iter().filter(|(k, _)| !super::connect_broker::is_setting(k.rsplit('\u{0}').next().unwrap_or(k))).map(|(_, v)| v.clone()).collect()
 }
 
+pub fn names() -> BTreeSet<String> {
+    let mut n = {
+        let _g = lock();
+        Vault::new(store(), &home()).names()
+    };
+    n.extend(crate::vault::api_key_names());
+    n
+}
+
+/// Keychain first. If the keychain refuses, the encrypted Assistant Vault;
+/// if that is unavailable too, a clear error. Never a plain file.
 pub fn set(name: &str, value: &str) -> Result<(), String> {
     let h = home();
-    let _g = lock();
-    Vault::new(store(), &h).set(name, value)?;
+    let kc = {
+        let _g = lock();
+        Vault::new(store(), &h).set(name, value)
+    };
+    match kc {
+        Ok(_) => {
+            let _ = crate::vault::api_key_delete(name);
+        }
+        Err(e) => crate::vault::api_key_put(name, value).map_err(|v| {
+            format!("Even could not store {name}: {e}, and the encrypted vault is unavailable ({v}). Unlock Settings > Vault and try again.")
+        })?,
+    }
     cache().insert(cache_key(&h, name), value.to_string());
     Ok(())
 }
@@ -337,6 +358,7 @@ pub fn delete(name: &str) -> Result<(), String> {
     let h = home();
     let _g = lock();
     cache().remove(&cache_key(&h, name));
+    let _ = crate::vault::api_key_delete(name);
     Vault::new(store(), &h).delete(name)
 }
 
@@ -370,9 +392,12 @@ mod tests {
     use super::*;
 
     fn tmp() -> PathBuf {
+        // The clock alone can give two tests the same folder.
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let d = std::env::temp_dir().join(format!(
-            "even-vault-test-{}-{}",
+            "even-vault-test-{}-{}-{}",
             std::process::id(),
+            N.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
@@ -414,16 +439,28 @@ mod tests {
         assert_eq!(v.get("A_KEY").as_deref(), Some("a"), "still readable from the file");
     }
 
+    /// OpenBot lesson (a): an API key is never written to a plain file an
+    /// agent could read, even when the keychain refuses it.
     #[test]
-    fn set_falls_back_to_the_file_without_a_keychain() {
+    fn a_refused_key_is_never_written_to_a_plain_file() {
         let home = tmp();
         let store = MemStore { fail: true, ..Default::default() };
         let v = Vault::new(&store, &home);
-        assert!(!v.set("X_KEY", "x").unwrap());
-        assert_eq!(v.get("X_KEY").as_deref(), Some("x"));
-        v.delete("X_KEY").unwrap();
-        assert_eq!(v.get("X_KEY"), None);
+        let secret = "sk_live_DO_NOT_LEAK_4242";
+        assert!(v.set("X_KEY", secret).is_err(), "refused, not silently stored");
         assert!(!home.join("secrets.json").exists());
+        for e in fs::read_dir(&home).unwrap() {
+            let body = fs::read(e.unwrap().path()).unwrap_or_default();
+            assert!(!String::from_utf8_lossy(&body).contains(secret), "value found in a plain file");
+        }
+        // The index never holds values either.
+        let ok = MemStore::default();
+        let v = Vault::new(&ok, &home);
+        assert!(v.set("Y_KEY", secret).unwrap());
+        for e in fs::read_dir(&home).unwrap() {
+            let body = fs::read(e.unwrap().path()).unwrap_or_default();
+            assert!(!String::from_utf8_lossy(&body).contains(secret));
+        }
     }
 
     #[test]

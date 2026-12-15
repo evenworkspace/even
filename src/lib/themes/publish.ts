@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { getActiveTheme, monoWithGlyphs } from "./engine";
+import { hasFx, loadFxEnabled, resolveFx, type ResolvedFx } from "./fx";
 
 // Publish the resolved active theme to ~/.even/theme.json.
 //
@@ -21,6 +22,12 @@ export type PublishedTheme = {
   borderWidth: string;
   fonts: { sans: string; mono: string; display: string };
   tokens: { light: Record<string, string>; dark: Record<string, string> };
+  // Gradient surfaces, motion and effect, already clamped and contrast-checked
+  // (CSS gradient strings per surface). Absent for themes without them.
+  fx?: ResolvedFx;
+  // The user's "Theme effects" setting. A reader should skip motion and
+  // particles when false, and keep the gradients.
+  fxEnabled: boolean;
   publishedAt: string;
 };
 
@@ -44,6 +51,8 @@ export function activeThemeSnapshot(): PublishedTheme {
       light: { ...theme.light } as Record<string, string>,
       dark: { ...theme.dark } as Record<string, string>,
     },
+    ...(hasFx(theme) ? { fx: resolveFx(theme) } : {}),
+    fxEnabled: loadFxEnabled(),
     publishedAt: new Date().toISOString(),
   };
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { cn } from "@/lib/utils";
 import {
   llmsSearch,
@@ -12,6 +12,7 @@ import {
   type HfFile,
   type Progress,
 } from "@/integrations/llms/useLlms";
+import { plainError } from "@/lib/plainError";
 
 const TAG_CLASS: Record<string, string> = {
   fast: "border-success/40 text-success",
@@ -45,6 +46,7 @@ export function LlmSearchDialog({
   onChanged: () => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<HfModel[]>([]);
   const [repo, setRepo] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function LlmSearchDialog({
     try {
       setResults(await llmsSearch(query.trim()));
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setLoading(false);
     }
@@ -76,7 +78,7 @@ export function LlmSearchDialog({
     try {
       setFiles(await llmsRepoFiles(r));
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setLoading(false);
     }
@@ -88,7 +90,7 @@ export function LlmSearchDialog({
     try {
       await fn();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setBusy(null);
       onChanged();
@@ -190,7 +192,7 @@ export function LlmSearchDialog({
               onKeyDown={(e) => e.key === "Enter" && search()}
               placeholder="Search Hugging Face for GGUF models (e.g. qwen2.5 coder, llama 3.1)"
               spellCheck={false}
-              className="h-8 flex-1 rounded border border-border bg-background px-2 text-sm outline-none focus:border-primary"
+              className="h-8 flex-1 rounded border border-border bg-background px-2 text-sm outline-none"
             />
             <Button size="sm" onClick={search} disabled={loading || !query.trim()}>
               {loading ? "…" : "Search"}

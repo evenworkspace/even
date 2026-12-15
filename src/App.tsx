@@ -11,16 +11,16 @@ import {
 import type { ImperativePanelGroupHandle } from "react-resizable-panels";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Icon, Icons } from "@/components/icons";
-import { Button } from "@/components/ui/button";
 import { TopBar } from "@/components/TopBar";
 import { LeftSidebar } from "@/components/LeftSidebar";
 import { CodePane } from "@/components/CodePane";
 import { AgentChatPanel } from "@/components/AgentChatPanel";
 import MemoryPane from "@/components/MemoryPane";
 import { AssistantView } from "@/components/AssistantView";
+import { ThemeFxRoot } from "@/components/ThemeFx";
 import { AssistantGuide } from "@/components/AssistantGuide";
-import { getMode, setMode, useViewMode } from "@/lib/ea";
-import { useEaRuntime } from "@/lib/eaRuntime";
+import { getMode, setMode, switchMode, useViewMode } from "@/lib/ea";
+import { stopRoutineRun, useEaRuntime } from "@/lib/eaRuntime";
 import { useEaRemote } from "@/lib/useEaRemote";
 import { ComputerColumn } from "@/components/ComputerColumn";
 
@@ -32,8 +32,9 @@ import { openInEvenBrowser } from "@/lib/openInBrowser";
 import { AddAppDialog } from "@/components/AddAppDialog";
 import { AddMcpDialog } from "@/components/AddMcpDialog";
 import { AddSkillDialog } from "@/components/AddSkillDialog";
-import { LaunchAgentDialog } from "@/components/LaunchAgentDialog";
-import { MissionControlDialog } from "@/components/MissionControlDialog";
+import { openSettingsAt } from "@/components/SettingsMenu";
+import { openStartMenu } from "@/components/StartMenu";
+import type { Restart } from "@/components/AgentBar";
 import { ShortcutsHelp } from "@/components/ShortcutsHelp";
 import { CommandPalette } from "@/components/CommandPalette";
 import { WorktreeManager } from "@/components/WorktreeManager";
@@ -44,32 +45,40 @@ import { disposeTerminal, focusTerminal } from "@/components/TerminalPane";
 import { api } from "@/lib/api";
 import { basename } from "@/lib/paths";
 import { useApps } from "@/lib/apps";
-import { useAgentItems, evenBootstrap, termemInstall, type SkillEntry } from "@/lib/agents";
+import { useAgentItems, evenBootstrap, type SkillEntry } from "@/lib/agents";
+import { agentCan, agentLabel, agentsPhrase, humanList } from "@/lib/codingAgents";
 import { tourSeen, startTour, type TourStep } from "@/lib/tour";
 import {
   useAgentRuns,
   agentLaunch,
-  agentOrchestrate,
   agentStop,
   agentResume,
   agentDiscard,
   type AgentRunDto,
 } from "@/lib/agentRuns";
+import type { PermsRequest } from "@/lib/helperPerms";
 import { useFlightRecorder } from "@/lib/flightRecorder";
 import { RunReplay } from "@/components/RunReplay";
-import { useGates } from "@/lib/gates";
+import { GateCards } from "@/components/GateCards";
 import { usePagerAppearanceSync } from "@/lib/usePagerAppearanceSync";
-import { explainCommand } from "@/lib/explainCommand";
 import { useOverlay, nudgeNativeLayout } from "@/lib/overlay";
+import { AssistantNotices } from "@/components/AssistantNotices";
+import { followAssistantWindow, isDetached, openAssistantWindow, useDetached } from "@/lib/assistantWindow";
+import { attachAssistant, onMainRequest } from "@/lib/mainRequests";
+import { serveChatMirror } from "@/lib/chatMirror";
 import { useTheme } from "@/lib/theme";
 import { isStreaming as agentIsStreaming, pruneStoredThreads, subscribe as agentChatSubscribe } from "@/lib/agentChatStore";
 import { useSavedLayouts, type LayoutState } from "@/lib/layouts";
-import { matchShortcut, emitShortcut, onShortcut, IS_MAC, IS_WINDOWS } from "@/lib/shortcuts";
-import { onAgentLaunchRequest } from "@/lib/agentLaunchBus";
+import { matchShortcut, emitShortcut, menuKeys, onShortcut, useShortcuts, IS_MAC, IS_WINDOWS } from "@/lib/shortcuts";
+import { agentCommands, BROWSER_SHOWS, denyShownGate, runAssistantCommand, runOwnCommand, step } from "@/lib/commands";
+import { track } from "@/lib/telemetry";
+import { expectAgent, forgetPaneAgent } from "@/lib/paneAgents";
+import { commandFor, GIVE_TASK, START_AGENT, type Setup, type StartRequest } from "@/lib/starts";
 import { listPackages } from "@/lib/agentPackages";
 import { onReady, markSplashGone } from "@/lib/ready";
-import { newLeaf, splitLeaf, closeLeaf, leafIds, leafNodes, toggleCollapsed, stripCommands, addLeafTab, closeLeafTab, setLeafTab, setTabCwd, leafTabs, activeTabOf, type Dir, type Pane } from "@/lib/paneTree";
+import { newLeaf, splitLeaf, closeLeaf, leafIds, leafNodes, toggleCollapsed, stripCommands, addLeafTab, closeLeafTab, replaceLeafTab, newPaneId, setLeafTab, setTabCwd, leafTabs, activeTabOf, type Dir, type Pane } from "@/lib/paneTree";
 import { codename } from "@/lib/codename";
+import { plainError } from "@/lib/plainError";
 
 type Layout = { tree: Pane; focusedId: string };
 
@@ -84,6 +93,20 @@ function collectLeaves(node: Pane): { id: string; cwd?: string }[] {
     ? [{ id: node.id, cwd: node.cwd }]
     : [...collectLeaves(node.children[0]), ...collectLeaves(node.children[1])];
 }
+
+/** Commands that would change a pane nobody sees, behind the assistant. */
+const UNSEEN = new Set(["close-pane", "collapse-pane", "pane-close-tab", "pane-next-tab", "pane-prev-tab"]);
+/** Commands that show a part of the workspace. */
+const SHOWS = new Set([
+  "toggle-left",
+  "toggle-terminal",
+  "open-code",
+  "open-browser",
+  "open-agent",
+  "open-memory",
+  "open-computer",
+  ...BROWSER_SHOWS,
+]);
 
 const LAYOUTS_KEY = "termem.layouts.v1";
 const CWD_KEY = "termem.activeCwd.v1";
@@ -151,7 +174,7 @@ const REGION_NAME: Record<Region, string> = {
   center: "Terminal",
   code: "Code",
   browser: "Browser",
-  agent: "Even Agents",
+  agent: "Even agents",
   memory: "Memory",
   computer: "Computer",
   right2: "Browser 2",
@@ -196,6 +219,20 @@ export default function App() {
   // terminals, agents and browser tabs keep running.
   const viewMode = useViewMode();
   useEaRuntime();
+  // The assistant can sit in a window of its own, next to this one.
+  const assistantDetached = useDetached();
+  useEffect(() => {
+    const unserve = serveChatMirror({ stopRoutine: stopRoutineRun });
+    const unfollow = followAssistantWindow({
+      // It moved out: this window is the workspace.
+      changed: (open) => open && switchMode("workspace"),
+      request: onMainRequest,
+    });
+    return () => {
+      unserve();
+      unfollow();
+    };
+  }, []);
   // The assistant on the phone and in Telegram: mirrors of its one thread.
   useEaRemote();
   const view0 = loadView();
@@ -305,7 +342,6 @@ export default function App() {
   // Flight recorder: capture each live run's terminal output to its on-disk
   // recording so ended runs can be replayed and exported.
   useFlightRecorder(agentRuns.runs);
-  const [launchAgentOpen, setLaunchAgentOpen] = useState(false);
   // Bumped whenever the sidebar pins change, so the workspace snapshot (which
   // feeds the Agent Pager's phone-side folder picker) re-reads them.
   const [pinsTick, setPinsTick] = useState(0);
@@ -316,145 +352,81 @@ export default function App() {
   }, []);
   // An ended run being replayed in the flight-recorder dialog.
   const [replayRun, setReplayRun] = useState<AgentRunDto | null>(null);
-  // A task pre-filled into the Launch-agent dialog (e.g. from the editor's ⌘K
-  // "Edit with agent" escalation).
-  const [launchPrefill, setLaunchPrefill] = useState("");
-  // Approval gates: risky agent actions paused for one-click approve/deny.
-  const { gates, decide: decideGate } = useGates();
   // Keep paired phones' theme in step with the desktop (Agent Pager).
   usePagerAppearanceSync();
-  // The gate cards and the notice toast float over the native webviews, which
-  // are real OS layers — register them as overlays so a covered webview hides
-  // (freeze-frames) instead of painting on top of them.
-  const gatesRef = useRef<HTMLDivElement | null>(null);
-  useOverlay(gates.length > 0, gatesRef);
   const [addMcpOpen, setAddMcpOpen] = useState(false);
   const [addSkillOpen, setAddSkillOpen] = useState(false);
-  const [missionControlOpen, setMissionControlOpen] = useState(false);
   const [codeEditable, setCodeEditable] = useState(true);
   const [codeIsDefault, setCodeIsDefault] = useState(false);
   const [notice, setNotice] = useState<string>("");
   const noticeRef = useRef<HTMLDivElement | null>(null);
   useOverlay(!!notice, noticeRef);
+  // Good news clears itself; a problem stays until it is closed.
+  const brief = (text: string) => {
+    setNotice(text);
+    window.setTimeout(() => setNotice((cur) => (cur === text ? "" : cur)), 8000);
+  };
 
   // ---- First-run guided tour ----
   // Reveal a section (expand + scroll) the way the control bridge does, so a step
   // can bring its target on screen before the spotlight measures it.
   const focusSection = (section: string) =>
     window.dispatchEvent(new CustomEvent("even-focus-section", { detail: { section } }));
+  // Named from the agents installed on this machine ("Claude Code and Grok"),
+  // or "your coding agents" before detection finishes.
+  const installedAgentsCopy = agentsPhrase(manage.agents.filter((a) => a.present && a.capabilities?.launch !== false));
+  const openSection = (section: string) => () => {
+    setLeftVisible(true);
+    focusSection(section);
+  };
+  // What to open before pointing at something: for the tour and for the
+  // assistant's guide, which can point at more than the tour does.
+  const openers: Record<string, () => void> = {
+    "section-pinned": openSection("Pinned"),
+    terminal: () => setCenterVisible(true),
+    "new-terminal": () => setCenterVisible(true),
+    code: () => setCodeVisible(true),
+    "section-skills": openSection("Skills"),
+    "section-mcps": openSection("MCPs"),
+    "section-todo": openSection("To-do"),
+  };
   const tourSteps = useMemo<TourStep[]>(
     () => [
       {
-        key: "brand",
-        title: "Welcome to Even",
-        body: "Even is an AI-native terminal and IDE: real terminals, a built-in browser, and coding agents working alongside you. Here's a quick tour, click anywhere (or Next) to keep going.",
-        placement: "bottom",
-      },
-      {
         key: "section-pinned",
-        title: "Your projects",
-        body: "Pin your project folders here. Everything in Even, files, terminals, and agents, is scoped to the folder you pick.",
+        title: "Start with a project",
+        body: "Pin a folder here. Files, terminals and agents all follow the folder you pick.",
         placement: "right",
-        before: () => {
-          setLeftVisible(true);
-          focusSection("Pinned");
-        },
+        before: openers["section-pinned"],
       },
       {
         key: "terminal",
-        title: "Terminals",
-        body: "Your shells live here. Split them side by side, run commands, and watch agents work in real time.",
+        title: "Your terminals",
+        body: "Run commands here and watch agents work. Split the space to see several at once.",
         placement: "left",
-        before: () => setCenterVisible(true),
+        before: openers.terminal,
       },
       {
-        key: "section-subagents",
-        title: "Sub agents",
-        body: "Launch a coding agent, Claude Code, Codex, or OpenCode, on a task, or orchestrate a team of them. Each works in its own git worktree, so you review and merge.",
-        placement: "right",
-        before: () => {
-          setLeftVisible(true);
-          focusSection("Sub Agents");
-        },
-      },
-      {
-        key: "code",
-        title: "Editor, and Cmd+K",
-        body: "Open and edit files here. Select some code and press Cmd+K to have an agent rewrite it in place.",
-        placement: "left",
-        before: () => {
-          setCodeVisible(true);
-        },
-      },
-      {
-        key: "browser",
-        title: "Built-in browser",
-        body: "A real browser, right inside Even. Keep docs, CI dashboards, and pull requests next to your work.",
+        key: "new-terminal",
+        title: "Start a coding agent",
+        body: `Press + to start ${installedAgentsCopy} in this project. The arrow beside a name has its options.`,
         placement: "bottom",
+        before: openers["new-terminal"],
       },
       {
-        key: "section-skills",
-        title: "Skills",
-        body: "Skills are reusable recipes you wire into your agents. Browse the marketplace or capture your own hard-won workflow.",
-        placement: "right",
-        before: () => {
-          setLeftVisible(true);
-          focusSection("Skills");
-        },
-      },
-      {
-        key: "section-mcps",
-        title: "MCP servers",
-        body: "MCP servers give agents new tools and APIs. Add one, then connect it to any agent in a click.",
-        placement: "right",
-        before: () => {
-          setLeftVisible(true);
-          focusSection("MCPs");
-        },
-      },
-      {
-        key: "section-integrations",
-        title: "Integrations",
-        body: "Switch on integrations like Even Stacks (Docker), GitHub, and local LLMs to extend what Even can do.",
-        placement: "right",
-        before: () => {
-          setLeftVisible(true);
-          focusSection("Integrations");
-        },
-      },
-      {
-        key: "section-todo",
-        title: "Shared to-do list",
-        body: "A per-folder to-do list that you and your agents share to track what's done and what's next.",
-        placement: "right",
-        before: () => {
-          setLeftVisible(true);
-          focusSection("To-do");
-        },
-      },
-      {
-        key: "settings",
-        title: "Settings and privacy",
-        body: "Theme and privacy live here. Analytics are anonymous, never your code or prompts, and you can opt out anytime.",
+        key: "brand",
+        title: "Ask your assistant",
+        body: "The switch beside the logo takes you to your assistant. Ask it to do something, or to show you how anything here works.",
         placement: "bottom",
-      },
-      {
-        key: "tour-finish",
-        title: "You're all set",
-        body: "That's Even in a nutshell. Replay this tour anytime from Settings, Take the tour. Now pick a folder and let's build.",
-        placement: "center",
       },
     ],
-    // setters from useState are stable; the steps never need to be rebuilt.
+    // setters from useState are stable; only the agent names in the copy
+    // change (once detection finishes).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [installedAgentsCopy]
   );
-  // The assistant's guide reuses each tour step's `before` (opens the panel a
-  // feature lives in) when it points at the same target.
-  const guideBefores = useMemo(
-    () => Object.fromEntries(tourSteps.map((s) => [s.key, s.before])) as Record<string, (() => void | Promise<void>) | undefined>,
-    [tourSteps]
-  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const guideBefores = useMemo(() => openers, []);
 
   // Auto-start the tour on the very first launch, once the UI has painted.
   // (The old Windows skip is gone: the "tour freezes a fresh profile" symptom
@@ -473,22 +445,11 @@ export default function App() {
     evenBootstrap()
       .then((b) => {
         if (b.first_run && b.connected.length) {
-          setNotice(`Connected Even's built-in MCPs and skills to ${b.connected.join(" and ")}.`);
+          brief(`Connected Even's built-in MCPs and skills to ${humanList(b.connected)}.`);
         } else if (b.upgraded && b.connected.length) {
-          setNotice(`Updated Even's built-in MCPs and skills for ${b.connected.join(" and ")}.`);
+          brief(`Updated Even's built-in MCPs and skills for ${humanList(b.connected)}.`);
         }
         void manage.refresh().catch(() => {});
-        // termem is the engine Even runs on — install it (via npm) if missing,
-        // then wire it into the detected agents.
-        if (!b.termem_present) {
-          setNotice("Installing termem…");
-          termemInstall()
-            .then(() => {
-              setNotice("Installed termem and connected it to your agents.");
-              void manage.refresh().catch(() => {});
-            })
-            .catch((e) => setNotice(`Could not install termem: ${e}`));
-        }
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -941,7 +902,7 @@ export default function App() {
     const folder = focusLeaf?.cwd ?? cwd;
     const wt = await makeWorktree(folder);
     if (!wt) {
-      setNotice("Not a git repo — opened a plain split instead.");
+      brief("This folder is not a git repo, so Even opened a plain split.");
       split(dir);
       return;
     }
@@ -989,7 +950,7 @@ export default function App() {
         });
       } catch (e) {
         if (String(e) !== "NOT_SAME_REPO") {
-          setNotice(String(e));
+          setNotice(plainError(e));
           return;
         }
       }
@@ -1005,7 +966,7 @@ export default function App() {
         });
         openWorktree(t.path);
       } catch (e) {
-        setNotice(String(e));
+        setNotice(plainError(e));
       }
       return;
     }
@@ -1017,7 +978,7 @@ export default function App() {
       updateLayout((cur) => ({ ...cur, tree: setTabCwd(cur.tree, leaf.id, tabId, path) }));
     } else {
       updateLayout((cur) => ({ ...cur, tree: addLeafTab(cur.tree, leaf.id, { cwd: path }).tree }));
-      setNotice(`This terminal is busy, so ${req.branch} opened in a new tab.`);
+      brief(`This terminal is busy, so ${req.branch} opened in a new tab.`);
     }
   };
   useEffect(() => {
@@ -1073,6 +1034,44 @@ export default function App() {
       return { tree, focusedId: paneId };
     });
 
+  /** Start a coding agent in a new tab, with the options picked for it. */
+  const startAgent = (setup: Setup, at?: { paneId?: string; folder?: string }) => {
+    const command = commandFor(setup);
+    if (!command) return;
+    const folder = at?.folder ?? cwd;
+    const id = newPaneId();
+    expectAgent(id, setup.agent, command.split(" "), folder ?? "");
+    setLayouts((ls) => {
+      const base = ls[folder ?? "~"] ?? freshLayout(folder);
+      const paneId = at?.paneId && leafIds(base.tree).includes(at.paneId) ? at.paneId : base.focusedId;
+      const { tree } = addLeafTab(base.tree, paneId, { id, cwd: folder, command });
+      return { ...ls, [folder ?? "~"]: { tree, focusedId: paneId } };
+    });
+    if (folder !== cwd) setCwd(folder);
+    setCenterVisible(true);
+    track("agent.terminal_started", { agent: setup.agent, options: Object.keys(setup.values).sort().join(",") });
+  };
+  /** The same agent again in the same place, with other options. A fresh
+   *  terminal: what is typed into a running one would go to the agent. */
+  const restartAgent = (paneId: string, tabId: string, r: Restart) => {
+    const { tree, newId } = replaceLeafTab(layout!.tree, paneId, tabId, { cwd: r.cwd, command: r.command });
+    expectAgent(newId, r.setup.agent, r.command.split(" "), r.cwd);
+    void invoke("pty_kill", { id: tabId }).catch(() => {});
+    disposeTerminal(tabId);
+    forgetPaneAgent(tabId);
+    updateLayout((l) => ({ ...l, tree }));
+    track("agent.terminal_restarted", { agent: r.setup.agent });
+  };
+  useEffect(() => {
+    const on = (e: Event) => {
+      const { setup, folder } = (e as CustomEvent<StartRequest>).detail;
+      startAgent(setup, { folder });
+    };
+    window.addEventListener(START_AGENT, on);
+    return () => window.removeEventListener(START_AGENT, on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cwd]);
+
   const selectPaneTab = (paneId: string, tabId: string) => {
     updateLayout((l) => ({ tree: setLeafTab(l.tree, paneId, tabId), focusedId: paneId }));
     window.setTimeout(() => focusTerminal(tabId), 0);
@@ -1099,6 +1098,12 @@ export default function App() {
       const next = leafNodes(tree).find((n) => !n.collapsed);
       return { tree, focusedId: next?.id ?? id };
     });
+
+  /** The terminals of a project, its helpers' included, for its dot. */
+  const terminalsOf = (folder: string) => {
+    const l = layouts[folder];
+    return l ? leafNodes(l.tree).flatMap((n) => leafTabs(n).map((t) => t.id)) : [];
+  };
 
   // A short, human-readable name for a pane's header: the agent's identity if it
   // hosts one, else its working directory's basename, else "Terminal".
@@ -1186,14 +1191,24 @@ export default function App() {
     task: string,
     isolate: boolean,
     folder?: string,
-    opts?: { collapsed?: boolean; worktree?: boolean; plan?: boolean; origin?: string }
+    opts?: {
+      collapsed?: boolean;
+      worktree?: boolean;
+      plan?: boolean;
+      origin?: string;
+      perms?: PermsRequest;
+      launcherRun?: string;
+    }
   ) => {
     try {
-      openAgentPane(await agentLaunch(agentId, folder ?? cwd ?? "", task, isolate, opts?.plan), opts);
+      openAgentPane(
+        await agentLaunch(agentId, folder ?? cwd ?? "", task, isolate, opts?.plan, opts?.perms, opts?.launcherRun),
+        opts
+      );
       agentRuns.refresh();
     } catch (e) {
       console.error("agent_launch failed", e);
-      setNotice(String(e));
+      setNotice(plainError(e));
     }
   };
   // Launch an orchestrator-spawned worker in its OWN fresh git worktree (a
@@ -1206,7 +1221,13 @@ export default function App() {
   // worktree; the pane is flagged worktree-backed so closing it cleans up. If the
   // folder isn't a git repo, fall back to launching in the original folder
   // (backend isolation is a no-op there).
-  const launchSubAgentIsolated = async (agentId: string, task: string, folder?: string) => {
+  const launchSubAgentIsolated = async (
+    agentId: string,
+    task: string,
+    folder?: string,
+    perms?: PermsRequest,
+    launcherRun?: string
+  ) => {
     // Check the ORIGINAL launch folder (not the worktree path) for any existing
     // live agent. Worktree-backed agents have repo_cwd set to their worktree path,
     // but the launcher's repo_cwd matches the original folder -- that is the signal.
@@ -1214,13 +1235,18 @@ export default function App() {
       ? agentRunsRef.current.runs.some((r) => r.repo_cwd === folder && r.status !== "ended")
       : false;
     const collapsed = folderHasLiveAgent;
+    // The backend refuses these too; checking first avoids a leftover worktree.
+    if (!agentCan(agentId, "launch")) {
+      setNotice(`Even can't launch ${agentLabel(agentId)} as a coding agent.`);
+      return;
+    }
     const wt = await makeWorktree(folder);
     if (wt) {
       // `origin` is the folder the worktree branched from — the layout whose
       // launching pane the agent docks into as a tab.
-      await launchAgent(agentId, task, false, wt, { collapsed, worktree: true, origin: folder });
+      await launchAgent(agentId, task, false, wt, { collapsed, worktree: true, origin: folder, perms, launcherRun });
     } else {
-      await launchAgent(agentId, task, true, folder, { collapsed });
+      await launchAgent(agentId, task, true, folder, { collapsed, perms, launcherRun });
     }
   };
 
@@ -1247,42 +1273,16 @@ export default function App() {
     return () => window.removeEventListener("even:run-in-new-terminal", onRun as EventListener);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cwd]);
-  // Launch an orchestrator: it decomposes the goal and spawns its own team of
-  // isolated worker agents, then reviews + merges their branches.
-  const orchestrateAgent = async (agentId: string, goal: string) => {
-    try {
-      openAgentPane(await agentOrchestrate(agentId, cwd ?? "", goal));
-      agentRuns.refresh();
-    } catch (e) {
-      console.error("agent_orchestrate failed", e);
-      setNotice(String(e));
-    }
-  };
-  const stopAgent = (runId: string) => {
-    const run = agentRuns.runs.find((r) => r.run_id === runId);
-    if (run) closePane(run.pane_id); // pty_kill + remove the pane from the layout
-    void agentStop(runId)
-      .then(() => agentRuns.refresh())
-      .catch(() => {});
-  };
   const resumeAgentRun = async (runId: string) => {
     try {
       openAgentPane(await agentResume(runId));
       agentRuns.refresh();
     } catch (e) {
       console.error("agent_resume failed", e);
-      setNotice(String(e));
+      setNotice(plainError(e));
     }
   };
-  const discardAgent = (runId: string) => {
-    void agentDiscard(runId)
-      .then(() => agentRuns.refresh())
-      .catch(() => {});
-  };
-  const tailAgent = (paneId: string) => {
-    setCenterVisible(true);
-    setFocused(paneId);
-  };
+  const discardAgent = (runId: string) => agentDiscard(runId).then(() => agentRuns.refresh());
   // Review an agent's work: switch the selected folder to its worktree so the
   // file tree, Changes panel, and live diff view show what it's doing.
   const reviewAgent = (worktree: string) => setCwd(worktree);
@@ -1373,24 +1373,107 @@ export default function App() {
   useEffect(() => {
     void invoke("menu_set_layouts", { names: savedLayouts.map((l) => l.name) }).catch(() => {});
   }, [savedLayouts]);
+  // And its keys those the user picked.
+  const shortcutKeys = useShortcuts();
+  useEffect(() => {
+    void invoke("menu_set_shortcuts", { keys: menuKeys() }).catch(() => {});
+  }, [shortcutKeys]);
+
+  // Show the terminal of the pane that is `by` steps away, and type there.
+  const stepPane = (by: 1 | -1) => {
+    if (!layout) return;
+    const ids = leafIds(layout.tree);
+    const to = step(ids, ids.indexOf(layout.focusedId), by);
+    const leaf = leafNodes(layout.tree).find((n) => n.id === to);
+    if (!to || !leaf) return;
+    setCenterVisible(true);
+    if (leaf.collapsed) updateLayout((l) => ({ ...l, tree: toggleCollapsed(l.tree, to), focusedId: to }));
+    else setFocused(to);
+    window.setTimeout(() => focusTerminal(activeTabOf(leaf)), 0);
+  };
+  const stepPaneTab = (by: 1 | -1) => {
+    const leaf = layout ? leafNodes(layout.tree).find((n) => n.id === layout.focusedId) : undefined;
+    if (!leaf) return;
+    const ids = leafTabs(leaf).map((t) => t.id);
+    const to = step(ids, ids.indexOf(activeTabOf(leaf)), by);
+    if (to) selectPaneTab(leaf.id, to);
+  };
 
   // --- keyboard shortcuts ---
   // The handler is rebuilt each render (fresh state); a ref keeps the single
   // subscription pointing at the latest one.
+  const showStartMenu = (task?: string) => {
+    setCenterVisible(true);
+    // Once the terminals are on screen: the menu hangs from one of them.
+    window.setTimeout(() => openStartMenu(task), 60);
+  };
   const onShortcutId = (id: string) => {
     // Dynamic "layout-N" ids (native menu / Cmd+N) switch to the Nth saved layout.
     const lm = /^layout-(\d+)$/.exec(id);
     if (lm) {
+      if (savedLayouts[Number(lm[1]) - 1]) switchMode("workspace");
       applyLayoutByIndex(Number(lm[1]) - 1);
+      return;
+    }
+    if (runAssistantCommand(id)) return;
+    // The assistant covers the workspace: what acts on it comes into view, and
+    // a panel that is asked for is shown, not closed behind the assistant.
+    const hidden = getMode() === "assistant";
+    if (hidden && UNSEEN.has(id)) return;
+    if (hidden && (SHOWS.has(id) || /^(app:|section:|split-|pane-)/.test(id))) switchMode("workspace");
+    const toggle = (v: boolean) => hidden || !v;
+    if (id.startsWith("app:")) {
+      const app = id.slice(4);
+      if (apps.some((a) => a.id === app)) openApp(app);
+      return;
+    }
+    if (id.startsWith("section:")) {
+      controlRef.current("focus_section", { section: id.slice(8) });
+      return;
+    }
+    // A Space is shown by the browser, which must be there to be told.
+    if (id.startsWith("space:") && !browserVisible) {
+      setBrowserVisible(true);
+      window.setTimeout(() => runOwnCommand(id), 120);
+      return;
+    }
+    if (runOwnCommand(id)) return;
+    if (BROWSER_SHOWS.has(id)) {
+      // Asked for with no browser on screen: show it, then ask again.
+      if (hidden || !(browserVisible || splitBrowser)) {
+        setBrowserVisible(true);
+        window.setTimeout(() => emitShortcut(id), 150);
+      }
       return;
     }
     switch (id) {
       case "toggle-assistant": setMode(getMode() === "assistant" ? "workspace" : "assistant"); break;
-      case "toggle-left": setLeftVisible((v) => !v); break;
-      case "toggle-terminal": setCenterVisible((v) => !v); break;
-      case "open-code": setCodeVisible((v) => !v); break;
-      case "open-browser": setBrowserVisible((v) => !v); break;
-      case "open-agent": setAgentVisible((v) => !v); break;
+      case "detach-assistant": void (isDetached() ? attachAssistant() : openAssistantWindow()).catch(() => {}); break;
+      case "theme-mode": setThemeMode(document.documentElement.classList.contains("dark") ? "light" : "dark"); break;
+      case "toggle-left": setLeftVisible(toggle); break;
+      case "toggle-terminal": setCenterVisible(toggle); break;
+      case "open-code": setCodeVisible(toggle); break;
+      case "open-browser": setBrowserVisible(toggle); break;
+      case "open-agent": setAgentVisible(toggle); break;
+      case "open-memory": setMemoryVisible(toggle); break;
+      case "open-computer":
+        // No computer open: there is no column to show, the sidebar has them.
+        if (openComputerIds.length) setComputerVisible(toggle);
+        else controlRef.current("focus_section", { section: "Computers" });
+        break;
+      case "pane-next": stepPane(1); break;
+      case "pane-prev": stepPane(-1); break;
+      case "pane-new-tab": if (layout) (setCenterVisible(true), addPaneTab(layout.focusedId)); break;
+      case "pane-next-tab": stepPaneTab(1); break;
+      case "pane-prev-tab": stepPaneTab(-1); break;
+      case "pane-close-tab": {
+        const leaf = layout ? leafNodes(layout.tree).find((n) => n.id === layout.focusedId) : undefined;
+        if (leaf) closePaneTab(leaf.id, activeTabOf(leaf));
+        break;
+      }
+      case "gate-deny": denyShownGate(); break;
+      case "manage-worktrees": setWorktreeMgrOpen(true); break;
+      case "launch-agent": showStartMenu(); break;
       case "split-lr": split("horizontal"); break;
       case "split-tb": split("vertical"); break;
       case "split-worktree": void splitIntoWorktree("horizontal"); break;
@@ -1402,7 +1485,6 @@ export default function App() {
       case "add-app": setAddAppOpen(true); break;
       case "add-mcp": setAddMcpOpen(true); break;
       case "add-skill": setAddSkillOpen(true); break;
-      case "mission-control": setMissionControlOpen(true); break;
       case "layout-save": saveLayout(`Layout ${savedLayouts.length + 1}`, captureLayoutState()); break;
       case "shortcuts-help": setHelpOpen((v) => !v); break;
       case "command-palette": setPaletteOpen((v) => !v); break;
@@ -1455,7 +1537,13 @@ export default function App() {
         // (isolated) and starts MINIMIZED (collapsed) so a team of them doesn't
         // crowd the workspace; the human expands the ones they want to watch.
         // Manual launch / orchestrate / resume don't auto-worktree.
-        if (a && t) void launchSubAgentIsolated(a, t, folder);
+        // The launching agent's declared permissions for the helper (the
+        // backend validates them and fills the rest from the preset).
+        const perms =
+          params?.permissions && typeof params.permissions === "object"
+            ? (params.permissions as PermsRequest)
+            : undefined;
+        if (a && t) void launchSubAgentIsolated(a, t, folder, perms, launcherRun);
         break;
       }
       case "select_folder": {
@@ -1478,6 +1566,16 @@ export default function App() {
         // Files, …). Show the sidebar first, then signal the section once it has
         // had a tick to (re)mount and register its listener.
         const sec = s("section");
+        // It lives in Settings; agents and people's own keys still ask for it.
+        if (sec?.toLowerCase() === "integrations") {
+          openSettingsAt("integrations");
+          break;
+        }
+        // These start from a terminal's + now.
+        if (sec && /^(sub ?agents|coding agents)$/i.test(sec)) {
+          showStartMenu();
+          break;
+        }
         if (sec) {
           setLeftVisible(true);
           setTimeout(
@@ -1585,14 +1683,15 @@ export default function App() {
     };
   }, []);
   useEffect(() => onShortcut((id) => handlerRef.current(id)), []);
-  useEffect(
-    () =>
-      onAgentLaunchRequest((task) => {
-        setLaunchPrefill(task);
-        setLaunchAgentOpen(true);
-      }),
-    []
-  );
+  useEffect(() => {
+    (window as { __evenCommands?: typeof agentCommands }).__evenCommands = agentCommands;
+  }, []);
+  useEffect(() => {
+    const on = (e: Event) => showStartMenu((e as CustomEvent<string>).detail);
+    window.addEventListener(GIVE_TASK, on);
+    return () => window.removeEventListener(GIVE_TASK, on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Push a workspace snapshot to the bridge so agents can "see everything".
   useEffect(() => {
@@ -1744,12 +1843,23 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
+      <div
+        data-fx-host="app"
+        data-fx-surface="app"
+        className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground"
+      >
         <TopBar
           leftOpen={leftVisible}
-          terminalOpen={centerVisible}
           onToggleLeft={() => setLeftVisible((v) => !v)}
-          onToggleTerminal={() => setCenterVisible((v) => !v)}
+          panels={[
+            { id: "toggle-terminal", name: "Terminal", icon: Icons.terminal, on: centerVisible },
+            { id: "open-code", name: "Code", icon: Icons.fileCode, on: codeVisible },
+            { id: "open-browser", name: "Browser", icon: Icons.globe, on: browserVisible },
+            { id: "open-agent", name: "Even agents", icon: Icons.agents, on: agentVisible },
+            { id: "open-memory", name: "Memory", icon: Icons.idea, on: memoryVisible },
+            { id: "open-computer", name: "Computers", icon: Icons.system, on: computerVisible },
+          ]}
+          browserActive={browserVisible}
           zoom={zoom}
           onSplitLR={() => split("horizontal")}
           onSplitTB={() => split("vertical")}
@@ -1757,12 +1867,7 @@ export default function App() {
           onManageWorktrees={() => setWorktreeMgrOpen(true)}
           onZoomIn={() => applyZoom(zoom + 0.1)}
           onZoomOut={() => applyZoom(zoom - 0.1)}
-          onOpenCode={() => setCodeVisible((v) => !v)}
-          codeActive={codeVisible}
-          onOpenBrowser={() => setBrowserVisible((v) => !v)}
-          browserActive={browserVisible}
-          onOpenAgent={() => setAgentVisible((v) => !v)}
-          agentActive={agentVisible}
+          onZoomReset={() => applyZoom(1)}
           repoCwd={cwd}
           regions={visibleOrder.map((k) => ({ key: k, name: REGION_NAME[k] }))}
           onMoveRegion={(k, d) => moveRegion(k as Region, d)}
@@ -1774,7 +1879,7 @@ export default function App() {
           onSaveLayout={(name) => saveLayout(name, captureLayoutState())}
           onRenameLayout={renameLayout}
           onRemoveLayout={removeLayout}
-          onShowShortcuts={() => setHelpOpen(true)}
+          onSearch={() => setPaletteOpen(true)}
           themeMode={themeMode}
           onThemeMode={setThemeMode}
         />
@@ -1814,6 +1919,7 @@ export default function App() {
                   defaultSize={s.def}
                   maxSize={s.max}
                   className={s.cls}
+                  data-fx-surface={region === "left" ? "sidebar" : undefined}
                 >
                   {region === "left" && (
                     <LeftSidebar
@@ -1831,14 +1937,7 @@ export default function App() {
                       onOpenSkillDoc={openSkillDoc}
                       onAddMcp={() => setAddMcpOpen(true)}
                       onAddSkill={() => setAddSkillOpen(true)}
-                      agentRuns={agentRuns.runs}
-                      onLaunchAgent={() => setLaunchAgentOpen(true)}
-                      onStopAgent={stopAgent}
-                      onTailAgent={tailAgent}
-                      onReviewAgent={reviewAgent}
-                      onResumeAgent={resumeAgentRun}
-                      onDiscardAgent={discardAgent}
-                      onReplayAgent={setReplayRun}
+                      terminalsOf={terminalsOf}
                       onOpenAgentChat={openAgentChat}
                     />
                   )}
@@ -1853,6 +1952,12 @@ export default function App() {
                       onToggleCollapse={toggleCollapse}
                       onSelectTab={selectPaneTab}
                       onAddTab={addPaneTab}
+                      project={cwd}
+                      helperOf={agentRuns.byPane}
+                      onStart={(paneId, setup) => startAgent(setup, { paneId })}
+                      onTask={(agent, task) => void launchAgent(agent, task, true)}
+                      onRestart={restartAgent}
+                      onReview={reviewAgent}
                       onCloseTab={closePaneTab}
                     />
                   )}
@@ -1871,7 +1976,7 @@ export default function App() {
                   {region === "memory" && (
                     <div className="flex h-full min-h-0 flex-col overflow-hidden">
                       <div className="flex items-center justify-between border-b border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
-                        <span>Memory</span>
+                        <span data-even-heading>Memory</span>
                         <button
                           type="button"
                           onClick={() => setMemoryVisible(false)}
@@ -1953,19 +2058,6 @@ export default function App() {
           onAdd={(name, url) => onAddApp(name, url)}
         />
       )}
-      {launchAgentOpen && (
-        <LaunchAgentDialog
-          agents={manage.agents}
-          cwd={cwd}
-          initialTask={launchPrefill}
-          onClose={() => {
-            setLaunchAgentOpen(false);
-            setLaunchPrefill("");
-          }}
-          onLaunch={launchAgent}
-          onOrchestrate={orchestrateAgent}
-        />
-      )}
       {replayRun && <RunReplay run={replayRun} onClose={() => setReplayRun(null)} />}
       {addMcpOpen && (
         <AddMcpDialog
@@ -1974,9 +2066,6 @@ export default function App() {
           onAdd={manage.mcpAdd}
           onAddHttp={manage.mcpAddHttp}
         />
-      )}
-      {missionControlOpen && (
-        <MissionControlDialog onClose={() => setMissionControlOpen(false)} />
       )}
       {addSkillOpen && (
         <AddSkillDialog
@@ -2002,120 +2091,21 @@ export default function App() {
             ""
           }
           onOpen={openWorktree}
+          runs={agentRuns.runs}
+          onReplay={setReplayRun}
+          onContinue={(id) => void resumeAgentRun(id)}
+          onDiscard={discardAgent}
           onClose={() => setWorktreeMgrOpen(false)}
         />
       )}
 
       <UpdateBanner />
 
-      {viewMode === "assistant" && <AssistantView />}
-      {gates.length > 0 && (
-        <div ref={gatesRef} className="fixed bottom-4 right-4 z-50 flex w-96 max-w-[90vw] flex-col gap-2">
-          {gates.map((g) => {
-            const ex = explainCommand(g.tool, g.command);
-            // The agent's own summary reads best; the local explainer is the
-            // fallback. Risk labels are ALWAYS ours, never the agent's.
-            const ungranted = g.kind === "ungranted";
-            // A tainted capability crossing: the agent read untrusted content
-            // earlier this session and now wants to make a write its own
-            // manifest blocks after such a read. Approval is for this one call.
-            const crossing = g.kind === "crossing";
-            const headline =
-              g.description?.trim() ||
-              (ungranted
-                ? `Wants to use ${g.tool.replace(/^mcp__/, "").replace(/__/g, " · ")}, which is outside its granted capabilities.`
-                : crossing
-                  ? `Wants to run ${g.tool} after reading untrusted content this session.`
-                  : ex.summary);
-            return (
-            <div
-              key={g.gateId}
-              className="overflow-hidden rounded-lg border border-border bg-popover shadow-lg duration-200 animate-in fade-in-0 slide-in-from-bottom-2"
-            >
-              <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
-                <span className="text-[13px] font-medium text-foreground">
-                  {ungranted
-                    ? "Agent wants a new tool"
-                    : crossing
-                      ? "Agent wants to act on untrusted input"
-                      : "Agent needs your approval"}
-                </span>
-                <span className="ml-auto min-w-0 truncate text-[11px] text-muted-foreground">
-                  {g.identity}
-                </span>
-              </div>
-              <div className="flex flex-col gap-2 p-3">
-                <p className="text-[13px] leading-snug text-foreground">{headline}</p>
-                {ex.steps.length > 1 && (
-                  <ol className="flex list-decimal flex-col gap-0.5 pl-5 text-[11px] leading-relaxed text-muted-foreground">
-                    {ex.steps.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ol>
-                )}
-                {ex.risks.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {ex.risks.map((r) => (
-                      <span
-                        key={r}
-                        className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning"
-                      >
-                        {r}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <details>
-                  <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground">
-                    Exact command
-                  </summary>
-                  <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted/40 p-2 font-mono text-[11px] leading-relaxed text-foreground/90">
-                    {g.command}
-                  </pre>
-                </details>
-                {g.cwd && (
-                  <p className="truncate text-[10px] text-muted-foreground" title={g.cwd}>
-                    in {g.cwd}
-                  </p>
-                )}
-              </div>
-              <div className="flex justify-end gap-2 border-t border-border px-3 py-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => decideGate(g.gateId, false, "Denied in Even")}
-                  data-even-ui="gate-deny"
-                >
-                  Deny
-                </Button>
-                {g.kind === "ungranted" ? (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => decideGate(g.gateId, true, "Allowed once in Even")}
-                    >
-                      Allow once
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => decideGate(g.gateId, true, "Always allowed in Even", "always")}
-                    >
-                      Always allow
-                    </Button>
-                  </>
-                ) : (
-                  <Button size="sm" onClick={() => decideGate(g.gateId, true)}>
-                    Approve
-                  </Button>
-                )}
-              </div>
-            </div>
-            );
-          })}
-        </div>
-      )}
+      {viewMode === "assistant" && <AssistantView zoom={zoom} />}
+      {/* Theme motion background and ambient effect. Renders nothing for themes
+          without them. After AssistantView so its host exists when this scans. */}
+      <ThemeFxRoot assistant={viewMode === "assistant"} layoutKey={`${leftVisible}`} />
+      <GateCards />
 
       {notice && (
         <div
@@ -2125,6 +2115,7 @@ export default function App() {
           <span>{notice}</span>
           <button
             onClick={() => setNotice("")}
+            aria-label="Dismiss"
             className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <Icon icon={Icons.close} size={13} />
@@ -2132,6 +2123,8 @@ export default function App() {
         </div>
       )}
 
+      {/* With the assistant in its own window, its notices show there. */}
+      {!assistantDetached && <AssistantNotices />}
       <Tour steps={tourSteps} />
       <AssistantGuide befores={guideBefores} />
     </TooltipProvider>

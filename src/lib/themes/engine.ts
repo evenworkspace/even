@@ -10,11 +10,15 @@ import {
   CUSTOM_THEMES_KEY,
   TOKEN_KEYS,
   type IconSet,
+  type ShadowStyle,
   type TerminalPalette,
   type Theme,
   type TokenSet,
 } from "./types";
 import { PRESETS, DEFAULT_THEME_ID } from "./presets";
+import { applyFxPreference, fxCss, validateFx } from "./fx";
+import { componentsCss, validateComponents } from "./components";
+import { navColorsCss } from "./navColors";
 
 const STYLE_ID = "even-theme-vars";
 const FONT_LINK_ID = "even-theme-font";
@@ -44,7 +48,7 @@ export function loadCustomThemes(): Theme[] {
     const raw = localStorage.getItem(CUSTOM_THEMES_KEY);
     if (!raw) return [];
     const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.filter(isValidTheme) : [];
+    return Array.isArray(arr) ? arr.map(normalizeTheme).filter(isValidTheme) : [];
   } catch {
     return [];
   }
@@ -103,7 +107,10 @@ export function saveActiveThemeId(id: string): void {
 
 // ── theme registry ───────────────────────────────────────────────────────────
 export function allThemes(): Theme[] {
-  return [...PRESETS, ...loadCustomThemes()];
+  // A theme the user added before it came with Even: themeById finds Even's, so
+  // the other would be a second row that does the same.
+  const ours = new Set(PRESETS.map((t) => t.id));
+  return [...PRESETS, ...loadCustomThemes().filter((t) => !ours.has(t.id))];
 }
 
 export function themeById(id: string): Theme {
@@ -124,6 +131,35 @@ export function getActiveIconStroke(): number {
 // ── validation (uploaded custom themes) ──────────────────────────────────────
 export function isValidTheme(t: unknown): t is Theme {
   return validateTheme(t).length === 0;
+}
+
+export const SHADOW_STYLES: ShadowStyle[] = ["none", "flat", "soft", "elevated", "sharp"];
+
+// Shadow names older theme files used before the list was fixed. Theme Studio
+// once wrote "lifted"; the engine rendered any unknown name as "soft".
+const LEGACY_SHADOWS: Record<string, ShadowStyle> = { lifted: "elevated", raised: "elevated", subtle: "soft", minimal: "flat" };
+
+// Repair what older theme files got wrong in ways that have one obvious fix, so
+// a stored or imported theme keeps working instead of vanishing from the
+// picker. Anything else is left for validateTheme to report. Returns a copy.
+export function normalizeTheme(t: unknown): unknown {
+  if (typeof t !== "object" || t === null || Array.isArray(t)) return t;
+  const o = { ...(t as Record<string, unknown>) };
+  if (typeof o.shadow === "string" && !SHADOW_STYLES.includes(o.shadow as ShadowStyle)) {
+    const mapped = LEGACY_SHADOWS[o.shadow.toLowerCase()];
+    if (mapped) o.shadow = mapped;
+    else delete o.shadow;
+  }
+  return o;
+}
+
+// Fields that are written into the theme stylesheet as raw CSS values. They
+// must stay a single value: nothing that could close the declaration or the
+// rule, open a comment, or reach out of the page.
+const CSS_VALUE_UNSAFE = /[;{}<>\\]|\/\*|url\(|expression\(|@import|javascript:/i;
+function checkCssValue(v: unknown, where: string, errs: string[]): void {
+  if (v === undefined) return;
+  if (typeof v !== "string" || CSS_VALUE_UNSAFE.test(v)) errs.push(`\`${where}\` must be a plain CSS value.`);
 }
 
 // Returns a list of human-readable problems; empty = valid.
@@ -148,6 +184,24 @@ export function validateTheme(t: unknown): string[] {
     const missing = TOKEN_KEYS.filter((k) => typeof set[k] !== "string");
     if (missing.length) errs.push(`\`${mode}\` is missing ${missing.length} token(s): ${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}.`);
   }
+  // Optional surfaces / motion / effect. Only checked once the tokens are
+  // complete, since the contrast clamp resolves colours against them.
+  if (o.shadow !== undefined && !SHADOW_STYLES.includes(o.shadow as ShadowStyle))
+    errs.push(`\`shadow\` must be one of ${SHADOW_STYLES.join(", ")}.`);
+  checkCssValue(o.radius, "radius", errs);
+  checkCssValue(o.borderWidth, "borderWidth", errs);
+  if (fonts) for (const k of ["sans", "mono", "display"]) checkCssValue(fonts[k], `fonts.${k}`, errs);
+  const controls = o.controls as Record<string, unknown> | undefined;
+  if (controls !== undefined) {
+    if (typeof controls !== "object" || controls === null) errs.push("`controls` must be an object.");
+    else {
+      checkCssValue(controls.weight, "controls.weight", errs);
+      checkCssValue(controls.tracking, "controls.tracking", errs);
+      if (controls.transform !== undefined && controls.transform !== "none" && controls.transform !== "uppercase")
+        errs.push("`controls.transform` must be none or uppercase.");
+    }
+  }
+  if (!errs.length) errs.push(...validateFx(o), ...validateComponents(o));
   return errs;
 }
 
@@ -258,7 +312,15 @@ export function applyTheme(theme: Theme): void {
   const css =
     cssForTokens(":root", theme.light, rootExtra) +
     "\n" +
-    cssForTokens(".dark", theme.dark, shadowCss(theme.shadow, true));
+    cssForTokens(".dark", theme.dark, shadowCss(theme.shadow, true)) +
+    "\n" +
+    // Sidebar icon colours, fitted to this theme's backgrounds.
+    navColorsCss(theme) +
+    "\n" +
+    // Gradient surfaces + motion background. "" for themes without them.
+    fxCss(theme) +
+    // Control shapes, fills, glows, selection and focus styles. "" if unset.
+    componentsCss(theme);
 
   let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
   if (!style) {
@@ -269,6 +331,7 @@ export function applyTheme(theme: Theme): void {
   style.textContent = css;
 
   loadFont(theme);
+  applyFxPreference();
 
   // Let theme-aware widgets (terminal, monaco) and React (icon set) react.
   window.dispatchEvent(

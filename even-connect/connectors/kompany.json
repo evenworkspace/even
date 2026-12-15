@@ -6,7 +6,7 @@
   "base_url": "https://api.kompany.com",
   "docs": "https://api.brex.io/docs",
   "use_case": "API Interface to retrieve company data and products from business registers",
-  "domain": "brex.io",
+  "domain": "kompany.com",
   "aliases": [
     "financial",
     "kyc",

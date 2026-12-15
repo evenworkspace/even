@@ -95,10 +95,14 @@ pub(crate) fn parse_args(argv: &[String]) -> Result<HeadlessArgs, String> {
             "--cwd" => cwd = Some(value("--cwd")?),
             "--agent" => {
                 let v = value("--agent")?;
-                if !matches!(v.as_str(), "claude" | "codex" | "opencode") {
-                    return Err(format!("--agent must be claude, codex, or opencode (got {v})"));
-                }
-                agent = v;
+                // Agents with a governed headless mode (registry `headless`
+                // capability); agent_argv builds argv for exactly these.
+                let ok = crate::agents::agent_ids_with(|c| c.headless);
+                let Some(id) = crate::agents::agent_spec(&v).map(|s| s.id.clone()).filter(|id| ok.contains(id)) else {
+                    let names: Vec<String> = ok.iter().map(|s| s.to_string()).collect();
+                    return Err(format!("--agent must be one of: {} (got {v})", names.join(", ")));
+                };
+                agent = id;
             }
             "--policy" => policy = Some(value("--policy")?),
             "--no-worktree" => no_worktree = true,
@@ -287,7 +291,7 @@ pub(crate) fn agent_argv(
 // ---------- git / worktree ----------
 
 fn run_git(repo: &str, args: &[&str]) -> Result<String, String> {
-    let out = crate::proc::command("git")
+    let out = crate::proc::git()
         .arg("-C")
         .arg(repo)
         .args(args)
@@ -616,6 +620,11 @@ mod tests {
         assert!(parse_args(&v(&["--task", ""])).is_err());
         assert!(parse_args(&v(&["--task"])).is_err());
         assert!(parse_args(&v(&["--task", "t", "--agent", "gpt"])).is_err());
+        // Registry agents without a governed headless mode are refused, by name.
+        let e = parse_args(&v(&["--task", "t", "--agent", "gemini"])).unwrap_err();
+        assert!(e.contains("claude, codex, opencode"), "{e}");
+        assert!(parse_args(&v(&["--task", "t", "--agent", "grok"])).is_err());
+        assert_eq!(parse_args(&v(&["--task", "t", "--agent", "claude_code"])).unwrap().agent, "claude");
         assert!(parse_args(&v(&["--task", "t", "--timeout", "0"])).is_err());
         assert!(parse_args(&v(&["--task", "t", "--timeout", "abc"])).is_err());
         assert!(parse_args(&v(&["--task", "t", "--frobnicate"])).is_err());

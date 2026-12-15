@@ -25,6 +25,8 @@ pub struct Watch {
     pub task: String,
     /// What the assistant wants to do when it fires (its own note).
     pub note: String,
+    /// The assistant's thread that launched it ("": the main one).
+    pub thread: String,
     pub created_ms: i64,
     pub seen_busy: bool,
     pub idle_since: i64,
@@ -37,6 +39,8 @@ pub struct Finished {
     pub run_id: String,
     pub pane_id: String,
     pub task: String,
+    /// The assistant's thread that gets the news ("": the main one).
+    pub thread: String,
     /// "idle" (went quiet) or "ended" (its pane closed).
     pub state: String,
     pub started_ms: i64,
@@ -74,7 +78,7 @@ pub fn dismiss(run_id: &str) -> Result<(), String> {
     write_json(FILE, &s)
 }
 
-pub fn add(run_id: &str, pane_id: &str, task: &str, note: &str) -> Result<Watch, String> {
+pub fn add(run_id: &str, pane_id: &str, task: &str, note: &str, thread: &str) -> Result<Watch, String> {
     if run_id.trim().is_empty() {
         return Err("missing runId".into());
     }
@@ -83,6 +87,7 @@ pub fn add(run_id: &str, pane_id: &str, task: &str, note: &str) -> Result<Watch,
         pane_id: pane_id.to_string(),
         task: task.chars().take(300).collect(),
         note: note.chars().take(500).collect(),
+        thread: thread.to_string(),
         created_ms: now_ms(),
         ..Default::default()
     };
@@ -91,6 +96,14 @@ pub fn add(run_id: &str, pane_id: &str, task: &str, note: &str) -> Result<Watch,
     s.watches.retain(|x| x.run_id != run_id);
     s.watches.push(w.clone());
     write_json(FILE, &s)?;
+    let _ = super::runs::start_once(super::runs::NewRun {
+        kind: "helper".into(),
+        name: if w.task.is_empty() { "Agent in a pane".into() } else { w.task.clone() },
+        ref_id: w.run_id.clone(),
+        trigger: "assistant".into(),
+        detail: if w.pane_id.is_empty() { "launched into a pane".into() } else { format!("pane {}", w.pane_id) },
+        ..Default::default()
+    });
     Ok(w)
 }
 
@@ -103,6 +116,7 @@ pub(crate) fn tick(app: &AppHandle) {
     let fleet = crate::agent_run::list_for_pager(app);
     let now = now_ms();
     let mut fired: Vec<(Watch, &'static str)> = Vec::new();
+    let mut stale: Vec<String> = Vec::new();
     {
         let _g = store_lock();
         let mut s: Store = read_json(FILE);
@@ -141,6 +155,7 @@ pub(crate) fn tick(app: &AppHandle) {
                             continue;
                         }
                     } else if now - w.created_ms > STALE_MS {
+                        stale.push(w.run_id.clone());
                         continue;
                     }
                     keep.push(w);
@@ -156,6 +171,7 @@ pub(crate) fn tick(app: &AppHandle) {
                     run_id: w.run_id.clone(),
                     pane_id: w.pane_id.clone(),
                     task: w.task.clone(),
+                    thread: w.thread.clone(),
                     state: how.to_string(),
                     started_ms: w.created_ms,
                     finished_ms: now,
@@ -164,6 +180,21 @@ pub(crate) fn tick(app: &AppHandle) {
         }
         s.finished.truncate(FINISHED_KEEP);
         let _ = write_json(FILE, &s);
+    }
+    for id in &stale {
+        let _ = super::runs::finish_by_ref(
+            "helper",
+            id,
+            super::runs::Finish {
+                status: "cancelled".into(),
+                error: "The agent never started working.".into(),
+                ..Default::default()
+            },
+        );
+    }
+    for (w, how) in &fired {
+        let summary = if *how == "ended" { "Its pane closed." } else { "Went quiet (done or waiting for input)." };
+        let _ = super::runs::finish_by_ref("helper", &w.run_id, super::runs::Finish::ok(summary));
     }
     if !fired.is_empty() {
         let _ = app.emit("ea-tasks-changed", ());
@@ -176,6 +207,7 @@ pub(crate) fn tick(app: &AppHandle) {
                 "paneId": w.pane_id,
                 "task": w.task,
                 "note": w.note,
+                "thread": w.thread,
                 "state": how,
             }),
         );

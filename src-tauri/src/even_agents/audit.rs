@@ -167,6 +167,22 @@ pub enum EntryKind {
         mode: String,
         rows: u64,
     },
+    /// An Assistant Vault event (src/vault): a card/code/identity listed,
+    /// filled, approved, denied, or its limits changed. Subjects only: the
+    /// item's label and last four digits, the site, the amount. NEVER a card
+    /// number, CVC, code, seed or identity value.
+    VaultOp {
+        /// list | fill | approve | deny | expire | refuse | add | edit | remove | reveal | limits
+        action: String,
+        /// "Work card (Visa 4242)", "GitHub code", ...
+        item: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        site: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        amount: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+    },
     /// An entry kind written by a different (usually newer) build of Even. Kept so
     /// `tail()` still SHOWS the row instead of silently dropping it — an audit view
     /// that hides entries it can't parse reads as tampering. Chain verification is
@@ -1444,6 +1460,59 @@ pub fn note_auto_mode(
     }
 }
 
+/// Best-effort note of the user turning bypass mode (agents run every action
+/// without asking) on or off. `ts_unix_ms` is milliseconds.
+pub fn note_bypass_toggle(enabled: bool, ts_unix_ms: i64) {
+    if let Some(l) = ledger() {
+        let _ = l.record_policy_decision(
+            "bypass",
+            if enabled { "bypass_mode_enabled" } else { "bypass_mode_disabled" },
+            None,
+            None,
+            None,
+            None,
+            LedgerDecision::Allowed,
+            Some("user toggled bypass mode".to_string()),
+            None,
+            ts_unix_ms,
+        );
+    }
+}
+
+/// Best-effort note of a gate auto-approved because bypass mode was on: no
+/// human saw it, so the ledger is the only record. Names the run, the agent,
+/// the gate kind and what ran. `ts_unix_ms` is milliseconds.
+#[allow(clippy::too_many_arguments)]
+pub fn note_bypass_gate(
+    gate_id: &str,
+    run_id: &str,
+    identity: &str,
+    tool: &str,
+    kind: &str,
+    command: &str,
+    cwd: &str,
+    ts_unix_ms: i64,
+) {
+    if let Some(l) = ledger() {
+        let install = run_id.strip_prefix("chat:");
+        let cmd: String = command.chars().take(600).collect();
+        let _ = l.record_policy_decision(
+            "bypass",
+            tool,
+            install,
+            None,
+            None,
+            None,
+            LedgerDecision::Allowed,
+            Some(format!(
+                "auto-approved under bypass mode: gate={gate_id} kind={kind} run={run_id} agent={identity} cwd={cwd} command={cmd}"
+            )),
+            None,
+            ts_unix_ms,
+        );
+    }
+}
+
 /// Best-effort agent-run lifecycle note via the singleton (a launch never fails on an
 /// audit hiccup). `ts_unix_ms` is already in milliseconds (agent_run.rs timestamps).
 pub fn note_agent_run(
@@ -1625,6 +1694,16 @@ pub fn entry_summary(e: &LedgerEntry) -> (String, String, String) {
             "memory:read".to_string(),
             format!("{mode} ({rows} rows)"),
         ),
+        EntryKind::VaultOp { action, item, site, amount, .. } => {
+            let mut subject = item.clone();
+            if let Some(a) = amount {
+                subject = format!("{subject} {a}");
+            }
+            if let Some(s) = site {
+                subject = format!("{subject} on {s}");
+            }
+            (format!("vault:{action}"), subject)
+        }
         EntryKind::Unknown => (
             "entry".to_string(),
             "recorded by a newer version of Even".to_string(),
@@ -1714,25 +1793,25 @@ pub fn even_agent_audit_siem_config(
 }
 
 /// Walk the chain + validate the latest signed checkpoint.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_audit_verify() -> Result<VerifyReport, String> {
     Ok(ledger_or_err()?.verify_chain())
 }
 
 /// The most recent ledger entries (capped) for a read-only viewer.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_audit_tail(limit: usize) -> Result<Vec<LedgerEntry>, String> {
     Ok(ledger_or_err()?.tail(limit.clamp(1, 5000)))
 }
 
 /// The current head (seq + hash).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_audit_get_head() -> Result<LedgerHead, String> {
     ledger_or_err()?.head().map_err(|e| e.to_string())
 }
 
 /// Sign a checkpoint over the current head (requires the keychain device key).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_audit_checkpoint(now_unix: i64) -> Result<LedgerHead, String> {
     ledger_or_err()?
         .checkpoint(now_unix.saturating_mul(1000))
@@ -1741,7 +1820,7 @@ pub fn even_agent_audit_checkpoint(now_unix: i64) -> Result<LedgerHead, String> 
 
 /// Write a self-contained export bundle; returns the file path. Defaults to
 /// `<audit dir>/exports/` when no destination directory is given.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_audit_export(dest_dir: Option<String>, now_unix: i64) -> Result<String, String> {
     let l = ledger_or_err()?;
     let dir = match dest_dir {
@@ -1769,6 +1848,37 @@ pub fn note_org_event(area: &str, decision: LedgerDecision, reason: Option<Strin
             None,
             ts_unix.saturating_mul(1000),
         );
+    }
+}
+
+/// Best-effort Assistant Vault note (src/vault). `actor` is who acted (the
+/// assistant, an agent run, or "user" for changes made in the Vault screen).
+#[allow(clippy::too_many_arguments)]
+pub fn note_vault(
+    actor: &str,
+    action: &str,
+    item: &str,
+    site: Option<&str>,
+    amount: Option<&str>,
+    detail: Option<&str>,
+    decision: LedgerDecision,
+    ts_unix_ms: i64,
+) {
+    if let Some(l) = ledger() {
+        let mut d = LedgerDraft::new(
+            LedgerComponent::Broker,
+            actor.to_string(),
+            ts_unix_ms,
+            EntryKind::VaultOp {
+                action: action.to_string(),
+                item: item.to_string(),
+                site: site.map(String::from),
+                amount: amount.map(String::from),
+                detail: detail.map(String::from),
+            },
+        );
+        d.decision = Some(decision);
+        let _ = l.append(d);
     }
 }
 

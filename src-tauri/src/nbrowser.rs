@@ -200,7 +200,7 @@ fn note_revive(label: &str) -> bool {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn web_process_died(wv: &tauri::Webview) {
     let label = wv.label().to_string();
-    let visible = label == "main"
+    let visible = crate::own_ui::is_own_ui(&label)
         || crate::bridge::active_label(wv.app_handle()).map(|l| l == label).unwrap_or(false)
         || crate::napp::app_is_active(&label);
     if visible && note_revive(&label) {
@@ -650,7 +650,7 @@ const INIT_SCRIPT: &str = r#"
     var domSecretSet = null;
     var domSecretSel = 'input[type="password"], input[autocomplete*="one-time-code"], ' +
       'input[autocomplete*="cc-number"], input[autocomplete*="cc-csc"], ' +
-      'input[name*="otp" i], input[name*="cvv" i], [data-even-no-capture]';
+      'input[name*="otp" i], input[name*="cvv" i], [data-even-vault], [data-even-no-capture]';
     var domCollect = function () {
       try {
         if (document.visibilityState === 'prerender') return;
@@ -1057,6 +1057,11 @@ fn build_tab_webview(
         // Fix WebKit's gray dead-zone on `in oklab` fade-to-transparent gradients.
         .initialization_script(GRADIENT_FIX)
         .on_navigation(move |u| {
+            // Even's own address, files and scripts are not for pages to open.
+            if !crate::own_ui::navigation_ok(&app2, &label2, u) {
+                crate::own_ui::note_refused(&label2, u);
+                return false;
+            }
             // Tor tabs: plain http only for .onion. Refused, never downgraded
             // or retried direct.
             if tor && !crate::tor::url_allowed(u) {
@@ -1085,11 +1090,17 @@ fn build_tab_webview(
         })
         // Page-load lifecycle → the UI clears its "loading" watchdog on finish and
         // shows an error page when a navigation starts but never finishes.
-        .on_page_load(move |_wv, payload| {
+        .on_page_load(move |wv, payload| {
+            if crate::own_ui::bad_page(&app4, &label4, payload.url()) {
+                crate::own_ui::note_refused(&label4, payload.url());
+                let _ = wv.navigate(parse_url("about:blank"));
+                return;
+            }
             // Started = the navigation committed (wry has flushed its pending
             // eval queue), so the bridge may dispatch evals natively from here on.
             if matches!(payload.event(), PageLoadEvent::Started) {
                 mark_committed(&label4);
+                crate::vault::scripted::committed(&wv, payload.url());
                 // Flight recorder: the browser path an agent took, including
                 // click-driven navigations that no MCP call names. Server-side
                 // redirect chains land as their final URL (nothing commits until
@@ -1112,6 +1123,9 @@ fn build_tab_webview(
         // and deny the native window. (The INIT_SCRIPT handles plain window.open /
         // target=_blank by preventing them, so those never reach this path twice.)
         .on_new_window(move |u, features| {
+            if !crate::own_ui::popup_ok(&app3, u.as_str()) {
+                return NewWindowResponse::Deny;
+            }
             // A featured popup (the OS reports a requested size) is a real popup
             // window — typically an OAuth sign-in that posts back to
             // window.opener. Let wry create it natively so the opener link is
@@ -1121,6 +1135,7 @@ fn build_tab_webview(
             // Tor tabs never get a native popup: open it as a tab instead, so
             // it is built (and proxied) like every other Tor tab.
             if features.size().is_some() && !tor {
+                crate::vault::scripted::popup_opened(&label3);
                 return NewWindowResponse::Allow;
             }
             let _ = app3.emit(
@@ -1199,6 +1214,10 @@ fn build_tab_webview(
     if !tor {
         crate::pwsave::install(&webview);
     }
+    // The Assistant Vault's isolated fill script in every frame, on every OS
+    // (vault/fill.rs). Even fills cards and codes only when asked; the
+    // script itself never reads or sends anything.
+    crate::vault::fill::install(&webview);
     // macOS: enable HTML5 element fullscreen and Picture-in-Picture so <video>
     // fullscreen buttons and detach/PiP work (see fullscreen.m). No-op elsewhere.
     crate::bridge::configure_fullscreen_pip(&webview);
@@ -1241,6 +1260,7 @@ pub async fn nbrowser_new(
     store: Option<String>,
     dark: Option<bool>,
 ) -> Result<(), String> {
+    crate::own_ui::allow_from_ui(&app, &label, &url)?;
     build_tab_webview(&app, &label, &url, x, y, w, h, store.as_deref(), dark.unwrap_or(false))
 }
 
@@ -1361,7 +1381,9 @@ pub fn nbrowser_close(app: AppHandle, label: String) -> Result<(), String> {
         wv.close().map_err(|e| e.to_string())?;
     }
     untrack(&label);
+    crate::own_ui::forget(&label);
     crate::pwsave::forget(&label);
+    crate::vault::forget_tab(&label);
     Ok(())
 }
 
@@ -1381,6 +1403,7 @@ pub fn nbrowser_navigate(app: AppHandle, label: String, url: String) -> Result<(
     clear_dead(&label);
     // A Tor tab only navigates once its proxy is applied (see tor::attach_tab).
     crate::tor::navigate_allowed(&label)?;
+    crate::own_ui::allow_from_ui(&app, &label, &url)?;
     app.get_webview(&label)
         .ok_or("no webview")?
         .navigate(parse_url(&url))
@@ -1433,7 +1456,7 @@ pub fn nbrowser_info(app: AppHandle, label: String) -> Result<(), String> {
             let popups = v
                 .get(2)
                 .and_then(|x| x.as_array())
-                .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+                .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).filter(|p| crate::own_ui::popup_ok(&app2, p)).collect())
                 .unwrap_or_default();
             let loading = v.get(3).and_then(|x| x.as_str()).map(|s| s != "complete").unwrap_or(false);
             let passkey = v.get(4).and_then(|x| x.as_i64()).unwrap_or(0) != 0;

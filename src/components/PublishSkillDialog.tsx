@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { marketList, marketPublish, publisherGet, publisherClaim, type MarketSkill } from "@/lib/market";
 import type { SkillEntry } from "@/lib/agents";
+import { plainError } from "@/lib/plainError";
 
 const inputCls =
-  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary";
+  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none";
 
 const slugify = (s: string) =>
   s
@@ -29,6 +30,7 @@ export function PublishSkillDialog({
   onClose: () => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   // undefined = loading, null = no handle yet, string = claimed handle.
   const [handle, setHandle] = useState<string | null | undefined>(undefined);
   const [editingHandle, setEditingHandle] = useState(false);
@@ -63,7 +65,7 @@ export function PublishSkillDialog({
       setHandle(saved);
       setEditingHandle(false);
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setClaiming(false);
     }
@@ -93,7 +95,7 @@ export function PublishSkillDialog({
       });
       setDone(true);
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setBusy(false);
     }
   };

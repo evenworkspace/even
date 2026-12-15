@@ -43,6 +43,7 @@ use std::sync::{Condvar, LazyLock, Mutex};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
+use crate::agent_run::Continue;
 use termem::model::{Session, Source};
 use termem::query::{self, Scope};
 
@@ -92,6 +93,11 @@ pub(crate) struct PlanEntry {
     /// only, the user presses Enter (arbitrary command, could have side
     /// effects).
     auto: bool,
+    /// The agent CLI that was in the pane and the session it was in; None for
+    /// an ordinary command. A helper's command is rebuilt from this when its
+    /// pane claims the entry, so it carries the limits saved for it by then.
+    #[serde(skip)]
+    agent: Option<(String, Continue)>,
 }
 
 fn file_path() -> PathBuf {
@@ -141,6 +147,26 @@ fn save_file(f: &ResumeFile) {
 const SHELL_NAMES: [&str; 6] = ["zsh", "bash", "fish", "sh", "dash", "nu"];
 const AGENT_NAMES: [&str; 3] = ["claude", "codex", "opencode"];
 
+/// Agents whose command name is short, shared with other programs, or part of
+/// another name (`ngrok`), matched on the exact program name only: (program name, agent id). `kimi-code` is the
+/// title Kimi Code gives its process.
+const EXACT_AGENT_NAMES: [(&str, &str); 10] = [
+    ("grok", "grok"),
+    ("gemini", "gemini"),
+    ("agy", "antigravity"),
+    ("copilot", "copilot"),
+    ("kilo", "kilo"),
+    ("cursor-agent", "cursor"),
+    ("amp", "amp"),
+    ("kimi", "kimi"),
+    ("kimi-code", "kimi"),
+    ("qwen", "qwen"),
+];
+
+fn exact_agent(name: &str) -> Option<&'static str> {
+    EXACT_AGENT_NAMES.iter().find(|(n, _)| *n == name).map(|(_, id)| *id)
+}
+
 fn basename(s: &str) -> &str {
     s.rsplit('/').next().unwrap_or(s)
 }
@@ -157,7 +183,7 @@ fn process_refresh_kind() -> sysinfo::ProcessRefreshKind {
         .with_exe(UpdateKind::Always)
 }
 
-/// Classify a foreground argv: Some("claude"|"codex"|"opencode") for agent
+/// Classify a foreground argv: Some(agent id) for agent
 /// CLIs (including node/bun-wrapped installs), Some("cmd") for any other
 /// process, None for shells (nothing to resume).
 pub(crate) fn classify(args: &[String]) -> Option<&'static str> {
@@ -168,8 +194,24 @@ pub(crate) fn classify(args: &[String]) -> Option<&'static str> {
             return Some(a);
         }
     }
+    if let Some(id) = exact_agent(stripped.trim_end()) {
+        return Some(id);
+    }
     // node/bun wrappers: `node /path/to/claude/cli.js ...`
     if matches!(stripped, "node" | "bun") {
+        // The script is the first argument that isn't one of node's own flags.
+        // Cursor's is `.../cursor-agent/versions/<version>/index.js`.
+        if let Some(script) = args.iter().skip(1).find(|a| !a.starts_with('-')) {
+            if let Some(id) = exact_agent(basename(script)) {
+                return Some(id);
+            }
+            if script.contains("/cursor-agent/versions/") {
+                return Some("cursor");
+            }
+            if script.contains("/@google/gemini-cli/") {
+                return Some("gemini");
+            }
+        }
         if let Some(second) = args.get(1) {
             for a in AGENT_NAMES {
                 if second.contains(a) {
@@ -230,7 +272,12 @@ fn capture_tick(app: &AppHandle) {
             } else {
                 args
             };
-            let Some(kind) = classify(&args) else { continue };
+            let Some(mut kind) = classify(&args) else { continue };
+            // `amp` or `kilo` may be a text editor here. Keep such a pane as an
+            // ordinary command, which is offered again but never run by itself.
+            if kind != "cmd" && !crate::agents::agent_name_is_trusted(kind) {
+                kind = "cmd";
+            }
             let start_secs = proc_.start_time();
             if kind == "cmd" && now / 1000 < start_secs as i64 + CMD_MIN_AGE_SECS as i64 {
                 continue; // short-lived foreground command, not a session
@@ -255,6 +302,8 @@ fn capture_tick(app: &AppHandle) {
         }
     }
 
+    publish_live(app, &next);
+
     {
         let plan = PLAN.0.lock().unwrap_or_else(|e| e.into_inner());
         let live: HashSet<String> = panes.iter().map(|(id, _, _)| id.clone()).collect();
@@ -265,6 +314,128 @@ fn capture_tick(app: &AppHandle) {
     if !same_capture(&prev.panes, &next) {
         save_file(&ResumeFile { version: 1, updated_at: now, panes: next });
     }
+}
+
+/// What runs in the terminals right now: the last capture, without the ones
+/// carried over from an earlier run.
+static LIVE: LazyLock<Mutex<BTreeMap<String, PaneRecord>>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
+
+/// An agent running in a terminal, for the bar above it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PaneAgent {
+    agent: String,
+    cwd: String,
+    args: Vec<String>,
+    started_at: i64,
+}
+
+fn agents_in(panes: &BTreeMap<String, PaneRecord>) -> BTreeMap<String, PaneAgent> {
+    panes
+        .iter()
+        .filter(|(_, r)| r.kind != "cmd")
+        .map(|(id, r)| {
+            let agent = PaneAgent {
+                agent: r.kind.clone(),
+                cwd: r.cwd.clone(),
+                args: r.args.clone(),
+                started_at: r.proc_start_ms,
+            };
+            (id.clone(), agent)
+        })
+        .collect()
+}
+
+/// Keep this capture, and tell the window when the agents in it changed.
+fn publish_live(app: &AppHandle, next: &BTreeMap<String, PaneRecord>) {
+    use tauri::Emitter;
+    let agents = agents_in(next);
+    let changed = {
+        let mut live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+        let changed = agents_in(&live) != agents;
+        *live = next.clone();
+        changed
+    };
+    if changed {
+        let _ = app.emit("pane-agents", agents);
+    }
+}
+
+/// The agents running in terminals, by terminal id.
+#[tauri::command]
+pub(crate) fn pane_agents() -> BTreeMap<String, PaneAgent> {
+    agents_in(&LIVE.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// The chat an agent in a terminal is in, for opening it again with other
+/// options. `how`: session (this very chat), latest (the newest of the folder),
+/// pick (the agent asks which) or new (it has no chat yet).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub(crate) struct PaneChat {
+    agent: String,
+    cwd: String,
+    how: &'static str,
+    session: Option<String>,
+}
+
+/// The chat named on the agent's own command line (`--resume <id>`).
+fn session_in(args: &[String]) -> Option<String> {
+    let at = args.iter().position(|a| matches!(a.as_str(), "--resume" | "-r" | "--session" | "-s" | "resume" | "--session-id"))?;
+    args.get(at + 1).filter(|v| !v.starts_with('-') && v.len() >= 8 && !v.contains(char::is_whitespace)).cloned()
+}
+
+/// Which chat `pane` is in. Never another terminal's: with a second terminal
+/// of the same agent in the same folder, only a chat born with the process or
+/// named on its command line counts, and otherwise the agent asks.
+fn chat_of(pane: &str, all: &BTreeMap<String, PaneRecord>, sessions: &[Session]) -> Option<PaneChat> {
+    let rec = all.get(pane).filter(|r| r.kind != "cmd")?;
+    let made = |how, session| Some(PaneChat { agent: rec.kind.clone(), cwd: rec.cwd.clone(), how, session });
+    let others: Vec<&PaneRecord> =
+        all.iter().filter(|(id, r)| *id != pane && r.kind == rec.kind && r.cwd == rec.cwd).map(|(_, r)| r).collect();
+    if Source::from_tag(&rec.kind).is_none() {
+        return made(if others.is_empty() { "latest" } else { "pick" }, None);
+    }
+    let key = |s: &Session| match s.source {
+        Source::Gemini => s.file_path.clone(),
+        _ => s.id.clone(),
+    };
+    // What the others are surely in.
+    let taken: HashSet<String> = others
+        .iter()
+        .filter_map(|r| pick_session(sessions, r, &HashSet::new()).filter(|s| born_with(s, r)).map(|s| s.id.clone()))
+        .collect();
+    let picked = pick_session(sessions, rec, &taken);
+    if let Some(s) = picked.filter(|s| born_with(s, rec) || others.is_empty()) {
+        return made("session", Some(key(s)));
+    }
+    if let Some(id) = session_in(&rec.args) {
+        return made("session", Some(id));
+    }
+    made(if picked.is_some() { "pick" } else { "new" }, None)
+}
+
+fn born_with(s: &Session, r: &PaneRecord) -> bool {
+    (s.started_at - r.proc_start_ms).abs() <= START_MATCH_MS
+}
+
+/// See [`PaneChat`]. None when no agent runs in that terminal.
+#[tauri::command]
+pub(crate) async fn pane_agent_session(pane_id: String) -> Option<PaneChat> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let live = LIVE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let cwd = live.get(&pane_id)?.cwd.clone();
+        // A connection of our own: the shared one is behind a lock the window waits on.
+        let sessions = termem::index::Index::open_default()
+            .map(|mut index| {
+                let _ = index.refresh();
+                query::query(index.conn(), &cwd, Scope::Here, &[], None, 100).unwrap_or_default()
+            })
+            .unwrap_or_default();
+        chat_of(&pane_id, &live, &sessions)
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 /// Captures older than this are not carried into new captures any more: a
@@ -410,8 +581,33 @@ pub(crate) fn fallback_cmd(kind: &str, second: bool) -> Option<String> {
         ("codex", false) => "codex resume --last".to_string(),
         ("codex", true) => "codex resume".to_string(),
         ("opencode", _) => "opencode --continue".to_string(),
+        ("grok", _) => "grok --continue".to_string(),
+        ("gemini", _) => "gemini --resume latest".to_string(),
+        ("antigravity" | "copilot" | "kilo" | "kimi" | "qwen", _) => {
+            format!("{} --continue", crate::agents::agent_program(kind))
+        }
+        // Older Cursor CLI builds have `resume` but no `--continue`.
+        ("cursor", _) => format!("{} resume", crate::agents::agent_program(kind)),
+        ("amp", _) => format!("{} last", crate::agents::agent_program(kind)),
         _ => return None,
     })
+}
+
+/// A pane Even opened for a helper (`agent-N`), not one the user opened.
+fn is_helper_pane(pane_id: &str) -> bool {
+    pane_id.strip_prefix("agent-").is_some_and(|n| n.parse::<u64>().is_ok())
+}
+
+/// `fallback_cmd` for a captured pane. An agent pane Even launched (`agent-N`)
+/// comes back in the ask-first mode it was started in; a pane the user started
+/// keeps the user's own settings.
+fn fallback_for(pane_id: &str, rec: &PaneRecord, second: bool) -> Option<String> {
+    if is_helper_pane(pane_id) {
+        if let Some(cmd) = crate::agent_run::asking_resume(&rec.kind, pane_id) {
+            return Some(cmd);
+        }
+    }
+    fallback_cmd(&rec.kind, second)
 }
 
 fn quote_join(program: String, args: Vec<String>) -> String {
@@ -440,7 +636,7 @@ pub(crate) fn build_plan(
                 .map(|a| termem::resume::shell_quote(a))
                 .collect::<Vec<_>>()
                 .join(" ");
-            PlanEntry { pane_id: pane_id.clone(), cwd: rec.cwd.clone(), cmd, auto: false }
+            PlanEntry { pane_id: pane_id.clone(), cwd: rec.cwd.clone(), cmd, auto: false, agent: None }
         } else {
             let candidates = sessions_for(&rec.cwd);
             match pick_session(&candidates, rec, &taken) {
@@ -448,23 +644,37 @@ pub(crate) fn build_plan(
                     taken.insert(session.id.clone());
                     let cmd = match termem::resume::command_for(session) {
                         Some((program, args)) => quote_join(program, args),
-                        None => match fallback_cmd(&rec.kind, false) {
+                        None => match fallback_for(pane_id, rec, false) {
                             Some(c) => c,
                             None => continue,
                         },
                     };
-                    PlanEntry { pane_id: pane_id.clone(), cwd: session.cwd.clone(), cmd, auto: true }
+                    let which = Continue::Session(match session.source {
+                        Source::Gemini => session.file_path.clone(),
+                        _ => session.id.clone(),
+                    });
+                    PlanEntry {
+                        pane_id: pane_id.clone(),
+                        cwd: session.cwd.clone(),
+                        cmd,
+                        auto: true,
+                        agent: Some((rec.kind.clone(), which)),
+                    }
                 }
                 None => {
                     let key = (rec.kind.clone(), rec.cwd.clone());
                     let second = fallback_used.contains(&key);
                     fallback_used.insert(key);
-                    match fallback_cmd(&rec.kind, second) {
+                    match fallback_for(pane_id, rec, second) {
                         Some(cmd) => PlanEntry {
                             pane_id: pane_id.clone(),
                             cwd: rec.cwd.clone(),
                             cmd,
                             auto: true,
+                            agent: Some((
+                                rec.kind.clone(),
+                                if second { Continue::Pick } else { Continue::Latest },
+                            )),
                         },
                         None => continue,
                     }
@@ -479,12 +689,46 @@ pub(crate) fn build_plan(
 /// A pane's resume entry, at most once per app run. Waits for the launch-time
 /// plan build (off the main thread) rather than building anything here.
 #[tauri::command]
-pub(crate) async fn pane_resume_take(pane_id: String) -> Option<PlanEntry> {
+pub(crate) async fn pane_resume_take(app: AppHandle, pane_id: String) -> Option<PlanEntry> {
     // The wait can take seconds; keep it off the async workers.
-    tauri::async_runtime::spawn_blocking(move || take_entry(&pane_id))
+    tauri::async_runtime::spawn_blocking(move || {
+        let entry = take_entry(&pane_id)?;
+        Some(with_helper_limits(entry, |agent, which| {
+            crate::agent_run::reopen_in_pane(&app, &pane_id, agent, which)
+        }))
+    })
         .await
         .ok()
         .flatten()
+}
+
+/// A helper's pane comes back as that helper, under its saved limits. With no
+/// record of the helper left there are no limits to apply, so the command is
+/// typed but not run: the user decides. Other panes are left as planned.
+fn with_helper_limits(
+    mut entry: PlanEntry,
+    reopen: impl FnOnce(&str, &Continue) -> Option<String>,
+) -> PlanEntry {
+    if let (true, Some((agent, which))) = (is_helper_pane(&entry.pane_id), &entry.agent) {
+        match reopen(agent, which) {
+            Some(cmd) => entry.cmd = cmd,
+            None => entry.auto = false,
+        }
+    }
+    entry
+}
+
+/// Is an agent about to be brought back in this pane? Never waits for the
+/// plan: until it is ready, the capture it is built from is still on disk.
+pub(crate) fn will_reopen_agent(pane_id: &str) -> bool {
+    if !is_helper_pane(pane_id) {
+        return false;
+    }
+    let plan = PLAN.0.lock().unwrap_or_else(|e| e.into_inner());
+    if plan.ready {
+        return plan.entries.get(pane_id).is_some_and(|e| e.agent.is_some());
+    }
+    load_file(&file_path()).panes.get(pane_id).is_some_and(|r| r.kind != "cmd")
 }
 
 fn take_entry(pane_id: &str) -> Option<PlanEntry> {
@@ -509,6 +753,32 @@ mod tests {
             proc_start_ms: 1,
             captured_at,
         }
+    }
+
+    // A helper's pane never comes back as a plain, unlimited agent by itself.
+    #[test]
+    fn helper_panes_reopen_with_their_limits_or_wait_for_the_user() {
+        let entry = |pane: &str, agent| PlanEntry {
+            pane_id: pane.into(),
+            cwd: "/w".into(),
+            cmd: "claude --resume s1".into(),
+            auto: true,
+            agent,
+        };
+        let claude = || Some(("claude".to_string(), Continue::Session("s1".into())));
+
+        let e = with_helper_limits(entry("agent-4", claude()), |agent, which| {
+            assert_eq!((agent, which), ("claude", &Continue::Session("s1".into())));
+            Some("EVEN_AGENT_RUN=run-4 claude --resume s1".into())
+        });
+        assert!(e.auto && e.cmd.starts_with("EVEN_AGENT_RUN=run-4"));
+
+        let e = with_helper_limits(entry("agent-4", claude()), |_, _| None);
+        assert!(!e.auto, "no record of the helper: typed, not run");
+
+        // The user's own pane is untouched, and never looked up as a helper.
+        let e = with_helper_limits(entry("pane-x", claude()), |_, _| panic!("not a helper"));
+        assert!(e.auto && e.cmd == "claude --resume s1");
     }
 
     // A pane in a folder the user has not opened this run keeps its capture
@@ -598,6 +868,45 @@ mod tests {
         assert_eq!(got.id, "resumed");
     }
 
+    // A restart opens this terminal's own chat, or asks; it never takes the
+    // chat of the terminal next to it.
+    #[test]
+    fn a_restart_never_opens_another_terminals_chat() {
+        let t = 1_700_000_000_000;
+        let one = |id: &str, r| BTreeMap::from([(id.to_string(), r)]);
+        let how = |c: Option<PaneChat>| c.map(|c| (c.how, c.session));
+
+        // Alone: the chat it was born with, or the one it went on with.
+        let old = session("old-chat", Source::Claude, "/w", t - 86_400_000, t + 9_000);
+        assert_eq!(how(chat_of("a", &one("a", record("claude", "/w", t)), std::slice::from_ref(&old))), Some(("session", Some("old-chat".into()))));
+
+        // Two of them: the old chat could be either one's.
+        let mine = session("mine-chat", Source::Claude, "/w", t + 2_000, t + 5_000);
+        let mut two = one("a", record("claude", "/w", t));
+        two.insert("b".into(), record("claude", "/w", t + 3_600_000));
+        let all = [old.clone(), mine.clone()];
+        assert_eq!(how(chat_of("a", &two, &all)), Some(("session", Some("mine-chat".into()))));
+        let late = session("old-chat", Source::Claude, "/w", t - 86_400_000, t + 7_200_000);
+        assert_eq!(how(chat_of("b", &two, &[late.clone(), mine.clone()])), Some(("pick", None)));
+        // Its own command line says which.
+        two.get_mut("b").unwrap().args = vec!["claude".into(), "--resume".into(), "0aec7cf5-1".into()];
+        assert_eq!(how(chat_of("b", &two, &[late, mine])), Some(("session", Some("0aec7cf5-1".into()))));
+
+        // Nothing said yet; a command; an agent whose chats Even cannot read.
+        assert_eq!(how(chat_of("a", &one("a", record("claude", "/w", t)), &[])), Some(("new", None)));
+        assert_eq!(chat_of("a", &one("a", record("cmd", "/w", t)), &[]), None);
+        assert_eq!(how(chat_of("a", &one("a", record("qwen", "/w", t)), &[])), Some(("latest", None)));
+    }
+
+    #[test]
+    fn a_prompt_is_not_a_chat_id() {
+        let args = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(session_in(&args(&["codex", "resume", "0199a-bc-1"])).as_deref(), Some("0199a-bc-1"));
+        assert_eq!(session_in(&args(&["codex", "resume", "--last"])), None);
+        assert_eq!(session_in(&args(&["claude", "--resume", "fix the form"])), None);
+        assert_eq!(session_in(&args(&["claude", "fix it"])), None);
+    }
+
     #[test]
     fn ignores_wrong_cwd_wrong_source_and_taken() {
         let t = 1_700_000_000_000;
@@ -646,6 +955,65 @@ mod tests {
         assert_eq!(fallback_cmd("codex", true).unwrap(), "codex resume");
         assert_eq!(fallback_cmd("opencode", true).unwrap(), "opencode --continue");
         assert!(fallback_cmd("cmd", false).is_none());
+        for (kind, cmd) in [
+            ("antigravity", "agy --continue"),
+            ("copilot", "copilot --continue"),
+            ("kilo", "kilo --continue"),
+            ("cursor", "cursor-agent resume"),
+            ("amp", "amp last"),
+            ("kimi", "kimi --continue"),
+            ("qwen", "qwen --continue"),
+        ] {
+            assert_eq!(fallback_cmd(kind, false).unwrap(), cmd);
+        }
+    }
+
+    /// Command lines as the real CLIs show them in the process table.
+    #[test]
+    fn classify_knows_the_newer_agents_by_exact_name() {
+        let c = |a: &[&str]| classify(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(c(&["agy", "-i", "x"]), Some("antigravity"));
+        assert_eq!(c(&["node", "/opt/homebrew/bin/copilot"]), Some("copilot"));
+        assert_eq!(c(&["node", "/opt/homebrew/bin/kilo", "--continue"]), Some("kilo"));
+        assert_eq!(c(&["/h/.local/bin/cursor-agent", "--use-system-ca", "/x/index.js"]), Some("cursor"));
+        assert_eq!(
+            c(&["/x/node", "--use-system-ca", "/h/.local/share/cursor-agent/versions/2025.09.18/index.js"]),
+            Some("cursor")
+        );
+        assert_eq!(c(&["amp"]), Some("amp"));
+        assert_eq!(c(&["kimi-code "]), Some("kimi"));
+        assert_eq!(c(&["node", "/opt/homebrew/bin/qwen"]), Some("qwen"));
+        // Names that only contain one, and Grok's `agent`, are ordinary commands.
+        for other in ["example", "amplify", "kilobyte", "agent", "qwen-server"] {
+            assert_eq!(c(&[other]), Some("cmd"), "{other}");
+            assert_eq!(c(&["node", &format!("/srv/{other}/index.js")]), Some("cmd"), "{other}");
+        }
+        assert_eq!(c(&["node", "--max-old-space-size=8192", "/opt/homebrew/bin/gemini"]), Some("gemini"));
+        assert_eq!(c(&["node", "/x/node_modules/@google/gemini-cli/bundle/gemini.js"]), Some("gemini"));
+        assert_eq!(c(&["node", "/x/node_modules/.bin/ngrok", "http", "3000"]), Some("cmd"));
+        assert_eq!(c(&["node", "/w/gemini-demo/server.js"]), Some("cmd"));
+        // The first three are matched as before.
+        assert_eq!(c(&["node", "/x/codex/bin/codex.js"]), Some("codex"));
+        assert_eq!(c(&["/h/.grok/bin/grok"]), Some("grok"));
+    }
+
+    #[test]
+    fn panes_even_launched_come_back_asking_first() {
+        let _env = crate::test_env_lock(); // writes per-run config under HOME
+        let cmd = |pane: &str, kind: &str| {
+            build_plan(&file_with(vec![(pane, record(kind, "/w", 5))]), |_| vec![])[0].cmd.clone()
+        };
+        assert_eq!(cmd("agent-987654321", "antigravity"), r#"agy --settings '{"agentMode":""}' --continue"#);
+        let kilo = cmd("agent-987654321", "kilo");
+        assert!(kilo.contains("KILO_CONFIG_CONTENT=") && kilo.ends_with(" kilo --continue"), "{kilo}");
+        assert!(cmd("agent-987654321", "qwen").ends_with("qwen --approval-mode default --continue"));
+        assert_eq!(cmd("agent-987654321", "claude"), "claude --continue", "unchanged");
+        // The user's own panes keep the user's own settings.
+        assert_eq!(cmd("pane-1", "antigravity"), "agy --continue");
+        assert_eq!(cmd("pane-1", "kilo"), "kilo --continue");
+        if let Ok(home) = crate::home_var() {
+            let _ = std::fs::remove_dir_all(format!("{home}/.even/runs/agent-987654321"));
+        }
     }
 
     fn file_with(entries: Vec<(&str, PaneRecord)>) -> ResumeFile {

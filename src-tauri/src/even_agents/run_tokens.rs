@@ -50,6 +50,19 @@ fn digest_of(token: &str) -> String {
     hex::encode(Sha256::digest(token.as_bytes()))
 }
 
+/// The chat thread a run works in, by token digest (absent: the agent's
+/// original thread, or not a chat). Lets what a run sets going report back to
+/// the conversation that asked for it.
+fn threads() -> &'static Mutex<HashMap<String, String>> {
+    static T: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+    T.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// The thread of the run with this id (`run_for_token`'s second half).
+pub fn thread_of_run(digest: &str) -> Option<String> {
+    threads().lock().ok()?.get(digest).cloned()
+}
+
 /// A live run's credential. Hand `value()` to exactly one child process and keep
 /// the guard alive for as long as that run may call the bridge: dropping it
 /// revokes the token.
@@ -65,6 +78,13 @@ impl RunToken {
         &self.value
     }
 
+    /// Note which of the agent's threads this run works in.
+    pub fn set_thread(&self, thread: Option<&str>) {
+        if let (Some(t), Ok(mut map)) = (thread, threads().lock()) {
+            map.insert(self.digest.clone(), t.to_string());
+        }
+    }
+
     /// The install this token speaks for (not a secret).
     pub fn install_id(&self) -> &str {
         &self.install_id
@@ -76,6 +96,11 @@ impl Drop for RunToken {
         if let Ok(mut map) = registry().lock() {
             map.remove(&self.digest);
         }
+        if let Ok(mut map) = threads().lock() {
+            map.remove(&self.digest);
+        }
+        // "Allow for this run" ends with the run.
+        crate::vault::forget_run(&self.digest);
     }
 }
 
@@ -102,11 +127,19 @@ pub fn mint(install_id: &str) -> Result<RunToken, String> {
 /// it was never minted, or its run has ended. Callers must treat `None` as a
 /// refusal, never as "unidentified".
 pub fn install_for_token(token: &str) -> Option<String> {
+    run_for_token(token).map(|(install, _)| install)
+}
+
+/// The same, with an id for the one run the token belongs to. The id is the
+/// token's digest: it cannot be turned back into a credential.
+pub fn run_for_token(token: &str) -> Option<(String, String)> {
     let token = token.trim();
     if token.is_empty() {
         return None;
     }
-    registry().lock().ok()?.get(&digest_of(token)).cloned()
+    let digest = digest_of(token);
+    let install = registry().lock().ok()?.get(&digest).cloned()?;
+    Some((install, digest))
 }
 
 /// How many tokens are live. Diagnostics and tests only.
@@ -128,6 +161,18 @@ mod tests {
         // called: dropping the guard IS the revocation.
         drop(t);
         assert_eq!(install_for_token(&token), None);
+    }
+
+    #[test]
+    fn a_run_knows_its_thread_until_it_ends() {
+        let t = mint("ea").unwrap();
+        let (_, run) = run_for_token(t.value()).unwrap();
+        t.set_thread(None);
+        assert_eq!(thread_of_run(&run), None, "the original thread has no name");
+        t.set_thread(Some("t1"));
+        assert_eq!(thread_of_run(&run).as_deref(), Some("t1"));
+        drop(t);
+        assert_eq!(thread_of_run(&run), None);
     }
 
     #[test]

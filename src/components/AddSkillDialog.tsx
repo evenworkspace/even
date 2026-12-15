@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Finder } from "@/components/Finder";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import type { AgentInfo } from "@/lib/agents";
 import { AgentChecks } from "@/components/AddMcpDialog";
+import { plainError } from "@/lib/plainError";
 
 const inputCls =
-  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary";
+  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none";
 
 export function AddSkillDialog({
   agents,
@@ -33,6 +34,7 @@ export function AddSkillDialog({
   const [busy, setBusy] = useState(false);
 
   useOverlay(true);
+  useEscape(onClose);
 
   const canSubmit = mode === "create" ? !!name.trim() : !!dir.trim();
 
@@ -47,7 +49,7 @@ export function AddSkillDialog({
       onClose();
       if (doc) onOpenDoc(doc);
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setBusy(false);
     }
   };

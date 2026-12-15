@@ -5,8 +5,9 @@ import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { IntegrationLogo } from "@/integrations/logos";
 import { cn } from "@/lib/utils";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { runInNewTerminal } from "@/lib/terminal";
+import { EngineSetup } from "@/components/EngineSetup";
 import { useIntegrations } from "@/lib/integrations";
 import {
   useComputers,
@@ -24,6 +25,7 @@ import {
   type ComputersStatus,
   type ImageProgress,
 } from "@/integrations/computers/useComputers";
+import { plainError } from "@/lib/plainError";
 
 const ACT = "rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40";
 
@@ -32,6 +34,7 @@ function dot(c: Computer): string {
   if (c.phase === "preparing") return "bg-primary animate-pulse";
   if (!c.running) return "bg-muted-foreground/40";
   if (c.phase === "ready") return "bg-success";
+  if (c.phase === "paused") return "bg-warning";
   if (c.step === "failed") return "bg-destructive";
   return "bg-warning animate-pulse";
 }
@@ -41,6 +44,7 @@ function phaseText(c: Computer): string {
   if (c.phase === "failed") return "Failed to create";
   if (!c.running) return "Stopped";
   if (c.phase === "booting") return "Booting";
+  if (c.phase === "paused") return "Paused";
   if (c.phase === "provisioning") return stepLabel(c.step);
   return "Running";
 }
@@ -80,7 +84,7 @@ export function ComputersSection() {
     try {
       await fn();
     } catch (e) {
-      setError(String(e));
+      setError(plainError(e));
     } finally {
       setBusy(null);
       refresh();
@@ -91,11 +95,11 @@ export function ComputersSection() {
     try {
       runInNewTerminal(await computersShellCommand(c.id));
     } catch (e) {
-      setError(String(e));
+      setError(plainError(e));
     }
   };
 
-  const logo = <IntegrationLogo id="computers" size={14} className="shrink-0" />;
+  const logo = <IntegrationLogo id="computers" size={15} className="shrink-0" />;
   const missing = status && !status.qemu_installed;
   const dl = Object.values(progress).find((p) => p.stage !== "done" && p.stage !== "error");
 
@@ -106,7 +110,7 @@ export function ComputersSection() {
       label="Computers"
       aliases={["Even Computer", "Computer"]}
       count={computers.length || undefined}
-      defaultOpen
+      defaultOpen={false}
       action={
         !missing && (
           <button title="New computer" className={ACT} onClick={() => setNewOpen(true)}>
@@ -116,13 +120,11 @@ export function ComputersSection() {
       }
     >
       {missing && (
-        <div className="space-y-1.5 px-1 py-1 text-[11px] text-muted-foreground">
-          <p>Even Computer runs on QEMU, which is not installed yet.</p>
-          <Button size="sm" className="h-6 text-[11px]" onClick={() => runInNewTerminal(status.install_hint)}>
-            Install QEMU
-          </Button>
-          <p className="font-mono text-[10px] opacity-70">{status.install_hint}</p>
-        </div>
+        <EngineSetup
+          about="A whole separate computer inside Even: Linux, Windows or a phone. It needs a free program called QEMU."
+          ask="Please install QEMU on this computer so I can use Computers in Even, and tell me if you need anything from me."
+          command={status.install_hint}
+        />
       )}
       {!missing && computers.length === 0 && !dl && (
         <button
@@ -235,6 +237,7 @@ function NewComputerDialog({
   onCreated: (c: Computer) => void;
 }) {
   useOverlay(true);
+  useEscape(() => void (!creating && onClose()));
   const [templates, setTemplates] = useState<ComputerTemplate[]>([]);
   const [tpl, setTpl] = useState("kali");
   const [name, setName] = useState("");
@@ -275,7 +278,7 @@ function NewComputerDialog({
       onCreated(c);
       onClose();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setCreating(false);
     }
   };
@@ -406,7 +409,7 @@ function NewComputerDialog({
                     its browser. A Windows 11 ISO you download to your Downloads folder is picked up automatically.
                   </div>
                   {win?.stage === "error" && <div className="mb-1.5 text-destructive">{win.error}</div>}
-                  <Button size="sm" className="h-6 text-[11px]" onClick={() => computersGetWindows().catch((e) => setErr(String(e)))}>
+                  <Button size="sm" className="h-6 text-[11px]" onClick={() => computersGetWindows().catch((e) => setErr(plainError(e)))}>
                     Get Windows
                   </Button>
                 </>

@@ -10,7 +10,7 @@ import {
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { AgentChecks } from "@/components/AddMcpDialog";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import type { AgentInfo } from "@/lib/agents";
 import { dockerLaunchTemplate } from "@/integrations/docker/useDocker";
 import {
@@ -28,6 +28,7 @@ import {
   type PackInstallReport,
   type PackListItem,
 } from "@/lib/market";
+import { plainError } from "@/lib/plainError";
 
 // Role-pack icons by the name each pack.json declares; anything unknown gets
 // the generic package mark.
@@ -53,6 +54,7 @@ export function SkillsMarketplace({
   onInstalled: () => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const present = agents.filter((a) => a.present);
   const [tab, setTab] = useState<"packs" | "skills">("packs");
   const [list, setList] = useState<MarketSkill[] | null>(null);
@@ -80,10 +82,10 @@ export function SkillsMarketplace({
   const [stackNote, setStackNote] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    marketList().then(setList).catch((e) => setErr(String(e)));
+    marketList().then(setList).catch((e) => setErr(plainError(e)));
   }, []);
 
-  const reloadPacks = () => packList().then(setPacks).catch((e) => setErr(String(e)));
+  const reloadPacks = () => packList().then(setPacks).catch((e) => setErr(plainError(e)));
   useEffect(() => {
     void reloadPacks();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,7 +99,7 @@ export function SkillsMarketplace({
     try {
       setPack(await packGet(id));
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setPackOpening(null);
     }
@@ -117,7 +119,7 @@ export function SkillsMarketplace({
       await reloadPacks();
       onInstalled();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setPackBusy(false);
     }
@@ -134,7 +136,7 @@ export function SkillsMarketplace({
       await reloadPacks();
       onInstalled();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setPackBusy(false);
     }
@@ -147,7 +149,7 @@ export function SkillsMarketplace({
       await dockerLaunchTemplate(id);
       setStackNote((n) => ({ ...n, [id]: "running" }));
     } catch (e) {
-      setStackNote((n) => ({ ...n, [id]: String(e) }));
+      setStackNote((n) => ({ ...n, [id]: plainError(e) }));
     } finally {
       setStackBusy(null);
     }
@@ -177,7 +179,7 @@ export function SkillsMarketplace({
     try {
       setReview(await marketInspect(s.slug));
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setInspecting(null);
     }
@@ -191,7 +193,7 @@ export function SkillsMarketplace({
       setReported(true);
       setReportOpen(false);
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     }
   };
 
@@ -208,7 +210,7 @@ export function SkillsMarketplace({
       onInstalled();
       onClose();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setInstalling(false);
     }
   };
@@ -339,7 +341,7 @@ export function SkillsMarketplace({
                     onChange={(e) => setReportReason(e.target.value)}
                     placeholder="What's wrong with it? (optional)"
                     rows={2}
-                    className="resize-none rounded border border-border bg-background px-2 py-1 text-[12px] text-foreground outline-none focus:border-destructive"
+                    className="resize-none rounded border border-border bg-background px-2 py-1 text-[12px] text-foreground outline-none"
                   />
                   <div className="flex justify-end">
                     <Button variant="outline" size="sm" onClick={submitReport}>
@@ -352,7 +354,7 @@ export function SkillsMarketplace({
             </div>
             <div className="flex items-center gap-2 border-t border-border px-3 py-2.5">
               {reported ? (
-                <span className="mr-auto text-[11px] text-muted-foreground">Reported — thanks.</span>
+                <span className="mr-auto text-[11px] text-muted-foreground">Reported. Thank you.</span>
               ) : (
                 <button
                   onClick={() => setReportOpen((v) => !v)}
@@ -608,7 +610,7 @@ export function SkillsMarketplace({
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search skills, tags, authors…"
                 spellCheck={false}
-                className="h-8 flex-1 rounded border border-border bg-background px-2.5 text-sm text-foreground outline-none focus:border-primary"
+                className="h-8 flex-1 rounded border border-border bg-background px-2.5 text-sm text-foreground outline-none"
               />
               <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
                 <input

@@ -111,7 +111,7 @@ fn store_key() -> Result<Zeroizing<Vec<u8>>, String> {
     if let Some(k) = g.as_ref() {
         return Ok(k.clone());
     }
-    let no_chain = std::env::var_os("EVEN_MEMORY_NO_KEYCHAIN").is_some();
+    let no_chain = crate::dev_switch::get("EVEN_MEMORY_NO_KEYCHAIN").is_some();
     if no_chain {
         if let Ok(s) = std::fs::read(key_file()) {
             if s.len() == 32 {
@@ -262,20 +262,6 @@ pub fn parse_origin(s: &str) -> Option<Origin> {
     })
 }
 
-/// Suffixes shared by unrelated owners: a relying party id may never be one
-/// of these (a site at a.github.io must not claim "github.io"). Browsers use
-/// the full Public Suffix List; this covers the common multi-tenant hosts and
-/// second-level country domains.
-const SHARED_SUFFIXES: &[&str] = &[
-    "github.io", "gitlab.io", "vercel.app", "netlify.app", "pages.dev", "workers.dev", "herokuapp.com",
-    "appspot.com", "web.app", "firebaseapp.com", "blogspot.com", "azurewebsites.net", "cloudfront.net",
-    "amazonaws.com", "onrender.com", "fly.dev", "railway.app", "glitch.me", "replit.app", "ngrok.io",
-    "ngrok-free.app", "trycloudflare.com", "surge.sh", "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk",
-    "co.ke", "or.ke", "ac.ke", "go.ke", "ne.ke", "co.za", "org.za", "com.au", "net.au", "org.au",
-    "co.nz", "co.jp", "ne.jp", "or.jp", "co.in", "net.in", "org.in", "com.br", "com.cn", "com.mx",
-    "com.ng", "com.tr", "co.il", "co.kr", "com.sg", "com.hk", "com.tw", "co.ug", "co.tz", "com.gh",
-];
-
 fn is_ip(host: &str) -> bool {
     host.starts_with('[') || host.parse::<std::net::Ipv4Addr>().is_ok()
 }
@@ -301,7 +287,9 @@ pub fn effective_rp_id(origin: &Origin, requested: Option<&str>) -> Result<Strin
         return Ok(rp);
     }
     let matches = *host == rp || host.ends_with(&format!(".{rp}"));
-    let registrable = rp == "localhost" || (rp.contains('.') && !SHARED_SUFFIXES.contains(&rp.as_str()));
+    // Never a suffix unrelated owners share (a site at a.github.io must not
+    // claim "github.io"), by the Public Suffix List.
+    let registrable = rp == "localhost" || (rp.contains('.') && !crate::sites::is_public_suffix(&rp));
     if !matches || !registrable {
         return Err(wa("SecurityError", format!("{rp} is not a valid relying party for {host}")));
     }
@@ -648,7 +636,7 @@ mod native {
     /// Dev-only: EVEN_PASSKEY_TEST_APPROVE=1 approves without Touch ID and
     /// picks the first account, so the ceremony can be tested end to end.
     fn auto_approve() -> bool {
-        cfg!(debug_assertions) && std::env::var("EVEN_PASSKEY_TEST_APPROVE").as_deref() == Ok("1")
+        crate::dev_switch::on("EVEN_PASSKEY_TEST_APPROVE")
     }
 
     impl User for MacUser {

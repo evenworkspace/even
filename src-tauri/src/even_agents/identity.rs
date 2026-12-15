@@ -208,7 +208,7 @@ pub fn even_agent_roster_import(path: String, now_unix: i64) -> Result<usize, St
 }
 
 /// The stored roster's users (emails + roles; key ids are public identifiers, no secrets).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_roster_list() -> Result<Vec<RosterUser>, String> {
     let p = roster_path()?;
     match std::fs::read(&p) {

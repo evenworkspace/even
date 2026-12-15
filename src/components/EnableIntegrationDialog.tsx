@@ -1,24 +1,17 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { GithubConnect } from "@/components/GithubConnect";
 import { AgentChecks } from "@/components/AddMcpDialog";
 import { IntegrationLogo } from "@/integrations/logos";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import type { AgentInfo } from "@/lib/agents";
-import { githubAccounts, githubSwitch, type CliSpec, type GhAccount, type Integration } from "@/lib/integrations";
-import { IS_MAC, IS_WINDOWS } from "@/lib/shortcuts";
+import { githubAccounts, githubSwitch, installCmdForOs, type GhAccount, type Integration } from "@/lib/integrations";
+import { plainError } from "@/lib/plainError";
 
 const inputCls =
-  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary";
-
-// The catalog ships a per-OS install command (macOS Homebrew, Windows winget,
-// Linux apt/curl). Pick the one for this OS, falling back to the macOS/default
-// `installCmd` when a platform-specific command is empty.
-function installCmdForOs(cli: CliSpec): string {
-  if (IS_MAC) return cli.installCmd ?? "";
-  if (IS_WINDOWS) return cli.installCmdWindows || cli.installCmd || "";
-  return cli.installCmdLinux || cli.installCmd || "";
-}
+  "h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none";
 
 function CodeCopy({ cmd }: { cmd: string }) {
   const [copied, setCopied] = useState(false);
@@ -57,6 +50,7 @@ export function EnableIntegrationDialog({
   onDisable: () => Promise<void>;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const present = agents.filter((a) => a.present);
   const isCli = integration.auth.kind === "cli";
   const cli = integration.auth.cli;
@@ -91,7 +85,7 @@ export function EnableIntegrationDialog({
         const active = r.accounts.find((a) => a.active) ?? r.accounts[0];
         if (active) setAcct(active.login);
       })
-      .catch((e) => setErr(String(e)));
+      .catch((e) => setErr(plainError(e)));
   };
   useEffect(() => {
     if (isCliGithub) loadGh();
@@ -119,12 +113,14 @@ export function EnableIntegrationDialog({
       }
       onClose();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setBusy(false);
     }
   };
 
-  return (
+  // On the page itself: it opens from inside the top bar and the side bar,
+  // which would otherwise cover or clip it.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
       onMouseDown={onClose}
@@ -154,35 +150,22 @@ export function EnableIntegrationDialog({
             <>
               {gh === null && <p className="text-[12px] text-muted-foreground">Checking {cli.bin}…</p>}
 
-              {gh && !gh.installed && (
-                <div className="flex flex-col gap-2 rounded-lg border border-border bg-background/50 p-2.5">
-                  <p className="text-[12px] text-foreground">{cli.bin} is not installed.</p>
-                  {cliInstallCmd && <CodeCopy cmd={cliInstallCmd} />}
-                  {cli.loginCmd && (
-                    <>
-                      <p className="text-[11px] text-muted-foreground">Then log in:</p>
-                      <CodeCopy cmd={cli.loginCmd} />
-                    </>
-                  )}
-                  <p className="text-[10px] text-muted-foreground/80">
-                    {cli.installHint || "Run these in any Even terminal."}
+              {gh && gh.accounts.length === 0 && (
+                <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-background/50 p-2.5">
+                  <p className="text-[12px] leading-relaxed text-foreground">
+                    Sign in to GitHub in your browser. Even and the agents you pick can then use that account.
                   </p>
-                  <button onClick={loadGh} className="self-start text-[11px] text-primary hover:underline">
-                    Re-check
-                  </button>
-                </div>
-              )}
-
-              {gh && gh.installed && gh.accounts.length === 0 && (
-                <div className="flex flex-col gap-2 rounded-lg border border-border bg-background/50 p-2.5">
-                  <p className="text-[12px] text-foreground">Not logged in to {cli.bin}.</p>
-                  <CodeCopy cmd={cli.loginCmd || `${cli.bin} auth login`} />
-                  <p className="text-[10px] text-muted-foreground/80">
-                    {cli.loginHint || "Run it in any Even terminal — the page opens in Even's browser."}
-                  </p>
-                  <button onClick={loadGh} className="self-start text-[11px] text-primary hover:underline">
-                    Re-check
-                  </button>
+                  <GithubConnect onDone={loadGh} />
+                  <details className="text-[11px] text-muted-foreground">
+                    <summary className="cursor-pointer hover:text-foreground">Use the terminal instead</summary>
+                    <div className="mt-2 flex flex-col gap-2">
+                      {!gh.installed && cliInstallCmd && <CodeCopy cmd={cliInstallCmd} />}
+                      <CodeCopy cmd={cli.loginCmd || `${cli.bin} auth login`} />
+                      <button onClick={loadGh} className="self-start text-primary hover:underline">
+                        Check again
+                      </button>
+                    </div>
+                  </details>
                 </div>
               )}
 
@@ -287,7 +270,7 @@ export function EnableIntegrationDialog({
                   await onDisable();
                   onClose();
                 } catch (e) {
-                  setErr(String(e));
+                  setErr(plainError(e));
                   setBusy(false);
                 }
               }}
@@ -303,6 +286,7 @@ export function EnableIntegrationDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 
 export function AddAppDialog({
   onClose,
@@ -15,6 +15,7 @@ export function AddAppDialog({
 
   // Show over every native webview.
   useOverlay(true);
+  useEscape(onClose);
 
   const submit = () => {
     if (!url.trim()) return;
@@ -50,7 +51,7 @@ export function AddAppDialog({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. fsa"
-              className="h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary"
+              className="h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none"
             />
           </label>
           <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
@@ -63,7 +64,7 @@ export function AddAppDialog({
               }}
               placeholder="https://..."
               spellCheck={false}
-              className="h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary"
+              className="h-8 rounded border border-border bg-background px-2 text-sm text-foreground outline-none"
             />
           </label>
           <p className="text-[11px] leading-relaxed text-muted-foreground">

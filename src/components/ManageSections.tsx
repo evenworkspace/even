@@ -8,43 +8,17 @@ import { PublishSkillDialog } from "@/components/PublishSkillDialog";
 import { cn } from "@/lib/utils";
 import {
   isActive,
-  type AgentInfo,
+  refreshAgentItems,
   type McpEntry,
   type SkillEntry,
   type useAgentItems,
 } from "@/lib/agents";
+import { AgentReach } from "@/components/AgentToggles";
+import { Input } from "@/components/ui/input";
+import { agentsFor, applyToggles, itemLabel, type Toggle } from "@/lib/agentToggles";
+import { plainError } from "@/lib/plainError";
 
 type Manage = ReturnType<typeof useAgentItems>;
-
-const AGENT_SHORT: Record<string, string> = { claude: "C", codex: "Cx", opencode: "Oc" };
-const shortOf = (id: string) => AGENT_SHORT[id] ?? id.slice(0, 2);
-
-function Chip({
-  label,
-  on,
-  title,
-  onClick,
-}: {
-  label: string;
-  on: boolean;
-  title: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      title={title}
-      onClick={onClick}
-      className={cn(
-        "rounded border px-1 text-[9px] font-medium leading-[14px] transition",
-        on
-          ? "border-primary/60 bg-primary/15 text-primary"
-          : "border-border text-muted-foreground hover:text-foreground"
-      )}
-    >
-      {label}
-    </button>
-  );
-}
 
 // Active/inactive indicator: filled green when wired into ≥1 agent.
 function ActiveDot({ active }: { active: boolean }) {
@@ -57,8 +31,6 @@ function ActiveDot({ active }: { active: boolean }) {
   );
 }
 
-// Sits beside the name (not in the agent-chip cluster) so the C / Cx chips stay
-// vertically aligned across built-in and removable rows.
 // The hover title for an MCP row: what it actually connects to. For a hosted
 // server that includes the env vars Codex/opencode read its secret headers from,
 // since those have to exist in the shell those agents launch in.
@@ -70,8 +42,8 @@ function mcpTitle(m: McpEntry): string {
 
 function BuiltInBadge() {
   return (
-    <span className="shrink-0 rounded bg-muted px-1 text-[8px] font-medium uppercase tracking-wide leading-[14px] text-muted-foreground/80">
-      built-in
+    <span title="Comes with Even" className="shrink-0 rounded bg-muted px-1 text-[10px] leading-[15px] text-muted-foreground">
+      built in
     </span>
   );
 }
@@ -88,7 +60,11 @@ export function ManageSections({
   onAddSkill: () => void;
 }) {
   const { mcps, skills, agents } = manage;
-  const present = agents.filter((a) => a.present);
+  const forMcps = agentsFor(agents, "mcp");
+  const forSkills = agentsFor(agents, "skills");
+  const [find, setFind] = useState("");
+  const q = find.trim().toLowerCase();
+  const shownSkills = q ? skills.filter((s) => `${itemLabel(s.name)} ${s.name} ${s.description}`.toLowerCase().includes(q)) : skills;
   const [err, setErr] = useState("");
   const [confirm, setConfirm] = useState<
     | { title: string; message: string; run: () => void }
@@ -97,98 +73,20 @@ export function ManageSections({
   const [market, setMarket] = useState(false);
   const [publishing, setPublishing] = useState<SkillEntry | null>(null);
 
-  const guard = (p: Promise<unknown>) => p.catch((e) => setErr(String(e)));
+  const guard = (p: Promise<unknown>) => p.catch((e) => setErr(plainError(e)));
 
-  const chipsFor = (
-    item: McpEntry | SkillEntry,
-    connect: (agent: string) => Promise<unknown>,
-    disconnect: (agent: string) => Promise<unknown>
-  ) => (
-    <div className="flex shrink-0 items-center gap-0.5">
-      {present.map((a: AgentInfo) => {
-        const on = !!item.connected[a.id];
-        return (
-          <Chip
-            key={a.id}
-            label={shortOf(a.id)}
-            on={on}
-            title={`${on ? "Disconnect from" : "Connect to"} ${a.label}`}
-            onClick={() => {
-              setErr("");
-              guard(on ? disconnect(a.id) : connect(a.id));
-            }}
-          />
-        );
-      })}
-    </div>
-  );
+  const toggle = async (list: Toggle[]) => {
+    setErr("");
+    const failed = await applyToggles(list, manage.toggle);
+    await refreshAgentItems();
+    if (failed) setErr(failed);
+  };
 
   return (
     <>
       <CollapsibleSection
-        icon={Icons.mcp}
-        label="MCPs"
-        count={mcps.length}
-        action={
-          <Button variant="ghost" size="icon-sm" className="h-5 w-5" title="Add MCP" onClick={onAddMcp}>
-            <Icon icon={Icons.fontPlus} size={13} />
-          </Button>
-        }
-      >
-        {mcps.length === 0 && (
-          <button
-            onClick={onAddMcp}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <Icon icon={Icons.mcp} size={13} /> Add an MCP server
-          </button>
-        )}
-        {mcps.map((m) => (
-          <div
-            key={m.name}
-            className="group/mcp flex items-center gap-2 px-2.5 py-1 text-sm text-foreground/80 hover:bg-accent/40"
-          >
-            <ActiveDot active={isActive(m.connected)} />
-            <div className="flex min-w-0 flex-1 items-center gap-1.5">
-              <span className="min-w-0 truncate" title={mcpTitle(m)}>
-                {m.name}
-              </span>
-              {m.transport === "http" && (
-                <span
-                  title="Hosted server, reached over HTTP"
-                  className="shrink-0 rounded border border-border px-1 text-[9px] uppercase leading-[14px] text-muted-foreground"
-                >
-                  http
-                </span>
-              )}
-              {m.builtin && <BuiltInBadge />}
-            </div>
-            {chipsFor(m, (a) => manage.mcpConnect(m.name, a), (a) => manage.mcpDisconnect(m.name, a))}
-            {!m.builtin ? (
-              <button
-                title="Remove MCP"
-                onClick={() =>
-                  setConfirm({
-                    title: "Remove MCP",
-                    message: `Remove "${m.name}"? This disconnects it from all agents and forgets its definition.`,
-                    run: () => guard(manage.mcpRemove(m.name)),
-                  })
-                }
-                className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover/mcp:opacity-100"
-              >
-                <Icon icon={Icons.close} size={12} />
-              </button>
-            ) : (
-              // Keep the C / Cx chips aligned with removable rows (whose remove
-              // button reserves this slot).
-              <span className="w-4 shrink-0" aria-hidden />
-            )}
-          </div>
-        ))}
-      </CollapsibleSection>
-
-      <CollapsibleSection
         icon={Icons.skill}
+        tint="skills"
         label="Skills"
         count={skills.length}
         defaultOpen={false}
@@ -225,29 +123,34 @@ export function ManageSections({
             </button>
           </div>
         )}
-        {skills.map((s) => (
+        {skills.length > 8 && (
+          <div className="px-2.5 pb-1.5 pt-1">
+            <Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search skills" aria-label="Search skills" className="h-7 text-[12px]" />
+          </div>
+        )}
+        {q && !shownSkills.length && <p className="px-3 py-2 text-[12px] text-muted-foreground">No skill matches that.</p>}
+        {shownSkills.map((s) => (
           <div
             key={s.name}
-            className="group/skill flex items-center gap-2 px-2.5 py-1 text-sm text-foreground/80 hover:bg-accent/40"
+            className="group/skill flex rounded-md items-center gap-2 px-2.5 py-1 text-[13px] text-foreground/80 hover:bg-accent/40"
           >
             <ActiveDot active={isActive(s.connected)} />
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <button
                 onClick={() => onOpenSkillDoc(s)}
-                title={s.description || s.source_dir}
+                title={`${s.name}\n${s.description || s.source_dir}`}
                 className="min-w-0 truncate text-left hover:text-foreground"
               >
-                {s.name}
+                {itemLabel(s.name)}
               </button>
               {s.builtin && <BuiltInBadge />}
             </div>
-            {chipsFor(s, (a) => manage.skillConnect(s.name, a), (a) => manage.skillDisconnect(s.name, a))}
             {!s.builtin && (
               <>
                 <button
                   title="Publish or manage on the marketplace"
                   onClick={() => setPublishing(s)}
-                  className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover/skill:opacity-100"
+                  className="sr-only shrink-0 rounded text-muted-foreground focus-visible:not-sr-only hover:bg-accent hover:text-foreground group-hover/skill:not-sr-only group-hover/skill:p-0.5"
                 >
                   <Icon icon={Icons.external} size={12} />
                 </button>
@@ -258,18 +161,77 @@ export function ManageSections({
                       title: "Remove skill",
                       message:
                         s.source === "external"
-                          ? `Remove "${s.name}"? This unlinks it from all agents. If its files live inside an agent's skills folder, they will be deleted.`
-                          : `Remove "${s.name}"? This unlinks it from all agents and deletes its folder in ~/.even/skills.`,
+                          ? `Remove "${itemLabel(s.name)}"? This unlinks it from all agents. If its files live inside an agent's skills folder, they will be deleted.`
+                          : `Remove "${itemLabel(s.name)}"? This unlinks it from all agents and deletes its folder in ~/.even/skills.`,
                       run: () => guard(manage.skillRemove(s.name)),
                     })
                   }
-                  className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover/skill:opacity-100"
+                  className="sr-only shrink-0 rounded text-muted-foreground focus-visible:not-sr-only hover:bg-accent hover:text-foreground group-hover/skill:not-sr-only group-hover/skill:p-0.5"
                 >
                   <Icon icon={Icons.close} size={12} />
                 </button>
               </>
             )}
-            {s.builtin && <span className="w-4 shrink-0" aria-hidden />}
+            <AgentReach name={s.name} kind="skill" agents={forSkills} connected={s.connected} onToggle={toggle} />
+          </div>
+        ))}
+      </CollapsibleSection>
+
+      <CollapsibleSection
+        icon={Icons.mcp}
+        tint="mcps"
+        label="MCPs"
+        count={mcps.length}
+        action={
+          <Button variant="ghost" size="icon-sm" className="h-5 w-5" title="Add MCP" onClick={onAddMcp}>
+            <Icon icon={Icons.fontPlus} size={13} />
+          </Button>
+        }
+      >
+        {mcps.length === 0 && (
+          <button
+            onClick={onAddMcp}
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <Icon icon={Icons.mcp} size={13} /> Add an MCP server
+          </button>
+        )}
+        {mcps.map((m) => (
+          <div
+            key={m.name}
+            className="group/mcp flex rounded-md items-center gap-2 px-2.5 py-1 text-[13px] text-foreground/80 hover:bg-accent/40"
+          >
+            <ActiveDot active={isActive(m.connected)} />
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <span className="min-w-0 truncate" title={mcpTitle(m)}>
+                {m.name}
+              </span>
+              {m.transport === "http" && (
+                <span
+                  title="Hosted server, reached over HTTP"
+                  className="shrink-0 rounded border border-border px-1 text-[9px] uppercase leading-[14px] text-muted-foreground"
+                >
+                  http
+                </span>
+              )}
+              {m.builtin && <BuiltInBadge />}
+            </div>
+            {!m.builtin && (
+              <button
+                title="Remove MCP"
+                onClick={() =>
+                  setConfirm({
+                    title: "Remove MCP",
+                    message: `Remove "${m.name}"? This disconnects it from all agents and forgets its definition.`,
+                    run: () => guard(manage.mcpRemove(m.name)),
+                  })
+                }
+                className="sr-only shrink-0 rounded text-muted-foreground focus-visible:not-sr-only hover:bg-accent hover:text-foreground group-hover/mcp:not-sr-only group-hover/mcp:p-0.5"
+              >
+                <Icon icon={Icons.close} size={12} />
+              </button>
+            )}
+            <AgentReach name={m.name} kind="mcp" agents={forMcps} connected={m.connected} onToggle={toggle} />
           </div>
         ))}
       </CollapsibleSection>

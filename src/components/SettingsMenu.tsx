@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { Cloud, FolderSync, Send, Smartphone } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Icons } from "@/components/icons";
-import { useOverlay } from "@/lib/overlay";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { SwitchDot } from "@/components/BarMenu";
+import { ModePicker } from "@/components/AppearanceControls";
+import { SettingsWindow, type SettingGroup } from "@/components/SettingsWindow";
+import { outdated, updatesPhrase, useAgentUpdates, watchAgentUpdates } from "@/lib/agentUpdates";
+import type { ThemeMode } from "@/lib/theme";
 import { openInEvenBrowser } from "@/lib/openInBrowser";
 import { telemetryStatus, telemetrySetConsent } from "@/lib/telemetry";
 import { setSentryEnabled } from "@/lib/sentry";
@@ -14,7 +17,16 @@ import { PagerDialog } from "@/components/PagerDialog";
 import { TelegramDialog } from "@/components/TelegramDialog";
 import { AuditDialog } from "@/components/AuditDialog";
 import { PasskeysDialog } from "@/components/PasskeysDialog";
+import { CodingAgentsDialog, OPEN_CODING_AGENTS } from "@/components/CodingAgentsDialog";
+import { VaultDialog } from "@/components/VaultDialog";
 import { ScoreboardDialog } from "@/components/ScoreboardDialog";
+import { AgentUsageDialog } from "@/components/AgentUsageDialog";
+import { EnableIntegrationDialog } from "@/components/EnableIntegrationDialog";
+import { useIntegrations, type Integration } from "@/lib/integrations";
+import type { AgentInfo } from "@/lib/agents";
+import { detectAgents } from "@/lib/agentPackages";
+import { setMode } from "@/lib/ea";
+import { emitShortcut, onShortcut, useShortcuts, withCombo } from "@/lib/shortcuts";
 import { onThemePickerRequest } from "@/lib/themePickerBus";
 import {
   pagerRowLabel,
@@ -49,9 +61,12 @@ function syncRowLabel(status: SyncStatus): string {
   }
 }
 
-// Top-bar settings dropdown. Currently the home for the anonymous-telemetry
-// opt-out (disclosed at download, on by default). Room to grow.
-export function SettingsMenu() {
+// The gear in the top bar: the Settings window and every dialog it opens.
+const OPEN_SETTINGS = "even:open-settings";
+/** Open the Settings window at one of its categories. */
+export const openSettingsAt = (group: string) => window.dispatchEvent(new CustomEvent(OPEN_SETTINGS, { detail: group }));
+
+export function SettingsMenu({ mode, onMode, textSize }: { mode: ThemeMode; onMode: (m: ThemeMode) => void; textSize: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
@@ -61,18 +76,80 @@ export function SettingsMenu() {
   const [telegramOpen, setTelegramOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const [passkeysOpen, setPasskeysOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [agentsOpen, setAgentsOpen] = useState(false);
   const [scoreboardOpen, setScoreboardOpen] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
   const [pager, setPager] = useState<PagerStatus | null>(null);
   const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [available, setAvailable] = useState(false);
   const [sync, setSync] = useState<SyncStatus>(syncStatus());
-  const menuRef = useRef<HTMLDivElement>(null);
-  useOverlay(open, menuRef);
+  const agents = useAgentUpdates();
+  useEffect(watchAgentUpdates, []);
+  const updates = outdated(agents.list).length;
 
   // The top-bar quick-access palette icon (and anywhere else) opens the Themes
   // gallery through this bus; SettingsMenu owns the single ThemePicker instance.
   useEffect(() => onThemePickerRequest(() => setThemesOpen(true)), []);
+  const [openTo, setOpenTo] = useState<string>();
+  useEffect(() => {
+    const show = (e: Event) => {
+      setOpenTo((e as CustomEvent<string>).detail);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_SETTINGS, show);
+    return () => window.removeEventListener(OPEN_SETTINGS, show);
+  }, []);
+  useEffect(() => {
+    if (!open) setOpenTo(undefined);
+  }, [open]);
+  const integrations = useIntegrations();
+  const [managing, setManaging] = useState<Integration | null>(null);
+  const [found, setFound] = useState<AgentInfo[]>([]);
+  const manage = (i: Integration) =>
+    void detectAgents()
+      .catch(() => [])
+      .then((a) => {
+        setFound(a);
+        setManaging(i);
+      });
+  // Likewise the top bar's Coding agents icon.
+  useEffect(() => {
+    const show = () => setAgentsOpen(true);
+    window.addEventListener(OPEN_CODING_AGENTS, show);
+    return () => window.removeEventListener(OPEN_CODING_AGENTS, show);
+  }, []);
+
+  // And the commands that open any of these (shortcuts, the menu, the palette).
+  const shown = useRef<(id: string) => void>(() => {});
+  shown.current = (id) => {
+    const remote = !pager?.disabled_by_policy;
+    switch (id) {
+      case "show-settings":
+        return setOpen((v) => !v);
+      case "show-themes": return setThemesOpen(true);
+      case "show-coding-agents": return setAgentsOpen(true);
+      case "show-vault": return setVaultOpen(true);
+      case "show-passkeys": return setPasskeysOpen(true);
+      case "show-audit": return setAuditOpen(true);
+      case "show-scoreboard": return setScoreboardOpen(true);
+      case "show-usage": return setUsageOpen(true);
+      case "show-feedback": return setFeedbackOpen(true);
+      case "show-phone": return void (remote && setPagerOpen(true));
+      case "show-telegram": return void (remote && setTelegramOpen(true));
+      case "show-tour":
+        setMode("workspace");
+        return startTour();
+      case "show-account":
+      case "show-sync":
+        if (id === "show-sync" && sync.state === "policy-disabled") return;
+        setAccountSection(id === "show-sync" ? "sync" : "account");
+        return setAccountOpen(true);
+    }
+  };
+  useEffect(() => onShortcut((id) => shown.current(id)), []);
+  useShortcuts();
 
   // SettingsMenu is always mounted in the top bar, so it hosts the E2E
   // settings-sync engine start (idempotent) and mirrors its status.
@@ -115,225 +192,146 @@ export function SettingsMenu() {
     }
   };
 
+  const go = (f: () => void) => () => {
+    setOpen(false);
+    f();
+  };
+  const button = (label: string, f: () => void) => (
+    <Button variant="outline" size="sm" className="h-7 px-2.5 text-[12px]" onClick={go(f)}>
+      {label}
+    </Button>
+  );
+  const command = (label: string, id: string) => button(label, () => emitShortcut(id));
+
+  const remote = !pager?.disabled_by_policy;
+  const groups: SettingGroup[] = [
+    {
+      id: "general", label: "General", icon: Icons.settings,
+      rows: [
+        { id: "updates", title: "Updates", about: "See if there is a newer version of Even.", words: "version upgrade", control: command("Check", "check-updates") },
+        { id: "shortcuts", title: "Keyboard shortcuts", about: "See every shortcut and pick your own keys.", words: "keys hotkeys commands", control: command("Open", "shortcuts-help") },
+      ],
+    },
+    {
+      id: "appearance", label: "Appearance", icon: Icons.palette,
+      rows: [
+        { id: "themes", title: "Themes", about: "Colours, fonts and shapes for the whole app.", words: "colors skin look", control: button("Open", () => setThemesOpen(true)) },
+        { id: "mode", title: "Light or dark", about: "Auto follows this computer.", words: "theme mode night system", control: <ModePicker mode={mode} onMode={onMode} /> },
+        { id: "text-size", title: "Text size", about: "Makes everything in Even bigger or smaller.", words: "zoom font scale", control: textSize },
+      ],
+    },
+    {
+      id: "agents", label: "Agents", icon: Icons.codingAgents, badge: updates,
+      rows: [
+        { id: "agents", title: "Coding agents", about: "What is installed, and the MCPs and skills each one uses.", words: "claude codex opencode grok gemini update", status: updates ? updatesPhrase(agents.list) : undefined, control: button("Open", () => setAgentsOpen(true)) },
+        { id: "usage", title: "Usage", about: "Cost, tokens and plan limits of every agent.", words: "cost tokens limits spend price money quota", control: button("Open", () => setUsageOpen(true)) },
+        { id: "memory", title: "Project memory", about: "What agents have learned in your projects. Experimental.", words: "graph context", control: button("Open", () => window.dispatchEvent(new CustomEvent("even-open-memory"))) },
+        { id: "scoreboard", title: "Scoreboard", about: "How your agents did on past work.", words: "results stats", control: button("Open", () => setScoreboardOpen(true)) },
+      ],
+    },
+    {
+      id: "assistant", label: "Assistant", icon: Icons.assistant,
+      rows: [
+        { id: "assistant-model", title: "Agent and model", about: "What your assistant runs on.", words: "claude codex opencode", control: command("Choose", "ea-model") },
+        { id: "assistant-memory", title: "What it remembers", about: "Facts your assistant keeps about you and your work.", words: "memory forget", control: command("Open", "ea-memory") },
+        { id: "assistant-window", title: "Its own window", about: "Keep the assistant beside your work.", words: "detach separate", control: command("Switch", "detach-assistant") },
+      ],
+    },
+    {
+      id: "integrations", label: "Integrations", icon: Icons.integrations,
+      rows: integrations.items.map((i) => ({
+        id: `integration-${i.id}`,
+        title: i.name,
+        about: i.summary,
+        words: `integration connect ${i.categories.join(" ")} ${i.auth.cli?.bin ?? ""}`,
+        status: i.enabled ? "On" : undefined,
+        control: button(i.enabled ? "Manage" : i.id === "github" ? "Connect" : "Turn on", () => manage(i)),
+      })),
+    },
+    ...(remote
+      ? [{
+          id: "remote", label: "Phone and Telegram", icon: Icons.chat,
+          rows: [
+            { id: "phone", title: "Phone", about: "Chat with your assistant and answer approvals from your phone.", words: "pager mobile pair", status: pagerRowLabel(pager), control: button("Set up", () => setPagerOpen(true)) },
+            { id: "telegram", title: "Telegram", about: "Use your assistant from a Telegram chat.", words: "bot message", status: telegramRowLabel(telegram), control: button("Set up", () => setTelegramOpen(true)) },
+          ],
+        }]
+      : []),
+    {
+      id: "privacy", label: "Privacy and security", icon: Icons.key,
+      rows: [
+        { id: "vault", title: "Vault", about: "Cards, codes and logins your assistant can use without seeing them.", words: "password payment 2fa totp", control: button("Open", () => setVaultOpen(true)) },
+        { id: "passkeys", title: "Passkeys", about: "Sign in to websites without a password.", words: "touch id webauthn", control: button("Open", () => setPasskeysOpen(true)) },
+        { id: "activity", title: "Activity log", about: "What agents did on this computer.", words: "audit ledger history", control: button("Open", () => setAuditOpen(true)) },
+        {
+          id: "analytics", title: "Anonymous usage analytics", words: "telemetry tracking data",
+          about: `Helps us fix bugs. Never your code, terminal output, prompts, files or web addresses.${available ? "" : " Off in this build."}`,
+          control: (
+            <button role="switch" aria-checked={!!enabled} aria-label="Anonymous usage analytics" onClick={toggle} className="flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <SwitchDot on={!!enabled} />
+            </button>
+          ),
+        },
+        { id: "collect", title: "What we collect", about: "The full list, on our website.", words: "policy telemetry analytics", control: button("Read", () => openInEvenBrowser("https://eventerm.com/privacy")) },
+      ],
+    },
+    {
+      id: "account", label: "Account", icon: Icons.company,
+      rows: [
+        { id: "account", title: "Account and plan", about: "Sign in, your plan and your organization.", words: "billing subscription login team", control: button("Open", () => (setAccountSection("account"), setAccountOpen(true))) },
+        ...(sync.state !== "policy-disabled"
+          ? [{ id: "sync", title: "Settings sync", about: "The same settings on all your computers, encrypted.", words: "cloud backup", status: syncRowLabel(sync), control: button("Open", () => (setAccountSection("sync"), setAccountOpen(true))) }]
+          : []),
+      ],
+    },
+    {
+      id: "help", label: "Help", icon: Icons.info,
+      rows: [
+        { id: "tour", title: "Take the tour", about: "Four short steps around the workspace.", words: "guide learn", control: button("Start", () => (setMode("workspace"), startTour())) },
+        { id: "feedback", title: "Send feedback", about: "Report a problem or share an idea.", words: "bug support contact", control: button("Write", () => setFeedbackOpen(true)) },
+      ],
+    },
+  ];
+
   return (
     <div className="relative">
       <button
-        title="Settings"
+        title={updates ? `Settings (${updatesPhrase(agents.list)})` : withCombo("Settings", "show-settings")}
+        aria-label="Settings"
         data-tour="settings"
         data-even-ui="settings-trigger"
-        onClick={() => setOpen((v) => !v)}
-        className={
-          "flex h-7 w-7 items-center justify-center rounded hover:bg-accent " +
-          (open ? "text-primary" : "text-muted-foreground hover:text-foreground")
-        }
+        onClick={() => setOpen(true)}
+        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
       >
         <Icon icon={Icons.settings} size={17} />
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onMouseDown={() => setOpen(false)} />
-          <div
-            ref={menuRef}
-            className="absolute right-0 top-full z-50 mt-1 w-72 rounded border border-border bg-popover p-1 shadow-xl"
-          >
-            <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">Appearance</div>
-            <button
-              data-even-ui="settings-themes"
-              onClick={() => {
-                setOpen(false);
-                setThemesOpen(true);
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Icon icon={Icons.palette} size={13} className="text-muted-foreground" />
-              Themes
-            </button>
-
-            <div className="my-1 h-px bg-border" />
-            <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
-              Experimental
-            </div>
-            <button
-              data-even-ui="settings-memory"
-              onClick={() => {
-                setOpen(false);
-                window.dispatchEvent(new CustomEvent("even-open-memory"));
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Icon icon={Icons.brain} size={13} className="text-muted-foreground" />
-              Memory
-              <span className="ml-auto rounded border border-border/70 px-1 py-px text-[9px] uppercase tracking-wide text-muted-foreground">
-                Experimental
-              </span>
-            </button>
-
-            <div className="my-1 h-px bg-border" />
-            <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">Activity</div>
-            <button
-              onClick={() => {
-                setOpen(false);
-                setAuditOpen(true);
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Icon icon={Icons.eye} size={13} className="text-muted-foreground" />
-              Audit ledger
-            </button>
-            <button
-              onClick={() => {
-                setOpen(false);
-                setScoreboardOpen(true);
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Icon icon={Icons.star} size={13} className="text-muted-foreground" />
-              Scoreboard
-            </button>
-
-            <div className="my-1 h-px bg-border" />
-            <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">Account</div>
-            <button
-              onClick={() => {
-                setOpen(false);
-                setAccountSection("account");
-                setAccountOpen(true);
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Cloud size={13} className="text-muted-foreground" />
-              Account, plans & organization
-            </button>
-            {sync.state !== "policy-disabled" && (
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setAccountSection("sync");
-                  setAccountOpen(true);
-                }}
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-              >
-                <FolderSync size={13} className="text-muted-foreground" />
-                Settings sync
-                <span className="ml-auto text-[10px] text-muted-foreground">
-                  {syncRowLabel(sync)}
-                </span>
-              </button>
-            )}
-            {!pager?.disabled_by_policy && (
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setPagerOpen(true);
-                }}
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-              >
-                <Smartphone size={13} className="text-muted-foreground" />
-                Phone approvals
-                <span className="ml-auto text-[10px] text-muted-foreground">
-                  {pagerRowLabel(pager)}
-                </span>
-              </button>
-            )}
-            {!pager?.disabled_by_policy && (
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setTelegramOpen(true);
-                }}
-                data-even-ui="settings-telegram"
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-              >
-                <Send size={13} className="text-muted-foreground" />
-                Telegram
-                <span className="ml-auto text-[10px] text-muted-foreground">
-                  {telegramRowLabel(telegram)}
-                </span>
-              </button>
-            )}
-
-            <div className="my-1 h-px bg-border" />
-            <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">Privacy</div>
-            <button
-              data-even-ui="settings-passkeys"
-              onClick={() => {
-                setOpen(false);
-                setPasskeysOpen(true);
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Icon icon={Icons.key} size={14} className="text-muted-foreground" />
-              Passkeys
-            </button>
-            <div className="px-2 pb-1.5 pt-1">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[12px] font-medium">Anonymous usage analytics</span>
-                <button
-                  role="switch"
-                  aria-checked={!!enabled}
-                  onClick={toggle}
-                  className={cn(
-                    "inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors",
-                    enabled ? "bg-primary" : "bg-muted-foreground/40"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm ring-1 ring-black/5 transition-transform",
-                      enabled ? "translate-x-[15px]" : "translate-x-0.5"
-                    )}
-                  />
-                </button>
-              </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                Helps us fix bugs and see which features are used. No code, terminal output, prompts, file
-                contents, or URLs are ever collected.
-                {!available && " (inactive in this build.)"}
-              </p>
-              <button
-                onClick={() => {
-                  openInEvenBrowser("https://eventerm.com/privacy");
-                  setOpen(false);
-                }}
-                className="mt-1.5 text-[11px] text-primary hover:underline"
-              >
-                What we collect
-              </button>
-            </div>
-
-            <div className="my-1 h-px bg-border" />
-            <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
-              Help
-            </div>
-            <button
-              onClick={() => {
-                setOpen(false);
-                startTour();
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Icon icon={Icons.star} size={13} className="text-muted-foreground" />
-              Take the tour
-            </button>
-            <button
-              onClick={() => {
-                setOpen(false);
-                setFeedbackOpen(true);
-              }}
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-foreground hover:bg-accent"
-            >
-              <Icon icon={Icons.board} size={13} className="text-muted-foreground" />
-              Send feedback
-            </button>
-          </div>
-        </>
+      {updates > 0 && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[9.5px] font-semibold leading-none text-primary-foreground"
+        >
+          {updates}
+        </span>
+      )}
+      <SettingsWindow open={open} onOpenChange={setOpen} groups={groups} openTo={openTo} />
+      {managing && (
+        <EnableIntegrationDialog
+          integration={managing}
+          agents={found}
+          onClose={() => setManaging(null)}
+          onEnable={(ids, auth) => integrations.enable(managing.id, ids, auth)}
+          onDisable={() => integrations.disable(managing.id)}
+        />
       )}
       <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
       <PagerDialog open={pagerOpen} onOpenChange={setPagerOpen} />
       <TelegramDialog open={telegramOpen} onOpenChange={setTelegramOpen} />
       <AuditDialog open={auditOpen} onOpenChange={setAuditOpen} />
       <PasskeysDialog open={passkeysOpen} onOpenChange={setPasskeysOpen} />
+      <CodingAgentsDialog open={agentsOpen} onOpenChange={setAgentsOpen} />
+      <VaultDialog open={vaultOpen} onOpenChange={setVaultOpen} />
       <ScoreboardDialog open={scoreboardOpen} onOpenChange={setScoreboardOpen} />
+      <AgentUsageDialog open={usageOpen} onOpenChange={setUsageOpen} />
       <ThemePicker open={themesOpen} onOpenChange={setThemesOpen} />
       <CloudAccountDialog
         open={accountOpen}

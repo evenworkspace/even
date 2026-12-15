@@ -5,7 +5,7 @@
 use serde::Serialize;
 
 fn git(repo: &str, args: &[&str]) -> Result<String, String> {
-    let out = crate::proc::command("git")
+    let out = crate::proc::git()
         .arg("-C")
         .arg(repo)
         .args(args)

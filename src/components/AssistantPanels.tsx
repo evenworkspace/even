@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MissionTargets } from "@/components/MissionTargets";
+import { RunHistory, RunList } from "@/components/RunHistory";
 import { cn } from "@/lib/utils";
 import {
   describeSchedule,
@@ -11,20 +13,24 @@ import {
   eaCompanySet,
   eaMissionDelete,
   eaMissionSet,
+  eaRoutineChecklist,
   eaRoutineCreate,
   eaRoutineDelete,
   eaRoutineRun,
+  routineRunning,
   eaRoutineSet,
   openCompany,
   sendToEa,
   useCompanies,
   useMissions,
   useRoutines,
+  type CheckItem,
   type Company,
   type Mission,
   type Routine,
   type Schedule,
 } from "@/lib/ea";
+import { plainError } from "@/lib/plainError";
 
 // The Assistant's drawer: routines, missions and companies. Everything here
 // can be managed by hand. Routines and companies are created, edited and
@@ -52,11 +58,11 @@ export function Switch({ on, onClick, label }: { on: boolean; onClick: () => voi
   );
 }
 
-function Empty({ text }: { text: string }) {
+export function Empty({ text }: { text: string }) {
   return <div className="px-3 py-10 text-center text-[12px] leading-relaxed text-muted-foreground">{text}</div>;
 }
 
-function PanelShell({
+export function PanelShell({
   intro,
   action,
   search,
@@ -98,14 +104,14 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const textareaCls =
-  "w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[12.5px] leading-relaxed text-foreground outline-none focus:border-foreground/30";
+  "w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[12.5px] leading-relaxed text-foreground outline-none";
 const selectCls = "h-7 rounded-md border border-border bg-background px-1.5 text-[12px] text-foreground";
 
 function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn("rounded-lg border border-border bg-card px-3 py-2.5", className)}>{children}</div>;
 }
 
-function useConfirm(): [string | null, (id: string | null) => void] {
+export function useConfirm(): [string | null, (id: string | null) => void] {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -156,6 +162,86 @@ function toLocalInput(ms: number): string {
   return d.toISOString().slice(0, 16);
 }
 
+type Draft = { id?: string; text: string };
+
+/** The routine's checklist, edited as a list: reword, reorder, add, remove. */
+function ChecklistEditor({ items, onChange }: { items: Draft[]; onChange: (v: Draft[]) => void }) {
+  const set = (i: number, text: string) => onChange(items.map((x, j) => (j === i ? { ...x, text } : x)));
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= items.length) return;
+    const next = [...items];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  const btn = "flex h-6 w-5 shrink-0 items-center justify-center rounded text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30";
+  return (
+    <div className="space-y-1">
+      {items.map((it, i) => (
+        <div key={it.id ?? `new-${i}`} className="flex items-center gap-1">
+          <span className="w-4 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">{i + 1}.</span>
+          <Input
+            value={it.text}
+            onChange={(e) => set(i, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                onChange([...items.slice(0, i + 1), { text: "" }, ...items.slice(i + 1)]);
+              }
+            }}
+            placeholder="Check something"
+            className="h-6 flex-1 text-[12px]"
+          />
+          <button type="button" className={btn} aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
+            ↑
+          </button>
+          <button type="button" className={btn} aria-label="Move down" disabled={i === items.length - 1} onClick={() => move(i, 1)}>
+            ↓
+          </button>
+          <button type="button" className={btn} aria-label="Remove item" onClick={() => onChange(items.filter((_, j) => j !== i))}>
+            <Icon icon={Icons.close} size={11} />
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        className="text-[11px] font-medium text-muted-foreground hover:text-foreground"
+        onClick={() => onChange([...items, { text: "" }])}
+      >
+        {items.length ? "Add an item" : "Add a checklist"}
+      </button>
+    </div>
+  );
+}
+
+/** The checklist on a routine card: what was ticked in the last run. */
+function ChecklistView({ items }: { items: CheckItem[] }) {
+  const [open, setOpen] = useState(false);
+  const done = items.filter((c) => c.done).length;
+  return (
+    <div className="mt-1.5">
+      <button type="button" className="flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground" onClick={() => setOpen(!open)}>
+        <Icon icon={open ? Icons.chevronDown : Icons.chevronRight} size={11} />
+        Checklist · {items.length} item{items.length === 1 ? "" : "s"}
+        {done > 0 && `, ${done} done last run`}
+      </button>
+      {open && (
+        <ol className="mt-1 space-y-0.5 pl-4">
+          {items.map((c) => (
+            <li key={c.id} className="flex gap-1.5 text-[11.5px] leading-snug">
+              <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-sm border", c.done ? "border-emerald-500 bg-emerald-500" : "border-muted-foreground/40")} />
+              <span className={cn("text-foreground/75", c.done && "text-muted-foreground")}>
+                {c.text}
+                {c.note && <span className="text-muted-foreground"> · {c.note}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 function RoutineForm({ initial, onDone }: { initial?: Routine; onDone: () => void }) {
   const s0 = initial?.schedule;
   const [name, setName] = useState(initial?.name ?? "");
@@ -166,6 +252,7 @@ function RoutineForm({ initial, onDone }: { initial?: Routine; onDone: () => voi
   const [every, setEvery] = useState(s0?.kind === "interval" ? (s0.minutes % 60 === 0 ? s0.minutes / 60 : s0.minutes) : 1);
   const [unit, setUnit] = useState<"minutes" | "hours">(s0?.kind === "interval" && s0.minutes % 60 !== 0 ? "minutes" : "hours");
   const [at, setAt] = useState(s0?.kind === "once" ? toLocalInput(s0.atMs) : toLocalInput(Date.now() + 3600000));
+  const [checklist, setChecklist] = useState<Draft[]>(() => (initial?.checklist ?? []).map((c) => ({ id: c.id, text: c.text })));
   const [err, setErr] = useState("");
 
   const schedule = (): Schedule => {
@@ -176,12 +263,18 @@ function RoutineForm({ initial, onDone }: { initial?: Routine; onDone: () => voi
   const save = async () => {
     setErr("");
     if (!name.trim() || !task.trim()) return setErr("Give it a name and say what to do.");
+    const items = checklist.filter((c) => c.text.trim()).map((c) => (c.id ? { id: c.id, text: c.text.trim() } : c.text.trim()));
     try {
-      if (initial) await eaRoutineSet(initial.id, { name: name.trim(), task: task.trim(), schedule: schedule() });
-      else await eaRoutineCreate({ name: name.trim(), task: task.trim(), schedule: schedule() });
+      if (initial) {
+        await eaRoutineSet(initial.id, { name: name.trim(), task: task.trim(), schedule: schedule() });
+        await eaRoutineChecklist(initial.id, { items });
+      } else {
+        const r = await eaRoutineCreate({ name: name.trim(), task: task.trim(), schedule: schedule() });
+        if (items.length) await eaRoutineChecklist(r.id, { items });
+      }
       onDone();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     }
   };
 
@@ -198,6 +291,9 @@ function RoutineForm({ initial, onDone }: { initial?: Routine; onDone: () => voi
           placeholder="Summarise last week's sales for each company and send it to me."
           className={textareaCls}
         />
+      </Field>
+      <Field label="Checklist for every run">
+        <ChecklistEditor items={checklist} onChange={setChecklist} />
       </Field>
       <Field label="When">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -264,6 +360,8 @@ export function RoutinesPanel() {
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [confirm, setConfirm] = useConfirm();
+  const [view, setView] = useState<"routines" | "history">("routines");
+  const [historyOf, setHistoryOf] = useState<string | null>(null);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return routines
@@ -278,20 +376,40 @@ export function RoutinesPanel() {
     <PanelShell
       intro="Tasks your assistant runs on its own schedule. Create one here or just ask: “every Monday at 9, summarise last week's sales”."
       action={
-        editing !== "new" && (
-          <Button size="sm" variant="secondary" className="h-7 w-full text-[12px]" onClick={() => setEditing("new")}>
-            <Icon icon={Icons.threadNew} size={13} className="mr-1" /> New routine
-          </Button>
-        )
+        <div className="space-y-2">
+          <div className="flex gap-1 rounded-md bg-muted p-0.5" role="tablist">
+            {(["routines", "history"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => setView(v)}
+                className={cn(
+                  "h-6 flex-1 rounded text-[11.5px] font-medium transition-colors",
+                  view === v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {v === "routines" ? "Routines" : "History"}
+              </button>
+            ))}
+          </div>
+          {view === "routines" && editing !== "new" && (
+            <Button size="sm" variant="secondary" className="h-7 w-full text-[12px]" onClick={() => setEditing("new")}>
+              <Icon icon={Icons.threadNew} size={13} className="mr-1" /> New routine
+            </Button>
+          )}
+        </div>
       }
       search={q}
       onSearch={setQ}
-      showSearch={routines.length > SEARCH_FROM}
-      top={<AlwaysOnRow />}
+      showSearch={view === "routines" && routines.length > SEARCH_FROM}
+      top={view === "routines" ? <AlwaysOnRow /> : undefined}
     >
-      {editing === "new" && <RoutineForm onDone={done} />}
-      {list.length === 0 && editing !== "new" && <Empty text={q ? "No routine matches." : "No routines yet."} />}
-      {list.map((r) =>
+      {view === "history" && <RunHistory />}
+      {view === "routines" && editing === "new" && <RoutineForm onDone={done} />}
+      {view === "routines" && list.length === 0 && editing !== "new" && <Empty text={q ? "No routine matches." : "No routines yet."} />}
+      {view === "routines" && list.map((r) =>
         editing === r.id ? (
           <RoutineForm key={r.id} initial={r} onDone={done} />
         ) : (
@@ -308,12 +426,34 @@ export function RoutinesPanel() {
             </div>
             <div className="mt-1.5 line-clamp-2 text-[12px] text-foreground/75">{r.task}</div>
             {r.lastResult && <div className="mt-1 line-clamp-2 text-[11.5px] italic text-muted-foreground">Last: {r.lastResult}</div>}
+            {(r.checklist?.length ?? 0) > 0 && <ChecklistView items={r.checklist ?? []} />}
+            {historyOf === r.id && (
+              <div className="mt-1.5 max-h-56 overflow-y-auto rounded-md bg-muted/40 py-0.5">
+                <RunList query={{ refId: r.id, limit: 10 }} empty="No runs yet." />
+              </div>
+            )}
             <div className="mt-2 flex gap-1">
-              <Button size="sm" variant="secondary" className="h-6 px-2 text-[11px]" onClick={() => void eaRoutineRun(r.id).then(refresh)}>
-                Run now
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-6 px-2 text-[11px]"
+                disabled={routineRunning(r)}
+                title={routineRunning(r) ? "It runs once at a time" : undefined}
+                onClick={() => void eaRoutineRun(r.id).then(refresh, refresh)}
+              >
+                {routineRunning(r) ? "Running" : "Run now"}
               </Button>
               <Button size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => setEditing(r.id)}>
                 Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 px-2 text-[11px]"
+                aria-expanded={historyOf === r.id}
+                onClick={() => setHistoryOf(historyOf === r.id ? null : r.id)}
+              >
+                History
               </Button>
               {!r.builtin && !r.mission && (
                 <Button
@@ -362,9 +502,15 @@ function MissionCard({ m, refresh }: { m: Mission; refresh: () => void }) {
         {done}/{m.plan.length} steps{m.team.length ? ` · team of ${m.team.length}` : ""}
         {m.company && ` · ${m.company}`}
       </div>
+      {(m.targets?.length ?? 0) > 0 && !open && (
+        <div className="mt-2">
+          <MissionTargets m={m} editable={false} refresh={refresh} />
+        </div>
+      )}
       {open && (
         <div className="mt-2 space-y-2.5 text-[12px]">
           <div className="leading-relaxed text-foreground/80">{m.goal}</div>
+          <MissionTargets m={m} editable refresh={refresh} />
           {m.team.length > 0 && (
             <div className="space-y-0.5">
               {m.team.map((t, i) => (
@@ -387,6 +533,14 @@ function MissionCard({ m, refresh }: { m: Mission; refresh: () => void }) {
               </li>
             ))}
           </ul>
+          {m.routineId && (
+            <div className="space-y-0.5">
+              <div className="text-[11px] font-medium text-muted-foreground">Recent check-ins</div>
+              <div className="max-h-40 overflow-y-auto rounded-md bg-muted/40 py-0.5">
+                <RunList query={{ mission: m.id, limit: 5 }} empty="No check-ins yet." />
+              </div>
+            </div>
+          )}
           {m.log.length > 0 && (
             <div className="max-h-32 space-y-0.5 overflow-y-auto rounded-md bg-muted/50 px-2 py-1.5">
               {m.log
@@ -401,7 +555,7 @@ function MissionCard({ m, refresh }: { m: Mission; refresh: () => void }) {
           )}
           <div className="flex flex-wrap gap-1">
             {m.status === "planning" && (
-              <Button size="sm" className="h-6 px-2 text-[11px]" onClick={() => sendToEa(`Approved: start the mission "${m.title}" (${m.id}).`)}>
+              <Button size="sm" className="h-6 px-2 text-[11px]" data-even-private="as-user" onClick={() => sendToEa(`Approved: start the mission "${m.title}" (${m.id}).`)}>
                 Approve and start
               </Button>
             )}
@@ -538,7 +692,7 @@ function CompanyForm({ initial, onDone }: { initial?: Company; onDone: () => voi
       else await eaCompanyCreate(body);
       onDone();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     }
   };
   return (

@@ -12,6 +12,7 @@
 // Run: node even-connect/test/smoke.mjs
 
 import { createServer } from "node:http";
+import { broker } from "./engine.mjs";
 import { spawn } from "node:child_process";
 import { createHash, createHmac } from "node:crypto";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
@@ -63,6 +64,8 @@ const apiPort = api.address().port;
 
 // ---------- mock Even bridge ----------
 const bridgeLog = [];
+const bridgeReplies = [];
+let refreshes = 0;
 let vault = {
   OAUTH_TOKEN: "stale-token",
   // Basic-auth + instance-URL service, connected up front for this test.
@@ -87,7 +90,7 @@ let vault = {
 const mockBridge = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
-  req.on("end", () => {
+  req.on("end", async () => {
     res.setHeader("Content-Type", "application/json");
     if (req.headers["x-even-token"] !== BRIDGE_TOKEN) {
       res.statusCode = 403;
@@ -105,12 +108,19 @@ const mockBridge = createServer((req, res) => {
       return res.end(JSON.stringify({ ok: true, handle: "h-123" }));
     if (url.pathname === "/connect/status")
       return res.end(JSON.stringify({ ok: true, state: "verified" }));
-    if (url.pathname === "/connect/secret")
-      return res.end(JSON.stringify({ ok: true, value: vault[fields.name] || null }));
-    if (url.pathname === "/connect/refresh") {
-      vault.OAUTH_TOKEN = "fresh-token";
-      oauthMode = "refreshed";
-      return res.end(JSON.stringify({ ok: true }));
+    const brokered = await broker(url.pathname, fields, {
+      dir,
+      home,
+      vault: (name) => vault[name],
+      refresh: () => {
+        refreshes++;
+        vault.OAUTH_TOKEN = "fresh-token";
+        oauthMode = "refreshed";
+      },
+    });
+    if (brokered) {
+      bridgeReplies.push(JSON.stringify(brokered));
+      return res.end(JSON.stringify(brokered));
     }
     res.statusCode = 404;
     res.end(JSON.stringify({ ok: false, error: "no route" }));
@@ -494,8 +504,8 @@ try {
   // oauth2: first call hits 401, runtime refreshes via bridge, retry succeeds.
   const oauth = await rt.call("connect_execute", { tool: "oauthy_get_thing", arguments: {} });
   check(
-    "oauth2 401 triggers bridge refresh + retry",
-    !oauth.isError && oauth.text.includes('"ok":true') && bridgeLog.includes("/connect/refresh"),
+    "oauth2 401: Even refreshes once and tries again",
+    !oauth.isError && oauth.text.includes('"ok":true') && refreshes === 1,
     oauth.text,
   );
 
@@ -589,6 +599,14 @@ try {
     "missing required connect_param shows label in error",
     cpMissing.isError && cpMissing.text.includes("Organization Slug") && cpMissing.text.includes('connect_begin("echo-cp-missing")'),
     cpMissing.text,
+  );
+  // Finding 11: the process an agent owns never gets a stored value.
+  const told = bridgeReplies.join("\n");
+  check("some calls went through Even", bridgeReplies.length > 3);
+  check(
+    "no reply from Even holds a stored value",
+    ["mq-key-val", "hdr-a-val", "body-token-val", "path-secret-val", "fresh-token", "echo-cp-key-val"].every((v) => !told.includes(v)),
+    told.slice(0, 300),
   );
 } catch (e) {
   check("router protocol round-trip", false, e.message);

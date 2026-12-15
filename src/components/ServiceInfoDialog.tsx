@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { openInEvenBrowser } from "@/lib/openInBrowser";
 import { cn } from "@/lib/utils";
 import {
@@ -14,6 +14,7 @@ import {
   type Inspect,
   type StacksHttps,
 } from "@/integrations/docker/useDocker";
+import { plainError } from "@/lib/plainError";
 
 // Env vars that belong to the image itself, not the service config: hide them
 // from the editor and don't re-pass them on recreate (the image sets them).
@@ -69,6 +70,7 @@ export function ServiceInfoDialog({
   onChanged: () => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const [info, setInfo] = useState<Inspect | null>(null);
   const [err, setErr] = useState("");
   const [rows, setRows] = useState<{ key: string; value: string }[]>([]);
@@ -95,7 +97,7 @@ export function ServiceInfoDialog({
             .map(([key, def]) => ({ key, value: live.get(key) ?? def }))
         );
       })
-      .catch((e) => setErr(String(e)));
+      .catch((e) => setErr(plainError(e)));
   }, [container.id]);
 
   const port = firstPublishedPort(container.ports);
@@ -123,7 +125,7 @@ export function ServiceInfoDialog({
       onChanged();
       setTimeout(onClose, 700);
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setBusy(false);
     }
   };
@@ -160,7 +162,7 @@ export function ServiceInfoDialog({
 
           {/* Access */}
           <div className="mb-4">
-            <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+            <div className="mb-1.5 text-[11px] font-semibold text-muted-foreground/70">
               Access
             </div>
             {isWeb && webUrl ? (
@@ -206,7 +208,7 @@ export function ServiceInfoDialog({
           {/* Sign in */}
           {(creds.length > 0 || info?.auth?.note) && (
             <div className="mb-4">
-              <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <div className="mb-1.5 text-[11px] font-semibold text-muted-foreground/70">
                 Sign in
               </div>
               <div className="flex flex-col gap-1">
@@ -223,7 +225,7 @@ export function ServiceInfoDialog({
           {/* Environment editor */}
           <div className="mb-2">
             <div className="mb-1.5 flex items-center gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <span className="text-[11px] font-semibold text-muted-foreground/70">
                 Environment
               </span>
               {rows.length > 0 && (
@@ -245,7 +247,7 @@ export function ServiceInfoDialog({
                       onChange={(e) =>
                         setRows((rs) => rs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))
                       }
-                      className="h-7 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-[11px] outline-none focus:border-primary"
+                      className="h-7 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-[11px] outline-none"
                     />
                   </div>
                 ))}
@@ -255,7 +257,7 @@ export function ServiceInfoDialog({
 
           {info?.agent && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <summary className="cursor-pointer text-[11px] font-semibold text-muted-foreground/70">
                 For agents
               </summary>
               <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{info.agent}</p>

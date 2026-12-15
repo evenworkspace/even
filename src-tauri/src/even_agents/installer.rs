@@ -430,7 +430,7 @@ pub async fn even_agent_pick_file() -> Result<Option<String>, String> {
 /// Load an Even Agent package (.even) from a local file path or an http(s) URL,
 /// returning its text — so the UI can load files instead of pasting JSON. Cross-OS
 /// (PathBuf + ureq); expands a leading `~/`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_load_source(source: String) -> Result<String, String> {
     let s = source.trim();
     if s.is_empty() {

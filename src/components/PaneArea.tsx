@@ -13,6 +13,13 @@ import { gitBranches, type Branch } from "@/lib/git";
 import { cn } from "@/lib/utils";
 import { useOverlayRef } from "@/lib/overlay";
 import { windowFocused, onWindowFocus } from "@/lib/windowFocus";
+import { AgentBar, type Restart } from "@/components/AgentBar";
+import { AgentLogo } from "@/components/AgentLogo";
+import { OPEN_START_MENU, StartMenu } from "@/components/StartMenu";
+import type { AgentRunDto } from "@/lib/agentRuns";
+import { agentLabel } from "@/lib/codingAgents";
+import { usePaneAgents, type PaneAgent } from "@/lib/paneAgents";
+import type { Setup } from "@/lib/starts";
 
 // How a collapsed pane is laid out, decided by the orientation of its parent
 // split: a stacked split collapses a child into a short horizontal "row"; a
@@ -122,6 +129,23 @@ const STATE_PILL: Record<PaneState, { text: string; cls: string; dot: string }> 
   done: { text: "done", cls: "bg-success/15 text-success", dot: "bg-success" },
 };
 
+/** The same, in the words of someone with an agent at work. */
+const AGENT_STATE: Record<PaneState, { text: string; dot: string }> = {
+  waiting: { text: "Needs you", dot: "bg-warning" },
+  busy: { text: "Working", dot: "bg-primary" },
+  done: { text: "Ready", dot: "bg-muted-foreground/50" },
+};
+
+/** One dot for the terminals of a project: an agent there needs you, or works. */
+export function AgentsDot({ ids }: { ids: string[] }) {
+  useStatusTick();
+  const agents = usePaneAgents();
+  const states = ids.filter((id) => agents[id] || /^agent-\d+$/.test(id)).map((id) => paneStatus(id).state);
+  const at = states.includes("waiting") ? "waiting" : states.includes("busy") ? "busy" : null;
+  if (!at) return null;
+  return <span title={at === "waiting" ? "An agent here needs you" : "An agent is working here"} className={cn("h-1.5 w-1.5 shrink-0 rounded-full", AGENT_STATE[at].dot)} />;
+}
+
 // The bar shown while a pane is collapsed: what the session is doing (its OSC
 // title, falling back to the pane name), a tiny status pill next to the close
 // button, and an expand affordance. Clicking anywhere else expands the pane.
@@ -148,7 +172,7 @@ function CollapsedHeader({
   return (
     <div
       onClick={onExpand}
-      title={`Expand ${label}${status.title ? ` — ${status.title}` : ""}`}
+      title={`Expand ${label}${status.title ? `: ${status.title}` : ""}`}
       className={cn(
         "flex h-full w-full cursor-pointer select-none items-center gap-1.5 overflow-hidden text-xs transition-colors",
         column ? "flex-col py-1.5" : "flex-row px-2",
@@ -185,6 +209,7 @@ function CollapsedHeader({
 // session's OSC/status title, then the pane label / tab number.
 function TermTabPill({
   tab,
+  agent,
   index,
   active,
   paneLabel,
@@ -195,6 +220,8 @@ function TermTabPill({
   onClose,
 }: {
   tab: TermTab;
+  /** The coding agent running in it, if any. */
+  agent?: PaneAgent;
   index: number;
   active: boolean;
   paneLabel: string;
@@ -214,10 +241,13 @@ function TermTabPill({
   // Agent tabs prefer their worktree's name too (tab.cwd is the worktree, so
   // gitName is its codename branch); the agent identity backs it up in the
   // title order and rides along in the tooltip.
-  const title = tab.agent
+  const title = agent && !tab.agent
+    ? // What the agent says it is doing; some put a mark in front of it.
+      status.title.replace(/^[^\p{L}\p{N}/~]+/u, "").trim() || agentLabel(agent.agent)
+    : tab.agent
     ? gitName || getLabel(tab.id) || status.title.trim() || `Tab ${index + 1}`
     : gitName || status.title.trim() || (index === 0 ? paneLabel : `Tab ${index + 1}`);
-  const tooltip = gitName
+  const tooltip = agent && !tab.agent ? (gitName ? `${title} (${branch})` : title) : gitName
     ? tab.agent && getLabel(tab.id)
       ? `${branch} · ${getLabel(tab.id)}`
       : branch
@@ -225,6 +255,8 @@ function TermTabPill({
   return (
     <div
       data-term-tab={tab.id}
+      data-slot="pane-tab"
+      data-active={active ? "true" : undefined}
       onMouseDown={(e) => {
         if (e.button === 0) onSelect();
       }}
@@ -234,7 +266,9 @@ function TermTabPill({
         active ? "bg-background text-foreground" : "text-muted-foreground hover:bg-background/40"
       )}
     >
-      {tab.agent ? (
+      {agent ? (
+        <AgentLogo id={agent.agent} size={12} className="shrink-0" />
+      ) : tab.agent ? (
         <Icon
           icon={Icons.agents}
           size={11}
@@ -354,7 +388,7 @@ function BranchMenu({
           if (e.key === "Enter" && q) pick(q, !exists);
         }}
         placeholder="Find or create a branch"
-        className="mx-2 mb-1 w-[calc(100%-1rem)] rounded border border-border bg-background px-2 py-1 font-mono text-[11px] outline-none focus:border-primary"
+        className="mx-2 mb-1 w-[calc(100%-1rem)] rounded border border-border bg-background px-2 py-1 font-mono text-[11px] outline-none"
       />
       <div className="max-h-56 overflow-y-auto overscroll-contain">
         {branches === null ? (
@@ -401,8 +435,10 @@ function TermBar({
   label,
   multi,
   getLabel,
+  agents,
+  menuOpen,
   onSelectTab,
-  onAddTab,
+  onMenu,
   onCloseTab,
   onToggleCollapse,
   onClose,
@@ -411,8 +447,10 @@ function TermBar({
   label: string;
   multi: boolean;
   getLabel: (id: string) => string;
+  agents: Record<string, PaneAgent>;
+  menuOpen: boolean;
   onSelectTab: (tabId: string) => void;
-  onAddTab: () => void;
+  onMenu: (anchor: DOMRect) => void;
   onCloseTab: (tabId: string) => void;
   onToggleCollapse: () => void;
   onClose: () => void;
@@ -420,6 +458,7 @@ function TermBar({
   useStatusTick();
   const tabs = leafTabs(leaf);
   const active = activeTabOf(leaf);
+  const state = agents[active] ? AGENT_STATE[paneStatus(active).state] : null;
   return (
     <div className="flex h-7 shrink-0 items-end gap-1 border-b border-border bg-sidebar/60 pl-1.5 pr-2">
       <div className="flex h-full min-w-0 flex-1 items-end gap-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
@@ -427,6 +466,7 @@ function TermBar({
           <TermTabPill
             key={tab.id}
             tab={tab}
+            agent={agents[tab.id]}
             index={i}
             active={tab.id === active}
             paneLabel={label}
@@ -441,15 +481,26 @@ function TermBar({
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
-            onAddTab();
+            onMenu(e.currentTarget.getBoundingClientRect());
           }}
-          title="New terminal tab"
-          className="mb-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
+          title="New terminal or coding agent"
+          aria-label="New terminal or coding agent"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          data-even-ui="new-terminal"
+          data-tour="new-terminal"
+          className="mb-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground aria-expanded:bg-background aria-expanded:text-foreground"
         >
           <Icon icon={Icons.fontPlus} size={12} />
         </button>
       </div>
       <div className="mb-1 flex shrink-0 items-center gap-1">
+        {state && (
+          <span className="flex items-center gap-1.5 whitespace-nowrap pr-1 text-[11px] text-foreground">
+            <i className={cn("h-1.5 w-1.5 rounded-full", state.dot)} />
+            {state.text}
+          </span>
+        )}
         {multi && (
           <ChromeButton
             icon={Icons.minimize}
@@ -471,12 +522,17 @@ function PaneSlot({
   orientation,
   label,
   getLabel,
+  agents,
+  helperOf,
+  menuOpen,
   onFocus,
   onClose,
   onToggleCollapse,
   onSelectTab,
-  onAddTab,
+  onMenu,
   onCloseTab,
+  onRestart,
+  onReview,
 }: {
   leaf: Leaf;
   focused: boolean;
@@ -484,12 +540,17 @@ function PaneSlot({
   orientation: Orientation;
   label: string;
   getLabel: (id: string) => string;
+  agents: Record<string, PaneAgent>;
+  helperOf: (id: string) => AgentRunDto | undefined;
+  menuOpen: boolean;
   onFocus: () => void;
   onClose: () => void;
   onToggleCollapse: () => void;
   onSelectTab: (tabId: string) => void;
-  onAddTab: () => void;
+  onMenu: (anchor: DOMRect) => void;
   onCloseTab: (tabId: string) => void;
+  onRestart: (tabId: string, r: Restart) => void;
+  onReview: (folder: string) => void;
 }) {
   const { id, cwd, collapsed } = leaf;
   const tabs = leafTabs(leaf);
@@ -520,12 +581,17 @@ function PaneSlot({
           label={label}
           multi={multi}
           getLabel={getLabel}
+          agents={agents}
+          menuOpen={menuOpen}
           onSelectTab={onSelectTab}
-          onAddTab={onAddTab}
+          onMenu={onMenu}
           onCloseTab={onCloseTab}
           onToggleCollapse={onToggleCollapse}
           onClose={onClose}
         />
+      )}
+      {!collapsed && agents[active] && (
+        <AgentBar key={active} id={active} agent={agents[active]} helper={helperOf(active)} onRestart={(r) => onRestart(active, r)} onReview={onReview} />
       )}
       {/* Every tab's terminal stays mounted (hidden when inactive or collapsed)
           so its PTY stays connected and its output keeps buffering; switching
@@ -546,6 +612,12 @@ export function PaneArea({
   focusedId,
   multi,
   getLabel,
+  project,
+  helperOf,
+  onStart,
+  onTask,
+  onRestart,
+  onReview,
   onFocus,
   onClose,
   onToggleCollapse,
@@ -557,6 +629,14 @@ export function PaneArea({
   focusedId: string;
   multi: boolean;
   getLabel: (id: string) => string;
+  /** The folder these terminals belong to: options are remembered for it. */
+  project?: string;
+  /** The helper Even started in this terminal, if it did. */
+  helperOf: (id: string) => AgentRunDto | undefined;
+  onStart: (id: string, s: Setup) => void;
+  onTask: (agent: string, task: string) => void;
+  onRestart: (id: string, tabId: string, r: Restart) => void;
+  onReview: (folder: string) => void;
   onFocus: (id: string) => void;
   onClose: (id: string) => void;
   onToggleCollapse: (id: string) => void;
@@ -564,6 +644,24 @@ export function PaneArea({
   onAddTab: (id: string) => void;
   onCloseTab: (id: string, tabId: string) => void;
 }) {
+  const agents = usePaneAgents();
+  const [menu, setMenu] = useState<{ pane: string; anchor: DOMRect; task?: string } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  // Opened from elsewhere (a key, the command list, the assistant): at the +
+  // of the terminal in use.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const plus = (id: string) => document.querySelector(`[data-pane-id="${id}"] [data-even-ui="new-terminal"]`);
+      const at = plus(focusedId) ?? document.getElementById("terminal-area");
+      if (!at) return;
+      const r = at.getBoundingClientRect();
+      const anchor = at.id === "terminal-area" ? new DOMRect(r.left + 8, r.top, 0, 28) : r;
+      setMenu({ pane: focusedId, anchor, task: (e as CustomEvent<{ task?: string }>).detail?.task });
+    };
+    window.addEventListener(OPEN_START_MENU, open);
+    return () => window.removeEventListener(OPEN_START_MENU, open);
+  }, [focusedId]);
+
   function renderLeaf(node: Extract<Pane, { kind: "leaf" }>, orientation: Orientation) {
     return (
       <PaneSlot
@@ -574,11 +672,16 @@ export function PaneArea({
         orientation={orientation}
         label={getLabel(node.id)}
         getLabel={getLabel}
+        agents={agents}
+        helperOf={helperOf}
+        menuOpen={menu?.pane === node.id}
+        onMenu={(anchor) => setMenu((m) => (m ? null : { pane: node.id, anchor }))}
+        onRestart={(tabId, r) => onRestart(node.id, tabId, r)}
+        onReview={onReview}
         onFocus={() => onFocus(node.id)}
         onClose={() => onClose(node.id)}
         onToggleCollapse={() => onToggleCollapse(node.id)}
         onSelectTab={(tabId) => onSelectTab(node.id, tabId)}
-        onAddTab={() => onAddTab(node.id)}
         onCloseTab={(tabId) => onCloseTab(node.id, tabId)}
       />
     );
@@ -639,6 +742,17 @@ export function PaneArea({
   return (
     <div id="terminal-area" data-tour="terminal" className="h-full w-full">
       {render(tree, "row")}
+      {menu && (
+        <StartMenu
+          anchor={menu.anchor}
+          project={project}
+          task={menu.task}
+          onTerminal={() => onAddTab(menu.pane)}
+          onStart={(s) => onStart(menu.pane, s)}
+          onTask={onTask}
+          onClose={closeMenu}
+        />
+      )}
     </div>
   );
 }

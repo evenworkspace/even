@@ -1,3 +1,4 @@
+import { AgentLogo } from "@/components/AgentLogo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -147,7 +148,7 @@ export function EvenAgentsDialog({ onClose, onChanged, initialSource }: Props) {
             throw new Error(
               `${e}\n\nThis file looks like a package envelope with the wrong shape. A .even envelope is ` +
                 `{envelope_schema_version, package_format, payload: <the manifest>, signed: <statement>, ` +
-                `signatures: [], artifact_locations: [...]} — the manifest goes under "payload", not "manifest". ` +
+                `signatures: [], artifact_locations: [...]}. The manifest goes under "payload", not "manifest". ` +
                 `Build it with the even_agent_package tool instead of assembling it by hand.`
             );
           }
@@ -187,7 +188,7 @@ export function EvenAgentsDialog({ onClose, onChanged, initialSource }: Props) {
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <Icon icon={Icons.agents} size={15} className="text-primary" />
-            <span className="text-sm font-medium">Even Agents</span>
+            <span className="text-sm font-medium">Even agents</span>
           </div>
           <button onClick={onClose} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
             <Icon icon={Icons.close} size={14} />
@@ -211,7 +212,7 @@ export function EvenAgentsDialog({ onClose, onChanged, initialSource }: Props) {
                 if (e.key === "Enter") void loadFrom(path);
               }}
               placeholder="Path/URL"
-              className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-[11px] outline-none focus:border-primary"
+              className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-[11px] outline-none"
             />
             <button
               onClick={() => void loadFrom(path)}
@@ -239,7 +240,7 @@ export function EvenAgentsDialog({ onClose, onChanged, initialSource }: Props) {
           {/* install controls (only for a signed envelope) */}
           {loaded && isEnvelope && (
             <div className="space-y-2 rounded-md border border-border/60 p-2">
-              <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <div className="text-[11px] font-semibold text-muted-foreground/70">
                 Install into agents
               </div>
               {agents.length === 0 ? (
@@ -253,6 +254,7 @@ export function EvenAgentsDialog({ onClose, onChanged, initialSource }: Props) {
                         checked={!!sel[a.id]}
                         onChange={(e) => setSel((s) => ({ ...s, [a.id]: e.target.checked }))}
                       />
+                      <AgentLogo id={a.id} size={13} />
                       {a.label}
                     </label>
                   ))}
@@ -267,7 +269,7 @@ export function EvenAgentsDialog({ onClose, onChanged, initialSource }: Props) {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="reason (required for unsigned install)"
-                  className="w-full rounded border border-border bg-background px-2 py-1 text-[11px] outline-none focus:border-primary"
+                  className="w-full rounded border border-border bg-background px-2 py-1 text-[11px] outline-none"
                 />
               )}
             </div>

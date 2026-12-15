@@ -1,0 +1,5 @@
+<!-- A stand-in for Even's own window: one private dialog with a card number typed in, as React keeps it (in the value attribute too), and parts an agent may use. -->
+<button id=open data-even-ui="connect-open">Connect</button><input id="«r1»" data-even-ui="connect-key-input" type=password><textarea id=note>SECRET-NOTE</textarea>
+<div><button>One</button><button onclick="window.sent=(window.sent||0)+1">Two</button></div>
+<div role=dialog data-even-private=vault><input id=pan inputmode=numeric value=4242424242424242><input id=empty required><button id=approve onclick="window.sent=(window.sent||0)+100">Approve</button></div>
+<div id=wrap><span data-even-private=gate>4242</span></div>

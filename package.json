@@ -1,7 +1,7 @@
 {
   "name": "even",
   "private": true,
-  "version": "0.0.36-beta",
+  "version": "0.0.39-beta",
   "description": "Even \u2014 terminal-first desktop workspace",
   "type": "module",
   "scripts": {
@@ -84,7 +84,7 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "dompurify": "^3.4.12",
+    "dompurify": "^3.5.1",
     "esbuild": "0.28.1",
     "postcss": "^8.5.24"
   }

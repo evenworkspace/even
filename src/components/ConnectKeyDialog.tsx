@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { MinimizedPill } from "@/components/MinimizedPill";
 import { useOverlayRef } from "@/lib/overlay";
 import { openInEvenBrowser } from "@/lib/openInBrowser";
+import { plainError } from "@/lib/plainError";
 
 // The secure key field of the Even Connect flow (docs/even-connect-design.md
 // §3). Raised by an `even-connect-begin` event (agent-initiated via the
@@ -107,7 +108,10 @@ export function ConnectKeyDialog() {
       setFlow((f) => {
         if (!f || e.payload.handle !== f.handle) return f;
         if (e.payload.state === "verified") setState("verified");
-        else if (e.payload.state === "saved") setState("saved");
+        else if (e.payload.state === "saved") {
+          setState("saved");
+          setError(e.payload.error || "");
+        }
         else if (e.payload.state === "failed") {
           setState("failed");
           setError(e.payload.error || "verification failed");
@@ -151,7 +155,10 @@ export function ConnectKeyDialog() {
   const overlayRef = useOverlayRef();
   if (!flow) return null;
 
+  // Closing an unfinished sign-in cancels it: a tab left open in the browser
+  // can no longer complete it later, into whatever is going on by then.
   const close = () => {
+    if (!done && state !== "verifying") void invoke("connect_cancel", { handle: flow.handle }).catch(() => {});
     setMinimized(false);
     setFlow(null);
   };
@@ -189,7 +196,7 @@ export function ConnectKeyDialog() {
       setClientSecret("");
     } catch (e) {
       setState("failed");
-      setError(String(e));
+      setError(plainError(e));
     }
   };
   const creds = flow.credentials ?? [];
@@ -217,7 +224,7 @@ export function ConnectKeyDialog() {
       setMulti({}); // credentials leave the webview immediately; keep nothing around
     } catch (e) {
       setState("failed");
-      setError(String(e));
+      setError(plainError(e));
     }
   };
 
@@ -234,7 +241,7 @@ export function ConnectKeyDialog() {
         placeholder={flow.accountLabel || "Account 2"}
         data-even-ui="connect-account-label"
         autoComplete="off"
-        className="h-9 rounded border border-border bg-background px-2 text-sm text-foreground outline-none focus:border-primary"
+        className="h-9 rounded border border-border bg-background px-2 text-sm text-foreground outline-none"
       />
       <span className="text-[10.5px] leading-snug text-muted-foreground/80">
         {flow.identity
@@ -249,7 +256,7 @@ export function ConnectKeyDialog() {
     if (!flow.account) return;
     void invoke("connect_set_default", { service: flow.service, account: flow.account })
       .then(loadAccounts)
-      .catch((e) => setError(String(e)));
+      .catch((e) => setError(plainError(e)));
   };
   const defaultOffer =
     thisAccount && currentDefault && !thisAccount.default ? (
@@ -267,7 +274,9 @@ export function ConnectKeyDialog() {
     <div
       ref={overlayRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-      onMouseDown={close}
+      // A click outside while the consent page waits in the browser puts the
+      // dialog aside; only Cancel ends the sign-in.
+      onMouseDown={flow.authKind === "oauth2" && flow.needsApp !== true && state === "input" ? () => setMinimized(true) : close}
     >
       <div
         className="flex w-[440px] flex-col overflow-hidden rounded-xl border border-border bg-popover shadow-2xl"
@@ -304,7 +313,8 @@ export function ConnectKeyDialog() {
           ) : state === "saved" ? (
             <div className="flex items-center gap-2 rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-600">
               <Icon icon={Icons.info} size={15} />
-              {flow.name} saved (not verified). This service has no verification endpoint, so the key was not checked against the API.
+              {flow.name} saved (not verified).{" "}
+              {error || "This service has no verification endpoint, so the key was not checked against the API."}
             </div>
           ) : needsApp ? (
             <div className="flex flex-col gap-2.5">
@@ -325,7 +335,7 @@ export function ConnectKeyDialog() {
               )}
               {flow.redirectUri && (
                 <div className="rounded border border-border bg-background/60 px-3 py-2">
-                  <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <span className="text-[11px] font-medium text-muted-foreground">
                     Redirect URI to register
                   </span>
                   <code className="mt-0.5 block break-all font-mono text-[11px] text-foreground/85">
@@ -352,7 +362,7 @@ export function ConnectKeyDialog() {
                 onKeyDown={(e) => e.key === "Enter" && void submitApp()}
                 data-even-ui="connect-oauth-clientid"
                 autoComplete="off"
-                className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none focus:border-primary"
+                className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none"
               />
               </label>
               <label className="flex flex-col gap-1">
@@ -363,7 +373,7 @@ export function ConnectKeyDialog() {
                   onChange={(e) => setClientSecret(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && void submitApp()}
                   autoComplete="off"
-                  className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none focus:border-primary"
+                  className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none"
                 />
               </label>
               {labelField}
@@ -416,7 +426,7 @@ export function ConnectKeyDialog() {
                     onChange={(e) => setBaseUrl(e.target.value)}
                     placeholder={flow.baseUrlHint || "https://your-site.example.com"}
                     autoComplete="off"
-                    className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none focus:border-primary"
+                    className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none"
                   />
                 </label>
               )}
@@ -430,7 +440,7 @@ export function ConnectKeyDialog() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     autoComplete="off"
-                    className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none focus:border-primary"
+                    className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none"
                   />
                 </label>
               )}
@@ -446,7 +456,7 @@ export function ConnectKeyDialog() {
                       onKeyDown={(e) => e.key === "Enter" && void submit()}
                       data-even-ui={`connect-cred-${c.secret}`}
                       autoComplete="off"
-                      className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none focus:border-primary"
+                      className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none"
                     />
                   </label>
                 ))
@@ -466,7 +476,7 @@ export function ConnectKeyDialog() {
                     placeholder={flow.keyHint || "API key"}
                     data-even-ui="connect-key-input"
                     autoComplete="off"
-                    className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none focus:border-primary"
+                    className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none"
                   />
                 </label>
               )}
@@ -485,7 +495,7 @@ export function ConnectKeyDialog() {
                         placeholder={cp.hint || undefined}
                         data-even-ui={`connect-param-${cp.name}`}
                         autoComplete="off"
-                        className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none focus:border-primary"
+                        className="h-9 rounded border border-border bg-background px-2 font-mono text-sm text-foreground outline-none"
                       />
                     </label>
                   ))}

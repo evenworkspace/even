@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "0.0.36-beta"
+version = "0.0.39-beta"
 description = "Even — terminal-first desktop workspace"
 authors = ["Even"]
 edition = "2021"
@@ -23,6 +23,13 @@ pkcs11 = []
 # OFF by default so the default Windows build stays fail-closed-safe; this code compiles only
 # on Windows and must be built + verified on a Windows host before enabling.
 win_launch_pipe = ["dep:windows-sys"]
+# The Vault's end-to-end fill test (src/vault/e2e.rs). Never in a release.
+vault-e2e = []
+
+[[test]]
+name = "vault_e2e"
+harness = false
+required-features = ["vault-e2e"]
 
 # Windows-only optional dependency for the named-pipe launch socket (GAP-4). Not pulled or
 # compiled unless `win_launch_pipe` is enabled on a Windows target.
@@ -50,7 +57,17 @@ windows = { version = "0.62", features = [
   "Win32_System_SystemInformation",
   "Win32_System_Power",
   "Win32_UI_Input_KeyboardAndMouse",
+  # Assistant Vault (src/vault/platform.rs): Windows Hello, the sign-in
+  # password fallback (CredUI + LogonUserW) and DPAPI for the key fallback.
+  "Foundation",
+  "Security_Credentials_UI",
+  "Win32_System_WinRT",
+  "Win32_Security",
+  "Win32_Security_Credentials",
+  "Win32_Security_Cryptography",
+  "Win32_System_Threading",
 ] }
+windows-future = "0.3"
 # Managed policy on Windows: read the GPO-deployed HKLM\Software\Policies\Even
 # registry key (the standard machine policy store IT pushes via Group Policy).
 windows-registry = "0.5"
@@ -99,6 +116,10 @@ termem = { git = "https://github.com/leox255/termem", tag = "v0.6.4" }
 # Read Codex's ~/.codex/config.toml (mixed config) to list its MCP servers.
 # Listing only; mutation goes through the `codex mcp` CLI, never a rewrite.
 toml = "0.8"
+# Grok keeps MCP servers in ~/.grok/config.toml and has no comment-safe CLI
+# for every case we need (disable a Claude-compat server), so Even edits that
+# file in place. toml_edit keeps the user's comments and layout intact.
+toml_edit = { version = "0.25", default-features = false, features = ["parse", "display"] }
 # Tiny blocking HTTP client (rustls) for the favicon resolver: fetch a site's own
 # page + icon from the backend, where there's no CORS, so favicons always resolve.
 # Corporate-network support for every backend HTTP call (marketplace, favicons,
@@ -135,6 +156,8 @@ pbkdf2 = "0.12"
 hmac = "0.12"
 sha1 = "0.10"
 sha2 = "0.10"
+# Even Connect: Pusher's signed requests carry an MD5 of the body (connect_call.rs).
+md-5 = "0.10"
 # Even Agents: RFC 8785 (JCS) JSON canonicalization for package-signing digests, + hex.
 serde_json_canonicalizer = "0.3"
 hex = "0.4"
@@ -159,12 +182,30 @@ getrandom = "0.2"
 # returns Ok, the same Entry reads the value back, and a fresh Entry gets None —
 # so every secret is accepted and then lost, with no error anywhere. The
 # per-target declarations are below; do not add a plain `keyring = "3"` here.
-zeroize = "1"
+zeroize = { version = "1", features = ["derive"] }
+# Assistant Vault passphrase mode (Linux without a Secret Service): argon2id
+# turns the Even passphrase into the key that wraps the vault key.
+argon2 = "0.5"
 # Even Passkeys (src/passkeys.rs): ES256 keys for WebAuthn.
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
 # Even LLMs integration: detect host RAM/CPU (cross-OS) to recommend which local
 # models will run. GPU/VRAM is probed via nvidia-smi / sysfs / CIM (no heavy FFI).
 sysinfo = "0.33"
+# Agent configs kept as JSON with comments (Kilo, Amp, Qwen Code and others):
+# edits go through a syntax tree so the user's comments and key order survive.
+jsonc-parser = { version = "0.34", default-features = false, features = ["cst", "serde_json"] }
+# The Public Suffix List, private section included, compiled in: which part of
+# a host name belongs to one owner ("shop.co.ke", "alice.github.io"). Decides
+# which saved login, card site or code may be used on a page.
+psl = "2"
+# Find a signature in an agent CLI binary (agents/cli_identity.rs).
+memchr = "2"
+
+# Assistant Vault: read the QR code of a two-step setup (src/vault/qr.rs).
+# macOS has its own reader (Core Image).
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+rqrr = "0.11"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 
 # Read the cookie-encryption key from the OS keychain (macOS "<Browser> Safe
 # Storage"). Windows DPAPI / Linux libsecret paths come later.
@@ -191,6 +232,10 @@ gtk = "0.18"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[dev-dependencies]
+# Runs the real command path against a mock window (own_ui.rs).
+tauri = { version = "2", features = ["test"] }
 
 # wayland-scanner 0.31.10 on crates.io still pins quick-xml 0.39, which is
 # affected by RUSTSEC-2026-0194 and RUSTSEC-2026-0195. This vendored copy is the

@@ -6,7 +6,7 @@
   "base_url": "https://chat.stream-io-api.com",
   "docs": "https://getstream.io/chat/docs/",
   "use_case": "Work with Stream Chat through its API.",
-  "domain": "stream-io-api.com",
+  "domain": "getstream.io",
   "aliases": [
     "stream",
     "chat",

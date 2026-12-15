@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Icon, Icons } from "@/components/icons";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { IS_MAC } from "@/lib/shortcuts";
+import { plainError } from "@/lib/plainError";
 
 // A profile from any Chromium-based browser (Chrome, Brave, Edge, Vivaldi, …).
 // `browser` is the display name; `dir` the absolute profile directory.
@@ -27,6 +28,7 @@ export function ImportChromeDialog({
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   useOverlay(true);
+  useEscape(onClose);
 
   useEffect(() => {
     // The profile scan + bookmarks/history import work on every OS. Only the
@@ -40,7 +42,7 @@ export function ImportChromeDialog({
       })
       .catch((e) => {
         setProfiles([]);
-        setErr(String(e));
+        setErr(plainError(e));
       });
   }, []);
 
@@ -51,7 +53,7 @@ export function ImportChromeDialog({
       await onImport(p);
       onClose();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
       setBusy(null);
     }
   };

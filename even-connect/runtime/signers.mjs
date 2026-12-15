@@ -76,7 +76,7 @@ export async function signTransloadit({ bodyParams, secrets }) {
   if (!key || !secret) throw new Error("transloadit: TRANSLOADIT_KEY and TRANSLOADIT_SECRET required");
 
   const expires = new Date(Date.now() + 5 * 60 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
-  const authPayload = { auth: { key, expires } };
+  const authPayload = { auth: { expires, key } };
   const paramsStr = JSON.stringify({ ...authPayload, ...bodyParams });
   const hmac = createHmac("sha384", secret).update(paramsStr).digest("hex");
   const signature = `sha384:${hmac}`;

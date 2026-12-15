@@ -1,3 +1,4 @@
+import { withCombo } from "@/lib/shortcuts";
 import { useEffect, useRef, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,8 @@ export function DownloadsMenu() {
   return (
     <div className="relative">
       <button
-        title="Downloads"
+        title={withCombo("Downloads", "browser-downloads")}
+        data-even-ui="browser-downloads"
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "relative rounded p-1 hover:bg-accent",

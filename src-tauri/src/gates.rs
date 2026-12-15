@@ -33,6 +33,8 @@ pub(crate) fn now_ms() -> i64 {
 #[derive(Clone)]
 struct Gate {
     run_id: String,
+    /// The chat (or routine run) that waits, when the hook could say.
+    thread: String,
     identity: String,
     tool: String,
     command: String,
@@ -68,9 +70,218 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Time an agent stood still until a person answered. Run history and the
+/// scoreboard take it off what a run took: it is not the agent's.
+#[derive(Clone, Debug)]
+struct Wait {
+    run_id: String,
+    thread: String,
+    from: i64,
+    to: i64,
+}
+
+static WAITS: Mutex<std::collections::VecDeque<Wait>> = Mutex::new(std::collections::VecDeque::new());
+const WAITS_MAX: usize = 2000;
+
+fn note_wait(g: &Gate) {
+    if g.decided_at <= g.created_at {
+        return;
+    }
+    let mut w = lock(&WAITS);
+    if w.len() >= WAITS_MAX {
+        w.pop_front();
+    }
+    w.push_back(Wait { run_id: g.run_id.clone(), thread: g.thread.clone(), from: g.created_at, to: g.decided_at });
+}
+
+/// How much of `from..to` a run (by its run id, or the chat it ran in) spent
+/// waiting for an answer. Two cards open at once count once.
+pub(crate) fn waited_ms(run_id: &str, thread: &str, from: i64, to: i64) -> i64 {
+    let mine = |w: &&Wait| (!run_id.is_empty() && w.run_id == run_id) || (!thread.is_empty() && w.thread == thread);
+    let spans = lock(&WAITS).iter().filter(mine).map(|w| (w.from.max(from), w.to.min(to))).collect();
+    union_ms(spans)
+}
+
+fn union_ms(mut spans: Vec<(i64, i64)>) -> i64 {
+    spans.retain(|(a, b)| b > a);
+    spans.sort_unstable();
+    let (mut total, mut end) = (0, i64::MIN);
+    for (a, b) in spans {
+        total += (b - a.max(end)).max(0);
+        end = end.max(b);
+    }
+    total
+}
+
+/// The hook said which chat is waiting on this gate.
+pub(crate) fn note_thread(app: &AppHandle, gate_id: &str, thread: &str) {
+    if thread.is_empty() || thread.len() > 200 {
+        return;
+    }
+    let state = app.state::<GateState>();
+    let mut map = lock(&state.gates);
+    if let Some(g) = map.get_mut(gate_id) {
+        g.thread = thread.to_string();
+    }
+}
+
+/// How a new gate was born.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Born {
+    /// Undecided: a human (card, phone, Telegram) has to answer.
+    Pending,
+    /// Already approved: an earlier "allow for this session" matched.
+    SessionAllowed,
+    /// Already approved: bypass mode was on when the agent asked.
+    Bypassed,
+    /// Already DENIED: bypass mode was on, but this gate asks to widen what
+    /// a helper declared (its folders, tools, or where a stored key may go).
+    /// Bypass removes prompts, never boundaries (helper_perms).
+    BypassRefused,
+}
+
+/// Gate kinds bypass mode never approves: each one widens a declared
+/// boundary rather than confirming an action inside it.
+pub(crate) fn bypass_never_approves(kind: &str) -> bool {
+    kind == crate::helper_perms::SCOPE_GATE || kind == crate::secret_guard::SECRET_GATE
+}
+
+/// Gate kinds that always wait for a human: a card payment and filling saved
+/// personal details on a new site (src/vault). Bypass mode does not approve
+/// them, an earlier "allow for this session" does not match them, and an
+/// "always" answer on a card is treated as "once".
+pub(crate) fn always_asks(kind: &str) -> bool {
+    kind == crate::vault::CARD_GATE || kind == crate::vault::VAULT_GATE || desk_only(kind)
+}
+
+/// Gate kinds answered in Even on this computer and nowhere else: a card into
+/// a payment frame Even does not know, and a guided fill. They are never sent
+/// to a phone or chat, and an approval from one does not count.
+pub(crate) fn desk_only(kind: &str) -> bool {
+    kind == crate::vault::DESK_GATE
+}
+
+/// Gate kinds only a person may answer: in Even itself, or on a phone or chat
+/// the user paired inside Even (vault/approvers.rs). Never over the bridge,
+/// where every agent has the token.
+pub(crate) fn human_only(kind: &str) -> bool {
+    always_asks(kind) || bypass_never_approves(kind)
+}
+
+/// Where a decision came from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Via {
+    /// A paired phone or Telegram chat. `trusted`: it is on the approver list
+    /// in the vault, not just in a file an agent could have written.
+    Remote { trusted: bool },
+}
+
+pub(crate) const DESK_ONLY: &str = "This one can only be approved in Even on your computer.";
+pub(crate) const ASK_IN_EVEN: &str = "Approve this one in Even on your computer. To approve payments and saved details from here, allow it in Even under Settings.";
+
+/// May this route answer a gate of `kind`? A remote "no" is always fine.
+pub(crate) fn may_answer(kind: &str, approved: bool, via: Via) -> Result<(), String> {
+    if !human_only(kind) {
+        return Ok(());
+    }
+    match via {
+        Via::Remote { .. } if approved && desk_only(kind) => Err(DESK_ONLY.into()),
+        Via::Remote { trusted } if trusted || !approved => Ok(()),
+        Via::Remote { .. } => Err(ASK_IN_EVEN.into()),
+    }
+}
+
+/// Gate kinds a hook may register over HTTP. The rest are Even's own prompts
+/// (a payment, saved details, a stored key, helper access): registered from
+/// outside they would be a convincing forgery.
+pub(crate) fn hook_kind(kind: &str) -> Result<(), String> {
+    match kind {
+        "" | "risky" | "ungranted" | "crossing" => Ok(()),
+        _ => Err(format!("'{kind}' approvals are raised by Even itself")),
+    }
+}
+
+pub(crate) const BYPASS_REASON: &str = "Auto-approved (bypass mode)";
+
+/// Insert a new gate into `state` and decide whether it is born decided.
+/// `bypass` is the live bypass flag, read by the caller at the moment the
+/// agent asks (never a value captured at launch). Pure state, no AppHandle, so
+/// the decision is unit-testable.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn admit(
+    state: &GateState,
+    gate_id: &str,
+    run_id: &str,
+    identity: &str,
+    tool: &str,
+    command: &str,
+    cwd: &str,
+    kind: &str,
+    bypass: bool,
+) -> Born {
+    // A command approved earlier with scope="session" skips the card and the
+    // page entirely: the gate is born decided and the hook proceeds.
+    let session_allowed = lock(&state.session_allow).contains(&(
+        identity.to_string(),
+        tool.to_string(),
+        command.to_string(),
+    ));
+    // Bypass mode covers every prompt-type gate kind (risky, ungranted,
+    // crossing). Widening gates (scope, secret) are refused instead.
+    let born = if always_asks(kind) {
+        Born::Pending
+    } else if bypass && bypass_never_approves(kind) {
+        Born::BypassRefused
+    } else if bypass {
+        Born::Bypassed
+    } else if session_allowed {
+        Born::SessionAllowed
+    } else {
+        Born::Pending
+    };
+    let decided = born != Born::Pending;
+    let approved = matches!(born, Born::Bypassed | Born::SessionAllowed);
+    // Bound memory: drop decided gates older than 1h. They're retained only
+    // for late observers (relay, fleet view) to see a recent transition.
+    let mut map = lock(&state.gates);
+    let cutoff = now_ms() - 3_600_000;
+    map.retain(|_, g| !g.decided || g.decided_at >= cutoff);
+    map.insert(
+        gate_id.to_string(),
+        Gate {
+            run_id: run_id.to_string(),
+            thread: String::new(),
+            identity: identity.to_string(),
+            tool: tool.to_string(),
+            command: command.to_string(),
+            cwd: cwd.to_string(),
+            created_at: now_ms(),
+            decided,
+            approved,
+            expired: false,
+            reason: match born {
+                Born::Bypassed => BYPASS_REASON.into(),
+                Born::BypassRefused => crate::helper_perms::BYPASS_SCOPE_REASON.into(),
+                Born::SessionAllowed => "Allowed for this session".into(),
+                Born::Pending => String::new(),
+            },
+            edited_command: None,
+            kind: if kind.is_empty() { "risky" } else { kind }.to_string(),
+            decided_at: if decided { now_ms() } else { 0 },
+        },
+    );
+    born
+}
+
 /// Register a pending gate; emit `even-gate` for the UI. Returns the gate id.
 /// `description` is the agent's own plain-English summary of the command (from
 /// the Bash tool input), `cwd` where it would run — both may be empty.
+///
+/// Every agent's approval request lands here (Claude Code and Grok through the
+/// PreToolUse hook, OpenCode through its plugin), so this is where bypass mode
+/// is enforced. The flag is read live on each call: flipping the toggle
+/// reaches a running agent on its next tool call, no restart.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn register(
     app: &AppHandle,
     run_id: &str,
@@ -84,44 +295,40 @@ pub(crate) fn register(
     let n = SEQ.fetch_add(1, Ordering::Relaxed) + 1;
     let gate_id = format!("gate-{n}");
     let state = app.state::<GateState>();
-    // A command approved earlier with scope="session" skips the card and the
-    // page entirely: the gate is born decided and the hook proceeds.
-    let session_allowed = lock(&state.session_allow).contains(&(
-        identity.to_string(),
-        tool.to_string(),
-        command.to_string(),
-    ));
-    {
-        // Bound memory: drop decided gates older than 1h. They're retained only
-        // for late observers (relay, fleet view) to see a recent transition.
-        let mut map = lock(&state.gates);
-        let cutoff = now_ms() - 3_600_000;
-        map.retain(|_, g| !g.decided || g.decided_at >= cutoff);
-        map.insert(
-            gate_id.clone(),
-            Gate {
-                run_id: run_id.to_string(),
-                identity: identity.to_string(),
-                tool: tool.to_string(),
-                command: command.to_string(),
-                cwd: cwd.to_string(),
-                created_at: now_ms(),
-                decided: session_allowed,
-                approved: session_allowed,
-                expired: false,
-                reason: if session_allowed {
-                    "Allowed for this session".into()
-                } else {
-                    String::new()
-                },
-                edited_command: None,
-                kind: if kind.is_empty() { "risky" } else { kind }.to_string(),
-                decided_at: if session_allowed { now_ms() } else { 0 },
-            },
-        );
-    }
-    if session_allowed {
-        return gate_id;
+    // A call through Even Connect says which connected account it acts as, on
+    // every surface. It is part of what is approved: "allow for this session"
+    // covers this account, not whichever is the default later.
+    let named = crate::integrations::connect::acting_account(tool, command).map(|who| format!("Account: {who}\n{command}"));
+    let command = named.as_deref().unwrap_or(command);
+    let bypass = crate::bypass::enabled();
+    let born = admit(&state, &gate_id, run_id, identity, tool, command, cwd, kind, bypass);
+    match born {
+        Born::SessionAllowed => return gate_id,
+        Born::BypassRefused => {
+            let kind = if kind.is_empty() { "risky" } else { kind };
+            crate::even_agents::audit::note_agent_run(
+                "scope_refused_bypass", run_id, None, Some(cwd), Some(kind), now_ms(),
+            );
+            return gate_id;
+        }
+        Born::Bypassed => {
+            // Born approved: no card, no phone push, no Telegram. Not silent:
+            // the ledger records it, and the UI gets a passive notice it can
+            // show in an activity feed (it is not a prompt).
+            let kind = if kind.is_empty() { "risky" } else { kind };
+            crate::even_agents::audit::note_bypass_gate(
+                &gate_id, run_id, identity, tool, kind, command, cwd, now_ms(),
+            );
+            let _ = app.emit(
+                "even-gate-bypassed",
+                json!({
+                    "gateId": gate_id, "runId": run_id, "identity": identity,
+                    "tool": tool, "command": command, "kind": kind,
+                }),
+            );
+            return gate_id;
+        }
+        Born::Pending => {}
     }
     let _ = app.emit(
         "even-gate",
@@ -139,6 +346,14 @@ pub(crate) fn register(
     // Agent Pager: push the gate to any paired phone (no-op when none is
     // paired or managed policy disables it). Runs in the background; the local
     // card above and the phone race, first decision wins.
+    // Dev-only: the vault's live test keeps its card prompts on this desktop
+    // (Even Dev shares the paired phone and Telegram with the real Even).
+    if always_asks(kind) && crate::dev_switch::on("EVEN_VAULT_TEST_LOCAL_ONLY") {
+        return gate_id;
+    }
+    if desk_only(kind) {
+        return gate_id;
+    }
     crate::pager::on_gate_registered(
         app,
         &gate_id,
@@ -152,7 +367,14 @@ pub(crate) fn register(
     );
     // Same gate, second surface. Telegram no-ops unless it is enabled, paired,
     // and this folder is on its allowlist.
-    crate::telegram::on_gate(app, &gate_id, identity, tool, command, cwd);
+    if always_asks(kind) {
+        // Vault prompts carry no folder and are written to be safe to show
+        // (site, amount, card label and last four), so they go to the paired
+        // chat whenever Telegram is on, not only for allowlisted folders.
+        crate::telegram::on_vault_gate(app, &gate_id, identity, command, description);
+    } else {
+        crate::telegram::on_gate(app, &gate_id, identity, tool, command, cwd);
+    }
     gate_id
 }
 
@@ -196,6 +418,7 @@ pub(crate) fn decide_with_options(
     g.approved = approved;
     g.expired = false;
     g.decided_at = now_ms();
+    note_wait(g);
     g.reason = reason.to_string();
     // An edit only makes sense on an approval of a Bash command, and only
     // when it actually differs; anything else is ignored.
@@ -204,7 +427,7 @@ pub(crate) fn decide_with_options(
         .filter(|c| approved && g.tool == "Bash" && !c.is_empty() && *c != g.command)
         .map(String::from);
     g.edited_command = edited.clone();
-    let allow_entry = if approved && session_scope {
+    let allow_entry = if approved && session_scope && !always_asks(&g.kind) {
         Some((
             g.identity.clone(),
             g.tool.clone(),
@@ -217,6 +440,19 @@ pub(crate) fn decide_with_options(
     let gate_run = g.run_id.clone();
     let gate_tool = g.tool.clone();
     drop(map);
+    // A helper's widening gates: "always" widens its declared permissions /
+    // remembers the host a stored key may go to.
+    if gate_kind == crate::helper_perms::SCOPE_GATE {
+        crate::helper_perms::on_scope_decided(app, gate_id, approved, always_scope);
+    } else if gate_kind == crate::secret_guard::SECRET_GATE {
+        crate::secret_guard::on_secret_decided(gate_id, approved, always_scope);
+    } else if gate_kind == crate::vault::VAULT_GATE {
+        crate::vault::on_vault_gate_decided(gate_id, approved, always_scope);
+    } else if gate_kind == crate::vault::CARD_GATE {
+        // "Allow 15 min": the vault turns it into a scoped, expiring grant
+        // (vault/grants.rs). It never enters session_allow.
+        crate::vault::on_card_gate_decided(gate_id, approved, session_scope);
+    }
     if let Some(entry) = allow_entry {
         lock(&state.session_allow).insert(entry);
     }
@@ -251,7 +487,7 @@ pub(crate) fn decide_with_options(
         json!({ "gateId": gate_id, "approved": approved, "reason": reason }),
     );
     // Also fire the unified "resolved anywhere" event so non-UI surfaces
-    // (the Telegram relay, the Agent Pager phone) dismiss a card decided from
+    // (Telegram, the Agent Pager phone) dismiss a card decided from
     // the desktop UI rather than from them.
     let _ = app.emit(
         "even-gate-resolved",
@@ -296,12 +532,9 @@ pub(crate) fn poll(app: &AppHandle, gate_id: &str) -> GatePoll {
     }
 }
 
-/// (run_id, tool, created_at) for a gate, so a caller that decides it from
-/// outside the process can name what it decided in the audit ledger.
-pub(crate) fn gate_brief(app: &AppHandle, gate_id: &str) -> Option<(String, String, i64)> {
-    lock(&app.state::<GateState>().gates)
-        .get(gate_id)
-        .map(|g| (g.run_id.clone(), g.tool.clone(), g.created_at))
+/// The kind of a gate, if it exists.
+pub(crate) fn kind_of(app: &AppHandle, gate_id: &str) -> Option<String> {
+    lock(&app.state::<GateState>().gates).get(gate_id).map(|g| g.kind.clone())
 }
 
 /// Run ids that currently have an undecided gate (fleet "waiting on you").
@@ -336,11 +569,36 @@ pub fn gate_decide(
     );
 }
 
-/// Bridge-friendly decision: simple (approved/deny, no scope/edit). Used by the
-/// Telegram relay's `/gate-decide` route. Returns true when this call decided
-/// it (false = unknown or already decided). Emits `even-gate-resolved`.
-pub(crate) fn decide(app: &AppHandle, gate_id: &str, approved: bool, reason: &str) -> bool {
-    decide_with_options(app, gate_id, approved, reason, None, false, false)
+/// Bypass was just turned on: approve every gate still waiting on a human, so
+/// an agent paused on a card resumes without anyone answering it. Each one is
+/// audited like a gate born under bypass.
+pub(crate) fn release_pending_for_bypass(app: &AppHandle) {
+    let pending: Vec<(String, String, String, String, String, String, String)> = {
+        let state = app.state::<GateState>();
+        let map = lock(&state.gates);
+        map.iter()
+            // Widening gates keep waiting for a human: bypass never widens.
+            .filter(|(_, g)| !g.decided && !bypass_never_approves(&g.kind) && !always_asks(&g.kind))
+            .map(|(id, g)| {
+                (
+                    id.clone(),
+                    g.run_id.clone(),
+                    g.identity.clone(),
+                    g.tool.clone(),
+                    g.kind.clone(),
+                    g.command.clone(),
+                    g.cwd.clone(),
+                )
+            })
+            .collect()
+    };
+    for (id, run, identity, tool, kind, command, cwd) in pending {
+        if decide_internal(app, &id, true, BYPASS_REASON) {
+            crate::even_agents::audit::note_bypass_gate(
+                &id, &run, &identity, &tool, &kind, &command, &cwd, now_ms(),
+            );
+        }
+    }
 }
 
 /// Hook timeout: mark the gate auto-denied (distinct from a human deny so the
@@ -356,6 +614,7 @@ pub(crate) fn expire(app: &AppHandle, gate_id: &str) -> bool {
                 g.expired = true;
                 g.reason = "timed out (no decision)".into();
                 g.decided_at = now_ms();
+                note_wait(g);
                 true
             }
             _ => false,
@@ -389,10 +648,8 @@ pub(crate) fn status_str(decided: bool, approved: bool, expired: bool) -> &'stat
     }
 }
 
-/// Pending (undecided) gates with their context, newest first. Lets the bridge
-/// `/gate-list` route expose what needs a human decision to a non-UI caller
-/// (the Telegram relay), since the UI otherwise only learns via the transient
-/// `even-gate` event.
+/// Pending (undecided) gates with their context, newest first.
+#[cfg(feature = "vault-e2e")]
 pub(crate) fn list_pending(app: &AppHandle) -> serde_json::Value {
     let state = app.state::<GateState>();
     let map = lock(&state.gates);
@@ -528,5 +785,155 @@ pub fn install_opencode_plugin() {
     arr.push(json!(entry));
     if let Ok(body) = serde_json::to_string_pretty(&cfg) {
         let _ = std::fs::write(&cfg_path, body);
+    }
+}
+
+#[cfg(test)]
+mod bypass_tests {
+    use super::*;
+
+    fn get(state: &GateState, id: &str) -> Gate {
+        lock(&state.gates).get(id).cloned().expect("gate exists")
+    }
+
+    #[test]
+    fn waiting_is_counted_once_and_only_for_the_run_that_waited() {
+        assert_eq!(union_ms(vec![(0, 10), (5, 20), (30, 40), (9, 9)]), 30);
+        let state = GateState::default();
+        admit(&state, "w1", "chat:ea", "Nova", "Bash", "git push", "", "risky", false);
+        {
+            let mut map = lock(&state.gates);
+            let g = map.get_mut("w1").unwrap();
+            (g.thread, g.created_at, g.decided_at) = ("ea--waits".into(), 1_000, 61_000);
+            note_wait(g);
+        }
+        assert_eq!(waited_ms("", "ea--waits", 0, 100_000), 60_000);
+        // It began waiting before this run started.
+        assert_eq!(waited_ms("", "ea--waits", 31_000, 100_000), 30_000);
+        assert_eq!(waited_ms("", "ea--other", 0, 100_000), 0);
+    }
+
+    #[test]
+    fn bypass_auto_approves_every_gate_kind() {
+        let state = GateState::default();
+        for (i, kind) in ["risky", "ungranted", "crossing", ""].iter().enumerate() {
+            let id = format!("g{i}");
+            let born = admit(&state, &id, "chat:ea", "Assistant", "Bash", "git push", "/tmp", kind, true);
+            assert_eq!(born, Born::Bypassed, "kind {kind:?}");
+            let g = get(&state, &id);
+            assert!(g.decided && g.approved && !g.expired, "kind {kind:?}");
+            assert_eq!(g.reason, BYPASS_REASON);
+            assert!(g.decided_at > 0);
+        }
+    }
+
+    #[test]
+    fn bypass_refuses_widening_gates() {
+        let state = GateState::default();
+        for kind in ["scope", "secret"] {
+            let born = admit(&state, kind, "run-4", "claude-agent-4", "Write", "Write /x", "/w", kind, true);
+            assert_eq!(born, Born::BypassRefused, "kind {kind}");
+            let g = get(&state, kind);
+            assert!(g.decided && !g.approved, "kind {kind}");
+            assert_eq!(g.reason, crate::helper_perms::BYPASS_SCOPE_REASON);
+        }
+        // Without bypass they wait for a human like any other gate.
+        assert_eq!(admit(&state, "s2", "run-4", "c", "Write", "x", "", "scope", false), Born::Pending);
+    }
+
+    #[test]
+    fn card_and_identity_gates_always_wait_for_a_human() {
+        let state = GateState::default();
+        for kind in ["card", "vault", "card-desk"] {
+            // Not under bypass mode.
+            let born = admit(&state, &format!("{kind}-b"), "chat:ea", "Nova", "even_card_fill", "Pay 1.00 USD", "", kind, true);
+            assert_eq!(born, Born::Pending, "kind {kind}");
+            // Not under a session allowance for the very same command.
+            lock(&state.session_allow).insert(("Nova".into(), "even_card_fill".into(), "Pay 2.00 USD".into()));
+            let born = admit(&state, &format!("{kind}-s"), "chat:ea", "Nova", "even_card_fill", "Pay 2.00 USD", "", kind, false);
+            assert_eq!(born, Born::Pending, "kind {kind}");
+            let g = get(&state, &format!("{kind}-s"));
+            assert!(!g.decided && !g.approved);
+        }
+    }
+
+    #[test]
+    fn only_a_person_answers_card_vault_secret_and_scope_gates() {
+        for kind in ["card", "vault", "secret", "scope"] {
+            // A pairing an agent wrote into ~/.even/pager.json or telegram.json.
+            assert!(may_answer(kind, true, Via::Remote { trusted: false }).is_err(), "{kind}");
+            assert!(may_answer(kind, true, Via::Remote { trusted: true }).is_ok());
+            assert!(may_answer(kind, false, Via::Remote { trusted: false }).is_ok());
+            // Nor can one be raised over HTTP to look like Even asking.
+            assert!(hook_kind(kind).is_err(), "{kind}");
+        }
+        for kind in ["", "risky", "ungranted", "crossing"] {
+            assert!(hook_kind(kind).is_ok());
+        }
+    }
+
+    /// A payment frame Even does not know: no phone, no Telegram, no bridge,
+    /// no hook, whatever is paired or trusted.
+    #[test]
+    fn a_desk_approval_is_answered_at_the_desk_only() {
+        let kind = crate::vault::DESK_GATE;
+        assert!(desk_only(kind) && !desk_only(crate::vault::CARD_GATE) && !desk_only(crate::vault::VAULT_GATE));
+        for trusted in [true, false] {
+            assert_eq!(may_answer(kind, true, Via::Remote { trusted }), Err(DESK_ONLY.to_string()));
+            assert!(may_answer(kind, false, Via::Remote { trusted }).is_ok(), "a no is always fine");
+        }
+        assert!(hook_kind(kind).is_err());
+        // Nothing on the localhost bridge answers an approval: any local program,
+        // agents included, can call it.
+        assert!(!include_str!("bridge.rs").contains(concat!("gates::", "decide")));
+        // It is not sent out in the first place.
+        let src = include_str!("gates.rs");
+        let reg = &src[src.find("pub(crate) fn register(").unwrap()..];
+        let stop = reg.find("if desk_only(kind) {\n        return gate_id;").unwrap();
+        assert!(stop < reg.find("crate::pager::on_gate_registered(").unwrap() && stop < reg.find("crate::telegram::on_vault_gate(").unwrap());
+    }
+
+    #[test]
+    fn without_bypass_gates_stay_pending() {
+        let state = GateState::default();
+        for kind in ["risky", "ungranted", "crossing"] {
+            let born = admit(&state, kind, "run-1", "claude", "Bash", "rm -rf build", "", kind, false);
+            assert_eq!(born, Born::Pending);
+            let g = get(&state, kind);
+            assert!(!g.decided && !g.approved);
+        }
+    }
+
+    #[test]
+    fn session_allow_still_works_without_bypass() {
+        let state = GateState::default();
+        lock(&state.session_allow).insert(("claude".into(), "Bash".into(), "git push".into()));
+        assert_eq!(
+            admit(&state, "a", "run-1", "claude", "Bash", "git push", "", "risky", false),
+            Born::SessionAllowed
+        );
+        assert_eq!(get(&state, "a").reason, "Allowed for this session");
+    }
+
+    /// The live pickup: the flag is read per gate, so a run that hit a pending
+    /// gate gets the next one auto-approved once the toggle flips, and pending
+    /// again once it flips back. No restart in between.
+    #[test]
+    fn toggling_mid_run_changes_the_next_decision() {
+        let _env = crate::test_env_lock(); // bypass mode is global
+        let state = GateState::default();
+        let ask = |id: &str| {
+            admit(&state, id, "run-7", "codex", "Bash", "git commit -m x", "", "risky", crate::bypass::enabled())
+        };
+        crate::bypass::set_live(false);
+        assert_eq!(ask("1"), Born::Pending);
+        crate::bypass::set_live(true);
+        assert_eq!(ask("2"), Born::Bypassed);
+        assert_eq!(ask("3"), Born::Bypassed);
+        crate::bypass::set_live(false);
+        assert_eq!(ask("4"), Born::Pending);
+        // The earlier pending gate is untouched by admit; only an explicit
+        // release (bypass_mode_set) decides it.
+        assert!(!get(&state, "1").decided);
     }
 }

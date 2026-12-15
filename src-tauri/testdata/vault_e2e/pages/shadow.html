@@ -1,0 +1,3 @@
+<pay-form></pay-form><script>customElements.define('pay-form',class extends HTMLElement{constructor(){super();const r=this.attachShadow({mode:'open'});
+r.innerHTML='<h2>Card</h2><pay-number></pay-number><label for=e>Expiry date</label><input id=e placeholder="MM/YY"><label for=c>Security code</label><input id=c maxlength=4>'}});
+customElements.define('pay-number',class extends HTMLElement{constructor(){super();this.attachShadow({mode:'open'}).innerHTML='<label for=n>Card number</label><input id=n inputmode=numeric>'}})</script>

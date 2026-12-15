@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { onOverlay, overlayFreezeCovers } from "@/lib/overlay";
+import { onOverlay, overlayFreezeCovers, overlayHides } from "@/lib/overlay";
 
 export type FreezeSnap = { url: string; w: number; h: number };
 
@@ -54,6 +54,12 @@ export function useFreezeFrame(
   const capture = useCallback(
     (onDone?: (ok: boolean) => void) => {
       const r = holderRef.current?.getBoundingClientRect();
+      // Nothing to see while something else hides the pane (the Assistant fills
+      // the window over it): keep the frame there is.
+      if (r && overlayHides(r)) {
+        onDone?.(false);
+        return;
+      }
       const w = r?.width ?? 0;
       const h = r?.height ?? 0;
       void invoke<string>("nbrowser_snapshot", { label: getLabelRef.current() })
@@ -103,10 +109,17 @@ export function useFreezeFrame(
         // cap we hide the webview regardless; the popup is then always on top, and
         // the frozen image still swaps in if/when the snapshot lands.
         coveredRef.current = true;
-        capturePendingRef.current = true;
         window.clearTimeout(clearTimer.current);
         window.clearTimeout(unfreezeTimer.current);
         setFrozen(true);
+        // Already hidden by something else (the Assistant fills the window):
+        // holding the webview shown for a snapshot would flash the browser over
+        // what the user is looking at, just before the popup.
+        if (overlayHides(r)) {
+          doLayout();
+          return;
+        }
+        capturePendingRef.current = true;
         doLayout();
         const stopHolding = () => {
           if (coveredRef.current && capturePendingRef.current) {

@@ -301,7 +301,7 @@ export function TodoList({ folder }: { folder?: string }) {
           >
             <StatusPill
               status={t.status}
-              title={`${STATUS_META[t.status].label} — click to advance`}
+              title={`${STATUS_META[t.status].label}. Click to advance`}
               onClick={() => update(t.id, { status: nextStatus(t.status) })}
             />
             <span

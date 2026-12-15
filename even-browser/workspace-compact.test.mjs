@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { renderWorkspace, DEFAULT_MAX_CHARS } from "./workspace-compact.mjs";
+import { renderWorkspace, templateList, todoList, DEFAULT_MAX_CHARS } from "./workspace-compact.mjs";
 import { pickLaunchedRun, startFailureReason, looksLikeStartFailure } from "./launch-wait.mjs";
 
 // A realistic "busy machine" snapshot, not an empty one: dozens of panes, a
@@ -192,5 +192,32 @@ describe("start failure detection", () => {
   it("does not flag a live run, nor an ended run that produced real output", () => {
     expect(startFailureReason({ status: "live" }, "")).toBeNull();
     expect(startFailureReason({ status: "ended" }, "Done. 3 files changed.")).toBeNull();
+  });
+});
+
+describe("long lists for agents", () => {
+  const templates = Array.from({ length: 800 }, (_, i) => ({ id: `t${i}`, name: `T${i}`, category: i % 2 ? "Database" : "Media", blurb: "b", desc: "d".repeat(900) }));
+
+  it("lists templates briefly, narrows them, and gives one in full", () => {
+    const all = templateList(templates);
+    expect(all.total).toBe(800);
+    expect(all.templates).toHaveLength(60);
+    expect(all.note).toContain("search");
+    expect(JSON.stringify(all).length).toBeLessThan(8000);
+    expect(templateList(templates, { search: "database t7" }).templates.every((t) => t.category === "Database")).toBe(true);
+    expect(templateList(templates, { id: "t5" }).desc).toHaveLength(900);
+    expect(templateList(templates, { id: "nope" }).error).toContain("nope");
+  });
+
+  it("keeps every to-do and says which notes were shortened", () => {
+    const todos = Array.from({ length: 100 }, (_, i) => ({ id: `${i}`, title: `Do ${i}`, notes: "n".repeat(i ? 500 : 10), done: i % 2 === 0 }));
+    const out = todoList(todos);
+    expect(out).toHaveLength(100);
+    expect(out[0].notesCut).toBeUndefined();
+    expect(out[1].notesCut).toBe(true);
+    expect(todoList(todos, { id: "1" })[0].notes).toHaveLength(500);
+    expect(todoList(todos, { open: true })).toHaveLength(50);
+    expect(todoList(todos.slice(0, 3))[1].notes).toHaveLength(500);
+    expect(todoList([{ id: "a", title: "No notes" }], { search: "no" })).toHaveLength(1);
   });
 });

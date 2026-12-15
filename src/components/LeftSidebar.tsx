@@ -3,20 +3,19 @@ import { createPortal } from "react-dom";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
+import { NavGroup } from "@/components/NavGroup";
 import { TodoList } from "@/components/TodoList";
 import { FileTree } from "@/components/FileTree";
 import { Finder } from "@/components/Finder";
 import { ManageSections } from "@/components/ManageSections";
-import { IntegrationsSection } from "@/components/IntegrationsSection";
 import { ConnectSection } from "@/components/ConnectSection";
 import { ConnectKeyDialog } from "@/components/ConnectKeyDialog";
 import { EvenAgentsSection } from "@/components/EvenAgentsSection";
 import { DockerSection } from "@/components/DockerSection";
 import { LlmsSection } from "@/components/LlmsSection";
 import { ComputersSection } from "@/components/ComputersSection";
-import { AgentCiBadge } from "@/integrations/github/AgentCiBadge";
 import type { SkillEntry, useAgentItems } from "@/lib/agents";
-import { displayStatus, type AgentRunDto } from "@/lib/agentRuns";
+import { AgentsDot } from "@/components/PaneArea";
 import { GitPanel } from "@/components/GitPanel";
 import { Favicon } from "@/components/Favicon";
 import { usePins } from "@/lib/pins";
@@ -24,11 +23,10 @@ import { ContextMenu, type ContextMenuItem } from "@/components/ContextMenu";
 import { FolderColorPopover } from "@/components/FolderColorPopover";
 import { pushOverlay, type OverlayHandle } from "@/lib/overlay";
 import { cn } from "@/lib/utils";
-import { basename } from "@/lib/paths";
+import { listen } from "@tauri-apps/api/event";
 import { api, type SessionDto } from "@/lib/api";
 import type { AppItem } from "@/lib/apps";
 import type { Dir } from "@/lib/paneTree";
-import { windowFocused, onWindowFocus } from "@/lib/windowFocus";
 
 function ago(ms: number): string {
   if (!ms) return "";
@@ -57,7 +55,7 @@ function SessionDetail({ s }: { s: SessionDto }) {
     <div className="space-y-2">
       <p className="text-sm font-medium leading-snug text-foreground">{s.title}</p>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
-        <span className="bg-muted px-1.5 py-0.5 uppercase tracking-wide text-foreground/80">
+        <span className="bg-muted px-1.5 py-0.5 text-foreground/80">
           {s.source}
         </span>
         <span>{ago(s.last_active)} ago</span>
@@ -96,14 +94,7 @@ export function LeftSidebar({
   onOpenSkillDoc,
   onAddMcp,
   onAddSkill,
-  agentRuns,
-  onLaunchAgent,
-  onStopAgent,
-  onTailAgent,
-  onReviewAgent,
-  onResumeAgent,
-  onDiscardAgent,
-  onReplayAgent,
+  terminalsOf,
   onOpenAgentChat,
 }: {
   selected: string | undefined;
@@ -120,14 +111,8 @@ export function LeftSidebar({
   onOpenSkillDoc: (s: SkillEntry) => void;
   onAddMcp: () => void;
   onAddSkill: () => void;
-  agentRuns: AgentRunDto[];
-  onLaunchAgent: () => void;
-  onStopAgent: (runId: string) => void;
-  onTailAgent: (paneId: string) => void;
-  onReviewAgent: (worktree: string) => void;
-  onResumeAgent: (runId: string) => void;
-  onDiscardAgent: (runId: string) => void;
-  onReplayAgent: (run: AgentRunDto) => void;
+  /** The terminals of a project: its dot says what the agents in them do. */
+  terminalsOf: (folder: string) => string[];
   onOpenAgentChat: (installId: string) => void;
 }) {
   const { pins, pin, unpin, reorder, setColor } = usePins();
@@ -213,45 +198,26 @@ export function LeftSidebar({
   const showTimer = useRef<number | undefined>(undefined);
   const hideTimer = useRef<number | undefined>(undefined);
   const rootRef = useRef<HTMLDivElement>(null);
-  // A slow tick so an agent's derived status (idle → stuck) + its idle duration
-  // keep updating between watchdog events.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => {
-      if (windowFocused()) setNow(Date.now());
-    }, 8000);
-    const unFocus = onWindowFocus(() => setNow(Date.now()));
-    return () => {
-      window.clearInterval(t);
-      unFocus();
-    };
-  }, []);
-
-  // Agents are scoped to the folder they were launched in (repo_cwd). When
-  // reviewing an isolated agent the selected folder is its worktree, so match
-  // that (and run cwd) too. Active agents in OTHER folders surface as a
-  // "running elsewhere" line so a background agent is never lost.
-  const [showElsewhere, setShowElsewhere] = useState(false);
-  const inFolder = (r: AgentRunDto) =>
-    r.repo_cwd === selected || r.worktree === selected || r.cwd === selected;
-  const agentsHere = agentRuns.filter(inFolder);
-  const agentsElsewhere = agentRuns.filter((r) => !inFolder(r) && r.status !== "ended");
-  const baseName = (p: string) => basename(p);
-
   useEffect(() => {
     if (!selected) {
       setSessions([]);
       return;
     }
     let live = true;
-    api
+    const load = () => api
       .sessions(selected)
       // `agent-*` ids are Claude subagent transcripts (Task-tool spawns), not
       // resumable conversations — exclude them from the resume list.
       .then((s) => live && setSessions(s.filter((x) => !x.id.startsWith("agent-"))))
       .catch(() => {});
+    void load();
+    // Each load re-reads the session files behind it; this says they changed.
+    const un = listen("sessions-changed", load);
+    window.addEventListener("focus", load);
     return () => {
       live = false;
+      void un.then((f) => f()).catch(() => {});
+      window.removeEventListener("focus", load);
     };
   }, [selected]);
 
@@ -303,419 +269,261 @@ export function LeftSidebar({
 
   return (
     <div ref={rootRef} className="flex h-full flex-col">
-      <div className="h-full overflow-y-auto overflow-x-hidden">
-        <CollapsibleSection
-          icon={Icons.pin}
-          label="Pinned"
-          count={pins.length}
-          action={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="h-5 w-5"
-              title="Pin a folder"
-              onClick={() => setFinderOpen(true)}
-            >
-              <Icon icon={Icons.folderAdd} size={13} />
-            </Button>
-          }
-        >
-          {pins.length === 0 && (
-            <button
-              onClick={() => setFinderOpen(true)}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <Icon icon={Icons.folderAdd} size={13} /> Pin a folder to begin
-            </button>
-          )}
-          {pins.map((p, i) => {
-            const active = p.path === selected;
-            const dragging = dragPin !== null;
-            const indicatorTop = dragging && overPin === i && overPin !== dragPin && overPin !== dragPin! + 1;
-            const indicatorBottom = dragging && overPin === pins.length && i === pins.length - 1 && dragPin !== i;
-            return (
-              <div
-                key={p.path}
-                ref={(el) => {
-                  pinRowsRef.current[i] = el;
-                }}
-                onPointerDown={(e) => onPinPointerDown(i, e)}
-                onContextMenu={(e) =>
-                  openCtx(e, [
-                    { label: "Color…", icon: Icons.dot, onSelect: () => setColorTarget({ path: p.path, name: p.name, color: p.color }) },
-                    ...(p.color
-                      ? [{ label: "Reset color", icon: Icons.reload, onSelect: () => setColor(p.path, undefined) }]
-                      : []),
-                    { label: "Copy path", icon: Icons.copy, onSelect: () => copy(p.path) },
-                    { label: "Copy name", icon: Icons.copy, onSelect: () => copy(p.name) },
-                    {
-                      label: "Unpin",
-                      icon: Icons.close,
-                      danger: true,
-                      onSelect: () => {
-                        unpin(p.path);
-                        // If we're unpinning the folder we're currently in, drop
-                        // the selection so panes fall back to home, not a folder
-                        // that's no longer in the sidebar.
-                        if (p.path === selected) onSelect(undefined);
+      <div className="h-full overflow-y-auto overflow-x-hidden pb-4">
+        <NavGroup id="project" label="Project">
+          <CollapsibleSection
+            icon={Icons.pin}
+            tint="pinned"
+            label="Pinned"
+            count={pins.length}
+            action={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="h-5 w-5"
+                title="Pin a folder"
+                onClick={() => setFinderOpen(true)}
+              >
+                <Icon icon={Icons.folderAdd} size={13} />
+              </Button>
+            }
+          >
+            {pins.length === 0 && (
+              <button
+                onClick={() => setFinderOpen(true)}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <Icon icon={Icons.folderAdd} size={13} /> Pin a folder to begin
+              </button>
+            )}
+            {pins.map((p, i) => {
+              const active = p.path === selected;
+              const dragging = dragPin !== null;
+              const indicatorTop = dragging && overPin === i && overPin !== dragPin && overPin !== dragPin! + 1;
+              const indicatorBottom = dragging && overPin === pins.length && i === pins.length - 1 && dragPin !== i;
+              return (
+                <div
+                  key={p.path}
+                  ref={(el) => {
+                    pinRowsRef.current[i] = el;
+                  }}
+                  onPointerDown={(e) => onPinPointerDown(i, e)}
+                  onContextMenu={(e) =>
+                    openCtx(e, [
+                      { label: "Color…", icon: Icons.dot, onSelect: () => setColorTarget({ path: p.path, name: p.name, color: p.color }) },
+                      ...(p.color
+                        ? [{ label: "Reset color", icon: Icons.reload, onSelect: () => setColor(p.path, undefined) }]
+                        : []),
+                      { label: "Copy path", icon: Icons.copy, onSelect: () => copy(p.path) },
+                      { label: "Copy name", icon: Icons.copy, onSelect: () => copy(p.name) },
+                      {
+                        label: "Unpin",
+                        icon: Icons.close,
+                        danger: true,
+                        onSelect: () => {
+                          unpin(p.path);
+                          // If we're unpinning the folder we're currently in, drop
+                          // the selection so panes fall back to home, not a folder
+                          // that's no longer in the sidebar.
+                          if (p.path === selected) onSelect(undefined);
+                        },
                       },
-                    },
+                    ])
+                  }
+                  data-even-selected={active ? "" : undefined}
+                  className={cn(
+                    "group/pin flex rounded-md select-none items-center gap-2 px-2.5 py-1 text-[13px] transition-colors",
+                    active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-accent/50",
+                    dragPin === i && "opacity-40",
+                    indicatorTop && "border-t-2 border-primary",
+                    indicatorBottom && "border-b-2 border-primary"
+                  )}
+                >
+                  <button
+                    onClick={() => {
+                      if (suppressPinClickRef.current) {
+                        suppressPinClickRef.current = false;
+                        return;
+                      }
+                      onSelect(p.path);
+                    }}
+                    title={p.path}
+                    className="flex flex-1 items-center gap-2 overflow-hidden text-left"
+                  >
+                    <span className="flex shrink-0" style={p.color ? { color: p.color } : undefined}>
+                      <Icon
+                        icon={active ? Icons.folderOpen : Icons.folder}
+                        size={15}
+                        className={p.color ? undefined : active ? "text-primary" : "text-muted-foreground"}
+                      />
+                    </span>
+                    <span className="truncate">{p.name}</span>
+                  </button>
+                  <AgentsDot ids={terminalsOf(p.path)} />
+                  <button
+                    onClick={() => unpin(p.path)}
+                    title="Unpin"
+                    className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover/pin:opacity-100"
+                  >
+                    <Icon icon={Icons.close} size={12} />
+                  </button>
+                </div>
+              );
+            })}
+          </CollapsibleSection>
+
+          <CollapsibleSection icon={Icons.folder} tint="files" label="Files">
+            {!selected ? (
+              <p className="px-3 py-1 text-xs text-muted-foreground">Pin a folder to see its files here</p>
+            ) : (
+              <FileTree
+                root={selected}
+                openFile={openFile}
+                onOpenFile={onOpenFile}
+                onContext={(e, item) =>
+                  openCtx(e, [
+                    { label: "Copy path", icon: Icons.copy, onSelect: () => copy(item.path) },
+                    { label: "Copy name", icon: Icons.copy, onSelect: () => copy(item.name) },
                   ])
                 }
-                className={cn(
-                  "group/pin flex select-none items-center gap-2 px-2.5 py-1 text-sm transition-colors",
-                  active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-accent/50",
-                  dragPin === i && "opacity-40",
-                  indicatorTop && "border-t-2 border-primary",
-                  indicatorBottom && "border-b-2 border-primary"
-                )}
-              >
-                <button
-                  onClick={() => {
-                    if (suppressPinClickRef.current) {
-                      suppressPinClickRef.current = false;
-                      return;
-                    }
-                    onSelect(p.path);
-                  }}
-                  title={p.path}
-                  className="flex flex-1 items-center gap-2 overflow-hidden text-left"
-                >
-                  <span className="flex shrink-0" style={p.color ? { color: p.color } : undefined}>
-                    <Icon
-                      icon={active ? Icons.folderOpen : Icons.folder}
-                      size={15}
-                      className={p.color ? undefined : active ? "text-primary" : "text-muted-foreground"}
-                    />
-                  </span>
-                  <span className="truncate">{p.name}</span>
-                </button>
-                <button
-                  onClick={() => unpin(p.path)}
-                  title="Unpin"
-                  className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover/pin:opacity-100"
-                >
-                  <Icon icon={Icons.close} size={12} />
-                </button>
-              </div>
-            );
-          })}
-        </CollapsibleSection>
+              />
+            )}
+          </CollapsibleSection>
 
-        <CollapsibleSection icon={Icons.folder} label="Files">
-          {!selected ? (
-            <p className="px-3 py-1 text-xs text-muted-foreground">select a pinned folder</p>
-          ) : (
-            <FileTree
-              root={selected}
-              openFile={openFile}
-              onOpenFile={onOpenFile}
-              onContext={(e, item) =>
-                openCtx(e, [
-                  { label: "Copy path", icon: Icons.copy, onSelect: () => copy(item.path) },
-                  { label: "Copy name", icon: Icons.copy, onSelect: () => copy(item.name) },
-                ])
-              }
-            />
-          )}
-        </CollapsibleSection>
+          {selected && <GitPanel cwd={selected} onOpenFile={onOpenFile} />}
 
-        {selected && <GitPanel cwd={selected} onOpenFile={onOpenFile} />}
-
-        <CollapsibleSection icon={Icons.sessions} label="Sessions" count={sessions.length} defaultOpen={false}>
-          {sessions.length === 0 && (
-            <p className="px-3 py-1 text-xs text-muted-foreground">none in this project</p>
-          )}
-          {sessions.slice(0, 80).map((s) => (
-            <div
-              key={s.id}
-              onMouseEnter={(e) => onEnter(s, e)}
-              onMouseLeave={onLeave}
-              className="group/sess flex items-center gap-2 px-2.5 py-1 text-xs text-foreground/70 hover:bg-accent/40"
-            >
-              <Icon icon={Icons.dot} size={11} className="shrink-0 text-primary/70" />
-              <span className="min-w-0 flex-1 truncate">{s.title}</span>
-              <span className="shrink-0 text-[9px] text-muted-foreground group-hover/sess:hidden">
-                {ago(s.last_active)}
-              </span>
-              <div className="hidden shrink-0 items-center gap-0.5 group-hover/sess:flex">
-                <button
-                  onClick={() => {
-                    setHover(null);
-                    onResume(s.id, "horizontal");
-                  }}
-                  title="Split left / right and resume here"
-                  className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
-                >
-                  <Icon icon={Icons.splitLR} size={13} />
-                </button>
-                <button
-                  onClick={() => {
-                    setHover(null);
-                    onResume(s.id, "vertical");
-                  }}
-                  title="Split top / bottom and resume here"
-                  className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
-                >
-                  <Icon icon={Icons.splitTB} size={13} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </CollapsibleSection>
-
-        <CollapsibleSection
-          icon={Icons.agents}
-          // "Sub Agents" — the coding agents (Claude Code / Codex / OpenCode)
-          // launched into terminal panes to work on a task. Named apart from
-          // "Even Agents" below, which are the installed, packaged specialists.
-          label="Sub Agents"
-          aliases={["agents", "subagents"]}
-          storeId="Agents"
-          count={agentsHere.length}
-          action={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="h-5 w-5"
-              title="Launch agent"
-              onClick={onLaunchAgent}
-            >
-              <Icon icon={Icons.fontPlus} size={13} />
-            </Button>
-          }
-        >
-          {agentsHere.length === 0 && agentsElsewhere.length === 0 && (
-            <button
-              onClick={onLaunchAgent}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <Icon icon={Icons.agents} size={13} /> Launch an agent
-            </button>
-          )}
-          {agentsHere.map((r) => {
-            const ds = displayStatus(r, now);
-            const active = ds !== "ended";
-            const dot =
-              ds === "live"
-                ? "bg-success"
-                : ds === "idle"
-                  ? "bg-warning"
-                  : ds === "stuck"
-                    ? "bg-destructive"
-                    : "bg-muted-foreground/40";
-            return (
+          <CollapsibleSection icon={Icons.sessions} tint="sessions" label="Sessions" count={sessions.length} defaultOpen={false}>
+            {sessions.length === 0 && (
+              <p className="px-3 py-1 text-xs text-muted-foreground">{selected ? "No agent chats in this folder yet" : "Your agent chats will show here"}</p>
+            )}
+            {sessions.slice(0, 80).map((s) => (
               <div
-                key={r.run_id}
-                className="group/agent flex items-center gap-2 px-2.5 py-1 text-sm text-foreground/80 transition-colors hover:bg-accent/50"
+                key={s.id}
+                onMouseEnter={(e) => onEnter(s, e)}
+                onMouseLeave={onLeave}
+                className="group/sess flex rounded-md items-center gap-2 px-2.5 py-1 text-xs text-foreground/70 hover:bg-accent/40"
               >
-                <button
-                  onClick={() => onTailAgent(r.pane_id)}
-                  title={`${r.identity} — ${ds} — ${r.task}`}
-                  className="flex flex-1 items-center gap-2 overflow-hidden text-left"
-                >
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 shrink-0 rounded-full",
-                      dot,
-                      ds === "live" && "animate-pulse"
-                    )}
-                  />
-                  <span className={cn("min-w-0 flex-1 truncate", !active && "text-muted-foreground")}>
-                    {r.orchestrator && (
-                      <span className="mr-1 rounded bg-primary/10 px-1 py-px text-[9px] font-medium uppercase tracking-wide text-primary">
-                        lead
-                      </span>
-                    )}
-                    {r.task || r.identity}
-                  </span>
-                  {ds === "idle" && (
-                    <span className="shrink-0 text-[10px] text-warning dark:text-warning">
-                      idle {ago(r.last_activity)}
-                    </span>
-                  )}
-                  {ds === "stuck" && (
-                    <span className="shrink-0 text-[10px] font-medium text-destructive">
-                      stuck {ago(r.last_activity)}
-                    </span>
-                  )}
-                </button>
-                {r.worktree && <AgentCiBadge worktree={r.worktree} />}
-                <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover/agent:opacity-100">
-                  {r.worktree && (
-                    <button
-                      onClick={() => onReviewAgent(r.worktree!)}
-                      title={`Review ${r.branch ?? "worktree"}`}
-                      className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
-                    >
-                      <Icon icon={Icons.fileCode} size={12} />
-                    </button>
-                  )}
-                  {active ? (
-                    <button
-                      onClick={() => onStopAgent(r.run_id)}
-                      title="Stop agent"
-                      className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-destructive"
-                    >
-                      <Icon icon={Icons.close} size={12} />
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => onReplayAgent(r)}
-                        title="Replay run"
-                        className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
-                      >
-                        <Icon icon={Icons.play} size={12} />
-                      </button>
-                      <button
-                        onClick={() => onResumeAgent(r.run_id)}
-                        title="Resume agent"
-                        className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
-                      >
-                        <Icon icon={Icons.reload} size={12} />
-                      </button>
-                      <button
-                        onClick={() => onDiscardAgent(r.run_id)}
-                        title="Discard worktree + branch"
-                        className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-destructive"
-                      >
-                        <Icon icon={Icons.close} size={12} />
-                      </button>
-                    </>
-                  )}
+                <Icon icon={Icons.dot} size={11} className="shrink-0 text-primary/70" />
+                <span className="min-w-0 flex-1 truncate">{s.title}</span>
+                <span className="shrink-0 text-[9px] text-muted-foreground group-hover/sess:hidden">
+                  {ago(s.last_active)}
+                </span>
+                <div className="hidden shrink-0 items-center gap-0.5 group-hover/sess:flex">
+                  <button
+                    onClick={() => {
+                      setHover(null);
+                      onResume(s.id, "horizontal");
+                    }}
+                    title="Split left / right and resume here"
+                    className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
+                  >
+                    <Icon icon={Icons.splitLR} size={13} />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setHover(null);
+                      onResume(s.id, "vertical");
+                    }}
+                    title="Split top / bottom and resume here"
+                    className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
+                  >
+                    <Icon icon={Icons.splitTB} size={13} />
+                  </button>
                 </div>
               </div>
-            );
-          })}
-          {agentsElsewhere.length > 0 && (
-            <>
+            ))}
+          </CollapsibleSection>
+
+          <CollapsibleSection icon={Icons.todo} tint="todo" label="To-do" defaultOpen={false}>
+            <TodoList folder={selected} />
+          </CollapsibleSection>
+        </NavGroup>
+
+        <NavGroup id="agents" label="Agents">
+          <EvenAgentsSection onOpenChat={onOpenAgentChat} />
+
+          <ManageSections
+            manage={manage}
+            onOpenSkillDoc={onOpenSkillDoc}
+            onAddMcp={onAddMcp}
+            onAddSkill={onAddSkill}
+          />
+        </NavGroup>
+
+        <NavGroup id="connections" label="Connections">
+          <ConnectSection />
+
+          <CollapsibleSection
+            icon={Icons.apps}
+            tint="apps"
+            label="Apps"
+            count={apps.length}
+            action={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="h-5 w-5"
+                title="Add app"
+                onClick={onOpenAddApp}
+              >
+                <Icon icon={Icons.fontPlus} size={13} />
+              </Button>
+            }
+          >
+            {apps.length === 0 && (
               <button
-                onClick={() => setShowElsewhere((v) => !v)}
-                className="flex w-full items-center gap-1.5 px-3 pb-0.5 pt-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                onClick={onOpenAddApp}
+                className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
               >
-                <Icon
-                  icon={Icons.chevron}
-                  size={11}
-                  className={cn("transition-transform", showElsewhere && "rotate-90")}
-                />
-                {agentsElsewhere.length} running in other folder
-                {agentsElsewhere.length > 1 ? "s" : ""}
+                <Icon icon={Icons.apps} size={13} /> Add an app
               </button>
-              {showElsewhere &&
-                agentsElsewhere.map((r) => {
-                  const ds = displayStatus(r, now);
-                  const dot =
-                    ds === "live"
-                      ? "bg-success"
-                      : ds === "stuck"
-                        ? "bg-destructive"
-                        : "bg-warning";
-                  return (
-                    <button
-                      key={r.run_id}
-                      onClick={() => {
-                        onSelect(r.repo_cwd);
-                        onTailAgent(r.pane_id);
-                      }}
-                      title={`${r.identity} — ${ds} — ${r.task}`}
-                      className="flex w-full items-center gap-2 py-1 pl-6 pr-2.5 text-sm text-foreground/70 transition-colors hover:bg-accent/50"
-                    >
-                      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dot)} />
-                      <span className="min-w-0 flex-1 truncate text-left">{r.task || r.identity}</span>
-                      <span className="shrink-0 truncate text-[10px] text-muted-foreground">
-                        {baseName(r.repo_cwd)}
-                      </span>
-                    </button>
-                  );
-                })}
-            </>
-          )}
-        </CollapsibleSection>
-
-        <CollapsibleSection
-          icon={Icons.apps}
-          label="Apps"
-          count={apps.length}
-          action={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="h-5 w-5"
-              title="Add app"
-              onClick={onOpenAddApp}
-            >
-              <Icon icon={Icons.fontPlus} size={13} />
-            </Button>
-          }
-        >
-          {apps.length === 0 && (
-            <button
-              onClick={onOpenAddApp}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <Icon icon={Icons.apps} size={13} /> Add an app
-            </button>
-          )}
-          {apps.map((a) => {
-            const active = a.id === activeAppId;
-            return (
-              <div
-                key={a.id}
-                className={cn(
-                  "group/app flex items-center gap-2 px-2.5 py-1 text-sm transition-colors",
-                  active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-accent/50"
-                )}
-              >
-                <button
-                  onClick={() => onOpenApp(a.id)}
-                  title={a.url}
-                  className="flex flex-1 items-center gap-2 overflow-hidden text-left"
+            )}
+            {apps.map((a) => {
+              const active = a.id === activeAppId;
+              return (
+                <div
+                  key={a.id}
+                  data-even-selected={active ? "" : undefined}
+                  className={cn(
+                    "group/app flex rounded-md items-center gap-2 px-2.5 py-1 text-[13px] transition-colors",
+                    active ? "bg-accent text-accent-foreground" : "text-foreground/80 hover:bg-accent/50"
+                  )}
                 >
-                  <Favicon
-                    url={a.url}
-                    size={14}
-                    fallback={Icons.apps}
-                    className={active ? "text-primary" : "text-muted-foreground"}
-                  />
-                  <span className="truncate">{a.name}</span>
-                </button>
-                <button
-                  onClick={() => onRemoveApp(a.id)}
-                  title="Remove app"
-                  className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover/app:opacity-100"
-                >
-                  <Icon icon={Icons.close} size={12} />
-                </button>
-              </div>
-            );
-          })}
-        </CollapsibleSection>
+                  <button
+                    onClick={() => onOpenApp(a.id)}
+                    title={a.url}
+                    className="flex flex-1 items-center gap-2 overflow-hidden text-left"
+                  >
+                    <Favicon
+                      url={a.url}
+                      size={14}
+                      fallback={Icons.apps}
+                      className={active ? "text-primary" : "text-muted-foreground"}
+                    />
+                    <span className="truncate">{a.name}</span>
+                  </button>
+                  <button
+                    onClick={() => onRemoveApp(a.id)}
+                    title="Remove app"
+                    className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover/app:opacity-100"
+                  >
+                    <Icon icon={Icons.close} size={12} />
+                  </button>
+                </div>
+              );
+            })}
+          </CollapsibleSection>
+        </NavGroup>
 
-        <ManageSections
-          manage={manage}
-          onOpenSkillDoc={onOpenSkillDoc}
-          onAddMcp={onAddMcp}
-          onAddSkill={onAddSkill}
-        />
+        <NavGroup id="computer" label="On this computer">
+          <DockerSection />
 
-        <IntegrationsSection agents={manage.agents} />
+          <LlmsSection />
 
-        <ConnectSection />
-
-        <DockerSection />
-
-        <LlmsSection />
-
-        <ComputersSection />
-
-        <EvenAgentsSection onOpenChat={onOpenAgentChat} />
+          <ComputersSection />
+        </NavGroup>
 
         <ConnectKeyDialog />
-
-        <CollapsibleSection icon={Icons.todo} label="To-do" defaultOpen={false}>
-          <TodoList folder={selected} />
-        </CollapsibleSection>
       </div>
 
       {hover &&
@@ -761,6 +569,8 @@ export function LeftSidebar({
           onClose={() => setColorTarget(null)}
         />
       )}
+
+      {/* A helper's permissions, opened from the line under its row. */}
     </div>
   );
 }

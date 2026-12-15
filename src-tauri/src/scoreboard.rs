@@ -203,7 +203,7 @@ pub(crate) fn parse_shortstat(out: &str) -> Diff {
 // ---------- git helpers (local copies; recorder.rs is owned by the recorder) ----------
 
 fn git_out(cwd: &str, args: &[&str]) -> Option<String> {
-    let out = crate::proc::command("git").arg("-C").arg(cwd).args(args).output().ok()?;
+    let out = crate::proc::git().arg("-C").arg(cwd).args(args).output().ok()?;
     if out.status.success() {
         Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
     } else {
@@ -342,7 +342,7 @@ fn record_outcome(run: &StoredRun, reason: &str, exit_error: bool, timed_out: bo
         task: run.task.clone(),
         started_at: run.started_at,
         ended_at,
-        duration_ms: (ended_at - run.started_at).max(0),
+        duration_ms: (ended_at - run.started_at - crate::gates::waited_ms(&run.run_id, "", run.started_at, ended_at)).max(0),
         result: classify(&facts).to_string(),
         reason: reason.to_string(),
         files: d.files,
@@ -933,7 +933,7 @@ mod tests {
     }
 
     fn git(cwd: &std::path::Path, args: &[&str]) {
-        let ok = crate::proc::command("git")
+        let ok = crate::proc::git()
             .arg("-C")
             .arg(cwd)
             .args(["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false"])

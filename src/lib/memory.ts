@@ -108,3 +108,71 @@ export function relTime(ms: number): string {
   if (days < 30) return `${days}d ago`;
   return new Date(ms).toLocaleDateString();
 }
+
+// ---------------------------------------------------------------------------
+// Nightly tidy (src-tauri/src/memory/tidy.rs)
+// ---------------------------------------------------------------------------
+
+export type TidyConfig = {
+  enabled: boolean;
+  /** Local "HH:MM". */
+  time: string;
+  lastSlotMs: number;
+  lastRunMs: number;
+  lastError: string;
+};
+
+export type TidyReport = {
+  id: string;
+  tsMs: number;
+  trigger: "scheduled" | "manual" | "assistant";
+  engine: string;
+  changed: boolean;
+  condensed: number;
+  closed: number;
+  stale: number;
+  promoted: number;
+  followUpsClosed: number;
+  conflicts: number;
+  contextBefore: number;
+  contextAfter: number;
+  note: string;
+  items: string[];
+  undone: boolean;
+};
+
+export type TidyFlag = { id: string; kind: string; note: string; facts: Fact[]; createdMs: number };
+
+export type TidyStatus = {
+  config: TidyConfig;
+  running: boolean;
+  passes: TidyReport[];
+  flags: TidyFlag[];
+  summary: string;
+  archived: number;
+};
+
+export type ArchivedEntry = { id: number; day: string; text: string; state: "open" | "note" | "closed" | "stale" };
+
+export const tidyStatus = () => invoke<TidyStatus>("memory_tidy_status");
+export const tidyRun = () => invoke<TidyReport>("memory_tidy_run");
+export const tidyUndo = (id: string) => invoke<TidyReport>("memory_tidy_undo", { id });
+export const tidyConfigSet = (patch: { enabled?: boolean; time?: string }) =>
+  invoke<TidyConfig>("memory_tidy_config_set", { patch });
+export const tidyFlagResolve = (id: string) => invoke<void>("memory_tidy_flag_resolve", { id });
+export const tidyTakeNote = () => invoke<string | null>("memory_tidy_take_note");
+export const journalArchive = (limit?: number) => invoke<ArchivedEntry[]>("memory_journal_archive", { limit });
+
+/** Undo is offered for the newest pass not yet undone, within 7 days. */
+export function undoablePass(passes: TidyReport[], now = Date.now()): TidyReport | null {
+  const p = passes.find((x) => !x.undone);
+  if (!p || !p.changed || now - p.tsMs > 7 * 86_400_000) return null;
+  return p;
+}
+
+/** "Tidied 2h ago" / "Not tidied yet". */
+export function tidyHeadline(s: TidyStatus | null): string {
+  const last = s?.passes.find((p) => !p.undone);
+  if (!last) return s?.config.lastRunMs ? `Checked ${relTime(s.config.lastRunMs)}, nothing to tidy` : "Not tidied yet";
+  return `Tidied ${relTime(last.tsMs)}`;
+}

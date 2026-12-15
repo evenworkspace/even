@@ -67,6 +67,7 @@ import {
   unlockSync,
   type SyncStatus,
 } from "@/lib/sync";
+import { plainError } from "@/lib/plainError";
 
 export type CloudDialogMode = "account" | "sync" | "organization" | "control" | "plans";
 type Mode = CloudDialogMode;
@@ -129,7 +130,7 @@ function SyncPanel() {
     try {
       await action();
     } catch (error) {
-      setNote(error instanceof Error ? error.message : String(error));
+      setNote(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -502,7 +503,7 @@ export function CloudAccountDialog({
         }
       } catch (error) {
         if (active && open)
-          setMessage(error instanceof Error ? error.message : String(error));
+          setMessage(plainError(error));
       } finally {
         running = false;
       }
@@ -539,7 +540,7 @@ export function CloudAccountDialog({
       if (createAccount && !result.data.session)
         setMessage("Check your email to confirm the account, then sign in here.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -558,7 +559,7 @@ export function CloudAccountDialog({
       openInEvenBrowser(request.verificationUrl);
       setMessage("Confirm the matching code in the Even browser.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -574,7 +575,7 @@ export function CloudAccountDialog({
       if (error) throw error;
       setMessage("Password reset link sent. Check your inbox.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -592,7 +593,7 @@ export function CloudAccountDialog({
         "This device is fully synchronized with organization control state.",
       );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -605,7 +606,7 @@ export function CloudAccountDialog({
     try {
       openInEvenBrowser(await checkout(selected.organization_id, plan, seats));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -624,7 +625,7 @@ export function CloudAccountDialog({
         ),
       );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -637,7 +638,7 @@ export function CloudAccountDialog({
     try {
       openInEvenBrowser(await billingPortal(selected.organization_id));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -1056,7 +1057,7 @@ export function CloudAccountDialog({
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide">
+                            <p className="text-[11px] font-semibold">
                               {copy.name}
                             </p>
                             {plan === code && (

@@ -8,8 +8,9 @@ import { Icon, Icons } from "@/components/icons";
 import { IntegrationLogo } from "@/integrations/logos";
 import { cn } from "@/lib/utils";
 import { removePackage, useAgentPackages, type InstallRecord } from "@/lib/agentPackages";
-import { isStreaming, subscribe } from "@/lib/agentChatStore";
+import { agentBgTaskCount, agentUnread, isStreaming, subscribe } from "@/lib/agentChatStore";
 import { takePendingDeepLink } from "@/lib/agentMarket";
+import { plainError } from "@/lib/plainError";
 
 // User-defined folders for organizing installed agents. Assignment is keyed by
 // package_id (stable across updates; install_id changes when a package is
@@ -112,7 +113,7 @@ export function EvenAgentsSection({ onOpenChat }: { onOpenChat?: (installId: str
     setError(null);
     void removePackage({ installId })
       .then(() => refresh())
-      .catch((e) => setError(String(e)))
+      .catch((e) => setError(plainError(e)))
       .finally(() => setRemoving(null));
   };
 
@@ -242,13 +243,23 @@ export function EvenAgentsSection({ onOpenChat }: { onOpenChat?: (installId: str
         <span
           className={cn(
             "h-2 w-2 shrink-0 rounded-full",
-            r.state === "active" && isStreaming(r.install_id)
+            r.state === "active" && (isStreaming(r.install_id) || agentBgTaskCount(r.install_id) > 0)
               ? "bg-primary animate-pulse"
-              : r.state === "active"
-                ? "bg-success"
-                : "bg-muted-foreground/40"
+              : r.state === "active" && agentUnread(r.install_id)
+                ? "bg-primary"
+                : r.state === "active"
+                  ? "bg-success"
+                  : "bg-muted-foreground/40"
           )}
-          title={isStreaming(r.install_id) ? "streaming" : r.state}
+          title={
+            isStreaming(r.install_id)
+              ? "streaming"
+              : agentBgTaskCount(r.install_id) > 0
+                ? "background task running"
+                : agentUnread(r.install_id)
+                  ? "new since you looked"
+                  : r.state
+          }
         />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-center gap-1.5">
@@ -338,8 +349,11 @@ export function EvenAgentsSection({ onOpenChat }: { onOpenChat?: (installId: str
     <>
       <CollapsibleSection
         icon={Icons.agents}
-        iconNode={<IntegrationLogo id="agents" size={14} className="shrink-0" />}
-        label="Agents"
+        iconNode={<IntegrationLogo id="agents" size={15} className="shrink-0" />}
+        label="Even agents"
+        tourKey="agents"
+        aliases={["agents"]}
+        storeId="Agents"
         count={visible.length || undefined}
         action={action}
       >

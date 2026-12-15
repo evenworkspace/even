@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Icon, Icons } from "@/components/icons";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { cn } from "@/lib/utils";
 
 // A compact palette covering the common folder accents, plus a custom wheel.
@@ -26,6 +26,7 @@ export function FolderColorPopover({
   onClose: () => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const customRef = useRef<HTMLInputElement>(null);
 
   return (

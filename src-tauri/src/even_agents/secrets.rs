@@ -858,7 +858,7 @@ pub fn even_secret_set_ref(secret_ref: String, value: String, now_unix: i64) -> 
 
 /// Whether a secret_ref currently resolves (exists). Returns a boolean only —
 /// never the value.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_secret_status(secret_ref: String) -> Result<bool, String> {
     let sref = SecretRef::parse(&secret_ref)?;
     match sref.provider.as_str() {

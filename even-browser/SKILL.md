@@ -100,9 +100,29 @@ Every tool below acts on the **active** tab by default. Pass an optional `tabId`
   to an `<input type=file>` or drop it on a drag-drop upload zone.
 - **browser_type** — `{ selector, text, submit?, tabId? }` → type into an
   `<input>`/`<textarea>` (React-safe), optionally pressing Enter / submitting after.
+- **browser_reload**: `{ tabId? }` → load the page again as a new document.
 - **browser_screenshot** — `{ tabId? }` → a PNG image of the tab. Needs the tab to be
   the **visible** one — a hidden/background tab can't be captured. Use to *see* the
   page when the DOM alone is not enough.
+
+**Filling saved cards, codes, passwords and details** (`even_card_fill`,
+`even_totp_fill`, `even_login_fill`, `even_identity_fill`). Even puts the values
+into the page after the user approves; you get only names and last four digits.
+- Fill BEFORE running `browser_eval` on that site. After a page script Even
+  refuses to fill a card, code or password there, and in other open tabs of the
+  same site, until you `browser_reload` them.
+- After a fill the tab is locked until its page changes or you reload it.
+  `browser_info`, `browser_click`, `browser_type` and `browser_press_key` work
+  with simple selectors (`#id`, `.class`, `button`). `browser_eval`,
+  screenshots, uploads, drags and copy do not.
+- Even does not press Pay and cannot control what a site charges. If the total
+  on the page differs from the amount the user approved, ask the user again.
+- `even_card_fill` says which fields are still `empty`. Set an empty expiry
+  yourself (`even_card_list` has it); ask the user for an empty security code.
+- A site that checks the card without charging it: pass amount `0`.
+- No card form found, but the user can see one: call `even_card_fill` again with
+  `guided: true`. The user clicks each box on the page and Even fills it. You
+  cannot use the tab until they finish.
 
 Without a `tabId` the bridge targets whichever tab is **active** in Even's browser
 pane; Even mounts the pane at startup so there is always an active tab
@@ -181,7 +201,7 @@ opened. (Only `app_screenshot` needs the column visible.)
 - **even_run_in_pane** — `{ paneId, text }` → type a line into a pane's shell and run
   it. Drive another pane's terminal.
 - **even_launch_agent** — `{ agentId, task, cwd? }` → launch another coding agent
-  (`claude`/`codex`/`opencode`) into a new pane, in its own git worktree, briefed
+  (an id from `even_agents_list` with `capabilities.launch` true) into a new pane, in its own git worktree, briefed
   with the project's memory. **Returns the new pane id** and waits a few seconds
   to confirm the agent actually started: if its pane dies before the agent runs,
   you get an explicit `ERROR:` naming the pane (not a silent success). Use the
@@ -209,7 +229,7 @@ default these target the folder the user has selected (`even_workspace`'s
 explicit `folder` path to target another. Use them to plan a piece of work up
 front, then check items off as you complete them.
 
-- **even_todo_list** — `{ folder? }` → `[{ id, title, notes, status, done,
+- **even_todo_list** — `{ folder?, search?, open?, id? }` (long lists shorten the notes, `notesCut`; `id` reads one in full) → `[{ id, title, notes, status, done,
   createdAt, updatedAt }]`.
 - **even_todo_add** — `{ title, notes?, status?, folder? }` → add an item. `title`
   is a short one-line summary; `notes` is optional detail; `status` defaults to
@@ -236,10 +256,17 @@ these just surface things in Even's UI.
   auto-refreshes, so edits you make appear live). Use to show your work or point
   the user at a file.
 - **even_focus_section** — `{ section }` → reveal + expand a left-sidebar section:
-  `subagents` (coding agents launched into panes; `agents` still resolves to it),
-  `even agents` (installed specialists), `mcps`, `skills`, `todo`, `files`, `apps`,
+  `agents` (Even agents, the installed specialists), `mcps`, `skills`, `todo`, `files`, `apps`,
   `sessions`, `pinned`. Handy after changing skills/MCPs or filling the to-do list —
   focus that section to draw the user's eye to what changed.
+- **even_command** — `{ search? }` lists Even's own commands (the ones in its command
+  palette), `{ id }` runs one: settings, panels, the assistant or the workspace, panes,
+  browser tabs, zoom, layouts, themes, Spaces, apps, models, the user's saved agent
+  starts. Use this first; it is one step and does not depend on what is on screen.
+- **even_ui_snapshot / even_ui_click / even_ui_type / even_ui_key** — anything without a
+  command: list what is on screen, then click (`right` for an item's menu, `double`),
+  fill a field or a picker, or press a key in an open menu. The Vault, approvals and
+  phone pairing are the user's alone: they are not listed and cannot be clicked.
 
 ## Recipes (base block)
 
@@ -331,7 +358,7 @@ get right — don't let that knowledge evaporate. Write it down as a skill:
 
 1. `even_skill_list` — check it doesn't already exist (refine it with
    `even_skill_edit` if it does).
-2. `even_agents_list` — see which agents you can install onto (`claude`, `codex`, `opencode`).
+2. `even_agents_list` — see which agents you can install onto (`claude`, `codex`, `cursor`, ...).
 3. `even_skill_create { name, content, agents? }` — `content` is the full
    `SKILL.md`: YAML frontmatter with a `name:` and a `description:` that states
    **when** to use the skill (this is what an agent matches on), then the
@@ -425,7 +452,7 @@ Lifecycle:
 - **even_docker_remove** — `{ id, volumes?, images? }` (destructive — confirm; `volumes`/`images` also delete the container's data + source image).
 - **even_docker_images** — `{}`; **even_docker_image_remove** — `{ id }`.
 - **even_docker_volumes** — `{}`; **even_docker_volume_remove** — `{ name }`.
-- **even_docker_templates** — `{}` → the one-click library `[{ id, name, image, ports, ui, blurb, agent }]` (290 services; `agent` = how to operate that one).
+- **even_docker_templates** — `{ search?, id? }` → the one-click library, short `{ total, templates: [{ id, name, category, blurb }] }`; with `id`, that one in full (`image`, `ports`, `env`, `agent` = how to operate it).
 - **even_docker_launch** — `{ id, name? }` → launch a template; returns the container id.
 - **even_docker_compose_up / compose_down** — `{ path }` for a docker-compose.yml.
 - **even_docker_add_template** — `{ template }` → add (or replace by id) a one-click

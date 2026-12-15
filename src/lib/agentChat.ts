@@ -17,6 +17,12 @@ export type ChatToolCall = {
   input?: unknown;
   output?: unknown;
   errorText?: string;
+  /** It ended without working (a command that exits non-zero counts); the
+   *  output says why. */
+  failed?: boolean;
+  /** When it began and ended (ms). Calls from older chats have neither. */
+  startedMs?: number;
+  endedMs?: number;
 };
 
 // Ordered stream parts. Text and tool calls are interleaved in arrival order so a
@@ -33,7 +39,53 @@ export type ChatMessage = {
   pending?: boolean;
   error?: boolean;
   errorText?: string;
+  /** A system line, not a reply (a background task ended). Its text is in
+   *  `parts` too, so plain-text views (phone, Telegram) still read it. */
+  notice?: ChatNotice;
+  /** When a user-side message was sent (ms). Older messages have none. */
+  ts?: number;
+  /** A routine run's marker in the assistant's thread. The run itself works
+   *  in its own background thread (`thread`); its replies are attributed by
+   *  this run, never by where they sit in the thread. Absent on routine
+   *  turns stored before runs went to the background. */
+  routineRun?: RoutineRunRef;
+  /** The request still writing this reply. Saved with it, so a window that
+   *  reloads mid-answer finds the reply the stream goes on into; gone once
+   *  the turn ends. */
+  rid?: string;
 };
+
+/** A routine run that works in the background, as its marker records it. */
+export type RoutineRunRef = {
+  /** The run record's id (ea runs), "" when the record could not be made. */
+  runId: string;
+  routineId: string;
+  name: string;
+  /** The chat thread key the run works in ("ea--rt_…"). */
+  thread: string;
+  /** queued: waiting for another routine run to finish (never for the chat). */
+  state: "queued" | "running" | "done" | "failed" | "cancelled";
+  /** The prompt the run is given (task, checklist, mission targets). */
+  prompt: string;
+  startedMs?: number;
+  endedMs?: number;
+  summary?: string;
+  needsYou?: boolean;
+  /** The run's transcript, copied in when it ends (its thread is then closed). */
+  replies?: ChatMessage[];
+};
+
+export type ChatNotice =
+  | { kind: "task"; status: string; description: string; summary: string; durationMs?: number }
+  /** Even restarted: interrupted work was picked up ("resumed"), or not ("not_resumed"). */
+  | { kind: "resume"; status: "resumed" | "not_resumed"; description: string; summary: string; durationMs?: number }
+  /** A routine fire was dropped because its last run was still going. */
+  | { kind: "skip"; status: "skipped"; description: string; summary: string; durationMs?: number }
+  /** The user stopped the reply above, or asked to compact the chat. */
+  | { kind: "stop"; status: "stopped"; description: string; summary: string; durationMs?: number }
+  | { kind: "compact"; status: "asked"; description: string; summary: string; durationMs?: number }
+  /** The overnight memory tidy. */
+  | { kind: "memory"; status: string; description: string; summary: string; durationMs?: number };
 
 // Older persisted chats stored a flat `content` string + a separate `tools` array.
 export type PersistedMessage = {
@@ -46,6 +98,10 @@ export type PersistedMessage = {
   pending?: boolean;
   error?: boolean;
   errorText?: string;
+  notice?: ChatNotice;
+  ts?: number;
+  routineRun?: RoutineRunRef;
+  rid?: string;
 };
 
 export const nextId = () =>
@@ -60,6 +116,10 @@ export function migrateMessage(m: PersistedMessage): ChatMessage {
       reasoning: m.reasoning,
       error: m.error,
       errorText: m.errorText,
+      ...(m.notice ? { notice: m.notice } : {}),
+      ...(m.ts ? { ts: m.ts } : {}),
+      ...(m.routineRun ? { routineRun: m.routineRun } : {}),
+      ...(m.rid ? { rid: m.rid, ...(m.pending ? { pending: true } : {}) } : {}),
     };
   }
   // Legacy shape: rebuild ordered parts (tools used to render above the text, so
@@ -86,7 +146,7 @@ export function appendText(parts: MessagePart[], text: string): MessagePart[] {
 // output) merge into the same block so params + output fill in live.
 export function upsertTool(
   parts: MessagePart[],
-  patch: { id: string; name?: string; input?: unknown; output?: unknown }
+  patch: { id: string; name?: string; input?: unknown; output?: unknown; failed?: boolean; at?: number }
 ): MessagePart[] {
   const idx = parts.findIndex((p) => p.type === "tool" && p.tool.id === patch.id);
   if (idx === -1) {
@@ -99,6 +159,8 @@ export function upsertTool(
           name: patch.name ?? "tool",
           ...(patch.input !== undefined ? { input: patch.input } : {}),
           ...(patch.output !== undefined ? { output: patch.output } : {}),
+          ...(patch.failed ? { failed: true } : {}),
+          ...(patch.at !== undefined && patch.output === undefined ? { startedMs: patch.at } : {}),
         },
       },
     ];
@@ -112,10 +174,35 @@ export function upsertTool(
             ...(patch.name !== undefined ? { name: patch.name } : {}),
             ...(patch.input !== undefined ? { input: patch.input } : {}),
             ...(patch.output !== undefined ? { output: patch.output } : {}),
+            ...(patch.failed ? { failed: true } : {}),
+            ...(patch.at !== undefined && patch.output !== undefined ? { endedMs: patch.at } : {}),
           },
         }
       : p
   );
+}
+
+// Attachments ride in a user message as a list of paths under its text, the
+// same block the backend writes into the prompt and the transcript, so a
+// thread reloaded from disk still shows them.
+const ATTACHED = "[Attached files]";
+
+export function withAttachments(text: string, paths?: string[]): string {
+  if (!paths?.length) return text;
+  return `${text}\n\n${ATTACHED}\n${paths.map((p) => `- ${p}`).join("\n")}`.trim();
+}
+
+export function splitAttachments(text: string): { text: string; paths: string[] } {
+  const i = text.lastIndexOf(ATTACHED);
+  if (i === -1) return { text, paths: [] };
+  const paths = text
+    .slice(i + ATTACHED.length)
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("- "))
+    .map((l) => l.slice(2).trim())
+    .filter(Boolean);
+  return paths.length ? { text: text.slice(0, i).trim(), paths } : { text, paths: [] };
 }
 
 // Flatten the text parts of a message (used for the plain user bubble).
@@ -152,11 +239,12 @@ export function applyStreamEvent(msg: ChatMessage, p: ChatStreamMsg): StreamOutc
       }
     }
     return {
-      message: { ...msg, pending: false, parts: upsertTool(msg.parts, { id: p.toolId, name: p.name, input }) },
+      message: { ...msg, pending: false, parts: upsertTool(msg.parts, { id: p.toolId, name: p.name, input, at: p.at }) },
     };
   }
   if (p.kind === "tool_result" && p.toolId) {
-    return { message: { ...msg, parts: upsertTool(msg.parts, { id: p.toolId, output: p.toolOutput ?? "" }) } };
+    const patch = { id: p.toolId, output: p.toolOutput ?? "", failed: p.toolFailed, at: p.at };
+    return { message: { ...msg, parts: upsertTool(msg.parts, patch) } };
   }
   if (p.kind === "session" && p.session_id) {
     return { message: msg, session: p.session_id };
@@ -166,7 +254,16 @@ export function applyStreamEvent(msg: ChatMessage, p: ChatStreamMsg): StreamOutc
   }
   if (p.kind === "error") {
     return {
-      message: { ...msg, pending: false, error: true, errorText: `Couldn't reach the agent: ${p.text ?? ""}` },
+      message: {
+        ...msg,
+        pending: false,
+        error: true,
+        // After part of an answer: the agent was reached, and the reply above
+        // the error is not all of it.
+        errorText: msg.parts.length
+          ? `This reply is incomplete. ${p.text ?? ""}`.trim()
+          : `Couldn't reach the agent: ${p.text ?? ""}`,
+      },
       error: true,
       done: true,
     };
@@ -195,22 +292,29 @@ function clipPayload(v: unknown): unknown {
  *  saved thread (one 37-message chat held 375K characters of tool payloads for
  *  53K of conversation). The live thread in memory keeps everything; only what
  *  is written is clipped. */
+function clipMessage(m: ChatMessage): ChatMessage {
+  const out = m.parts.some((p) => p.type === "tool")
+    ? {
+        ...m,
+        parts: m.parts.map((p) =>
+          p.type === "tool"
+            ? { ...p, tool: { ...p.tool, input: clipPayload(p.tool.input), output: clipPayload(p.tool.output) } }
+            : p
+        ),
+      }
+    : m;
+  // A finished routine run carries its transcript: clipped the same way.
+  const replies = out.routineRun?.replies;
+  return replies?.length
+    ? { ...out, routineRun: { ...out.routineRun!, replies: replies.filter((r) => !r.pending).map(clipMessage) } }
+    : out;
+}
+
 export function compactForStorage(messages: ChatMessage[]): ChatMessage[] {
   const clipped = messages
-    .filter((m) => !m.pending)
+    .filter((m) => !m.pending || m.rid)
     .slice(-PERSIST_MAX_MESSAGES)
-    .map((m) =>
-      m.parts.some((p) => p.type === "tool")
-        ? {
-            ...m,
-            parts: m.parts.map((p) =>
-              p.type === "tool"
-                ? { ...p, tool: { ...p.tool, input: clipPayload(p.tool.input), output: clipPayload(p.tool.output) } }
-                : p
-            ),
-          }
-        : m
-    );
+    .map(clipMessage);
   // Keep the newest messages that fit the budget, and always the latest one.
   let used = 0;
   let start = clipped.length;

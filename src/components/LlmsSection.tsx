@@ -84,7 +84,7 @@ export function LlmsSection() {
   const [gooseWarn, setGooseWarn] = useState<{ name: string; launch: () => void } | null>(null);
   if (!enabled) return null;
 
-  const logo = <IntegrationLogo id="llms" size={14} className="shrink-0" />;
+  const logo = <IntegrationLogo id="llms" size={15} className="shrink-0" />;
 
   const act = async (id: string, fn: () => Promise<unknown>) => {
     setBusy(id);
@@ -329,7 +329,7 @@ export function LlmsSection() {
 
           {/* Recommended models for this machine. */}
           <div className="mt-0.5 flex flex-col">
-            <div className="px-1 pb-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+            <div className="px-1 pb-0.5 text-[11px] font-semibold text-muted-foreground/70">
               Recommended for you
             </div>
             {shown.length === 0 ? (
@@ -343,7 +343,7 @@ export function LlmsSection() {
               after it was closed) that aren't yet an installed/recommended row. */}
           {pending.length > 0 && (
             <div className="mt-0.5 flex flex-col">
-              <div className="px-1 pb-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <div className="px-1 pb-0.5 text-[11px] font-semibold text-muted-foreground/70">
                 Downloading
               </div>
               {pending.map((d) => (
@@ -363,7 +363,7 @@ export function LlmsSection() {
           {/* Custom models the user downloaded via search. */}
           {customShown.length > 0 && (
             <div className="mt-0.5 flex flex-col">
-              <div className="px-1 pb-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <div className="px-1 pb-0.5 text-[11px] font-semibold text-muted-foreground/70">
                 Your downloads
               </div>
               {customShown.map((c) => {

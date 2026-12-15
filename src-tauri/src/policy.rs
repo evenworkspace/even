@@ -44,6 +44,11 @@ pub struct Policy {
     /// personal-fact distillation on managed machines.
     #[serde(default)]
     pub memory_disabled: bool,
+    /// Forbid bypass mode (agents run every action without asking). The
+    /// toggle is hidden and stays off; gates keep asking. For fleets that
+    /// require a human on every risky agent action.
+    #[serde(default)]
+    pub bypass_disabled: bool,
     /// Override the update feed URL (e.g. an internal mirror). None = default.
     /// Set this via the release endpoints for now; a runtime override is a
     /// follow-up (needs the Rust updater_builder check path).

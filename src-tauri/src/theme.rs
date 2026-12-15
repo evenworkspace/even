@@ -37,7 +37,7 @@ pub fn even_theme_publish(theme_json: String) -> Result<(), String> {
 
 /// Read the published theme back. Returns `None` when nothing has been published
 /// yet (a fresh install, or an app that has not painted once).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_theme_read() -> Result<Option<serde_json::Value>, String> {
     let path = theme_path()?;
     match fs::read_to_string(&path) {

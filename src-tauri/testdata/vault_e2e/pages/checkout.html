@@ -1,0 +1,4 @@
+<!-- As sites mark them up for autofill: the browser keeps such values when it goes back. -->
+<form action="/p/bank" method=get onsubmit="paid.value='yes'"><input type=hidden name=paid id=paid><label>Name on card <input id=h autocomplete=cc-name></label>
+<label>Card number <input id=n autocomplete=cc-number></label><label>Expiry <input id=e autocomplete=cc-exp placeholder="MM/YY"></label>
+<label>CVC <input id=c autocomplete=cc-csc></label><button id=pay>Pay</button></form><script>window.sends=true</script>

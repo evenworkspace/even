@@ -95,14 +95,14 @@ fn get_text(url: &str) -> Result<String, String> {
 }
 
 /// Every published agent, most-installed first.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agent_market_list() -> Result<Vec<MarketAgent>, String> {
     let body = get_text(&format!("{SITE}/api/agents"))?;
     serde_json::from_str(&body).map_err(|e| format!("agent list: {e}"))
 }
 
 /// One agent, with the extra detail columns (untrusted inputs, requested policy).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agent_market_get(slug: String) -> Result<MarketAgent, String> {
     if !valid_slug(&slug) {
         return Err(format!("invalid agent slug: {slug}"));
@@ -114,7 +114,7 @@ pub fn agent_market_get(slug: String) -> Result<MarketAgent, String> {
 /// Fetch the signed envelope for an agent. Public because the install dialog shows
 /// the same "load from URL" path for a pasted link, and both must land on identical
 /// bytes and identical verification.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agent_market_envelope(slug: String) -> Result<String, String> {
     if !valid_slug(&slug) {
         return Err(format!("invalid agent slug: {slug}"));
@@ -129,7 +129,7 @@ pub fn agent_market_envelope(slug: String) -> Result<String, String> {
 /// no escape hatch on this path — the unsigned-dev fallback is refused for anything
 /// that did not come from a local file. So this cannot install a package that is
 /// unsigned, signed by a foreign root, revoked, expired, or tampered with in transit.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agent_market_install(
     slug: String,
     agents: Vec<String>,
@@ -191,7 +191,7 @@ pub struct PublishResult {
 /// Verifies the freshly signed envelope against this build's embedded root BEFORE
 /// uploading, so a signing or provisioning mistake is caught here rather than
 /// becoming a published listing nobody can install.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agent_market_publish(envelope_json: String, now_unix: i64) -> Result<PublishResult, String> {
     use crate::even_agents::trust::{publish_token, sign_envelope, TrustKeys};
     use crate::even_agents::verify::{embedded_roots, verify_package, VerifyContext};

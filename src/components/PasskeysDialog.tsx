@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Icon, Icons } from "@/components/icons";
+import { plainError } from "@/lib/plainError";
 
 // Even Passkeys (src-tauri/src/passkeys.rs): the passkeys Even's browser
 // created, each confirmed with Touch ID on use. Listing never exposes keys.
@@ -32,7 +33,7 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           setItems(v);
           setError("");
         })
-        .catch((e) => setError(String(e)));
+        .catch((e) => setError(plainError(e)));
     load();
     const un = listen("passkeys-changed", load);
     return () => void un.then((f) => f());
@@ -49,7 +50,7 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       await invoke("passkeys_delete", { id });
       setItems((v) => (v ?? []).filter((p) => p.id !== id));
     } catch (e) {
-      setError(String(e));
+      setError(plainError(e));
     }
     setConfirm(null);
   };
@@ -69,7 +70,7 @@ export function PasskeysDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search sites and accounts"
-            className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-[12px] outline-none focus:border-primary"
+            className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-[12px] outline-none"
           />
         )}
         {error && <p className="text-[12px] text-destructive">{error}</p>}

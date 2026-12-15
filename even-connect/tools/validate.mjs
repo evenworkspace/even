@@ -120,7 +120,10 @@ const count = await new Promise((resolve, reject) => {
       buf = buf.slice(i + 1);
       if (!line) continue;
       const msg = JSON.parse(line);
-      if (msg.id === 2) resolve(JSON.parse(msg.result.content[0].text).length);
+      if (msg.id === 2) {
+        const rows = JSON.parse(msg.result.content[0].text);
+        resolve(rows.find((r) => r.total)?.total ?? rows.length);
+      }
     }
   });
   setTimeout(() => reject(new Error("runtime timeout")), 8000);

@@ -14,7 +14,10 @@ use serde_json::json;
 use tauri::{AppHandle, Emitter};
 
 pub mod connect;
+pub mod connect_broker;
+mod connect_call;
 pub mod connect_oauth;
+pub mod computer_jobs;
 pub mod computers;
 pub mod computers_sim;
 pub mod connect_vault;
@@ -189,10 +192,27 @@ pub fn integration_secret(id: &str, key: &str) -> Option<String> {
     read_secrets().get(id).and_then(|m| m.get(key)).cloned()
 }
 
-/// Whether the integration `id` has been enabled by the user. Surfaced to the
+/// On until the user turns them off: they only show a section that sets itself
+/// up when it is used. GitHub is not one of them, because turning it on gives
+/// agents the user's account.
+const ON_FROM_THE_START: [&str; 4] = ["docker", "llms", "computers", "even-connect"];
+
+fn on(installed: &[Installed], id: &str) -> bool {
+    installed.iter().find(|i| i.id == id).map_or_else(|| ON_FROM_THE_START.contains(&id), |i| i.enabled)
+}
+
+/// Whether an agent gets an integration's tools when Even connects its own: the
+/// agents the user picked, or every agent when they never chose.
+pub(crate) fn wanted_by(id: &str, agent: &str) -> bool {
+    let state = read_state();
+    on(&state.installed, id)
+        && state.installed.iter().find(|i| i.id == id).is_none_or(|i| i.agents.is_empty() || i.agents.iter().any(|a| a == agent))
+}
+
+/// Whether the integration `id` is on. Surfaced to the
 /// agent-facing Docker tools so an agent can tell the user to enable it in Even.
 pub fn is_enabled(id: &str) -> bool {
-    read_state().installed.iter().any(|i| i.id == id && i.enabled)
+    on(&read_state().installed, id)
 }
 
 fn write_secrets(s: &Secrets) -> Result<(), String> {
@@ -227,7 +247,7 @@ pub struct IntegrationDto {
 
 // ---------- commands ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn integrations_list() -> Vec<IntegrationDto> {
     let state = read_state();
     let secrets = read_secrets();
@@ -251,7 +271,7 @@ pub fn integrations_list() -> Vec<IntegrationDto> {
                 })
             };
             IntegrationDto {
-                enabled: inst.map(|i| i.enabled).unwrap_or(false),
+                enabled: on(&state.installed, &m.id),
                 agents: inst.map(|i| i.agents.clone()).unwrap_or_default(),
                 configured,
                 id: m.id,
@@ -396,7 +416,7 @@ pub fn integration_disable(app: AppHandle, id: String) -> Result<(), String> {
         .iter()
         .find(|i| i.id == id)
         .map(|i| i.agents.clone())
-        .unwrap_or_default();
+        .unwrap_or_else(crate::agents::present_agent_ids);
     for mcp in &m.mcp {
         for a in &agents {
             let _ = crate::agents::mcp_disconnect_blocking(mcp.name.clone(), a.clone());
@@ -407,13 +427,31 @@ pub fn integration_disable(app: AppHandle, id: String) -> Result<(), String> {
             let _ = crate::agents::skill_disconnect(slug.clone(), a.clone());
         }
     }
-    for i in state.installed.iter_mut() {
-        if i.id == id {
-            i.enabled = false;
-        }
+    match state.installed.iter_mut().find(|i| i.id == id) {
+        Some(i) => i.enabled = false,
+        // It was on from the start: remember that the user said no.
+        None => state.installed.push(Installed { id: id.clone(), ..Default::default() }),
     }
     write_state(&state)?;
     let _ = app.emit("integrations-changed", json!({}));
     crate::telemetry::track("integration.disabled", json!({ "id": id }));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn on_from_the_start_until_the_user_says_no() {
+        let rec = |id: &str, enabled| Installed { id: id.into(), enabled, ..Default::default() };
+        assert!(on(&[], "docker") && on(&[], "even-connect"));
+        assert!(!on(&[], "github"), "needs the user's account");
+        assert!(!on(&[rec("docker", false)], "docker"));
+        assert!(on(&[rec("github", true)], "github"));
+        for id in ON_FROM_THE_START {
+            let m = catalog().into_iter().find(|m| m.id == id).expect(id);
+            assert!(m.auth.fields.is_empty(), "{id} would need a key first");
+        }
+    }
 }

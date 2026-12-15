@@ -3,7 +3,7 @@ import { Terminal as XTerm } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { isDark, loadMode } from "@/lib/theme";
 import { getActiveTheme, monoWithGlyphs, terminalPalettes } from "@/lib/themes/engine";
 import type { AgentRunDto } from "@/lib/agentRuns";
@@ -17,6 +17,7 @@ import {
   type RecEvent,
 } from "@/lib/recorderCore";
 import { buildExportHtml, exportFileName } from "@/lib/replayExport";
+import { plainError } from "@/lib/plainError";
 
 // Replay an ended agent run from its flight recording: a scrubbable timeline
 // whose terminal pane retypes the captured output as you move through it, an
@@ -47,6 +48,7 @@ function markLabel(m: RecEvent): string {
 
 export function RunReplay({ run, onClose }: { run: AgentRunDto; onClose: () => void }) {
   useOverlay(true);
+  useEscape(onClose);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [time, setTime] = useState(0);
@@ -243,7 +245,7 @@ export function RunReplay({ run, onClose }: { run: AgentRunDto; onClose: () => v
       const path = await recordingExport(exportFileName(run.agent_id, run.started_at), html);
       setExportState({ path });
     } catch (e) {
-      setExportState({ error: String(e) });
+      setExportState({ error: plainError(e) });
     }
   };
 

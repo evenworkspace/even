@@ -583,10 +583,20 @@ pub struct EngineStatus {
 
 pub fn status_impl() -> EngineStatus {
     let bin = qemu_system_bin();
+    // Polled; the version only changes when QEMU is reinstalled.
+    static VERSION: Mutex<Option<(Instant, String, String)>> = Mutex::new(None);
     let version = bin.as_ref().and_then(|b| {
-        run_capture(b, &["--version"])
+        let mut g = VERSION.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((t, path, v)) = g.as_ref() {
+            if path == b && t.elapsed() < Duration::from_secs(60) {
+                return Some(v.clone());
+            }
+        }
+        let v = run_capture(b, &["--version"])
             .ok()
-            .and_then(|s| s.lines().next().map(|l| l.replace("QEMU emulator version ", "")))
+            .and_then(|s| s.lines().next().map(|l| l.replace("QEMU emulator version ", "")))?;
+        *g = Some((Instant::now(), b.clone(), v.clone()));
+        Some(v)
     });
     let images = std::fs::read_dir(images_dir())
         .map(|rd| {
@@ -621,7 +631,7 @@ pub struct ComputerInfo {
     #[serde(flatten)]
     pub config: ComputerConfig,
     pub running: bool,
-    /// stopped | booting | provisioning | ready
+    /// stopped | booting | provisioning | ready | paused (step says why)
     pub phase: String,
     /// Provisioning step reported by the guest (updating, installing-desktop, …).
     pub step: Option<String>,
@@ -667,13 +677,17 @@ fn info(mut c: ComputerConfig) -> ComputerInfo {
         };
         return ComputerInfo { config: c, running: false, phase, step: Some(step), ssh_port: None, disk_used_mb: 0 };
     }
-    let running = is_running(&c.id);
+    super::computer_jobs::watch_sleep();
+    let running = if c.kind == "ios" { super::computers_sim::ios_booted_polled(&c.udid) } else { is_running(&c.id) };
+    let stuck = if running { paused(&c) } else { None };
     let rt = if running { load_runtime(&c.id) } else { None };
     let disk_used_mb = std::fs::metadata(vm_dir(&c.id).join("disk.qcow2"))
         .map(|m| m.len() / 1_048_576)
         .unwrap_or(0);
     let (phase, step) = if !running {
         ("stopped".to_string(), None)
+    } else if let Some(why) = stuck {
+        ("paused".to_string(), Some(why.to_string()))
     } else if c.kind == "android" {
         match android_serial_of(&c.id) {
             Some(s) if super::computers_sim::android_booted(&s) => {
@@ -1756,6 +1770,11 @@ pub fn start_impl(id: &str) -> Result<ComputerInfo, String> {
 fn start_inner(id: &str) -> Result<ComputerInfo, String> {
     let c = load_config(id)?;
     if is_running(id) {
+        match (paused(&c), vm_state(id).as_deref()) {
+            (Some(_), Some("suspended")) => qmp(id, &[("system_wakeup", Value::Null)]).map(|_| ())?,
+            (Some(_), Some("paused" | "io-error")) => qmp(id, &[("cont", Value::Null)]).map(|_| ())?,
+            _ => {}
+        }
         return get_impl(id);
     }
     if c.kind == "ios" {
@@ -2625,33 +2644,183 @@ fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
 
-pub fn ssh_exec(id: &str, cmd: &str, timeout_secs: u64, gui: bool, background: bool) -> Result<ExecResult, String> {
-    let c = load_config(id)?;
+/// The host process that runs `cmd` on the computer: ssh, `adb shell`, or (iOS)
+/// a shell on this machine.
+fn guest_command(c: &ComputerConfig, cmd: &str, gui: bool, background: bool) -> Result<std::process::Command, String> {
+    let id = c.id.as_str();
     if c.kind == "ios" {
-        return super::computers_sim::ios_exec(&c.udid, cmd, timeout_secs);
+        return Ok(local_command(cmd, &[("UDID", &c.udid), ("SIMULATOR_UDID", &c.udid)]));
     }
     if c.kind == "android" {
-        return super::computers_sim::android_exec(&android_serial_of(id).ok_or("computer is not running")?, cmd, timeout_secs);
+        let serial = android_serial_of(id).ok_or("computer is not running")?;
+        return super::computers_sim::android_command(&serial, cmd);
     }
     let rt = load_runtime(id).ok_or("computer is not running")?;
     let ssh = crate::agents::resolve_bin("ssh").ok_or("ssh client not found")?;
     let mut args = ssh_base_args(id, &rt);
+    // A computer that stopped answering ends the command instead of hanging it.
+    args.extend(["-o".into(), "ServerAliveInterval=20".into(), "-o".into(), "ServerAliveCountMax=6".into()]);
     args.push(format!("{}@127.0.0.1", c.user));
     args.push("--".into());
     if c.kind == "windows" {
         args.push(windows_remote(cmd, gui || background));
     } else {
-        let mut remote = cmd.to_string();
-        if gui {
-            remote = format!("export DISPLAY=:0 XAUTHORITY=/home/{}/.Xauthority; {remote}", c.user);
-        }
-        if background {
-            remote = format!("setsid -f sh -c {} >/dev/null 2>&1 </dev/null; echo started", sh_quote(&remote));
-        }
-        args.push(format!("bash -lc {}", sh_quote(&remote)));
+        args.push(format!("bash -lc {}", sh_quote(cmd)));
     }
-    let mut child = crate::proc::command(&ssh)
-        .args(&args)
+    let mut p = crate::proc::command(&ssh);
+    p.args(&args);
+    Ok(p)
+}
+
+fn gui_env(c: &ComputerConfig, cmd: &str) -> String {
+    format!("export DISPLAY=:0 XAUTHORITY=/home/{}/.Xauthority; {cmd}", c.user)
+}
+
+/// Linux: the command noting its process group, so a stop can end it inside
+/// the computer. In the background it also gets its own session and a log
+/// file, so it outlives the connection (and Even).
+fn linux_job(id: &str, cmd: &str, background: bool) -> String {
+    let dir = "\"$HOME/.cache/even-jobs\"";
+    if !background {
+        return format!("mkdir -p {dir} && ps -o pgid= $$ > {dir}/{id}.pg; {cmd}");
+    }
+    let inner = format!("echo $$ > \"$HOME/.cache/even-jobs/{id}.pg\"; {cmd}");
+    format!(
+        "mkdir -p {dir}; L={dir}/{id}.log; setsid -w sh -c {} >\"$L\" 2>&1 </dev/null; c=$?; tail -c 150000 \"$L\"; exit $c",
+        sh_quote(&inner)
+    )
+}
+
+/// What an agent gets back from a command.
+#[derive(Serialize, Default)]
+pub struct AgentExec {
+    /// Null when there is no exit code: `exit` says why.
+    pub code: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exit: Option<String>,
+    pub stdout: String,
+    pub stderr: String,
+    pub timed_out: bool,
+    /// It is still running, as this job.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub job: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// Run a command for an agent. One that is still going after `timeout_secs`
+/// goes on as a job; so does one started in the background.
+pub fn agent_exec(id: &str, cmd: &str, timeout_secs: u64, gui: bool, background: bool) -> Result<AgentExec, String> {
+    use super::computer_jobs as jobs;
+    let c = load_config(id)?;
+    if let Some(why) = paused(&c) {
+        return Err(format!("{} is {why}. Wake it with even_computer_start, then try again.", c.name));
+    }
+    let slept = wake_note(&c);
+    let linux = !matches!(c.kind.as_str(), "ios" | "android" | "windows");
+    if background {
+        jobs::room(id)?;
+    }
+    let jid = jobs::new_id();
+    let wrapped = match (linux, gui) {
+        (true, true) => linux_job(&jid, &gui_env(&c, cmd), background),
+        (true, false) => linux_job(&jid, cmd, background),
+        _ => cmd.to_string(),
+    };
+    let kill_inside: Option<Box<dyn Fn() + Send + Sync>> = linux.then(|| {
+        let (vm, j) = (id.to_string(), jid.clone());
+        Box::new(move || {
+            let k = format!("P=$(tr -d ' ' < \"$HOME/.cache/even-jobs/{j}.pg\") && kill -TERM -- \"-$P\"");
+            let _ = ssh_exec(&vm, &k, 10, false, false);
+        }) as Box<dyn Fn() + Send + Sync>
+    });
+    let job = jobs::start(jid, id, cmd, guest_command(&c, &wrapped, gui, background)?, kill_inside)?;
+    // A background start gets a moment to fail at once (a typo, no such program).
+    let limit = if background { Duration::from_secs(2) } else { Duration::from_secs(timeout_secs.clamp(1, 3600)) };
+    let over = job.wait(limit);
+    let mut out = AgentExec { stdout: job.stdout(), stderr: job.stderr(), note: slept, ..Default::default() };
+    if !over {
+        out.timed_out = !background;
+        if jobs::keep(&job) {
+            out.job = Some(job.id.clone());
+            let how = if background { "It runs in the background" } else { "It did not finish in time and goes on" };
+            let say = format!(
+                "{how} as job {0}. Do not run it again. Wait for it with even_computer_job({{job: \"{0}\"}}), or stop it with action:\"stop\".",
+                job.id
+            );
+            out.note = Some(match out.note.take() {
+                Some(n) => format!("{say} {n}"),
+                None => say,
+            });
+        } else {
+            let full = jobs::room(id).err().unwrap_or_default();
+            job.stop();
+            out.stdout = job.stdout();
+            out.exit = Some(format!("stopped at its time limit, because it could not go on as a job: {full}"));
+        }
+        return Ok(out);
+    }
+    let end = job.end().unwrap_or(jobs::End::Unknown);
+    if jobs::code_of(&end) == Some(255) {
+        if let Some(e) = still_starting(&c, &out.stdout, &out.stderr) {
+            return Err(e);
+        }
+        // ssh's own failure, not the command's exit code.
+        if linux && connection_lost(&out.stderr) {
+            out.exit = jobs::exit_words(&jobs::End::Unknown).map(|w| format!("the connection to the computer was lost; {w}"));
+            return Ok(out);
+        }
+    }
+    out.code = jobs::code_of(&end);
+    out.exit = jobs::exit_words(&end);
+    Ok(out)
+}
+
+fn connection_lost(stderr: &str) -> bool {
+    let e = stderr.to_lowercase();
+    ["closed by remote host", "connection reset", "broken pipe", "not responding", "connection to 127.0.0.1 closed"].iter().any(|k| e.contains(k))
+}
+
+/// ssh exits 255 for its own failures. A guest that is still starting answers
+/// with a cryptic "banner exchange" timeout; say what it means.
+fn still_starting(c: &ComputerConfig, stdout: &str, stderr: &str) -> Option<String> {
+    let e = stderr.to_lowercase();
+    let hit = stdout.is_empty()
+        && ["banner exchange", "kex_exchange_identification", "connection refused", "connection reset by peer", "connection closed by"]
+            .iter()
+            .any(|k| e.contains(k));
+    hit.then(|| {
+        format!(
+            "{} is still starting: its shell is not answering yet. Call even_computer_wait (until 'ready') and retry. ssh said: {}",
+            c.name,
+            stderr.trim()
+        )
+    })
+}
+
+/// Even's own commands on a computer: short, and over when their time is up.
+pub fn ssh_exec(id: &str, cmd: &str, timeout_secs: u64, gui: bool, background: bool) -> Result<ExecResult, String> {
+    let c = load_config(id)?;
+    let linux = !matches!(c.kind.as_str(), "ios" | "android" | "windows");
+    let mut remote = cmd.to_string();
+    if linux && gui {
+        remote = gui_env(&c, &remote);
+    }
+    if linux && background {
+        remote = format!("setsid -f sh -c {} >/dev/null 2>&1 </dev/null; echo started", sh_quote(&remote));
+    }
+    let r = run_to_end(guest_command(&c, &remote, gui, background)?, timeout_secs)?;
+    if r.code == 255 {
+        if let Some(e) = still_starting(&c, &r.stdout, &r.stderr) {
+            return Err(e);
+        }
+    }
+    Ok(r)
+}
+
+/// Run a process with a time limit and capped output.
+fn run_to_end(mut process: std::process::Command, timeout_secs: u64) -> Result<ExecResult, String> {
+    let mut child = process
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -2685,21 +2854,6 @@ pub fn ssh_exec(id: &str, cmd: &str, timeout_secs: u64, gui: bool, background: b
     let stdout = String::from_utf8_lossy(&t1.join().unwrap_or_default()).to_string();
     let stderr = String::from_utf8_lossy(&t2.join().unwrap_or_default()).to_string();
     let code = status.and_then(|s| s.code()).unwrap_or(-1);
-    // ssh exits 255 for its own failures. A guest that is still starting
-    // answers with a cryptic "banner exchange" timeout; say what it means.
-    if code == 255 && stdout.is_empty() {
-        let e = stderr.to_lowercase();
-        if ["banner exchange", "kex_exchange_identification", "connection refused", "connection reset", "connection closed by"]
-            .iter()
-            .any(|k| e.contains(k))
-        {
-            return Err(format!(
-                "{} is still starting: its shell is not answering yet. Call even_computer_wait (until 'ready') and retry. ssh said: {}",
-                c.name,
-                stderr.trim()
-            ));
-        }
-    }
     Ok(ExecResult {
         code,
         stdout: cap(stdout, 200_000),
@@ -2771,9 +2925,9 @@ echo scale={scale}"#
     Ok(format!("scale {scale}"))
 }
 
-/// Run a shell command on THIS machine (iOS/Android computers are driven from
-/// the host: simctl, adb), with a timeout and capped output.
-pub fn run_local(cmd: &str, timeout_secs: u64, env: &[(&str, &str)]) -> Result<ExecResult, String> {
+/// A shell command on THIS machine (iOS and Android computers are driven from
+/// the host: simctl, adb).
+pub fn local_command(cmd: &str, env: &[(&str, &str)]) -> std::process::Command {
     let mut c = if cfg!(windows) {
         let mut c = crate::proc::command("cmd");
         c.args(["/C", cmd]);
@@ -2789,43 +2943,105 @@ pub fn run_local(cmd: &str, timeout_secs: u64, env: &[(&str, &str)]) -> Result<E
     for (k, v) in env {
         c.env(k, v);
     }
-    let mut child = c
+    c
+}
+
+// ---------- asleep, paused ----------
+
+/// QEMU's own word for what the computer is doing ("running", "paused",
+/// "suspended", "io-error"). None = it is not running.
+fn vm_state(id: &str) -> Option<String> {
+    let v = qmp(id, &[("query-status", Value::Null)]).ok()?;
+    Some(v.first().and_then(|s| s["status"].as_str()).unwrap_or("running").to_string())
+}
+
+fn pause_words(state: &str) -> Option<&'static str> {
+    match state {
+        "suspended" => Some("asleep (the guest suspended itself)"),
+        "paused" => Some("paused"),
+        "io-error" => Some("stopped on a disk error (is this machine's disk full?)"),
+        "internal-error" | "guest-panicked" => Some("crashed; restart it"),
+        _ => None,
+    }
+}
+
+/// Why a computer that counts as running will not answer, if so.
+fn paused(c: &ComputerConfig) -> Option<&'static str> {
+    if matches!(c.kind.as_str(), "ios" | "android") {
+        return None;
+    }
+    pause_words(&vm_state(&c.id)?)
+}
+
+/// When this boot started (its runtime file is written then).
+fn boot_time(id: &str) -> u64 {
+    std::fs::metadata(vm_dir(id).join("runtime.json"))
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs())
+}
+
+fn wake_note(c: &ComputerConfig) -> Option<String> {
+    super::computer_jobs::watch_sleep();
+    if c.kind == "ios" {
+        return None;
+    }
+    super::computer_jobs::wake_note(&c.id, boot_time(&c.id))
+}
+
+// ---------- the computer's localhost, from this machine ----------
+
+/// An address on this machine that reaches `port` on the computer's own
+/// localhost, for Even's browser (or any program here).
+pub fn url_impl(id: &str, port: u16) -> Result<String, String> {
+    static OPEN: OnceLock<Mutex<HashMap<(String, u16), (u16, u32, std::process::Child)>>> = OnceLock::new();
+    let c = load_config(id)?;
+    if c.kind == "ios" {
+        // The simulator shares this machine's network.
+        return Ok(format!("http://localhost:{port}"));
+    }
+    if c.kind == "android" {
+        let s = android_serial_of(id).ok_or("computer is not running")?;
+        let host = super::computers_sim::adb(&s, &["forward", "tcp:0", &format!("tcp:{port}")])?;
+        return Ok(format!("http://localhost:{}", host.trim()));
+    }
+    let rt = load_runtime(id).filter(|_| is_running(id)).ok_or("computer is not running")?;
+    let mut open = OPEN.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner());
+    let key = (id.to_string(), port);
+    if let Some((host, boot, child)) = open.get_mut(&key) {
+        if *boot == rt.pid && matches!(child.try_wait(), Ok(None)) {
+            return Ok(format!("http://localhost:{host}"));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        open.remove(&key);
+    }
+    // The same number when it is free here, so links the server prints work.
+    let host = if port >= 1024 && port_free(port) { port } else { free_port()? };
+    let ssh = crate::agents::resolve_bin("ssh").ok_or("ssh client not found")?;
+    let mut args = ssh_base_args(id, &rt);
+    args.extend(["-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=20", "-N", "-L"].map(String::from));
+    args.push(format!("127.0.0.1:{host}:localhost:{port}"));
+    args.push(format!("{}@127.0.0.1", c.user));
+    let mut child = crate::proc::command(&ssh)
+        .args(&args)
         .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
         .spawn()
         .map_err(|e| e.to_string())?;
-    let mut so = child.stdout.take().ok_or("no stdout")?;
-    let mut se = child.stderr.take().ok_or("no stderr")?;
-    let t1 = std::thread::spawn(move || {
-        let mut b = Vec::new();
-        let _ = so.read_to_end(&mut b);
-        b
-    });
-    let t2 = std::thread::spawn(move || {
-        let mut b = Vec::new();
-        let _ = se.read_to_end(&mut b);
-        b
-    });
-    let deadline = Instant::now() + Duration::from_secs(timeout_secs.clamp(1, 3600));
-    let mut timed_out = false;
-    let status = loop {
-        match child.try_wait().map_err(|e| e.to_string())? {
-            Some(s) => break Some(s),
-            None if Instant::now() > deadline => {
-                let _ = child.kill();
-                timed_out = true;
-                break child.wait().ok();
-            }
-            None => std::thread::sleep(Duration::from_millis(50)),
+    let until = Instant::now() + Duration::from_secs(10);
+    while port_free(host) {
+        if !matches!(child.try_wait(), Ok(None)) || Instant::now() > until {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!("could not reach {}: is it past 'booting'? See even_computer_wait", c.name));
         }
-    };
-    Ok(ExecResult {
-        code: status.and_then(|s| s.code()).unwrap_or(-1),
-        stdout: cap(String::from_utf8_lossy(&t1.join().unwrap_or_default()).to_string(), 200_000),
-        stderr: cap(String::from_utf8_lossy(&t2.join().unwrap_or_default()).to_string(), 50_000),
-        timed_out,
-    })
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    open.insert(key, (host, rt.pid, child));
+    Ok(format!("http://localhost:{host}"))
 }
 
 /// Accessibility / UI tree for phones (iOS: idb, Android: uiautomator XML).
@@ -3184,6 +3400,37 @@ mod tests {
         assert_eq!(android_api_of("16 (API 36)"), "36");
         assert_eq!(android_api_of("17 (API 37.0)"), "37.0");
         assert_eq!(android_api_of("whatever"), "37.0");
+    }
+
+    #[test]
+    fn a_paused_computer_is_not_ready() {
+        assert!(super::pause_words("running").is_none());
+        assert!(super::pause_words("suspended").unwrap().contains("asleep"));
+        assert!(super::pause_words("io-error").unwrap().contains("disk"));
+    }
+
+    #[test]
+    fn a_dropped_connection_is_not_the_commands_exit_code() {
+        assert!(super::connection_lost("client_loop: send disconnect: Broken pipe"));
+        assert!(super::connection_lost("Timeout, server 127.0.0.1 not responding."));
+        assert!(!super::connection_lost("grep: no such file"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_background_job_logs_and_keeps_its_exit_code() {
+        // The same script, run here: setsid is Linux only, so it is stubbed.
+        let home = std::env::temp_dir().join(format!("even-jobs-{}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        let script = format!("setsid() {{ shift; \"$@\"; }}; {}", super::linux_job("j1", "echo it\\'s; exit 4", true));
+        let o = std::process::Command::new("bash").args(["-c", &script]).env("HOME", &home).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&o.stdout), "it's\n");
+        assert_eq!(o.status.code(), Some(4));
+        assert!(home.join(".cache/even-jobs/j1.pg").exists());
+        let o = std::process::Command::new("bash").args(["-c", &super::linux_job("j2", "echo hi", false)]).env("HOME", &home).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&o.stdout), "hi\n");
+        assert!(home.join(".cache/even-jobs/j2.pg").exists());
+        let _ = std::fs::remove_dir_all(home);
     }
 
     #[test]

@@ -28,7 +28,8 @@ use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 const API: &str = "https://api.telegram.org";
-const KEYRING_SERVICE: &str = "even-telegram";
+/// Tests never see, or write over, the real bot token.
+const KEYRING_SERVICE: &str = if cfg!(test) { "even-telegram-test" } else { "even-telegram" };
 const KEYRING_USER: &str = "bot-token";
 
 /// getUpdates is SHORT-polled (`timeout=0` returns immediately) rather than
@@ -132,6 +133,9 @@ fn save_config(cfg: &TelegramConfig) {
 // ---------- token (keychain, with the same fallback shape as the pager) ----------
 
 fn token_fallback_path() -> Option<String> {
+    if cfg!(test) {
+        return Some(std::env::temp_dir().join(format!("even-telegram-test-{}.json", std::process::id())).to_string_lossy().into_owned());
+    }
     crate::home_var().ok().map(|h| format!("{h}/.even/telegram-token.json"))
 }
 
@@ -205,6 +209,8 @@ struct TgMsg {
     /// identical to "not sent yet", which made the echo reappear on the next
     /// flush once the dedup FIFO had been popped.
     suppressed: bool,
+    /// Attachment ids on this reply already sent as Telegram media.
+    files_sent: Vec<String>,
 }
 
 /// The Telegram mirror of the user's assistant (one conversation with the
@@ -224,6 +230,8 @@ struct TgChat {
     /// Newest snapshot awaiting a flush (the throttle's holding pen).
     latest: Option<String>,
     last_flush: i64,
+    /// Flushes in a row that did not get through.
+    failed: u32,
     title: String,
     /// The agent is mid-turn. Drives the "typing…" hint, which is the only
     /// feedback between sending a message and the first token arriving.
@@ -245,6 +253,7 @@ pub struct TelegramState {
     /// decision ANNOTATES the card instead of replacing it — the command that
     /// was approved has to stay readable in the chat.
     gates: Mutex<HashMap<String, (i64, String)>>,
+    held: Mutex<Vec<Held>>,
 }
 
 impl TelegramState {
@@ -256,6 +265,7 @@ impl TelegramState {
             chats: Mutex::new(HashMap::new()),
             active: Mutex::new(None),
             gates: Mutex::new(HashMap::new()),
+            held: Mutex::new(load_held(held_path())),
         }
     }
 }
@@ -471,14 +481,25 @@ pub(crate) fn redact_secrets(text: &str) -> String {
 /// cursor advances past it, so if the reply it triggers fails to send, the work
 /// is lost permanently and the user just sees a button spin and stop. Telegram's
 /// own 4xx answers are NOT retried — those are real answers, not blips.
+///
+/// A send whose answer got lost may have arrived, and Telegram has no way to
+/// ask. Those get one more try, not two: at worst a message shows twice, which
+/// beats an approval that never shows.
 fn api(token: &str, method: &str, body: serde_json::Value) -> Result<serde_json::Value, String> {
     let mut last = String::new();
+    let mut unsure = 0;
     for attempt in 0..3 {
         match api_once(token, method, body.clone()) {
             Ok(v) => return Ok(v),
             Err(e) => {
-                if !e.contains("unreachable") && !e.contains("bad telegram response") {
+                if !lost(&e) {
                     return Err(e); // a real Telegram answer; retrying changes nothing
+                }
+                if method == "sendMessage" && !e.contains(NOT_SENT) {
+                    unsure += 1;
+                    if unsure == 2 {
+                        return Err(e);
+                    }
                 }
                 last = e;
                 std::thread::sleep(Duration::from_millis(400 * (attempt + 1)));
@@ -486,6 +507,30 @@ fn api(token: &str, method: &str, body: serde_json::Value) -> Result<serde_json:
         }
     }
     Err(last)
+}
+
+/// In an error when no connection was made, so nothing can have arrived.
+const NOT_SENT: &str = "not sent";
+
+/// No answer came back.
+fn lost(e: &str) -> bool {
+    e.contains("unreachable") || e.contains("bad telegram response")
+}
+
+/// Worth trying again later: no answer, too many messages, or Telegram's own
+/// trouble. Anything else is a refusal.
+fn passing(e: &str) -> bool {
+    lost(e) || e.starts_with("telegram 429") || e.starts_with("telegram 5")
+}
+
+fn unreachable(e: ureq::Error) -> String {
+    let no_line = matches!(&e, ureq::Error::Transport(t)
+        if matches!(t.kind(), ureq::ErrorKind::Dns | ureq::ErrorKind::ConnectionFailed));
+    if no_line {
+        format!("telegram unreachable, {NOT_SENT}: {e}")
+    } else {
+        format!("telegram unreachable: {e}")
+    }
 }
 
 fn api_once(token: &str, method: &str, body: serde_json::Value) -> Result<serde_json::Value, String> {
@@ -518,7 +563,7 @@ fn api_once(token: &str, method: &str, body: serde_json::Value) -> Result<serde_
                 .unwrap_or(text);
             return Err(scrub(format!("telegram {code}: {desc}")));
         }
-        Err(e) => return Err(scrub(format!("telegram unreachable: {e}"))),
+        Err(e) => return Err(scrub(unreachable(e))),
     };
     if v.get("ok").and_then(|o| o.as_bool()) != Some(true) {
         let desc = v
@@ -563,6 +608,149 @@ pub(crate) fn send_with(
     r.get("message_id")
         .and_then(|m| m.as_i64())
         .ok_or_else(|| "no message_id in response".to_string())
+}
+
+// ---------- messages that wait for the connection ----------
+
+/// A message Telegram did not take yet. Kept on disk, so it still goes out
+/// after a restart.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Held {
+    html: String,
+    at: i64,
+    tries: u32,
+    next: i64,
+}
+
+const HELD_MAX: usize = 50;
+const HELD_FOR_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// 15 s, then doubling up to 10 minutes.
+fn wait_ms(tries: u32) -> i64 {
+    (15_000 << tries.min(6)).min(600_000)
+}
+
+fn held_path() -> Option<std::path::PathBuf> {
+    crate::home_var().ok().map(|h| std::path::Path::new(&h).join(".even/telegram-outbox.json"))
+}
+
+fn load_held(p: Option<std::path::PathBuf>) -> Vec<Held> {
+    p.and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+}
+
+fn save_held(list: &[Held]) {
+    let Some(p) = held_path() else { return };
+    if list.is_empty() {
+        let _ = std::fs::remove_file(&p);
+        return;
+    }
+    let Ok(s) = serde_json::to_string(list) else { return };
+    if let Err(e) = crate::agent_threads::write_atomic(&p, &s) {
+        eprintln!("[telegram] waiting messages not saved: {e}");
+        return;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600));
+    }
+}
+
+fn hold(list: &mut Vec<Held>, html: String, now: i64) {
+    list.push(Held { html, at: now, tries: 0, next: now + wait_ms(0) });
+    if list.len() > HELD_MAX {
+        list.remove(0);
+    }
+}
+
+/// The text of a message that went out late says from when it is.
+fn late_text(h: &Held, now: i64) -> String {
+    let mins = (now - h.at) / 60_000;
+    match mins {
+        ..=1 => h.html.clone(),
+        2..=89 => format!("{}\n<i>From {mins} minutes ago</i>", h.html),
+        _ => format!("{}\n<i>From {} hours ago</i>", h.html, (mins + 30) / 60),
+    }
+}
+
+/// Send, or keep the message and send it once Telegram can be reached.
+/// `Ok(true)`: it is there. `Ok(false)`: it waits. `Err`: it will never go.
+pub(crate) fn send_or_hold(app: &AppHandle, html: &str) -> Result<bool, String> {
+    match send(app, html) {
+        Ok(_) => Ok(true),
+        Err(e) if passing(&e) => {
+            eprintln!("[telegram] will send later: {e}");
+            let state = app.state::<TelegramState>();
+            let mut held = lock(&state.held);
+            hold(&mut held, redact_secrets(html), now_ms());
+            save_held(&held);
+            Ok(false)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Send the oldest waiting message that is due. One per tick.
+fn flush_held(app: &AppHandle) {
+    let state = app.state::<TelegramState>();
+    let now = now_ms();
+    let due = {
+        let mut held = lock(&state.held);
+        let before = held.len();
+        held.retain(|h| now - h.at < HELD_FOR_MS);
+        if held.len() != before {
+            save_held(&held);
+        }
+        held.iter().find(|h| h.next <= now).cloned()
+    };
+    let Some(h) = due else { return };
+    let gone = match send(app, &late_text(&h, now)) {
+        Ok(_) => true,
+        Err(e) if passing(&e) => false,
+        Err(e) => {
+            eprintln!("[telegram] a waiting message was dropped: {e}");
+            true
+        }
+    };
+    let mut held = lock(&state.held);
+    if let Some(i) = held.iter().position(|x| x.at == h.at && x.html == h.html) {
+        if gone {
+            held.remove(i);
+        } else {
+            held[i].tries += 1;
+            held[i].next = now_ms() + wait_ms(held[i].tries);
+        }
+    }
+    save_held(&held);
+}
+
+/// Put an approval in the chat, and keep trying while it is still waiting for
+/// an answer.
+fn send_gate_card(app: &AppHandle, gate_id: String, text: String, markup: Option<serde_json::Value>) {
+    let app = app.clone();
+    // Off-thread: the gate registration path is on the hook's request thread
+    // and must not block on the network.
+    std::thread::spawn(move || {
+        let mut tries = 0;
+        loop {
+            match send_with(&app, &text, markup.clone()) {
+                Ok(mid) => {
+                    lock(&app.state::<TelegramState>().gates).insert(gate_id, (mid, text));
+                    return;
+                }
+                Err(e) if passing(&e) => eprintln!("[telegram] approval not sent yet: {e}"),
+                Err(e) => {
+                    eprintln!("[telegram] approval not sent: {e}");
+                    return;
+                }
+            }
+            std::thread::sleep(Duration::from_secs((5 << tries.min(4)).min(60)));
+            tries += 1;
+            if crate::gates::poll(&app, &gate_id).decided {
+                return;
+            }
+        }
+    });
 }
 
 /// Edit a message in place. `Ok(false)` means Telegram rejected it as unchanged,
@@ -986,6 +1174,30 @@ fn answer_callback(token: &str, callback_id: &str, text: &str) {
 
 // ---------- approval gates ----------
 
+/// Is the bound chat on the approver list inside the vault? telegram.json is a
+/// plain file, so a chat id in it proves nothing by itself. Nor does a tap
+/// count while agents have been driving Telegram's web app in Even.
+fn chat_trusted(app: &AppHandle, token: &str) -> bool {
+    let Some(chat) = config(app).chat_id else { return false };
+    !crate::own_ui::agent_drove_telegram() && crate::vault::approvers::trusted(&crate::vault::approvers::telegram(token, chat))
+}
+
+#[tauri::command]
+pub async fn telegram_can_approve(app: AppHandle) -> Result<bool, String> {
+    crate::offmain::run(move || load_token().is_some_and(|t| chat_trusted(&app, &t))).await
+}
+
+/// Let a chat paired before the approver list existed answer payments too.
+#[tauri::command]
+pub async fn telegram_allow_payments(app: AppHandle) -> Result<(), String> {
+    let chat = config(&app).chat_id.ok_or("no Telegram chat is paired")?;
+    crate::offmain::run(move || {
+        let token = load_token().ok_or("no bot token")?;
+        crate::vault::approvers::trust(&crate::vault::approvers::telegram(&token, chat))
+    })
+    .await?
+}
+
 /// A gate is in scope if it happened in an allowed folder OR below it.
 /// Deliberately a shade looser than `folder_allowed` (which governs launching
 /// and demands an exact match): an agent legitimately works in subdirectories of
@@ -1028,15 +1240,68 @@ pub(crate) fn on_gate(
         ("✅ Approve".into(), format!("g:{gate_id}:a")),
         ("⛔ Deny".into(), format!("g:{gate_id}:d")),
     ]]);
-    // Off-thread: the gate registration path is on the hook's request thread and
-    // must not block on the network.
-    let (app, gate_id) = (app.clone(), gate_id.to_string());
-    std::thread::spawn(move || match send_with(&app, &text, Some(markup)) {
-        Ok(mid) => {
-            lock(&app.state::<TelegramState>().gates).insert(gate_id, (mid, text));
+    send_gate_card(app, gate_id.to_string(), text, Some(markup));
+}
+
+/// What a Vault approval says in Telegram: who asks, then the facts exactly as
+/// the card in Even shows them (`facts`: site, amount, card, where it goes,
+/// the merchant as the agent's claim), then the explanation. Only the
+/// explanation is ever cut.
+///
+/// `Err`: the facts cannot all be shown as they are (too long, or Even's own
+/// filter would change them). Then the text asks the user to answer in Even,
+/// and the caller sends it without buttons.
+fn vault_text(identity: &str, facts: &str, note: &str) -> Result<String, String> {
+    let who = esc(&truncate(identity, 60));
+    let refuse = |why: &str| {
+        format!("💳 <b>{who}</b> needs your approval\n\n{why} Open Even on your computer to see the request and answer it.")
+    };
+    // Telegram counts UTF-16 units, after it reads the markup. Counting the
+    // markup too only makes this stricter.
+    let units = |s: &str| s.encode_utf16().count();
+    let clean = |s: &str| redact_secrets(&crate::secret_guard::redact_card_numbers(s));
+    let shown = esc(facts.trim());
+    let head = format!("💳 <b>{who}</b> needs your approval\n\n{shown}");
+    let text = clean(&head);
+    if shown.is_empty() || !text.contains(&shown) {
+        return Err(clean(&refuse("This request cannot be shown here in full.")));
+    }
+    if units(&text) > TG_MAX {
+        return Err(clean(&refuse("This request is too long to show here in full.")));
+    }
+    let mut keep = note.trim().chars().count();
+    while keep > 0 {
+        let full = clean(&format!("{head}\n\n{}", esc(&truncate(note.trim(), keep))));
+        if units(&full) <= TG_MAX && full.contains(&shown) {
+            return Ok(full);
         }
-        Err(e) => eprintln!("[telegram] gate notify failed: {e}"),
-    });
+        keep = keep * 3 / 4;
+    }
+    Ok(text)
+}
+
+/// Offer an Assistant Vault approval (a card payment, a code, a saved password
+/// or details) to the paired chat. Unlike command gates these are not tied to
+/// a folder: `facts` name the site, the amount and the card by label and last
+/// four only, so it goes out whenever Telegram is on and paired. Approve /
+/// Deny only, never "always", and no buttons at all when the message cannot
+/// show every fact.
+pub(crate) fn on_vault_gate(app: &AppHandle, gate_id: &str, identity: &str, facts: &str, note: &str) {
+    let cfg = config(app);
+    if !cfg.enabled || cfg.chat_id.is_none() {
+        return;
+    }
+    let (text, markup) = match vault_text(identity, facts, note) {
+        Ok(t) => (
+            t,
+            Some(keyboard(vec![vec![
+                ("✅ Approve".into(), format!("g:{gate_id}:a")),
+                ("⛔ Deny".into(), format!("g:{gate_id}:d")),
+            ]])),
+        ),
+        Err(t) => (t, None),
+    };
+    send_gate_card(app, gate_id.to_string(), text, markup);
 }
 
 /// Settle a gate from a button tap. Whoever answers first wins — the desktop
@@ -1044,6 +1309,16 @@ pub(crate) fn on_gate(
 /// silently doing nothing.
 fn decide_gate(app: &AppHandle, token: &str, cb_id: &str, gate_id: &str, approved: bool) {
     let already = crate::gates::poll(app, gate_id).decided;
+    if let (false, Some(kind)) = (already, crate::gates::kind_of(app, gate_id)) {
+        if crate::gates::human_only(&kind) {
+            let trusted = chat_trusted(app, token);
+            if let Err(why) = crate::gates::may_answer(&kind, approved, crate::gates::Via::Remote { trusted }) {
+                // Left pending: the card in Even still answers it.
+                answer_callback(token, cb_id, &why);
+                return;
+            }
+        }
+    }
     let verdict = if already {
         "Already decided elsewhere."
     } else if approved {
@@ -1139,6 +1414,7 @@ fn flush_chat(app: &AppHandle, chat_id: &str) {
         (snap, c.msgs.clone(), c.order.clone(), c.echo.clone())
     };
 
+    let mut missed = false;
     let parsed: Vec<serde_json::Value> = serde_json::from_str(&snapshot).unwrap_or_default();
     for m in &parsed {
         let id = m.get("id").and_then(|i| i.as_str()).unwrap_or("").to_string();
@@ -1180,6 +1456,25 @@ fn flush_chat(app: &AppHandle, chat_id: &str) {
         if !order.contains(&id) {
             order.push(id.clone());
         }
+        // Files the assistant attached to this reply (ea_attach): send each
+        // once, as media, off the flusher thread (uploads can be slow).
+        if role != "user" {
+            let fresh: Vec<String> = reply_file_ids(m)
+                .into_iter()
+                .filter(|f| !entry.files_sent.contains(f))
+                .collect();
+            if !fresh.is_empty() {
+                entry.files_sent.extend(fresh.iter().cloned());
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    for fid in fresh {
+                        if let Some(a) = crate::ea::attachments::get(&fid) {
+                            send_file_or_notice(&app, &a, None);
+                        }
+                    }
+                });
+            }
+        }
         for (i, chunk) in chunks.iter().enumerate() {
             if let Some(mid) = entry.parts.get(i).copied() {
                 if entry.shown.get(i).map(|s| s == chunk).unwrap_or(false) {
@@ -1191,7 +1486,10 @@ fn flush_chat(app: &AppHandle, chat_id: &str) {
                             entry.shown[i] = chunk.clone();
                         }
                     }
-                    Err(e) => eprintln!("[telegram] edit failed: {e}"),
+                    Err(e) => {
+                        eprintln!("[telegram] edit failed: {e}");
+                        missed |= passing(&e);
+                    }
                 }
             } else {
                 match send(app, chunk) {
@@ -1201,6 +1499,7 @@ fn flush_chat(app: &AppHandle, chat_id: &str) {
                     }
                     Err(e) => {
                         eprintln!("[telegram] send failed: {e}");
+                        missed |= passing(&e);
                         break; // try again on the next flush
                     }
                 }
@@ -1213,6 +1512,14 @@ fn flush_chat(app: &AppHandle, chat_id: &str) {
         c.msgs = msgs;
         c.order = order;
         c.echo = echo;
+        if missed {
+            // The end of a reply must land even if nothing new comes to push it.
+            c.latest.get_or_insert(snapshot);
+            c.last_flush = now_ms() + wait_ms(c.failed) - MIN_EDIT_MS;
+            c.failed += 1;
+        } else {
+            c.failed = 0;
+        }
     }
 }
 
@@ -1224,6 +1531,7 @@ fn start_flusher(app: &AppHandle) {
     std::thread::spawn(move || loop {
         std::thread::sleep(FLUSH_TICK);
         tick_typing(&app);
+        flush_held(&app);
         let due: Vec<String> = {
             let state = app.state::<TelegramState>();
             let chats = lock(&state.chats);
@@ -1245,7 +1553,31 @@ fn start_flusher(app: &AppHandle) {
 /// Start the long-poll loop. Safe to call repeatedly; only the first call for a
 /// given process spawns the thread, and the thread parks itself while the
 /// surface is disabled or unconfigured.
+/// Before this surface there was a separate Telegram relay (Mission Control): a
+/// script Even kept running, with its bot token in plain text in telegram.json.
+/// Stop one that is still around, and remove what it left.
+fn clear_old_relay(even: &std::path::Path) {
+    let script = even.join("even-relay").join("relay.mjs");
+    if script.exists() {
+        #[cfg(unix)]
+        let _ = crate::proc::command("pkill").arg("-f").arg(&script).status();
+    }
+    for dir in ["even-relay", "bridges"] {
+        let _ = std::fs::remove_dir_all(even.join(dir));
+    }
+    for file in ["relay-state.json", "relay.lock"] {
+        let _ = std::fs::remove_file(even.join(file));
+    }
+}
+
 pub fn start_poller(app: &AppHandle) {
+    if let Ok(home) = crate::home_var() {
+        clear_old_relay(&std::path::Path::new(&home).join(".even"));
+    }
+    if config_path().and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|s| s.contains("\"botToken\"")) {
+        // Saving writes only this surface's own settings.
+        save_config(&load_config());
+    }
     {
         let state = app.state::<TelegramState>();
         let mut running = lock(&state.polling);
@@ -1416,6 +1748,10 @@ fn handle_pair(
         c.chat_label = label.clone();
         c.paired_at = now_ms();
     });
+    // The pair code was shown on a screen agents cannot use.
+    if let Err(e) = crate::vault::approvers::trust(&crate::vault::approvers::telegram(token, chat_id)) {
+        eprintln!("[telegram] could not allow payment approvals for this chat: {e}");
+    }
     crate::telemetry::track("telegram.paired", json!({}));
 
     let cfg = config(app);
@@ -1838,7 +2174,7 @@ pub struct TelegramStatusDto {
     pub folders: Vec<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn telegram_status(state: State<TelegramState>) -> TelegramStatusDto {
     let cfg = lock(&state.cfg).clone();
     TelegramStatusDto {
@@ -1915,6 +2251,9 @@ pub fn telegram_pair_begin(app: AppHandle) -> Result<TelegramPairDto, String> {
 
 #[tauri::command]
 pub fn telegram_unpair(app: AppHandle) {
+    if let (Some(t), Some(chat)) = (load_token(), config(&app).chat_id) {
+        std::thread::spawn(move || crate::vault::approvers::forget(&crate::vault::approvers::telegram(&t, chat)));
+    }
     update_config(&app, |c| {
         c.chat_id = None;
         c.chat_label.clear();
@@ -1952,8 +2291,324 @@ pub async fn telegram_test(app: AppHandle) -> Result<(), String> {
         .map(|_| ())
 }
 
+// ---------- files (photos, video, audio, documents) ----------
+
+/// Bot API upload cap for video, audio and documents.
+pub(crate) const TG_UPLOAD_MAX: u64 = 50 * 1024 * 1024;
+/// Bot API cap for sendPhoto.
+pub(crate) const TG_PHOTO_MAX: u64 = 10 * 1024 * 1024;
+
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub(crate) enum TgMedia {
+    Photo,
+    Animation,
+    Video,
+    Audio,
+    Document,
+    TooLarge,
+}
+
+impl TgMedia {
+    /// (Bot API method, multipart field)
+    fn method(self) -> (&'static str, &'static str) {
+        match self {
+            TgMedia::Photo => ("sendPhoto", "photo"),
+            TgMedia::Animation => ("sendAnimation", "animation"),
+            TgMedia::Video => ("sendVideo", "video"),
+            TgMedia::Audio => ("sendAudio", "audio"),
+            TgMedia::Document | TgMedia::TooLarge => ("sendDocument", "document"),
+        }
+    }
+}
+
+/// The right Telegram media type for a file, within the bot upload limits.
+/// Photos must be JPEG/PNG/WebP under 10 MB (bigger ones go as documents, which
+/// also keeps full quality); videos MP4/MOV; audio MP3/M4A.
+pub(crate) fn media_for(mime: &str, size: u64) -> TgMedia {
+    if size > TG_UPLOAD_MAX {
+        return TgMedia::TooLarge;
+    }
+    match mime {
+        "image/jpeg" | "image/png" | "image/webp" if size <= TG_PHOTO_MAX => TgMedia::Photo,
+        "image/gif" => TgMedia::Animation,
+        "video/mp4" | "video/quicktime" => TgMedia::Video,
+        "audio/mpeg" | "audio/mp4" => TgMedia::Audio,
+        _ => TgMedia::Document,
+    }
+}
+
+/// A multipart/form-data body with text fields and one file.
+pub(crate) fn multipart_body(
+    boundary: &str,
+    fields: &[(&str, String)],
+    file_field: &str,
+    filename: &str,
+    mime: &str,
+    bytes: &[u8],
+) -> Vec<u8> {
+    let mut out = Vec::with_capacity(bytes.len() + 512);
+    for (k, v) in fields {
+        out.extend_from_slice(
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").as_bytes(),
+        );
+    }
+    let fname: String = filename
+        .chars()
+        .map(|c| if c == '"' || c == '\\' || c.is_control() { '_' } else { c })
+        .collect();
+    out.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"{file_field}\"; filename=\"{fname}\"\r\nContent-Type: {mime}\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    out.extend_from_slice(bytes);
+    out.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    out
+}
+
+fn upload_once(token: &str, method: &str, boundary: &str, body: &[u8], timeout: Duration) -> Result<(), String> {
+    let scrub = |e: String| e.replace(token, "<redacted>");
+    let agent = ureq::AgentBuilder::new()
+        .timeout(timeout)
+        .max_idle_connections(0)
+        .max_idle_connections_per_host(0)
+        .build();
+    let resp = agent
+        .post(&format!("{API}/bot{token}/{method}"))
+        .set("content-type", &format!("multipart/form-data; boundary={boundary}"))
+        .send_bytes(body);
+    match resp {
+        Ok(r) => {
+            let v: serde_json::Value =
+                r.into_json().map_err(|e| scrub(format!("bad telegram response: {e}")))?;
+            if v.get("ok").and_then(|o| o.as_bool()) == Some(true) {
+                Ok(())
+            } else {
+                Err(format!(
+                    "telegram: {}",
+                    v.get("description").and_then(|d| d.as_str()).unwrap_or("upload failed")
+                ))
+            }
+        }
+        Err(ureq::Error::Status(code, r)) => {
+            let text = r.into_string().unwrap_or_default();
+            let desc = serde_json::from_str::<serde_json::Value>(&text)
+                .ok()
+                .and_then(|v| v.get("description").and_then(|d| d.as_str()).map(String::from))
+                .unwrap_or(text);
+            Err(scrub(format!("telegram {code}: {desc}")))
+        }
+        Err(e) => Err(scrub(unreachable(e))),
+    }
+}
+
+/// Send one kept attachment to the bound chat as the right media type.
+/// `Err("too large")` when it is over the bot limits.
+pub(crate) fn send_file(
+    app: &AppHandle,
+    a: &crate::ea::attachments::Attachment,
+    caption: Option<&str>,
+) -> Result<(), String> {
+    let mut media = media_for(&a.mime, a.size);
+    if media == TgMedia::TooLarge {
+        return Err("too large".into());
+    }
+    let cfg = config(app);
+    let chat_id = cfg.chat_id.ok_or("no Telegram chat is paired")?;
+    let token = load_token().ok_or("no Telegram bot token")?;
+    let bytes = crate::ea::attachments::read_kept(a)?;
+    // Slow uplinks: allow ~100 KB/s plus a minute.
+    let timeout = Duration::from_secs(60 + a.size / (100 * 1024));
+    let boundary = format!("even-{}", rand_code().to_lowercase());
+    let mut last = String::new();
+    for attempt in 0..3 {
+        let (method, field) = media.method();
+        let mut fields = vec![("chat_id", chat_id.to_string())];
+        if let Some(c) = caption.filter(|c| !c.trim().is_empty()) {
+            fields.push(("caption", redact_secrets(&truncate(c, 1000))));
+            fields.push(("parse_mode", "HTML".into()));
+        }
+        let body = multipart_body(&boundary, &fields, field, &a.name, &a.mime, &bytes);
+        match upload_once(&token, method, &boundary, &body, timeout) {
+            Ok(()) => return Ok(()),
+            Err(e) => {
+                last = e;
+                if last.contains("unreachable") || last.contains("bad telegram response") {
+                    std::thread::sleep(Duration::from_millis(800 * (attempt + 1)));
+                    continue;
+                }
+                // Telegram refused it as a photo/video/audio (odd dimensions,
+                // codec): a document always goes through.
+                if media != TgMedia::Document && last.starts_with("telegram") {
+                    media = TgMedia::Document;
+                    continue;
+                }
+                return Err(last);
+            }
+        }
+    }
+    Err(last)
+}
+
+/// Send a file, or a short notice saying where to find it when Telegram
+/// cannot take it.
+pub(crate) fn send_file_or_notice(
+    app: &AppHandle,
+    a: &crate::ea::attachments::Attachment,
+    caption: Option<&str>,
+) {
+    if let Err(e) = send_file(app, a, caption) {
+        let size = crate::ea::attachments::human_size(a.size);
+        let html = if e == "too large" {
+            format!(
+                "📎 <b>{}</b> ({size}) is too big for Telegram ({} max). Open it on your desktop or in Even on your phone.",
+                esc(&a.name),
+                crate::ea::attachments::human_size(TG_UPLOAD_MAX)
+            )
+        } else {
+            eprintln!("[telegram] file send failed: {e}");
+            format!(
+                "📎 Could not send <b>{}</b> ({size}) here. It is on your desktop and in Even on your phone.",
+                esc(&a.name)
+            )
+        };
+        let _ = send_or_hold(app, &html);
+    }
+}
+
+/// Attachment ids an assistant message carries (ea_attach tool outputs).
+fn reply_file_ids(m: &serde_json::Value) -> Vec<String> {
+    let mut out = Vec::new();
+    for p in m.get("parts").and_then(|p| p.as_array()).into_iter().flatten() {
+        let Some(tool) = p.get("tool") else { continue };
+        let name = tool.get("name").and_then(|n| n.as_str()).unwrap_or("");
+        if !name.ends_with("ea_attach") {
+            continue;
+        }
+        let output = match tool.get("output") {
+            Some(serde_json::Value::String(s)) => s.clone(),
+            Some(v) if !v.is_null() => v.to_string(),
+            _ => continue,
+        };
+        for f in crate::ea::attachments::parse_marker(&output) {
+            if let Some(id) = f.get("id").and_then(|i| i.as_str()) {
+                if !out.iter().any(|x| x == id) {
+                    out.push(id.to_string());
+                }
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod file_tests {
+    use super::*;
+
+    #[test]
+    fn media_types_and_limits() {
+        let mb = 1024 * 1024;
+        assert_eq!(media_for("image/jpeg", 2 * mb), TgMedia::Photo);
+        assert_eq!(media_for("image/png", 11 * mb), TgMedia::Document);
+        assert_eq!(media_for("image/heic", mb), TgMedia::Document);
+        assert_eq!(media_for("image/gif", mb), TgMedia::Animation);
+        assert_eq!(media_for("video/mp4", 49 * mb), TgMedia::Video);
+        assert_eq!(media_for("video/webm", mb), TgMedia::Document);
+        assert_eq!(media_for("audio/mpeg", mb), TgMedia::Audio);
+        assert_eq!(media_for("application/pdf", mb), TgMedia::Document);
+        assert_eq!(media_for("video/mp4", 51 * mb), TgMedia::TooLarge);
+        assert_eq!(media_for("application/pdf", TG_UPLOAD_MAX), TgMedia::Document);
+        assert_eq!(TgMedia::Video.method(), ("sendVideo", "video"));
+    }
+
+    #[test]
+    fn multipart_shape() {
+        let body = multipart_body("b0", &[("chat_id", "42".into())], "document", "a\"b.pdf", "application/pdf", b"PDF");
+        let s = String::from_utf8(body).unwrap();
+        assert!(s.starts_with("--b0\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n42\r\n"));
+        assert!(s.contains("name=\"document\"; filename=\"a_b.pdf\"\r\nContent-Type: application/pdf\r\n\r\nPDF\r\n--b0--\r\n"));
+    }
+
+    #[test]
+    fn reply_files_come_from_ea_attach_outputs() {
+        let id = "0123456789abcdef0123456789abcdef";
+        let m = json!({ "parts": [
+            { "type": "text", "text": "Here it is." },
+            { "type": "tool", "tool": { "name": "mcp__even__ea_attach", "output": format!("Attached.\neven-attachments: [{{\"id\":\"{id}\",\"name\":\"a.pdf\"}}]") } },
+            { "type": "tool", "tool": { "name": "mcp__even__ea_notify", "output": format!("even-attachments: [{{\"id\":\"{}\"}}]", "f".repeat(32)) } },
+            { "type": "tool", "tool": { "name": "mcp__even__ea_attach" } }
+        ]});
+        assert_eq!(reply_file_ids(&m), vec![id.to_string()]);
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    /// The text the user reads before tapping Approve, as it is sent.
+    #[test]
+    fn the_old_relay_leaves_nothing_behind() {
+        let dir = std::env::temp_dir().join(format!("even-old-relay-{}", std::process::id()));
+        for d in ["even-relay", "bridges", "bin"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+        }
+        for f in ["relay-state.json", "relay.lock", "telegram.json"] {
+            std::fs::write(dir.join(f), "{}").unwrap();
+        }
+        clear_old_relay(&dir);
+        let mut left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+        left.sort();
+        assert_eq!(left, ["bin", "telegram.json"]);
+        // Its settings read as this surface's own, without the token in plain text.
+        let old: TelegramConfig = serde_json::from_str(r#"{"botToken":"1:a","ownerChatId":5,"pairCode":"X","chat_id":7,"enabled":true}"#).unwrap();
+        assert_eq!(old.chat_id, Some(7));
+        assert!(!serde_json::to_string(&old).unwrap().contains("botToken"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_vault_request_shows_every_fact() {
+        use crate::vault::model::{Card, Limits, Usage};
+        use crate::vault::policy::{approval_text, CardPlan, Origin};
+        let card = Card {
+            id: "c".into(), label: "Work <card>".into(), number: "4242424242424242".into(), exp_month: 12, exp_year: 2034, cvc: "123".into(),
+            name: "T".into(), billing: Default::default(), limits: Limits::default(), usage: Usage::default(), created_ms: 0, recheck: false,
+        };
+        let top = Origin::parse("https://shop.example.com").unwrap();
+        let plan = CardPlan { card_origins: vec!["https://js.stripe.com".into()], ..Default::default() };
+        let (facts, note) = approval_text("Nova", &card, 4999, "USD", "Example & Sons", &top, &plan, &[5999], "1a2b3c4d");
+        let t = vault_text("Nova", &facts, &note).unwrap();
+        for want in [
+            "Site: https://shop.example.com\n", "Amount: ", "49.99", "USD", "4242 (Work card)\n", "Card goes into: https://js.stripe.com\n",
+            "Ref: 1a2b3c4d\n", "Merchant, the agent says: Example &amp; Sons", "WARNING: the page shows",
+        ] {
+            assert!(t.contains(want), "{want:?} in {t}");
+        }
+        assert!(!t.contains("4242424242424242"));
+        assert!(t.find("Site:").unwrap() < t.find("asks Even to fill").unwrap(), "facts first");
+
+        // A long explanation is cut, the facts are not.
+        let t = vault_text("Nova", &facts, &"word & ".repeat(3000)).unwrap();
+        assert!(t.contains(&esc(&facts)) && t.contains("(truncated)") && t.encode_utf16().count() <= TG_MAX, "{}", t.len());
+        // So is one full of characters that count twice.
+        let t = vault_text("Nova", &facts, &"💳".repeat(3000)).unwrap();
+        assert!(t.contains(&esc(&facts)) && t.encode_utf16().count() <= TG_MAX);
+
+        // Facts that do not fit, that the filter would change, or that are not
+        // there: no text to approve, and it says where to answer.
+        let long = format!("Fill a card\nSite: https://a.example\nCard goes into: {}", "https://x.example, ".repeat(400));
+        let key = "Fill a card\nSite: https://a.example\nMerchant, the agent says: token=sk_live_abcdefgh12345678";
+        for bad in [long.as_str(), key, "", "Card 4242 4242 4242 4242"] {
+            let t = vault_text("Nova", bad, "note").unwrap_err();
+            assert!(t.contains("Open Even on your computer") && !t.contains("4242") && t.len() < 400, "{t}");
+        }
+        // Only a text with every fact gets buttons.
+        let src = include_str!("telegram.rs");
+        let f = &src[src.find("pub(crate) fn on_vault_gate(").unwrap()..];
+        let f = &f[..f.find("\n}\n").unwrap()];
+        assert!(f.contains("Err(t) => (t, None)") && f.matches("keyboard(").count() == 1);
+    }
+
     #[test]
     fn md_tables_quotes_rules_and_snake_case() {
         let h = super::md_to_html("| Name | Qty |\n|---|---:|\n| apples | 3 |\n| pears | 12 |");
@@ -2126,7 +2781,7 @@ mod tests {
                 continue;
             }
             renders += 1;
-            msgs.insert(id.clone(), TgMsg { parts: vec![1], shown: vec!["x".into()], suppressed: false });
+            msgs.insert(id.clone(), TgMsg { parts: vec![1], shown: vec!["x".into()], suppressed: false, ..Default::default() });
         }
         assert_eq!(renders, 0, "a message typed in Telegram must never be sent back");
     }
@@ -2151,7 +2806,7 @@ mod tests {
                 continue;
             }
             renders += 1;
-            msgs.insert(id.clone(), TgMsg { parts: vec![7], shown: vec!["x".into()], suppressed: false });
+            msgs.insert(id.clone(), TgMsg { parts: vec![7], shown: vec!["x".into()], suppressed: false, ..Default::default() });
         }
         assert_eq!(renders, 1, "desktop-sent messages mirror exactly once");
     }
@@ -2258,6 +2913,31 @@ mod tests {
         let out = redact_secrets(html);
         assert!(!out.contains("ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "{out}");
         assert!(out.contains("<pre><code>"), "markup must survive: {out}");
+    }
+
+    #[test]
+    fn a_message_waits_for_the_connection() {
+        assert!(passing("telegram unreachable: timed out") && passing("bad telegram response: x"));
+        assert!(passing("telegram 429: Too Many Requests") && passing("telegram 502: Bad Gateway"));
+        assert!(!passing("telegram 400: can't parse entities") && !passing("no Telegram chat is paired"));
+        assert_eq!((wait_ms(0), wait_ms(1), wait_ms(40)), (15_000, 30_000, 600_000));
+        let mut list = Vec::new();
+        for i in 0..HELD_MAX + 3 {
+            hold(&mut list, format!("m{i}"), i as i64);
+        }
+        assert_eq!((list.len(), list[0].html.as_str()), (HELD_MAX, "m3"));
+        let h = &list[0];
+        assert_eq!(late_text(h, h.at + 30_000), "m3");
+        assert_eq!(late_text(h, h.at + 5 * 60_000), "m3\n<i>From 5 minutes ago</i>");
+        assert_eq!(late_text(h, h.at + 3 * 3_600_000), "m3\n<i>From 3 hours ago</i>");
+        let back: Vec<Held> = serde_json::from_str(&serde_json::to_string(&list).unwrap()).unwrap();
+        assert_eq!(back, list);
+    }
+
+    #[test]
+    fn no_connection_means_nothing_was_sent() {
+        let e = ureq::AgentBuilder::new().build().post("http://127.0.0.1:1/x").send_string("").unwrap_err();
+        assert!(unreachable(e).contains(NOT_SENT));
     }
 
     #[test]

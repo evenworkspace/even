@@ -1,5 +1,7 @@
-//! Manage MCP servers and skills across coding agents (Claude Code, Codex,
-//! opencode).
+//! Manage MCP servers and skills across coding agents. Which agents exist is
+//! data: the shared registry `src/lib/codingAgents.json`, with the per-agent
+//! config writers below and in `agents/json_mcp.rs`.
+//! Agents that aren't installed are skipped and their configs never written.
 //!
 //! The agents' own on-disk configs are the source of truth — we read them live
 //! and present the union, so existing entries (termem, paperclip, …) are
@@ -46,6 +48,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
+
+mod cli_identity;
+mod json_mcp;
+pub(crate) mod shared_memory;
 
 // The even-browser MCP server + skill, embedded at compile time. Written to
 // `~/.even/even-browser/` on first run so the app is self-contained (no loose
@@ -98,7 +104,7 @@ fn home() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/"))
 }
-fn even_dir() -> PathBuf {
+pub(crate) fn even_dir() -> PathBuf {
     home().join(".even")
 }
 fn even_browser_dir() -> PathBuf {
@@ -148,25 +154,146 @@ fn rename_marker() -> PathBuf {
 
 // ---------- agents ----------
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// The coding agents Even wires MCP servers and skills into. The variant list is
+/// the behaviour side of the registry (config paths, MCP writers); the metadata
+/// side (ids, labels, binaries, install hints, where each agent is offered) lives
+/// in `src/lib/codingAgents.json`, shared with the frontend. `registry_tests`
+/// keep the two in lockstep.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Agent {
     Claude,
     Codex,
     Opencode,
+    Grok,
+    Gemini,
+    Antigravity,
+    Copilot,
+    Kilo,
+    Cursor,
+    Amp,
+    Kimi,
+    Qwen,
 }
 
-const AGENTS: [Agent; 3] = [Agent::Claude, Agent::Codex, Agent::Opencode];
+const AGENTS: [Agent; 12] = [
+    Agent::Claude,
+    Agent::Codex,
+    Agent::Opencode,
+    Agent::Grok,
+    Agent::Gemini,
+    Agent::Antigravity,
+    Agent::Copilot,
+    Agent::Kilo,
+    Agent::Cursor,
+    Agent::Amp,
+    Agent::Kimi,
+    Agent::Qwen,
+];
+
+/// Where Even offers an agent (see the `$comment` in codingAgents.json).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct AgentCaps {
+    #[serde(default)]
+    pub mcp: bool,
+    #[serde(default)]
+    pub skills: bool,
+    #[serde(default)]
+    pub launch: bool,
+    #[serde(default)]
+    pub chat: bool,
+    #[serde(default)]
+    pub headless: bool,
+    #[serde(default)]
+    pub reviewer: bool,
+    #[serde(default)]
+    pub inline: bool,
+    #[serde(default)]
+    pub plan: bool,
+}
+
+/// One entry of the shared agent registry.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSpec {
+    pub id: String,
+    pub label: String,
+    pub short_label: String,
+    pub chip: String,
+    pub bin: String,
+    #[serde(default)]
+    pub aliases: Vec<String>,
+    #[serde(default)]
+    pub install_hint: String,
+    #[serde(default)]
+    pub docs_url: String,
+    /// Where its newest version is published: `npm:<package>` or a URL.
+    #[serde(default)]
+    pub latest: String,
+    /// The command that updates it; `{version}` is the newest one.
+    #[serde(default)]
+    pub update: String,
+    /// Its maker's own install script (macOS and Linux) and its arguments: what
+    /// puts the newest version in place when the updater can not.
+    #[serde(default)]
+    pub installer: String,
+    #[serde(default)]
+    pub capabilities: AgentCaps,
+}
+
+const CODING_AGENTS_JSON: &str = include_str!("../../src/lib/codingAgents.json");
+
+/// The parsed registry, in display order. The JSON is compiled in, so a parse
+/// failure is a build-time bug caught by `registry_tests`; at runtime it degrades
+/// to an empty list rather than panicking.
+pub fn agent_specs() -> &'static [AgentSpec] {
+    static SPECS: OnceLock<Vec<AgentSpec>> = OnceLock::new();
+    SPECS.get_or_init(|| {
+        #[derive(Deserialize)]
+        struct File {
+            agents: Vec<AgentSpec>,
+        }
+        serde_json::from_str::<File>(CODING_AGENTS_JSON)
+            .map(|f| f.agents)
+            .unwrap_or_default()
+    })
+}
+
+/// The registry entry for an id or one of its aliases (`claude_code`, ...).
+pub fn agent_spec(id: &str) -> Option<&'static AgentSpec> {
+    agent_specs()
+        .iter()
+        .find(|s| s.id == id || s.aliases.iter().any(|a| a == id))
+}
+
+/// Display label for an agent id ("Claude Code"); the id itself when unknown.
+pub fn agent_label(id: &str) -> String {
+    agent_spec(id).map_or_else(|| id.to_string(), |s| s.label.clone())
+}
+
+/// Registry ids that have a capability, in display order.
+pub fn agent_ids_with(cap: impl Fn(&AgentCaps) -> bool) -> Vec<String> {
+    agent_specs()
+        .iter()
+        .filter(|s| cap(&s.capabilities))
+        .map(|s| s.id.clone())
+        .collect()
+}
+
 
 /// opencode's global config dir. Unlike claude/codex (`~/.claude`, `~/.codex`),
 /// opencode follows the XDG base-dir spec: `$XDG_CONFIG_HOME/opencode`, falling
 /// back to `~/.config/opencode`. Its single `opencode.json` holds providers,
 /// model, MCP servers, etc.; skills live under `<dir>/skills`.
 fn opencode_config_dir() -> PathBuf {
-    std::env::var_os("XDG_CONFIG_HOME")
+    dir_from_env("XDG_CONFIG_HOME", || home().join(".config")).join("opencode")
+}
+
+/// A directory named by an env var, or `default` when it is unset or blank.
+fn dir_from_env(var: &str, default: impl FnOnce() -> PathBuf) -> PathBuf {
+    std::env::var_os(var)
         .map(PathBuf::from)
         .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or_else(|| home().join(".config"))
-        .join("opencode")
+        .unwrap_or_else(default)
 }
 
 /// opencode's config file. It accepts `opencode.json` or `opencode.jsonc`; we
@@ -189,50 +316,178 @@ fn opencode_config_file() -> PathBuf {
     }
 }
 
+/// Grok's home: `$GROK_HOME`, else `~/.grok`. Holds `config.toml` (MCP servers
+/// under `[mcp_servers.<name>]`) and `skills/`.
+fn grok_home() -> PathBuf {
+    dir_from_env("GROK_HOME", || home().join(".grok"))
+}
+
+fn grok_config_file() -> PathBuf {
+    grok_home().join("config.toml")
+}
+
+/// Gemini CLI's user dir. `~/.gemini/settings.json` holds `mcpServers`; user
+/// skills live in `~/.gemini/skills/<name>/SKILL.md`.
+fn gemini_home() -> PathBuf {
+    home().join(".gemini")
+}
+
+fn gemini_settings_file() -> PathBuf {
+    gemini_home().join("settings.json")
+}
+
 impl Agent {
     fn key(self) -> &'static str {
         match self {
             Agent::Claude => "claude",
             Agent::Codex => "codex",
             Agent::Opencode => "opencode",
+            Agent::Grok => "grok",
+            Agent::Gemini => "gemini",
+            Agent::Antigravity => "antigravity",
+            Agent::Copilot => "copilot",
+            Agent::Kilo => "kilo",
+            Agent::Cursor => "cursor",
+            Agent::Amp => "amp",
+            Agent::Kimi => "kimi",
+            Agent::Qwen => "qwen",
         }
     }
-    fn label(self) -> &'static str {
-        match self {
-            Agent::Claude => "Claude Code",
-            Agent::Codex => "Codex",
-            Agent::Opencode => "OpenCode",
-        }
+    fn spec(self) -> Option<&'static AgentSpec> {
+        agent_spec(self.key())
     }
-    fn bin(self) -> &'static str {
-        match self {
-            Agent::Claude => "claude",
-            Agent::Codex => "codex",
-            Agent::Opencode => "opencode",
-        }
+    fn label(self) -> String {
+        self.spec().map_or_else(|| self.key().to_string(), |s| s.label.clone())
+    }
+    fn bin(self) -> String {
+        self.spec().map_or_else(|| self.key().to_string(), |s| s.bin.clone())
     }
     fn config_dir(self) -> PathBuf {
         match self {
             Agent::Claude => home().join(".claude"),
             Agent::Codex => home().join(".codex"),
             Agent::Opencode => opencode_config_dir(),
+            Agent::Grok => grok_home(),
+            Agent::Gemini => gemini_home(),
+            // The CLI's own folder. `~/.gemini/antigravity` is the desktop app's.
+            Agent::Antigravity => gemini_home().join("antigravity-cli"),
+            Agent::Copilot => dir_from_env("COPILOT_HOME", || home().join(".copilot")),
+            // Kilo is an OpenCode fork and follows XDG the same way.
+            Agent::Kilo => dir_from_env("XDG_CONFIG_HOME", || home().join(".config")).join("kilo"),
+            Agent::Cursor => home().join(".cursor"),
+            Agent::Amp => home().join(".config").join("amp"),
+            Agent::Kimi => dir_from_env("KIMI_CODE_HOME", || home().join(".kimi-code")),
+            Agent::Qwen => dir_from_env("QWEN_HOME", || home().join(".qwen")),
         }
+    }
+    /// Agents whose skills folder this one also loads, with no setting of its
+    /// own to switch a single skill off. (Grok has one and is handled apart.)
+    fn also_loads_skills_of(self) -> &'static [Agent] {
+        match self {
+            Agent::Antigravity => &[Agent::Gemini],
+            Agent::Kilo | Agent::Amp => &[Agent::Claude],
+            Agent::Cursor => &[Agent::Claude, Agent::Codex],
+            _ => &[],
+        }
+    }
+    /// The other agent this one picks skill `name` up from, if any.
+    fn skill_imported_from(self, name: &str) -> Option<Agent> {
+        self.also_loads_skills_of()
+            .iter()
+            .copied()
+            .find(|a| a.skills_dir().join(name).join("SKILL.md").is_file())
     }
     fn skills_dir(self) -> PathBuf {
         self.config_dir().join("skills")
     }
     fn from_key(k: &str) -> Option<Agent> {
-        match k {
-            "claude" => Some(Agent::Claude),
-            "codex" => Some(Agent::Codex),
-            "opencode" => Some(Agent::Opencode),
-            _ => None,
+        AGENTS.into_iter().find(|a| a.key() == k).or_else(|| {
+            let id = agent_spec(k)?.id.as_str();
+            AGENTS.into_iter().find(|a| a.key() == id)
+        })
+    }
+    /// Files whose presence proves the agent was installed and run here, even
+    /// when its CLI is not on the PATH we can see. Claude/Codex/OpenCode own
+    /// their whole config dir. `~/.gemini` is shared with other Google tools
+    /// (Antigravity), `~/.copilot` and `~/.cursor` with the editors, and `~/.grok`
+    /// would be a weak signal on its own, so those need a file only their CLI
+    /// writes.
+    fn present_markers(self) -> Vec<PathBuf> {
+        match self {
+            // Even's approval hook puts files in ~/.claude and OpenCode's folder
+            // on every computer, so the folder alone says nothing. These are
+            // written by the agents themselves.
+            #[cfg(not(test))]
+            Agent::Claude => vec![home().join(".claude.json"), self.config_dir().join("projects")],
+            #[cfg(not(test))]
+            Agent::Opencode => vec![dir_from_env("XDG_DATA_HOME", || home().join(".local").join("share")).join("opencode")],
+            #[cfg(test)]
+            Agent::Claude | Agent::Opencode => vec![self.config_dir()],
+            Agent::Codex => vec![self.config_dir()],
+            Agent::Grok => vec![grok_home().join("bin").join("grok"), grok_config_file()],
+            Agent::Gemini => vec![
+                gemini_settings_file(),
+                gemini_home().join("oauth_creds.json"),
+                gemini_home().join("google_accounts.json"),
+            ],
+            Agent::Antigravity => vec![self.config_dir()],
+            // VS Code's Copilot also creates ~/.copilot (with only `ide/` in it).
+            Agent::Copilot => ["config.json", "mcp-config.json", "session-state"]
+                .iter()
+                .map(|f| self.config_dir().join(f))
+                .collect(),
+            Agent::Kilo => vec![
+                self.config_dir().join("kilo.json"),
+                self.config_dir().join("kilo.jsonc"),
+                dir_from_env("XDG_DATA_HOME", || home().join(".local").join("share")).join("kilo"),
+            ],
+            // The Cursor editor owns ~/.cursor too; only the CLI writes this.
+            Agent::Cursor => vec![self.config_dir().join("cli-config.json")],
+            Agent::Amp => vec![
+                self.config_dir().join("settings.json"),
+                self.config_dir().join("settings.jsonc"),
+                home().join(".amp").join("bin").join("amp"),
+            ],
+            Agent::Kimi | Agent::Qwen => vec![self.config_dir()],
         }
     }
-    /// Present if its CLI resolves or its config dir already exists.
+    /// Present if its CLI resolves or one of its install markers exists. An agent
+    /// that is not present is skipped everywhere: Even never writes its config.
     fn present(self) -> bool {
-        resolve_bin(self.bin()).is_some() || self.config_dir().is_dir()
+        // Tests decide presence by the marker files in their sandbox HOME only:
+        // the PATH lookup would read the developer's real shell and make the
+        // result depend on which CLIs happen to be installed.
+        #[cfg(not(test))]
+        if self.installed_bin().is_some() {
+            return true;
+        }
+        self.present_markers().iter().any(|p| p.exists())
     }
+    /// The agent's own CLI on this machine, skipping unrelated programs that
+    /// share its command name (see `cli_identity`).
+    fn installed_bin(self) -> Option<PathBuf> {
+        if !cli_identity::needs_check(self) {
+            return resolve_bin(&self.bin()).map(PathBuf::from);
+        }
+        cli_identity::pick(self, &all_bins(&self.bin())).map(|(p, _)| p)
+    }
+}
+
+/// What to type in a shell to start an agent: its command name, or a quoted
+/// full path when another program with that name comes first on PATH.
+pub(crate) fn agent_program(id: &str) -> String {
+    let Some(a) = Agent::from_key(id) else { return id.to_string() };
+    // Tests must not depend on what the developer has installed.
+    if cfg!(test) || !cli_identity::needs_check(a) {
+        return a.bin();
+    }
+    cli_identity::program(a, &all_bins(&a.bin()))
+}
+
+/// Whether a running command that has an agent's name can be taken for that
+/// agent: true unless the name is shared and the real CLI isn't installed.
+pub(crate) fn agent_name_is_trusted(id: &str) -> bool {
+    Agent::from_key(id).is_some_and(|a| !cli_identity::needs_check(a) || a.installed_bin().is_some())
 }
 
 // ---------- shell / CLI helpers ----------
@@ -391,6 +646,9 @@ fn known_bin_dirs() -> Vec<PathBuf> {
         PathBuf::from("/opt/homebrew/bin"),
         PathBuf::from("/usr/local/bin"),
         h.join(".opencode/bin"), // opencode's installer drops its binary here
+        h.join(".grok/bin"),     // Grok's installer (x.ai/cli/install.sh) links its binary here
+        h.join(".amp/bin"),       // Amp's installer (ampcode.com/install.sh)
+        h.join(".kimi-code/bin"), // Kimi Code's installer (code.kimi.ai)
         h.join(".bun/bin"),
         h.join(".deno/bin"),
         h.join(".cargo/bin"),
@@ -415,6 +673,8 @@ fn known_bin_dirs() -> Vec<PathBuf> {
             }
         }
     }
+    // What Even installed for the user comes after anything of their own.
+    v.extend(crate::agent_setup::bin_dirs());
     v
 }
 
@@ -460,6 +720,8 @@ fn known_bin_dirs() -> Vec<PathBuf> {
     if let Some(pd) = env("ProgramData") {
         v.push(PathBuf::from(pd).join("chocolatey").join("bin")); // Chocolatey
     }
+    // What Even installed for the user comes after anything of their own.
+    v.extend(crate::agent_setup::bin_dirs());
     v
 }
 
@@ -517,6 +779,15 @@ pub(crate) fn resolve_bin(name: &str) -> Option<String> {
     None
 }
 
+/// Every program called `name`, in the order the shell would find them.
+fn all_bins(name: &str) -> Vec<PathBuf> {
+    search_dirs()
+        .iter()
+        .flat_map(|d| bin_candidates(d, name))
+        .filter(|c| is_executable(c))
+        .collect()
+}
+
 /// A Command for `path` with the user's full PATH applied (so child processes —
 /// claude, codex, npm — can find `node` and friends). Uses the same dir set we
 /// search, so even a broken profile still gets the known fallbacks.
@@ -532,7 +803,7 @@ fn cmd(path: &str) -> Command {
 /// including processes it later orphans, like a dev server started in the
 /// background — stays discoverable and addressable as a unit. The chat layer
 /// registers the group id with even_agents::procmon.
-fn own_process_group(c: &mut Command) {
+pub(crate) fn own_process_group(c: &mut Command) {
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -573,6 +844,31 @@ pub fn tool_command(name: &str) -> Option<Command> {
     resolve_bin(name).map(|p| cmd(&p))
 }
 
+/// A Command for an agent's own CLI, by registry id (its program can be called
+/// something else, and other programs can share its name).
+pub(crate) fn installed_command(id: &str) -> Option<Command> {
+    Agent::from_key(id)?.installed_bin().map(|p| cmd(&p.to_string_lossy()))
+}
+
+pub(crate) fn installed_program(id: &str) -> Option<PathBuf> {
+    Agent::from_key(id)?.installed_bin()
+}
+
+pub(crate) fn agent_installed(id: &str) -> bool {
+    Agent::from_key(id).is_some_and(|a| a.installed_bin().is_some())
+}
+
+/// Even's own MCP servers that are not connected to this agent: name, command,
+/// arguments, environment.
+#[allow(clippy::type_complexity)]
+pub(crate) fn builtin_servers_missing_in(id: &str) -> Vec<(String, String, Vec<String>, BTreeMap<String, String>)> {
+    mcp_list()
+        .into_iter()
+        .filter(|m| m.builtin && m.transport == "stdio" && !m.connected.get(id).copied().unwrap_or(false))
+        .map(|m| (m.name, m.command, m.args, m.env))
+        .collect()
+}
+
 /// Whether a CLI is on the user's PATH (e.g. `gh`).
 pub fn tool_present(name: &str) -> bool {
     resolve_bin(name).is_some()
@@ -582,11 +878,9 @@ pub fn tool_present(name: &str) -> bool {
 /// the marketplace to have an agent review a skill's safety before install. None
 /// if the agent isn't installed, times out, or exits non-zero.
 pub fn run_agent_oneshot(id: &str, prompt: &str, timeout_secs: u64) -> Option<String> {
-    let bin = match id {
-        "claude" | "codex" | "opencode" => id,
-        _ => return None,
-    };
-    let path = resolve_bin(bin)?;
+    let spec = agent_spec(id).filter(|s| s.capabilities.reviewer)?;
+    let id = spec.id.as_str();
+    let path = resolve_bin(&spec.bin)?;
     let mut c = cmd(&path);
     match id {
         // Each has a non-interactive "run this prompt and print the result" mode:
@@ -605,6 +899,16 @@ pub fn run_agent_oneshot(id: &str, prompt: &str, timeout_secs: u64) -> Option<St
                 crate::even_agents::policy::opencode_credential_deny_config_json(),
             );
             c.args(["run", prompt]);
+        }
+        // Headless Grok refuses any tool call that needs approval (no
+        // --always-approve here), so the review can read but not act.
+        "grok" => {
+            c.args(["-p", prompt]);
+        }
+        // Gemini's non-interactive mode in the default approval mode likewise
+        // excludes tools that need confirmation (shell, writes).
+        "gemini" => {
+            c.args(["--approval-mode", "default", "-p", prompt]);
         }
         _ => return None,
     }
@@ -866,6 +1170,9 @@ pub fn spawn_claude_stream(
             "stream-json",
             "--include-partial-messages",
             "--verbose",
+            // Echo each message the CLI takes in, so Even knows whether a
+            // message written near a turn's end joined it or starts the next.
+            "--replay-user-messages",
         ]);
         c.stdin(std::process::Stdio::piped());
     } else {
@@ -1571,7 +1878,7 @@ fn resolve_header_value(name: &str, header: &str, value: &str) -> Result<String,
 /// whose inherited PATH is minimal (no Homebrew, nvm, ~/.local/bin), so a bare
 /// `node` can go unfound and the server "fails to connect"; an absolute path does
 /// not depend on PATH.
-fn node_command() -> String {
+pub(crate) fn node_command() -> String {
     resolve_bin("node").unwrap_or_else(|| "node".to_string())
 }
 
@@ -1626,189 +1933,17 @@ fn even_memory_mcp_def() -> McpDef {
     }
 }
 
-/// Private npm prefix where even installs `@termem/cli` when termem is missing
-/// (no sudo, deterministic location).
+/// Where Even up to 0.0.38 installed `@termem/cli` from npm.
 fn managed_npm_prefix() -> PathBuf {
     even_dir().join("npm")
 }
 
-/// The termem binary even installed via npm, if present. (`npm install -g
-/// --prefix` puts the bin shim in `<prefix>/bin` on unix, the prefix root on
-/// Windows.)
-fn managed_termem_bin() -> Option<PathBuf> {
-    let d = managed_npm_prefix();
-    let cands = if cfg!(windows) {
-        vec![d.join("termem.cmd"), d.join("termem.exe"), d.join("bin").join("termem")]
-    } else {
-        vec![d.join("bin").join("termem")]
-    };
-    cands.into_iter().find(|p| p.is_file())
-}
-
-/// Absolute path to a usable termem: the user's PATH first, else even's managed
-/// install. Cheap (filesystem only), so safe on list paths; when the VERSION
-/// matters (registration, skill, upgrade) use `best_termem_bin`.
-fn termem_bin() -> Option<String> {
-    resolve_bin("termem")
-        .or_else(|| managed_termem_bin().map(|p| p.to_string_lossy().into_owned()))
-}
-
-fn termem_present() -> bool {
-    termem_bin().is_some()
-}
-
-/// Minimum termem this even release wants agents on: 0.6.3 made MCP output
-/// token-budgeted (digest get_session, primer caps), which is what keeps
-/// termem cheap inside agent context windows.
-const TERMEM_MIN_VERSION: (u64, u64, u64) = (0, 6, 3);
-
-/// Parse "0.6.3" (optionally with a leading tool name, as `--version` prints).
-fn parse_semver(s: &str) -> Option<(u64, u64, u64)> {
-    let ver = s.split_whitespace().last()?;
-    let mut it = ver.trim().split('.');
-    let major = it.next()?.parse().ok()?;
-    let minor = it.next()?.parse().ok()?;
-    let patch = it.next()?.parse().ok()?;
-    Some((major, minor, patch))
-}
-
-/// `termem --version` of the binary at `bin`. Spawns a process; keep off hot
-/// list paths.
-fn termem_version(bin: &str) -> Option<(u64, u64, u64)> {
-    let out = cmd(bin).arg("--version").output().ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    parse_semver(&String::from_utf8_lossy(&out.stdout))
-}
-
-/// The newest termem available across the user's PATH install and even's
-/// managed install. Preferring by version (not location) means a stale user
-/// install stops pinning agents to old behavior as soon as even has a newer
-/// managed copy — without ever modifying the user's own binary.
-fn best_termem_bin() -> Option<String> {
-    let path_bin = resolve_bin("termem");
-    let managed = managed_termem_bin().map(|p| p.to_string_lossy().into_owned());
-    match (path_bin, managed) {
-        (Some(p), Some(m)) => {
-            if termem_version(&m) > termem_version(&p) {
-                Some(m)
-            } else {
-                Some(p)
-            }
-        }
-        (p, m) => p.or(m),
-    }
-}
-
-/// Upgrade path for EXISTING installs: when the best available termem is older
-/// than `TERMEM_MIN_VERSION`, refresh even's managed npm copy and repoint every
-/// agent's registration (and the skill) at it. The user's own binary (cargo,
-/// homebrew, ...) is never touched. No-op when termem is absent entirely (the
-/// UI owns first install) or already current. Returns whether an upgrade ran.
-fn ensure_termem_current() -> Result<bool, String> {
-    let Some(bin) = best_termem_bin() else {
-        return Ok(false);
-    };
-    // An unparseable version reads as None, i.e. older than MIN → upgrade.
-    if termem_version(&bin) >= Some(TERMEM_MIN_VERSION) {
-        return Ok(false);
-    }
-    let npm = resolve_bin("npm")
-        .ok_or("npm (Node.js) is required to update termem, and it was not found")?;
-    let dir = managed_npm_prefix();
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let out = cmd(&npm)
-        .args(["install", "-g", "@termem/cli@latest", "--prefix"])
-        .arg(&dir)
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !out.status.success() {
-        return Err(format!(
-            "npm install @termem/cli failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        ));
-    }
-    // Repoint registrations at the now-newest binary and refresh the skill to
-    // the new version's text.
-    let _ = ensure_termem_skill();
-    for a in AGENTS {
-        if a.present() {
-            let _ = mcp_connect_blocking(TERMEM_NAME.to_string(), a.key().to_string());
-        }
-    }
-    Ok(true)
-}
-
-/// The termem MCP: the `termem` CLI's stdio server (it is the engine even runs
-/// on). Registered with an absolute path when we can resolve one.
-fn termem_mcp_def() -> McpDef {
-    McpDef::Stdio {
-        command: best_termem_bin().unwrap_or_else(|| "termem".to_string()),
-        args: vec!["mcp".to_string()],
-        env: BTreeMap::new(),
-    }
-}
-
-/// Install `@termem/cli` into even's private npm prefix when termem is missing.
-/// Cross-platform via npm's per-platform optional dependencies. No-op if termem
-/// is already available (on PATH or already managed).
-fn ensure_termem_installed() -> Result<(), String> {
-    if termem_present() {
-        return Ok(());
-    }
-    let npm = resolve_bin("npm")
-        .ok_or("npm (Node.js) is required to install termem, and it was not found")?;
-    let dir = managed_npm_prefix();
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let out = cmd(&npm)
-        .args(["install", "-g", "@termem/cli", "--prefix"])
-        .arg(&dir)
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !out.status.success() {
-        return Err(format!(
-            "npm install @termem/cli failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        ));
-    }
-    if !termem_present() {
-        return Err("termem was installed but its binary could not be located".into());
-    }
-    Ok(())
-}
-
-/// Materialize the termem skill into `~/.even/termem/` via `termem init claude`
-/// (the CLI emits the SKILL.md on stdout). Regenerated whenever the termem
-/// version changes (tracked in a sidecar stamp), so an upgraded binary's skill
-/// text reaches agents; no-op when present and current.
+/// Write the shared memory skill into `~/.even/termem/`.
 fn ensure_termem_skill() -> Result<(), String> {
     let dir = termem_skill_dir();
-    let doc = dir.join("SKILL.md");
-    let bin = best_termem_bin().ok_or("termem is not installed (its CLI was not found)")?;
-    let stamp = dir.join(".termem-version");
-    let cur = termem_version(&bin)
-        .map(|(a, b, c)| format!("{a}.{b}.{c}"))
-        .unwrap_or_default();
-    if doc.is_file() {
-        let prev = fs::read_to_string(&stamp).unwrap_or_default();
-        // Unknown current version + an existing doc → keep it (never loop on
-        // a binary whose --version we can't read).
-        if cur.is_empty() || prev.trim() == cur {
-            return Ok(());
-        }
-    }
-    let out = cmd(&bin)
-        .args(["init", "claude"])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr);
-        return Err(format!("termem init failed: {}", err.trim()));
-    }
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    fs::write(&doc, &out.stdout).map_err(|e| e.to_string())?;
-    let _ = fs::write(&stamp, &cur);
+    write_if_changed(&dir.join("SKILL.md"), &shared_memory::skill_text())?;
+    let _ = fs::remove_file(dir.join(".termem-version")); // written up to 0.0.38
     Ok(())
 }
 
@@ -1875,6 +2010,15 @@ pub fn codex_mcp_server_names() -> std::collections::BTreeSet<String> {
         .and_then(|t| toml::from_str::<toml::Value>(&t).ok())
         .and_then(|v| v.get("mcp_servers").and_then(|m| m.as_table()).map(|m| m.keys().cloned().collect()))
         .unwrap_or_default()
+}
+
+/// Codex is set up with a model provider of the user's own, which needs no
+/// OpenAI account.
+pub(crate) fn codex_uses_own_provider() -> bool {
+    fs::read_to_string(home().join(".codex/config.toml"))
+        .ok()
+        .and_then(|t| toml::from_str::<toml::Value>(&t).ok())
+        .is_some_and(|v| v.get("model_provider").and_then(|p| p.as_str()).is_some_and(|p| p != "openai"))
 }
 
 /// Read Codex's stdio MCP servers from `~/.codex/config.toml` (read-only).
@@ -2175,6 +2319,420 @@ fn opencode_remove_mcp(name: &str) -> Result<(), String> {
     }
 }
 
+// ---------- Grok: ~/.grok/config.toml ----------
+//
+// Format (Grok Build docs, ~/.grok/docs/user-guide/07-mcp-servers.md):
+//   [mcp_servers.<name>]  command = "...", args = [...], env = { K = "v" }
+//   [mcp_servers.<name>]  url = "https://...", headers = { K = "v" }
+// Header and env values may reference `${VAR}`. `disabled_mcp_servers = [..]`
+// (top level) switches a server off without deleting it, and that list also
+// applies to servers Grok imports from Claude Code (`~/.claude.json`), which it
+// does by default (`[compat.claude] mcps`). Skills: `~/.grok/skills/<name>`,
+// plus `~/.claude/skills` by default (`[compat.claude] skills`), with
+// `[skills] disabled = [..]` to switch one off.
+
+fn read_grok_doc() -> Result<toml_edit::DocumentMut, String> {
+    // A missing file is an empty config; one that can't be read is an error, so
+    // it is never replaced.
+    let text = json_mcp::read_text(&grok_config_file())?;
+    text.parse::<toml_edit::DocumentMut>()
+        .map_err(|e| format!("~/.grok/config.toml couldn't be parsed ({e}); fix it and try again"))
+}
+
+fn write_grok_doc(doc: &toml_edit::DocumentMut) -> Result<(), String> {
+    let path = grok_config_file();
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    fs::write(&path, doc.to_string()).map_err(|e| e.to_string())
+}
+
+/// Read-only view of Grok's config for listing.
+fn read_grok_config() -> Option<toml::Value> {
+    let text = fs::read_to_string(grok_config_file()).ok()?;
+    toml::from_str::<toml::Value>(&text).ok()
+}
+
+fn toml_str_list(v: Option<&toml::Value>) -> Vec<String> {
+    v.and_then(|a| a.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
+/// Grok's `[compat.claude] <cell>` (default true): whether it imports Claude
+/// Code's MCP servers (`mcps`) or skills (`skills`).
+fn grok_compat_claude(cfg: Option<&toml::Value>, cell: &str) -> bool {
+    cfg.and_then(|c| c.get("compat"))
+        .and_then(|c| c.get("claude"))
+        .and_then(|c| c.get(cell))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
+/// Grok's own `[mcp_servers]` (enabled ones only).
+fn read_grok_mcps() -> BTreeMap<String, McpDef> {
+    let mut out = BTreeMap::new();
+    let Some(cfg) = read_grok_config() else {
+        return out;
+    };
+    let disabled = toml_str_list(cfg.get("disabled_mcp_servers"));
+    let Some(servers) = cfg.get("mcp_servers").and_then(|v| v.as_table()) else {
+        return out;
+    };
+    for (name, v) in servers {
+        if v.get("enabled").and_then(|e| e.as_bool()) == Some(false) || disabled.contains(name) {
+            continue;
+        }
+        if let Some(url) = v.get("url").and_then(|u| u.as_str()) {
+            out.insert(
+                name.clone(),
+                McpDef::Http {
+                    url: url.to_string(),
+                    headers: toml_str_map(v.get("headers")),
+                },
+            );
+            continue;
+        }
+        let Some(command) = v.get("command").and_then(|c| c.as_str()) else {
+            continue;
+        };
+        out.insert(
+            name.clone(),
+            McpDef::stdio(
+                command.to_string(),
+                toml_str_list(v.get("args")),
+                toml_str_map(v.get("env")),
+            ),
+        );
+    }
+    out
+}
+
+/// The MCP servers a Grok session actually loads: its own, plus Claude Code's
+/// when the Claude compat import is on, minus `disabled_mcp_servers`.
+fn grok_effective_mcp_names(claude: &BTreeMap<String, McpDef>) -> std::collections::BTreeSet<String> {
+    let cfg = read_grok_config();
+    let disabled = toml_str_list(cfg.as_ref().and_then(|c| c.get("disabled_mcp_servers")));
+    let mut names: std::collections::BTreeSet<String> = read_grok_mcps().into_keys().collect();
+    if grok_compat_claude(cfg.as_ref(), "mcps") {
+        names.extend(claude.keys().filter(|n| !disabled.contains(n)).cloned());
+    }
+    names
+}
+
+fn toml_inline_map(m: &BTreeMap<String, String>) -> toml_edit::InlineTable {
+    let mut t = toml_edit::InlineTable::new();
+    for (k, v) in m {
+        t.insert(k, v.as_str().into());
+    }
+    t
+}
+
+/// Remove `name` from a top-level string array (no-op when absent).
+fn toml_array_remove(table: &mut toml_edit::Table, key: &str, name: &str) {
+    if let Some(arr) = table.get_mut(key).and_then(|i| i.as_array_mut()) {
+        arr.retain(|v| v.as_str() != Some(name));
+    }
+}
+
+/// Add `name` to a string array, creating it when missing.
+fn toml_array_add(table: &mut toml_edit::Table, key: &str, name: &str) {
+    if table.get(key).and_then(|i| i.as_array()).is_none() {
+        table.insert(key, toml_edit::value(toml_edit::Array::new()));
+    }
+    if let Some(arr) = table.get_mut(key).and_then(|i| i.as_array_mut()) {
+        if !arr.iter().any(|v| v.as_str() == Some(name)) {
+            arr.push(name);
+        }
+    }
+}
+
+/// The `[mcp_servers.<name>]` table Grok expects. A secret header becomes a
+/// `${VAR}` reference, which Grok expands from its environment, so the token
+/// never lands in config.toml.
+fn grok_mcp_table(name: &str, def: &McpDef) -> Result<toml_edit::Table, String> {
+    let mut t = toml_edit::Table::new();
+    match def {
+        McpDef::Stdio { command, args, env } => {
+            t.insert("command", toml_edit::value(command.as_str()));
+            let mut a = toml_edit::Array::new();
+            for x in args {
+                a.push(x.as_str());
+            }
+            t.insert("args", toml_edit::value(a));
+            if !env.is_empty() {
+                t.insert("env", toml_edit::value(toml_inline_map(env)));
+            }
+        }
+        McpDef::Http { url, headers } => {
+            validate_http_url(url)?;
+            t.insert("url", toml_edit::value(url.as_str()));
+            let mut h = BTreeMap::new();
+            for (k, v) in headers {
+                let value = match header_secret_of(name, k, v)? {
+                    (prefix, None) => prefix,
+                    (prefix, Some(_)) => format!("{prefix}${{{}}}", mcp_header_env_var(name, k)),
+                };
+                h.insert(k.clone(), value);
+            }
+            if !h.is_empty() {
+                t.insert("headers", toml_edit::value(toml_inline_map(&h)));
+            }
+        }
+    }
+    Ok(t)
+}
+
+/// Add (or re-point) a server in Grok's user config, keeping every other key and
+/// comment. Also takes it off `disabled_mcp_servers`. Idempotent.
+fn grok_set_mcp(name: &str, def: &McpDef) -> Result<(), String> {
+    let entry = grok_mcp_table(name, def)?;
+    let mut doc = read_grok_doc()?;
+    let root = doc.as_table_mut();
+    if root.get("mcp_servers").and_then(|i| i.as_table()).is_none() {
+        let mut t = toml_edit::Table::new();
+        t.set_implicit(true);
+        root.insert("mcp_servers", toml_edit::Item::Table(t));
+    }
+    if let Some(servers) = root.get_mut("mcp_servers").and_then(|i| i.as_table_mut()) {
+        servers.insert(name, toml_edit::Item::Table(entry));
+    }
+    toml_array_remove(root, "disabled_mcp_servers", name);
+    write_grok_doc(&doc)
+}
+
+/// Remove a server from Grok. When Grok would still import it from Claude Code
+/// (`~/.claude.json`), also list it in `disabled_mcp_servers` so the toggle
+/// really turns it off for Grok. Never creates config.toml just to remove.
+fn grok_remove_mcp(name: &str) -> Result<(), String> {
+    let still_imported = read_claude_mcps().contains_key(name)
+        && grok_compat_claude(read_grok_config().as_ref(), "mcps");
+    if !grok_config_file().is_file() && !still_imported {
+        return Ok(());
+    }
+    let mut doc = read_grok_doc()?;
+    let root = doc.as_table_mut();
+    let mut changed = false;
+    if let Some(servers) = root.get_mut("mcp_servers").and_then(|i| i.as_table_mut()) {
+        changed |= servers.remove(name).is_some();
+    }
+    if still_imported {
+        toml_array_add(root, "disabled_mcp_servers", name);
+        changed = true;
+    }
+    if changed {
+        write_grok_doc(&doc)
+    } else {
+        Ok(())
+    }
+}
+
+/// Grok's `[skills] disabled` list.
+fn grok_disabled_skills(cfg: Option<&toml::Value>) -> Vec<String> {
+    toml_str_list(cfg.and_then(|c| c.get("skills")).and_then(|s| s.get("disabled")))
+}
+
+/// Take a skill off Grok's `[skills] disabled` list (on connect). No-op, and no
+/// write, when it is not listed.
+fn grok_enable_skill(name: &str) -> Result<(), String> {
+    if !grok_disabled_skills(read_grok_config().as_ref()).iter().any(|n| n == name) {
+        return Ok(());
+    }
+    let mut doc = read_grok_doc()?;
+    if let Some(skills) = doc.get_mut("skills").and_then(|i| i.as_table_mut()) {
+        toml_array_remove(skills, "disabled", name);
+    }
+    write_grok_doc(&doc)
+}
+
+/// After unlinking a skill from Grok: if Grok still picks it up from
+/// `~/.claude/skills`, switch it off with `[skills] disabled`.
+fn grok_disable_skill_if_imported(name: &str) -> Result<(), String> {
+    let cfg = read_grok_config();
+    let imported = grok_compat_claude(cfg.as_ref(), "skills")
+        && Agent::Claude.skills_dir().join(name).join("SKILL.md").is_file();
+    if !imported || grok_disabled_skills(cfg.as_ref()).iter().any(|n| n == name) {
+        return Ok(());
+    }
+    let mut doc = read_grok_doc()?;
+    let root = doc.as_table_mut();
+    if root.get("skills").and_then(|i| i.as_table()).is_none() {
+        root.insert("skills", toml_edit::Item::Table(toml_edit::Table::new()));
+    }
+    if let Some(skills) = root.get_mut("skills").and_then(|i| i.as_table_mut()) {
+        toml_array_add(skills, "disabled", name);
+    }
+    write_grok_doc(&doc)
+}
+
+/// Whether a Grok session loads skill `name`: linked into `~/.grok/skills`, or
+/// imported from `~/.claude/skills`, and not on `[skills] disabled`.
+fn grok_skill_active(name: &str, cfg: Option<&toml::Value>) -> bool {
+    if grok_disabled_skills(cfg).iter().any(|n| n == name) {
+        return false;
+    }
+    Agent::Grok.skills_dir().join(name).join("SKILL.md").is_file()
+        || (grok_compat_claude(cfg, "skills")
+            && Agent::Claude.skills_dir().join(name).join("SKILL.md").is_file())
+}
+
+// ---------- Gemini CLI: ~/.gemini/settings.json ----------
+//
+// Format (geminicli.com/docs/tools/mcp-server): a top-level `mcpServers` object;
+// each entry is `{command, args, env, cwd}` (stdio), `{httpUrl, headers}`
+// (streamable HTTP) or `{url, headers}` (SSE). String values expand `$VAR` /
+// `${VAR}`. User skills: `~/.gemini/skills/<name>/SKILL.md`
+// (geminicli.com/docs/cli/skills).
+
+/// Gemini's MCP servers from settings.json. Both `httpUrl` and `url` read as
+/// hosted servers.
+fn read_gemini_mcps() -> BTreeMap<String, McpDef> {
+    let mut out = BTreeMap::new();
+    let Ok(text) = fs::read_to_string(gemini_settings_file()) else {
+        return out;
+    };
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return out;
+    };
+    let Some(servers) = json.get("mcpServers").and_then(|v| v.as_object()) else {
+        return out;
+    };
+    for (name, v) in servers {
+        let url = v
+            .get("httpUrl")
+            .or_else(|| v.get("url"))
+            .and_then(|u| u.as_str());
+        if let Some(url) = url {
+            out.insert(
+                name.clone(),
+                McpDef::Http {
+                    url: url.to_string(),
+                    headers: json_str_map(v.get("headers")),
+                },
+            );
+            continue;
+        }
+        let Some(command) = v.get("command").and_then(|c| c.as_str()) else {
+            continue;
+        };
+        let args = v
+            .get("args")
+            .and_then(|a| a.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        out.insert(
+            name.clone(),
+            McpDef::stdio(command.to_string(), args, json_str_map(v.get("env"))),
+        );
+    }
+    out
+}
+
+/// The `mcpServers.<name>` object Gemini expects. Hosted servers use `httpUrl`
+/// (streamable HTTP, what Even's other agents speak); a secret header becomes a
+/// `${VAR}` reference Gemini expands, so the token never reaches settings.json.
+fn gemini_mcp_entry(name: &str, def: &McpDef) -> Result<serde_json::Value, String> {
+    Ok(match def {
+        McpDef::Stdio { command, args, env } => {
+            let mut o = serde_json::json!({ "command": command, "args": args });
+            if !env.is_empty() {
+                o["env"] = serde_json::json!(env);
+            }
+            o
+        }
+        McpDef::Http { url, headers } => {
+            validate_http_url(url)?;
+            let mut h = serde_json::Map::new();
+            for (k, v) in headers {
+                let value = match header_secret_of(name, k, v)? {
+                    (prefix, None) => prefix,
+                    (prefix, Some(_)) => format!("{prefix}${{{}}}", mcp_header_env_var(name, k)),
+                };
+                h.insert(k.clone(), serde_json::Value::String(value));
+            }
+            let mut o = serde_json::json!({ "httpUrl": url });
+            if !h.is_empty() {
+                o["headers"] = serde_json::Value::Object(h);
+            }
+            o
+        }
+    })
+}
+
+/// settings.json for a surgical edit. Gemini tolerates comments in it; serde
+/// does not, so a commented file is refused rather than rewritten without them.
+fn read_gemini_settings_for_edit() -> Result<serde_json::Value, String> {
+    let text = json_mcp::read_text(&gemini_settings_file())?;
+    if text.trim().is_empty() {
+        return Ok(serde_json::json!({}));
+    }
+    serde_json::from_str(&text).map_err(|_| {
+        "~/.gemini/settings.json couldn't be parsed as plain JSON (comments aren't supported \
+         yet). Edit its `mcpServers` section manually, or remove the comments."
+            .to_string()
+    })
+}
+
+fn write_gemini_settings(root: &serde_json::Value) -> Result<(), String> {
+    let path = gemini_settings_file();
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let s = serde_json::to_string_pretty(root).map_err(|e| e.to_string())?;
+    fs::write(path, s).map_err(|e| e.to_string())
+}
+
+/// Add (or re-point) a server in Gemini's user settings, keeping every other key.
+fn gemini_set_mcp(name: &str, def: &McpDef) -> Result<(), String> {
+    let entry = gemini_mcp_entry(name, def)?;
+    let mut root = read_gemini_settings_for_edit()?;
+    if !root.is_object() {
+        root = serde_json::json!({});
+    }
+    let obj = root.as_object_mut().unwrap();
+    let servers = obj
+        .entry("mcpServers")
+        .or_insert_with(|| serde_json::Value::Object(Default::default()));
+    if !servers.is_object() {
+        *servers = serde_json::Value::Object(Default::default());
+    }
+    servers.as_object_mut().unwrap().insert(name.to_string(), entry);
+    write_gemini_settings(&root)
+}
+
+/// Remove a server from Gemini's settings (no-op, and no write, when absent).
+fn gemini_remove_mcp(name: &str) -> Result<(), String> {
+    let Ok(text) = fs::read_to_string(gemini_settings_file()) else {
+        return Ok(());
+    };
+    if text.trim().is_empty() {
+        return Ok(());
+    }
+    let mut root = read_gemini_settings_for_edit()?;
+    let removed = root
+        .get_mut("mcpServers")
+        .and_then(|m| m.as_object_mut())
+        .map(|m| m.remove(name).is_some())
+        .unwrap_or(false);
+    if removed {
+        write_gemini_settings(&root)
+    } else {
+        Ok(())
+    }
+}
+
+/// Every agent's configured MCP servers, read once (for listing).
+fn read_agent_mcps(a: Agent) -> BTreeMap<String, McpDef> {
+    match a {
+        Agent::Claude => read_claude_mcps(),
+        Agent::Codex => read_codex_mcps(),
+        Agent::Opencode => read_opencode_mcps(),
+        Agent::Grok => read_grok_mcps(),
+        Agent::Gemini => read_gemini_mcps(),
+        _ => json_mcp::read(a),
+    }
+}
+
 /// The definition to install for `name`: even's own, else the registry, else
 /// whatever an agent already has configured (lets you mirror one agent's MCP to
 /// another).
@@ -2189,24 +2747,30 @@ fn mcp_def(name: &str) -> Option<McpDef> {
         return Some(even_memory_mcp_def());
     }
     if name == TERMEM_NAME {
-        return Some(termem_mcp_def());
+        return Some(shared_memory::mcp_def());
     }
     if let Some(m) = read_registry().mcps.into_iter().find(|m| m.name == name) {
         return Some(m.def);
     }
-    read_claude_mcps()
-        .remove(name)
-        .or_else(|| read_codex_mcps().remove(name))
-        .or_else(|| read_opencode_mcps().remove(name))
+    AGENTS
+        .into_iter()
+        .find_map(|a| read_agent_mcps(a).remove(name))
 }
 
 // ---------- public types ----------
 
+/// An agent as the UI sees it: the registry entry plus whether it is installed.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AgentInfo {
     id: String,
     label: String,
     present: bool,
+    short_label: String,
+    chip: String,
+    install_hint: String,
+    docs_url: String,
+    capabilities: AgentCaps,
 }
 
 #[derive(Serialize)]
@@ -2243,14 +2807,22 @@ pub struct SkillEntry {
 
 // ---------- commands: agents ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn agents_detect() -> Vec<AgentInfo> {
     AGENTS
         .iter()
-        .map(|a| AgentInfo {
-            id: a.key().to_string(),
-            label: a.label().to_string(),
-            present: a.present(),
+        .map(|a| {
+            let spec = a.spec().cloned();
+            AgentInfo {
+                id: a.key().to_string(),
+                label: a.label(),
+                present: a.present(),
+                short_label: spec.as_ref().map_or_else(|| a.label(), |s| s.short_label.clone()),
+                chip: spec.as_ref().map_or_else(String::new, |s| s.chip.clone()),
+                install_hint: spec.as_ref().map_or_else(String::new, |s| s.install_hint.clone()),
+                docs_url: spec.as_ref().map_or_else(String::new, |s| s.docs_url.clone()),
+                capabilities: spec.map(|s| s.capabilities).unwrap_or_default(),
+            }
         })
         .collect()
 }
@@ -2305,11 +2877,25 @@ pub(crate) fn mcp_list_redacted() -> Vec<McpEntry> {
     mcps
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn mcp_list() -> Vec<McpEntry> {
-    let claude = read_claude_mcps();
-    let codex = read_codex_mcps();
-    let opencode = read_opencode_mcps();
+    // Every agent's servers, read once. Grok's "connected" is what a Grok
+    // session really loads, which includes Claude Code's servers it imports.
+    let per_agent: Vec<(Agent, std::collections::BTreeSet<String>)> = {
+        let claude = read_claude_mcps();
+        AGENTS
+            .into_iter()
+            .map(|a| {
+                let names = match a {
+                    _ if !a.present() => Default::default(),
+                    Agent::Claude => claude.keys().cloned().collect(),
+                    Agent::Grok => grok_effective_mcp_names(&claude),
+                    _ => read_agent_mcps(a).into_keys().collect(),
+                };
+                (a, names)
+            })
+            .collect()
+    };
     let registry = read_registry();
 
     // Collect the union of names from every source.
@@ -2322,18 +2908,11 @@ pub fn mcp_list() -> Vec<McpEntry> {
     push(EVEN_NAME, &mut names);
     push(CONNECT_NAME, &mut names);
     push(MEMORY_NAME, &mut names);
-    // termem is built-in too, so keep it in the catalog whenever its CLI exists.
-    if termem_present() {
-        push(TERMEM_NAME, &mut names);
-    }
-    for n in claude.keys() {
-        push(n, &mut names);
-    }
-    for n in codex.keys() {
-        push(n, &mut names);
-    }
-    for n in opencode.keys() {
-        push(n, &mut names);
+    push(TERMEM_NAME, &mut names);
+    for (_, set) in &per_agent {
+        for n in set {
+            push(n, &mut names);
+        }
     }
     for m in &registry.mcps {
         push(&m.name, &mut names);
@@ -2343,10 +2922,10 @@ pub fn mcp_list() -> Vec<McpEntry> {
         .into_iter()
         .map(|name| {
             let def = mcp_def(&name).unwrap_or_default();
-            let mut connected = BTreeMap::new();
-            connected.insert("claude".to_string(), claude.contains_key(&name));
-            connected.insert("codex".to_string(), codex.contains_key(&name));
-            connected.insert("opencode".to_string(), opencode.contains_key(&name));
+            let connected = per_agent
+                .iter()
+                .map(|(a, set)| (a.key().to_string(), set.contains(&name)))
+                .collect();
             let builtin = is_builtin(&name);
             let headers = def.headers();
             let header_env = headers
@@ -2386,6 +2965,10 @@ pub(crate) fn mcp_connect_blocking(name: String, agent: String) -> Result<(), St
     // `write` of the CLI's own config and corrupt/lose entries.
     let _gate = mcp_gate();
     let agent = Agent::from_key(&agent).ok_or("unknown agent")?;
+    // Never write into the config of an agent that isn't installed here.
+    if !agent.present() {
+        return Err(format!("{} isn't installed on this machine", agent.label()));
+    }
     let def = mcp_def(&name).ok_or_else(|| format!("no definition for MCP '{name}'"))?;
     // even's MCP needs its script on disk first.
     if name == EVEN_NAME {
@@ -2413,11 +2996,17 @@ pub(crate) fn mcp_connect_blocking(name: String, agent: String) -> Result<(), St
         ),
         Agent::Codex => run_cli("codex", &["mcp".into(), "remove".into(), name.clone()]),
         Agent::Opencode => opencode_remove_mcp(&name),
+        // The rest are edited in place and the set is an upsert, so there is
+        // nothing to clear first.
+        _ => Ok(()),
     };
     match agent {
         Agent::Claude => run_cli("claude", &claude_mcp_add_args(&name, &def)?),
         Agent::Codex => run_cli("codex", &codex_mcp_add_args(&name, &def)?),
         Agent::Opencode => opencode_set_mcp(&name, &def),
+        Agent::Grok => grok_set_mcp(&name, &def),
+        Agent::Gemini => gemini_set_mcp(&name, &def),
+        _ => json_mcp::set(agent, &name, &def),
     }
 }
 
@@ -2430,6 +3019,11 @@ pub(crate) fn mcp_disconnect_blocking(name: String, agent: String) -> Result<(),
     // Same gate as connect: both mutate the agents' shared config files.
     let _gate = mcp_gate();
     let agent = Agent::from_key(&agent).ok_or("unknown agent")?;
+    // An agent that isn't installed has nothing to disconnect, and its config
+    // must not be created just to record a removal.
+    if !agent.present() {
+        return Ok(());
+    }
     match agent {
         Agent::Claude => run_cli(
             "claude",
@@ -2443,6 +3037,9 @@ pub(crate) fn mcp_disconnect_blocking(name: String, agent: String) -> Result<(),
         ),
         Agent::Codex => run_cli("codex", &["mcp".into(), "remove".into(), name]),
         Agent::Opencode => opencode_remove_mcp(&name),
+        Agent::Grok => grok_remove_mcp(&name),
+        Agent::Gemini => gemini_remove_mcp(&name),
+        _ => json_mcp::remove(agent, &name),
     }
 }
 
@@ -2568,10 +3165,17 @@ fn mcp_register(name: String, def: McpDef, agents: Vec<String>) -> Result<(), St
         });
         Ok(())
     })?;
-    for a in agents {
-        mcp_connect_blocking(name.clone(), a)?;
+    // One agent that can't take this server (say, no way to carry a secret
+    // header) must not keep it from the agents after it. Report every refusal.
+    let failed: Vec<String> = agents
+        .into_iter()
+        .filter_map(|a| mcp_connect_blocking(name.clone(), a).err())
+        .collect();
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(failed.join("\n"))
     }
-    Ok(())
 }
 
 #[tauri::command]
@@ -2644,6 +3248,12 @@ fn remove_entry(p: &Path) -> std::io::Result<()> {
 }
 
 fn link_skill(source: &Path, agent: Agent, name: &str) -> Result<(), String> {
+    if !agent.present() {
+        return Err(format!("{} isn't installed on this machine", agent.label()));
+    }
+    if agent == Agent::Grok {
+        grok_enable_skill(name)?;
+    }
     let dir = agent.skills_dir();
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let dst = dir.join(name);
@@ -2714,7 +3324,7 @@ fn skill_source(name: &str) -> Option<PathBuf> {
 
 // ---------- commands: skills ----------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn skills_list() -> Vec<SkillEntry> {
     // name -> (source_dir, connected-per-agent)
     let mut found: BTreeMap<String, (PathBuf, BTreeMap<String, bool>)> = BTreeMap::new();
@@ -2757,11 +3367,29 @@ pub fn skills_list() -> Vec<SkillEntry> {
     }
 
     let even_root = even_dir();
+    let grok_cfg = read_grok_config();
+    let grok_present = Agent::Grok.present();
+    let importers: Vec<(Agent, bool)> = AGENTS
+        .into_iter()
+        .filter(|a| !a.also_loads_skills_of().is_empty())
+        .map(|a| (a, a.present()))
+        .collect();
     found
         .into_iter()
         .map(|(name, (source, mut connected))| {
             for a in AGENTS {
                 connected.entry(a.key().to_string()).or_insert(false);
+            }
+            // Grok also loads ~/.claude/skills and honours `[skills] disabled`,
+            // so its toggle reflects what a Grok session really sees.
+            connected.insert(
+                "grok".to_string(),
+                grok_present && grok_skill_active(&name, grok_cfg.as_ref()),
+            );
+            for (a, present) in &importers {
+                if *present && a.skill_imported_from(&name).is_some() {
+                    connected.insert(a.key().to_string(), true);
+                }
             }
             let builtin = is_builtin(&name);
             let under_even = source.starts_with(&even_root);
@@ -2808,8 +3436,27 @@ pub fn skill_connect(name: String, agent: String) -> Result<(), String> {
 #[tauri::command]
 pub fn skill_disconnect(name: String, agent: String) -> Result<(), String> {
     let agent = Agent::from_key(&agent).ok_or("unknown agent")?;
-    let dst = agent.skills_dir().join(&name);
-    remove_entry(&dst).map_err(|e| e.to_string())
+    unlink_skill(agent, &name)
+}
+
+/// Take a skill away from one agent. A no-op for an agent that isn't installed.
+fn unlink_skill(agent: Agent, name: &str) -> Result<(), String> {
+    if !agent.present() {
+        return Ok(());
+    }
+    remove_entry(&agent.skills_dir().join(name)).map_err(|e| e.to_string())?;
+    if agent == Agent::Grok {
+        grok_disable_skill_if_imported(name)?;
+    }
+    if let Some(from) = agent.skill_imported_from(name) {
+        return Err(format!(
+            "{} also loads {}'s skills. Disconnect '{name}' from {} to turn it off here too.",
+            agent.label(),
+            from.label(),
+            from.label()
+        ));
+    }
+    Ok(())
 }
 
 /// Create a new, empty skill under `~/.even/skills/<name>` and connect it.
@@ -2892,9 +3539,9 @@ pub fn skill_remove(name: String) -> Result<(), String> {
     if is_builtin(&name) {
         return Err("built-in skills cannot be removed — disconnect them instead".into());
     }
-    // Unlink from every agent.
+    // Unlink from every agent (Claude first, so Grok's import check sees it gone).
     for a in AGENTS {
-        let _ = remove_entry(&a.skills_dir().join(&name));
+        let _ = unlink_skill(a, &name);
     }
     // Delete the source only if even authored it (under ~/.even/skills).
     let created = even_skills_dir().join(&name);
@@ -3228,6 +3875,22 @@ mod pkg_owner_tests {
     }
 
     #[test]
+    fn an_edit_never_replaces_a_change_it_has_not_seen() {
+        let p = std::env::temp_dir().join(format!("even-base-{}", std::process::id()));
+        let path = || p.to_string_lossy().into_owned();
+        let _ = fs::remove_file(&p);
+        save_text_file(path(), "one".into(), Some(String::new())).unwrap();
+        save_text_file(path(), "two".into(), Some("one".into())).unwrap();
+        fs::write(&p, "an agent's").unwrap();
+        let err = save_text_file(path(), "three".into(), Some("two".into())).unwrap_err();
+        assert_eq!((err.as_str(), fs::read_to_string(&p).unwrap().as_str()), (CHANGED_ON_DISK, "an agent's"));
+        // The user said to keep theirs.
+        save_text_file(path(), "three".into(), None).unwrap();
+        fs::remove_file(&p).unwrap();
+        assert_eq!(save_text_file(path(), "four".into(), Some("three".into())).unwrap_err(), CHANGED_ON_DISK);
+    }
+
+    #[test]
     fn reg_name_gate() {
         assert!(valid_pkg_reg_name("evenpkg_abc_def_gh"));
         assert!(!valid_pkg_reg_name("randomskill"));
@@ -3236,6 +3899,32 @@ mod pkg_owner_tests {
 }
 
 // ---------- editing ----------
+
+/// The file is not what the editor last read (an agent, or another program,
+/// wrote it meanwhile). Known to the frontend (src/lib/api.ts).
+pub const CHANGED_ON_DISK: &str = "changed-on-disk";
+
+/// Is the file still the text an editor started from? Writing then loses
+/// nothing. A file that already holds `content` needs no question either.
+pub fn check_base(p: &Path, base: &str, content: &str) -> Result<(), String> {
+    match fs::read(p) {
+        Ok(now) if now == base.as_bytes() || now == content.as_bytes() => Ok(()),
+        Ok(_) => Err(CHANGED_ON_DISK.into()),
+        // Deleted under an open editor is a change too.
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && base.is_empty() => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(CHANGED_ON_DISK.into()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Save what the user edited, unless the file changed since `base` was read.
+#[tauri::command]
+pub fn save_text_file(path: String, content: String, base: Option<String>) -> Result<(), String> {
+    if let Some(base) = base {
+        check_base(Path::new(&path), &base, &content)?;
+    }
+    write_text_file(path, content)
+}
 
 /// Save a text file (the skill-doc editor). UTF-8, size-guarded, makes parents.
 #[tauri::command]
@@ -3258,7 +3947,17 @@ fn write_if_changed(path: &Path, content: &str) -> Result<bool, String> {
     if fs::read_to_string(path).ok().as_deref() == Some(content) {
         return Ok(false);
     }
-    fs::write(path, content).map_err(|e| e.to_string())?;
+    // Swapped in whole: `even_bootstrap` runs beside the rest of startup, and an
+    // agent starting at that moment must never load half a file.
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let tmp = path.with_file_name(format!(".{name}.{}-{n}.tmp", std::process::id()));
+    fs::write(&tmp, content).map_err(|e| e.to_string())?;
+    if let Err(e) = fs::rename(&tmp, path) {
+        let _ = fs::remove_file(&tmp);
+        return Err(e.to_string());
+    }
     Ok(true)
 }
 
@@ -3307,7 +4006,6 @@ pub struct Bootstrap {
     first_run: bool,
     upgraded: bool,         // true → we reconciled built-ins because the app version changed
     connected: Vec<String>, // agent labels we (re)connected the built-ins to
-    termem_present: bool,   // false → the UI offers to install it
 }
 
 /// One-time `even-browser` → `even` migration, run on every launch but gated by
@@ -3363,19 +4061,19 @@ pub(crate) fn connect_memory_builtin() {
     }
 }
 
-/// (Re)connect the built-in even MCP + skill (and termem if present) to every
+/// (Re)connect the built-in even MCP + skill, and shared memory, to every
 /// detected agent. Idempotent: `mcp_connect` clears + re-adds, `skill_connect`
-/// re-links the symlink. Returns the labels of the agents we touched.
-fn connect_builtins_to_present_agents() -> Vec<String> {
+/// re-links the symlink. Returns the labels of the agents we touched. `only`
+/// limits it to one agent.
+pub(crate) fn connect_builtins(dev: bool, only: Option<&str>) -> Vec<String> {
     // A CLI may have been installed since launch — re-read PATH so we see it.
     rescan_path();
-    let termem = termem_present();
     // The user's assistant always reads and writes Even Memory; the bridge
     // still refuses any other agent without a grant, call by call.
     let memory_granted = any_active_install_has_memory_grant() || crate::ea::onboarded();
     let mut connected = Vec::new();
     for a in AGENTS {
-        if !a.present() {
+        if !a.present() || only.is_some_and(|o| o != a.key()) {
             continue;
         }
         // Migrate the pre-rename built-in: drop the old "even-browser" MCP + skill
@@ -3399,7 +4097,12 @@ fn connect_builtins_to_present_agents() -> Vec<String> {
             any |= mcp_connect_blocking(MEMORY_NAME.to_string(), a.key().to_string()).is_ok();
             any |= skill_connect(MEMORY_NAME.to_string(), a.key().to_string()).is_ok();
         }
-        if termem {
+        if crate::integrations::wanted_by(CONNECT_NAME, a.key()) && ensure_even_connect_files().is_ok() {
+            any |= mcp_connect_blocking(CONNECT_NAME.to_string(), a.key().to_string()).is_ok();
+            let _ = skill_connect(CONNECT_NAME.to_string(), a.key().to_string());
+        }
+        // The dev app would point them at a build that is rebuilt and deleted.
+        if !dev {
             let _ = mcp_connect_blocking(TERMEM_NAME.to_string(), a.key().to_string());
             let _ = skill_connect(TERMEM_NAME.to_string(), a.key().to_string());
         }
@@ -3407,27 +4110,17 @@ fn connect_builtins_to_present_agents() -> Vec<String> {
             connected.push(a.label().to_string());
         }
     }
-    connected
-}
-
-/// Install termem (via npm) if missing, generate its skill, and connect it to
-/// every detected agent. Driven by the UI when `even_bootstrap` reports termem
-/// is not present.
-#[tauri::command]
-pub fn termem_install() -> Result<(), String> {
-    rescan_path();
-    ensure_termem_installed()?;
-    let _ = ensure_termem_current(); // best-effort: refresh an outdated existing install
-    ensure_termem_skill()?;
-    for a in AGENTS {
-        if a.present() {
-            let _ = mcp_connect_blocking(TERMEM_NAME.to_string(), a.key().to_string());
-            let _ = skill_connect(TERMEM_NAME.to_string(), a.key().to_string());
-        }
+    if !dev {
+        let in_use: Vec<String> = AGENTS
+            .into_iter()
+            .filter_map(|a| match read_agent_mcps(a).remove(TERMEM_NAME) {
+                Some(McpDef::Stdio { command, .. }) => Some(command),
+                _ => None,
+            })
+            .collect();
+        shared_memory::retire_managed_cli(&managed_npm_prefix(), &in_use);
     }
-    // Map the app to an `even` terminal command so it can be launched from a shell.
-    let _ = install_even_launcher();
-    Ok(())
+    connected
 }
 
 /// Install an `even` launcher on the user's PATH (`~/.local/bin/even`) so the app
@@ -3478,7 +4171,7 @@ fn install_even_launcher() -> Result<String, String> {
 }
 
 /// Install (or repair) the `even` terminal command. Exposed so the UI can offer it
-/// explicitly; also run on first-run bootstrap and when termem is installed.
+/// explicitly; also run on every launch.
 #[tauri::command]
 pub fn even_install_cli() -> Result<String, String> {
     install_even_launcher()
@@ -3500,8 +4193,9 @@ pub fn agents_rescan() {
 /// the latter so a release that adds a NEW built-in MCP/skill, or an agent
 /// installed since the last run, gets wired up automatically. Returns what it did,
 /// for the UI notice.
-#[tauri::command]
-pub fn even_bootstrap() -> Bootstrap {
+#[tauri::command(async)]
+pub fn even_bootstrap(app: tauri::AppHandle) -> Bootstrap {
+    let dev = app.config().identifier.ends_with(".dev");
     let _ = ensure_even_browser_files();
     let _ = ensure_even_memory_files();
     // Even Connect was NOT refreshed here, unlike the two above: its runtime
@@ -3515,12 +4209,12 @@ pub fn even_bootstrap() -> Bootstrap {
     if even_connect_dir().exists() {
         let _ = ensure_even_connect_files();
     }
-    let _ = ensure_termem_skill(); // best-effort; no-op if termem isn't installed
-    // Best-effort auto-upgrade of an outdated termem (see TERMEM_MIN_VERSION).
-    // Off-main: the npm install can block for seconds when it actually runs.
-    std::thread::spawn(|| {
-        let _ = ensure_termem_current();
-    });
+    let _ = ensure_termem_skill();
+    if !dev {
+        if let Err(e) = shared_memory::refresh_link() {
+            eprintln!("shared memory link failed: {e}");
+        }
+    }
     let _ = install_even_launcher(); // keep the `even` terminal command present
     migrate_even_rename(); // even-browser → even, exactly once (version-independent)
 
@@ -3536,12 +4230,10 @@ pub fn even_bootstrap() -> Bootstrap {
             first_run: false,
             upgraded: false,
             connected: vec![],
-            termem_present: termem_present(),
         };
     }
 
-    let connected = connect_builtins_to_present_agents();
-    let termem = termem_present();
+    let connected = connect_builtins(dev, None);
 
     let _ = fs::create_dir_all(even_dir());
     // Advance the version stamp so the upgrade reconcile runs once per version.
@@ -3558,7 +4250,6 @@ pub fn even_bootstrap() -> Bootstrap {
         first_run: first_run && !connected.is_empty(),
         upgraded,
         connected,
-        termem_present: termem,
     }
 }
 
@@ -3588,6 +4279,15 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         std::env::set_var("HOME", &dir);
+        // Agents count as installed only through their config markers under
+        // test (see Agent::present). Claude Code and Codex are "installed" in
+        // the sandbox by default; Grok and Gemini only when a test installs them.
+        fs::create_dir_all(dir.join(".claude")).unwrap();
+        fs::create_dir_all(dir.join(".codex")).unwrap();
+        // XDG_*: Linux desktops and CI set them to the real home.
+        for v in ["GROK_HOME", "COPILOT_HOME", "KIMI_CODE_HOME", "QWEN_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"] {
+            std::env::remove_var(v);
+        }
         dir
     }
 
@@ -3859,20 +4559,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_semver_handles_version_output() {
-        assert_eq!(parse_semver("termem 0.6.3"), Some((0, 6, 3)));
-        assert_eq!(parse_semver("0.6.3"), Some((0, 6, 3)));
-        assert_eq!(parse_semver("termem 1.12.0\n"), Some((1, 12, 0)));
-        assert_eq!(parse_semver(""), None);
-        assert_eq!(parse_semver("termem"), None);
-        assert_eq!(parse_semver("termem 0.6"), None);
-        // Ordering the upgrade check relies on: tuples compare lexicographically
-        // and any parsed version beats an unparseable None.
-        assert!(Some((0, 6, 3)) > Some((0, 6, 2)));
-        assert!(Some((0, 6, 3)) > None);
-    }
-
-    #[test]
     #[cfg(unix)]
     fn resolve_bin_finds_system_binary() {
         // `sh` lives in /bin, one of the known fallback dirs, so this holds even
@@ -4109,6 +4795,17 @@ mod tests {
         }
         let oc = opencode_mcp_entry("hosted", &def).unwrap().to_string();
         assert!(!oc.contains("even-secret://"), "opencode entry leaked a ref: {oc}");
+        let gk = grok_mcp_table("hosted", &def).unwrap().to_string();
+        assert!(!gk.contains("even-secret://"), "grok entry leaked a ref: {gk}");
+        let gm = gemini_mcp_entry("hosted", &def).unwrap().to_string();
+        assert!(!gm.contains("even-secret://"), "gemini entry leaked a ref: {gm}");
+        for a in [Agent::Copilot, Agent::Kilo, Agent::Cursor, Agent::Amp, Agent::Kimi, Agent::Qwen] {
+            let e = json_mcp::entry(a, "hosted", &def).unwrap().to_string();
+            assert!(!e.contains("even-secret://"), "{a:?} entry leaked a ref: {e}");
+            assert!(e.contains("EVEN_MCP_HOSTED_AUTHORIZATION"), "{a:?}: {e}");
+        }
+        // antigravity: refuses, it has no env indirection.
+        assert!(json_mcp::entry(Agent::Antigravity, "hosted", &def).is_err());
 
         // And the registry keeps only the ref, never a credential.
         let (prefix, secret) = split_header_secret(
@@ -4279,4 +4976,273 @@ mod tests {
             "a token leaked into the agent-facing payload"
         );
     }
+
+    // ---------- agent registry ----------
+
+    /// codingAgents.json and the Agent enum must describe the same agents in the
+    /// same order, or the UI would offer an agent the backend can't wire.
+    #[test]
+    fn registry_json_matches_the_agent_enum() {
+        let ids: Vec<&str> = agent_specs().iter().map(|s| s.id.as_str()).collect();
+        let keys: Vec<&str> = AGENTS.iter().map(|a| a.key()).collect();
+        assert_eq!(ids, keys, "codingAgents.json and AGENTS disagree");
+        let mut chips = std::collections::BTreeSet::new();
+        for s in agent_specs() {
+            assert!(!s.label.is_empty() && !s.short_label.is_empty() && !s.bin.is_empty(), "{s:?}");
+            assert!(!s.install_hint.is_empty(), "{} needs an install hint", s.id);
+            assert!(chips.insert(s.chip.clone()), "duplicate chip {}", s.chip);
+            // Every agent the manager lists must be installable into.
+            assert!(s.capabilities.mcp && s.capabilities.skills, "{}", s.id);
+        }
+    }
+
+    #[test]
+    fn registry_resolves_aliases_and_labels() {
+        assert_eq!(Agent::from_key("claude_code"), Some(Agent::Claude));
+        assert_eq!(Agent::from_key("gemini"), Some(Agent::Gemini));
+        assert_eq!(Agent::from_key("grok"), Some(Agent::Grok));
+        assert_eq!(Agent::from_key("gpt"), None);
+        assert_eq!(agent_label("gemini"), "Gemini CLI");
+        assert_eq!(agent_label("grok"), "Grok");
+        assert_eq!(agent_label("mystery"), "mystery");
+        assert_eq!(Agent::Grok.label(), "Grok");
+        // Capabilities gate where each agent is offered. headless/inline need a
+        // governed argv Even only has for the first three.
+        assert_eq!(agent_ids_with(|c| c.headless), ["claude", "codex", "opencode"]);
+        assert_eq!(agent_ids_with(|c| c.chat), ["claude", "codex", "opencode", "grok"]);
+        assert_eq!(
+            agent_ids_with(|c| c.launch),
+            ["claude", "codex", "opencode", "grok", "gemini", "antigravity", "copilot", "kilo", "qwen"]
+        );
+        assert_eq!(agent_ids_with(|c| c.reviewer), ["claude", "codex", "opencode", "grok", "gemini"]);
+    }
+
+    fn install_grok(home: &Path) {
+        fs::create_dir_all(home.join(".grok/bin")).unwrap();
+        fs::write(home.join(".grok/bin/grok"), "").unwrap();
+    }
+
+    fn install_gemini(home: &Path, settings: &str) {
+        fs::create_dir_all(home.join(".gemini")).unwrap();
+        fs::write(home.join(".gemini/settings.json"), settings).unwrap();
+    }
+
+    fn register_user_mcp(name: &str, def: McpDef) {
+        update_registry(|reg| {
+            reg.mcps.retain(|m| m.name != name);
+            reg.mcps.push(RegMcp { name: name.into(), def, ..Default::default() });
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    /// Agents that aren't installed are skipped silently: listed as not
+    /// present, never connected, and their config dirs are never created.
+    #[test]
+    fn absent_agents_are_skipped_and_never_written() {
+        let _env = crate::test_env_lock();
+        let home = sandbox();
+        // `.gemini` alone (e.g. left by another Google tool) is not an install.
+        fs::create_dir_all(home.join(".gemini")).unwrap();
+
+        let detected = agents_detect();
+        let present = |id: &str| detected.iter().find(|a| a.id == id).unwrap().present;
+        assert!(present("claude") && present("codex"));
+        assert!(!present("grok") && !present("gemini"));
+        assert_eq!(present_agent_ids(), ["claude", "codex"]);
+
+        register_user_mcp("srv", McpDef::stdio("node".into(), vec![], BTreeMap::new()));
+        assert!(mcp_connect_blocking("srv".into(), "gemini".into()).is_err());
+        assert!(mcp_connect_blocking("srv".into(), "grok".into()).is_err());
+        assert!(mcp_disconnect_blocking("srv".into(), "grok".into()).is_ok());
+        assert!(!home.join(".grok").exists(), "absent Grok's config was created");
+        assert!(!home.join(".gemini/settings.json").exists());
+
+        skill_create("s1".into(), vec!["claude".into()]).unwrap();
+        assert!(skill_connect("s1".into(), "grok".into()).is_err());
+        assert!(skill_disconnect("s1".into(), "grok".into()).is_ok());
+        assert!(!home.join(".grok").exists());
+        let s = skills_list().into_iter().find(|s| s.name == "s1").unwrap();
+        assert!(!s.connected["grok"], "absent Grok must not show as connected");
+        assert!(!s.connected["gemini"]);
+        let m = mcp_list().into_iter().find(|m| m.name == "srv").unwrap();
+        assert!(!m.connected["grok"] && !m.connected["gemini"]);
+    }
+
+    /// Grok: `[mcp_servers.<name>]` in ~/.grok/config.toml, written in place
+    /// with the user's comments and other settings kept.
+    #[test]
+    fn grok_mcp_writer_roundtrip_keeps_comments() {
+        let _env = crate::test_env_lock();
+        let home = sandbox();
+        install_grok(&home);
+        let cfg = home.join(".grok/config.toml");
+        fs::write(&cfg, "# my grok settings\n[cli]\nauto_update = true # keep me\n").unwrap();
+
+        let def = McpDef::stdio(
+            "node".into(),
+            vec!["s.mjs".into(), "-y".into()],
+            BTreeMap::from([("K".to_string(), "v".to_string())]),
+        );
+        register_user_mcp("srv", def.clone());
+        mcp_connect_blocking("srv".into(), "grok".into()).unwrap();
+        // Idempotent: a second connect is an upsert, not a duplicate table.
+        mcp_connect_blocking("srv".into(), "grok".into()).unwrap();
+
+        let text = fs::read_to_string(&cfg).unwrap();
+        assert!(text.contains("# my grok settings") && text.contains("# keep me"), "{text}");
+        assert_eq!(text.matches("[mcp_servers.srv]").count(), 1, "{text}");
+        let v: toml::Value = toml::from_str(&text).unwrap();
+        assert_eq!(v["cli"]["auto_update"].as_bool(), Some(true));
+        assert_eq!(read_grok_mcps().get("srv"), Some(&def));
+        assert!(mcp_list().iter().find(|m| m.name == "srv").unwrap().connected["grok"]);
+
+        mcp_disconnect_blocking("srv".into(), "grok".into()).unwrap();
+        assert!(read_grok_mcps().get("srv").is_none());
+        let text = fs::read_to_string(&cfg).unwrap();
+        assert!(!text.contains("disabled_mcp_servers"), "nothing to disable: {text}");
+        assert!(text.contains("# keep me"));
+    }
+
+    #[test]
+    fn grok_hosted_entry_uses_env_reference() {
+        let t = grok_mcp_table("hosted", &hosted()).unwrap();
+        let s = t.to_string();
+        assert!(s.contains("url = \"https://mcp.example.com/mcp\""), "{s}");
+        assert!(s.contains("Bearer ${EVEN_MCP_HOSTED_AUTHORIZATION}"), "{s}");
+    }
+
+    /// Grok also loads Claude Code's MCP servers and skills. Disconnecting one
+    /// from Grok must really turn it off (Grok's own disabled lists), and
+    /// connecting it again must clear that.
+    #[test]
+    fn grok_toggles_cover_what_it_imports_from_claude() {
+        let _env = crate::test_env_lock();
+        let home = sandbox();
+        install_grok(&home);
+        fs::write(
+            home.join(".claude.json"),
+            r#"{"mcpServers":{"fromclaude":{"command":"node","args":["x.mjs"]}}}"#,
+        )
+        .unwrap();
+
+        let row = |n: &str| mcp_list().into_iter().find(|m| m.name == n).unwrap();
+        assert!(row("fromclaude").connected["grok"], "Grok imports Claude's servers");
+        mcp_disconnect_blocking("fromclaude".into(), "grok".into()).unwrap();
+        let v: toml::Value =
+            toml::from_str(&fs::read_to_string(home.join(".grok/config.toml")).unwrap()).unwrap();
+        assert_eq!(toml_str_list(v.get("disabled_mcp_servers")), ["fromclaude"]);
+        assert!(!row("fromclaude").connected["grok"]);
+        assert!(row("fromclaude").connected["claude"], "Claude itself is untouched");
+        mcp_connect_blocking("fromclaude".into(), "grok".into()).unwrap();
+        assert!(row("fromclaude").connected["grok"]);
+        let v: toml::Value =
+            toml::from_str(&fs::read_to_string(home.join(".grok/config.toml")).unwrap()).unwrap();
+        assert!(toml_str_list(v.get("disabled_mcp_servers")).is_empty());
+
+        // Skills: linked into ~/.claude/skills only, Grok still sees it.
+        skill_create("sk".into(), vec!["claude".into()]).unwrap();
+        let skill = |n: &str| skills_list().into_iter().find(|s| s.name == n).unwrap();
+        assert!(skill("sk").connected["grok"]);
+        skill_disconnect("sk".into(), "grok".into()).unwrap();
+        assert!(!skill("sk").connected["grok"]);
+        assert!(skill("sk").connected["claude"]);
+        skill_connect("sk".into(), "grok".into()).unwrap();
+        assert!(home.join(".grok/skills/sk/SKILL.md").is_file());
+        assert!(skill("sk").connected["grok"]);
+        let v: toml::Value =
+            toml::from_str(&fs::read_to_string(home.join(".grok/config.toml")).unwrap()).unwrap();
+        assert!(grok_disabled_skills(Some(&v)).is_empty());
+
+        // GROK_HOME relocates everything.
+        let alt = home.join("alt-grok");
+        std::env::set_var("GROK_HOME", &alt);
+        assert_eq!(Agent::Grok.skills_dir(), alt.join("skills"));
+        std::env::remove_var("GROK_HOME");
+    }
+
+    /// Gemini CLI: `mcpServers` in ~/.gemini/settings.json; other settings kept.
+    #[test]
+    fn gemini_mcp_and_skill_writers() {
+        let _env = crate::test_env_lock();
+        let home = sandbox();
+        install_gemini(&home, r#"{"theme":"Dracula","mcpServers":{"mine":{"command":"x"}}}"#);
+        assert!(agents_detect().iter().any(|a| a.id == "gemini" && a.present));
+
+        let def = McpDef::stdio(
+            "node".into(),
+            vec!["s.mjs".into()],
+            BTreeMap::from([("K".to_string(), "v".to_string())]),
+        );
+        register_user_mcp("srv", def.clone());
+        mcp_connect_blocking("srv".into(), "gemini".into()).unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(home.join(".gemini/settings.json")).unwrap()).unwrap();
+        assert_eq!(v["theme"], "Dracula");
+        assert_eq!(v["mcpServers"]["mine"]["command"], "x", "user's own server kept");
+        assert_eq!(
+            v["mcpServers"]["srv"],
+            serde_json::json!({ "command": "node", "args": ["s.mjs"], "env": { "K": "v" } })
+        );
+        assert_eq!(read_gemini_mcps().get("srv"), Some(&def));
+        let row = mcp_list().into_iter().find(|m| m.name == "srv").unwrap();
+        assert!(row.connected["gemini"] && !row.connected["grok"]);
+
+        // Hosted servers use httpUrl and an env reference for the secret.
+        assert_eq!(
+            gemini_mcp_entry("hosted", &hosted()).unwrap(),
+            serde_json::json!({
+                "httpUrl": "https://mcp.example.com/mcp",
+                "headers": { "Authorization": "Bearer ${EVEN_MCP_HOSTED_AUTHORIZATION}" },
+            })
+        );
+
+        mcp_disconnect_blocking("srv".into(), "gemini".into()).unwrap();
+        assert!(read_gemini_mcps().get("srv").is_none());
+        assert!(read_gemini_mcps().contains_key("mine"));
+
+        // A config that can't be read (here: not UTF-8) is never replaced.
+        let bad = b"{\"theme\":\"\xff\"}";
+        let good = fs::read(home.join(".gemini/settings.json")).unwrap();
+        install_grok(&home);
+        for (id, f) in [("gemini", ".gemini/settings.json"), ("grok", ".grok/config.toml")] {
+            fs::write(home.join(f), bad).unwrap();
+            assert!(mcp_connect_blocking("srv".into(), id.into()).is_err());
+            assert_eq!(fs::read(home.join(f)).unwrap(), bad);
+        }
+        fs::remove_dir_all(home.join(".grok")).unwrap();
+        fs::write(home.join(".gemini/settings.json"), good).unwrap();
+
+        // Skills link into ~/.gemini/skills/<name>.
+        skill_create("gs".into(), vec!["gemini".into()]).unwrap();
+        assert!(home.join(".gemini/skills/gs/SKILL.md").is_file());
+        assert!(skills_list().iter().find(|s| s.name == "gs").unwrap().connected["gemini"]);
+        skill_disconnect("gs".into(), "gemini".into()).unwrap();
+        assert!(!home.join(".gemini/skills/gs").exists());
+
+        // A commented settings.json is refused, not rewritten without comments.
+        let commented = "{\n  // mine\n  \"theme\": \"x\"\n}";
+        fs::write(home.join(".gemini/settings.json"), commented).unwrap();
+        assert!(mcp_connect_blocking("srv".into(), "gemini".into()).is_err());
+        assert_eq!(fs::read_to_string(home.join(".gemini/settings.json")).unwrap(), commented);
+    }
+
+    /// Even's own built-in MCP + skill install into Grok and Gemini like the rest.
+    #[test]
+    fn builtins_connect_to_grok_and_gemini() {
+        let _env = crate::test_env_lock();
+        let home = sandbox();
+        install_grok(&home);
+        install_gemini(&home, "{}");
+        for a in ["grok", "gemini"] {
+            mcp_connect_blocking(EVEN_NAME.into(), a.into()).unwrap();
+            skill_connect(EVEN_NAME.into(), a.into()).unwrap();
+        }
+        assert!(read_grok_mcps().contains_key(EVEN_NAME));
+        assert!(read_gemini_mcps().contains_key(EVEN_NAME));
+        assert!(home.join(".grok/skills/even/SKILL.md").is_file());
+        assert!(home.join(".gemini/skills/even/SKILL.md").is_file());
+    }
+
+    mod new_agents;
 }

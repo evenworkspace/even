@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { cloud } from "@/lib/cloud";
+import { startPagerUsage } from "@/lib/pagerUsage";
 
 // Agent Pager: approve or deny approval gates from a paired phone.
 //
@@ -45,6 +46,12 @@ export const pagerSetAppearance = (appearance: unknown) =>
   invoke<void>("pager_set_appearance", { appearance });
 export const pagerSetCapability = (pairingId: string, capability: "approvals" | "full") =>
   invoke<void>("pager_set_capability", { pairingId, capability });
+
+/** Pairing ids the user allowed to answer payments, saved details, keys and
+ *  helper access. Phones paired before 0.0.38 need one click to join. */
+export const pagerApprovers = () => invoke<string[]>("pager_approvers");
+export const pagerAllowPayments = (pairingId: string) =>
+  invoke<void>("pager_allow_payments", { pairingId });
 
 /** Human label for the settings row. */
 export function pagerRowLabel(status: PagerStatus | null): string {
@@ -125,6 +132,7 @@ async function syncChannels() {
 export function startPagerRealtime() {
   if (started) return;
   started = true;
+  startPagerUsage();
   void syncChannels();
   void listen("pager-changed", () => {
     void syncChannels();

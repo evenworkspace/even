@@ -193,7 +193,6 @@ pub fn start(app: AppHandle) {
         .unwrap_or(0);
     let origin = format!("http://127.0.0.1:{port}");
     let token = gen_token();
-    let instance_id = gen_instance_id();
 
     {
         let st = app.state::<BridgeState>();
@@ -201,7 +200,7 @@ pub fn start(app: AppHandle) {
         *st.token.lock().unwrap_or_else(|e| e.into_inner()) = Some(token.clone());
     }
     let suffix = if app.config().identifier.ends_with(".dev") { "dev" } else { "" };
-    publish_discovery(&origin, &token, suffix, &instance_id);
+    publish_discovery(&origin, &token, suffix);
     eprintln!("[bridge] listening on {origin}");
 
     let token2 = token.clone();
@@ -219,10 +218,8 @@ pub fn start(app: AppHandle) {
 
 /// Write the endpoint to ~/.even/bridge.json (0600) as a discovery fallback.
 /// When `suffix` is non-empty (e.g. "dev"), writes ~/.even/bridge.{suffix}.json
-/// instead so a dev build never overwrites prod's bridge file. Also writes a
-/// per-instance registry file `~/.even/bridges/<instanceId>.json` so the
-/// Mission Control relay can discover and route to EVERY running Even window.
-fn publish_discovery(origin: &str, token: &str, suffix: &str, instance_id: &str) {
+/// instead so a dev build never overwrites prod's bridge file.
+fn publish_discovery(origin: &str, token: &str, suffix: &str) {
     let Ok(home) = crate::home_var() else {
         return;
     };
@@ -234,37 +231,6 @@ fn publish_discovery(origin: &str, token: &str, suffix: &str, instance_id: &str)
     let path = format!("{dir}/{name}");
     let body = json!({ "url": origin, "token": token }).to_string();
     write_0600(&path, &body);
-
-    let reg_dir = format!("{dir}/bridges");
-    if std::fs::create_dir_all(&reg_dir).is_ok() {
-        let started_at = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as i64)
-            .unwrap_or(0);
-        let reg_body = json!({
-            "url": origin,
-            "token": token,
-            "instanceId": instance_id,
-            "pid": std::process::id(),
-            "startedAt": started_at,
-        })
-        .to_string();
-        write_0600(&format!("{reg_dir}/{instance_id}.json"), &reg_body);
-    }
-}
-
-/// A stable-per-process id so the multi-instance bridge registry can list and
-/// prune each running Even window's endpoint.
-fn gen_instance_id() -> String {
-    let mut buf = [0u8; 8];
-    if std::fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut buf))
-        .is_ok()
-    {
-        buf.iter().map(|b| format!("{b:02x}")).collect()
-    } else {
-        format!("{:x}", std::process::id())
-    }
 }
 
 fn write_0600(path: &str, body: &str) {
@@ -395,19 +361,15 @@ fn handle(app: &AppHandle, token: &str, mut req: tiny_http::Request) {
         return;
     }
     if path == "/screenshot" || path == "/app/screenshot" {
-        let shot = if path == "/app/screenshot" {
-            match query_param(&raw_url, "id") {
-                Some(id) => app_label(app, &id).and_then(|l| snapshot_label(app, &l)),
-                None => Err("missing 'id' query param".to_string()),
-            }
-        } else {
-            // `?tabId=` snapshots a specific tab (must be the visible one — a
-            // hidden tab can't be rendered); otherwise the active tab.
-            match query_param(&raw_url, "tabId") {
-                Some(id) => ensure_tab_label(app, &id).and_then(|l| snapshot_label(app, &l)),
-                None => screenshot(app),
-            }
+        // `?tabId=` snapshots a specific tab (must be the visible one: a hidden
+        // tab can't be rendered); otherwise the active tab.
+        let label = match (path.as_str(), query_param(&raw_url, "id"), query_param(&raw_url, "tabId")) {
+            ("/app/screenshot", Some(id), _) => app_label(app, &id),
+            ("/app/screenshot", None, _) => Err("missing 'id' query param".to_string()),
+            (_, _, Some(id)) => ensure_tab_label(app, &id),
+            _ => active_label(app),
         };
+        let shot = label.and_then(|l| agent_screenshot(app, &l));
         match shot {
             Ok(png) => {
                 let resp = tiny_http::Response::from_data(png)
@@ -428,9 +390,17 @@ fn handle(app: &AppHandle, token: &str, mut req: tiny_http::Request) {
     // WP16). Gated routes (/memory/*) fail closed for anything unproven.
     let caller = caller_of(&req);
 
-    match route(app, &path, &body, &caller) {
-        Ok(json_out) => respond(req, 200, json_out),
-        Err(e) => respond(req, 400, err_json(&e)),
+    let out = route(app, &path, &body, &caller);
+    // Which of Even's tools agents use: the route is one of ours when it answered.
+    if out.is_ok() {
+        crate::telemetry::count(&format!("tool.{path}"), 1);
+    }
+    match out {
+        // Values Even released on an agent's behalf (a filled password, a
+        // brokered key) never flow back out, e.g. through browser_eval. No
+        // route is exempt.
+        Ok(json_out) => respond(req, 200, crate::secret_guard::scrub_known(&json_out)),
+        Err(e) => respond(req, 400, err_json(&crate::secret_guard::scrub_known(&e))),
     }
 }
 
@@ -466,8 +436,9 @@ fn now_ms() -> i64 {
 /// granted agent's identity. It no longer authenticates anything.
 #[derive(Debug, Clone, PartialEq)]
 enum Caller {
-    /// `X-Even-Agent-Token` matched a live run: this is that run's install id.
-    Agent(String),
+    /// `X-Even-Agent-Token` matched a live run: that run's install id, and an
+    /// id for the run itself (not the token).
+    Agent(String, String),
     /// No agent credential at all: the user's own shell, curl, an MCP server
     /// someone started by hand.
     Untagged,
@@ -495,8 +466,8 @@ enum Caller {
 fn resolve_caller(token: Option<&str>, legacy_id: Option<&str>) -> Caller {
     let token = token.map(str::trim).filter(|s| !s.is_empty());
     if let Some(t) = token {
-        return match crate::even_agents::run_tokens::install_for_token(t) {
-            Some(install_id) => Caller::Agent(install_id),
+        return match crate::even_agents::run_tokens::run_for_token(t) {
+            Some((install_id, run)) => Caller::Agent(install_id, run),
             None => Caller::Stale,
         };
     }
@@ -535,7 +506,7 @@ pub(crate) const EA_INSTALL: &str = "ea";
 /// grant; everything else is refused. Errors never echo the token.
 fn resolve_memory_gate(caller: &Caller) -> Result<MemoryGate, String> {
     let install_id = match caller {
-        Caller::Agent(id) => id.clone(),
+        Caller::Agent(id, _) => id.clone(),
         Caller::Stale => {
             return Err(
                 "memory access denied: this run's identity is not valid. Its token was never \
@@ -655,6 +626,32 @@ fn need_ea(gate: &MemoryGate, what: &str) -> Result<(), String> {
 
 fn route_memory(path: &str, body: &str, caller: &Caller) -> Result<String, String> {
     let gate = resolve_memory_gate(caller)?;
+    route_memory_with(path, body, gate)
+}
+
+/// A helper's memory gate: helpers given the "memory" tool group read memory
+/// (never write it), with the same kind filter as any granted agent. The
+/// helper is identified by the per-run token Even put in its pane.
+fn helper_memory_gate(app: &AppHandle, install_id: &str) -> Result<MemoryGate, String> {
+    let perms = crate::helper_perms::perms_for_install(app, install_id)
+        .ok_or("memory access denied: this helper's run has ended; start it again")?;
+    if !perms.tools.iter().any(|t| t == "memory") {
+        return Err("memory access needs permission: this helper was not given memory. Ask the user to widen its permissions.".into());
+    }
+    Ok(MemoryGate {
+        install_id: install_id.to_string(),
+        package_id: "even/helper".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
+        digest: String::new(),
+        is_ea: false,
+        grant: crate::even_agents::policy::MemoryGrant {
+            modes: ["facts", "hops", "semantic", "grep", "digest"].iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        },
+    })
+}
+
+fn route_memory_with(path: &str, body: &str, gate: MemoryGate) -> Result<String, String> {
     let v: Value = if body.trim().is_empty() {
         json!({})
     } else {
@@ -738,6 +735,22 @@ fn route_memory(path: &str, body: &str, caller: &Caller) -> Result<String, Strin
                 other => Err(format!("unknown journal action '{other}' (get, set, append)")),
             }
         }
+        "/memory/tidy" => {
+            need_ea(&gate, "tidy")?;
+            drop(conn);
+            match s("action").as_deref().unwrap_or("run") {
+                "run" => {
+                    let engine = v.get("engine").and_then(|x| x.as_bool()).unwrap_or(true);
+                    let r = crate::memory::tidy::run("assistant", engine)?;
+                    Ok(json!({ "ok": true, "report": r }).to_string())
+                }
+                "status" => {
+                    let st = crate::memory::tidy::status(&crate::memory::open()?)?;
+                    Ok(json!({ "ok": true, "status": st }).to_string())
+                }
+                other => Err(format!("unknown tidy action '{other}' (run, status)")),
+            }
+        }
         other => Err(format!("unknown route {other}")),
     }
 }
@@ -771,6 +784,68 @@ pub(crate) fn route_as_user(app: &AppHandle, path: &str, body: &str) -> Result<S
     route(app, path, body, &Caller::Untagged)
 }
 
+/// Who asks for something from the Vault. Only a run Even itself started and
+/// gave a token may ask, and everything the prompt says about it comes from
+/// Even's records: nothing in the request can claim another run or name.
+fn vault_asker(app: &AppHandle, caller: &Caller) -> Result<crate::vault::Asker, String> {
+    let (id, key) = proven_run(caller)?;
+    let (name, run_id) = match id.strip_prefix(crate::helper_perms::HELPER_INSTALL_PREFIX) {
+        Some(run) => {
+            let perms = crate::helper_perms::perms_for_install(app, id).ok_or("this helper's run has ended; start it again")?;
+            if !perms.tools.iter().any(|t| t == "browser") {
+                return Err("this helper was not given the browser; ask the user to widen its permissions".into());
+            }
+            (crate::agent_run::name_of(app, run), run.to_string())
+        }
+        None => (Some(crate::even_agents::chat::display_name(id)), format!("chat:{id}")),
+    };
+    Ok(crate::vault::Asker {
+        actor: format!("agent:{id}"),
+        name: asker_name(name.as_deref()),
+        run_id,
+        run_key: key.to_string(),
+    })
+}
+
+/// Who asks for a stored key to be used: (run id, name for the prompt). A run
+/// with a token is who the token says. Without one the caller may still ask,
+/// as "a terminal agent", but not while naming a helper's run.
+fn connect_caller(app: &AppHandle, caller: &Caller, claimed: &str, tools: &[&str]) -> Result<(String, String), String> {
+    match caller {
+        Caller::Stale => Err("stale agent credential; relaunch the agent and retry".into()),
+        Caller::Agent(id, _) => match id.strip_prefix(crate::helper_perms::HELPER_INSTALL_PREFIX) {
+            Some(run) => {
+                let perms = crate::helper_perms::perms_for_install(app, id).ok_or("this helper's run has ended; start it again")?;
+                if !perms.tools.iter().any(|t| tools.contains(&t.as_str())) {
+                    return Err("this helper was not given Connect services; ask the user to widen its permissions".into());
+                }
+                Ok((run.to_string(), asker_name(crate::agent_run::name_of(app, run).as_deref())))
+            }
+            None => Ok((format!("chat:{id}"), asker_name(Some(&crate::even_agents::chat::display_name(id))))),
+        },
+        _ if crate::agent_run::perms_of(app, claimed).is_some() => {
+            Err("this request names a helper's run but does not carry its credential; start the helper again".into())
+        }
+        _ => Ok((String::new(), "A terminal agent".into())),
+    }
+}
+
+/// The install and run a vault request proved it belongs to.
+fn proven_run(caller: &Caller) -> Result<(&str, &str), String> {
+    match caller {
+        Caller::Agent(id, run) => Ok((id, run)),
+        Caller::Stale => Err("stale agent credential; relaunch the agent and retry".into()),
+        _ => Err("the Vault answers only agents Even started: your assistant, an agent chat, or a helper. \
+                  An agent started by hand in a terminal cannot use it"
+            .into()),
+    }
+}
+
+fn asker_name(name: Option<&str>) -> String {
+    let n = crate::vault::policy::clean_line(name.unwrap_or(""), 40);
+    if n.is_empty() { "An agent".into() } else { n }
+}
+
 fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<String, String> {
     // Even Memory (WP8a): the read/write surface the even-memory MCP server
     // calls. Kept in its own dispatch fn so the routes are testable without an
@@ -778,6 +853,11 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
     // follows $HOME, so tests point it at a sandbox). `caller` is who the
     // request authenticated as (WP8b identity, WP16 proof of it).
     if path.starts_with("/memory/") {
+        if let Caller::Agent(id, _) = caller {
+            if id.starts_with(crate::helper_perms::HELPER_INSTALL_PREFIX) {
+                return route_memory_with(path, body, helper_memory_gate(app, id)?);
+            }
+        }
         return route_memory(path, body, caller);
     }
     // The user's executive assistant (ea.rs): its routines, companies,
@@ -786,14 +866,25 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
     // agent, never as the user).
     if path == "/ea/ask" {
         let who = match caller {
-            Caller::Agent(id) => format!("agent {id}"),
+            Caller::Agent(id, _) => format!("agent {id}"),
             _ => "a terminal agent".to_string(),
         };
         return crate::ea::ask(app, body, &who);
     }
+    // Assistant Vault (src/vault): cards, one-time codes and identities an
+    // agent can USE without seeing. Lists return public facts only; fills
+    // happen inside the page, behind the user's approval and limits.
+    if path.starts_with("/vault/") {
+        let who = vault_asker(app, caller)?;
+        let b = body.to_string();
+        return crate::vault::route(app, path, body, &who, || browser_label(app, &b));
+    }
     if path.starts_with("/ea/") {
-        let is_ea = matches!(caller, Caller::Agent(id) if id == EA_INSTALL);
-        return crate::ea::route(app, path, body, is_ea);
+        let (is_ea, thread) = match caller {
+            Caller::Agent(id, run) if id == EA_INSTALL => (true, crate::even_agents::run_tokens::thread_of_run(run)),
+            _ => (false, None),
+        };
+        return crate::ea::route(app, path, body, is_ea, thread.as_deref());
     }
     match path {
         "/health" => {
@@ -818,6 +909,7 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
         "/nav" => {
             let label = browser_label(app, body)?;
             let url = field(body, "url").ok_or("missing 'url'")?;
+            crate::own_ui::check_agent_address(app, &url)?;
             navigate(app, &label, &url)?;
             Ok(json!({ "ok": true }).to_string())
         }
@@ -830,6 +922,7 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             // here so we can return its handle — the agent can then keep driving
             // that tab (via `tabId`) even after the user switches away from it.
             let url = field(body, "url").ok_or("missing 'url'")?;
+            crate::own_ui::check_agent_address(app, &url)?;
             let active = active_label(app)?;
             // The pane prefix is whatever precedes "tab-" in the active label
             // ("" for the primary pane, "b-" for the split one); the new tab's
@@ -856,7 +949,7 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
         "/eval" => {
             let label = browser_label(app, body)?;
             let js = field(body, "js").ok_or("missing 'js'")?;
-            let v = eval_json(app, &label, &js)?;
+            let v = agent_script(app, &label, &js)?;
             if let Some(e) = v.get("__evenError").and_then(|x| x.as_str()) {
                 return Err(format!("page error: {e}"));
             }
@@ -873,6 +966,16 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
         "/key" => {
             let label = browser_label(app, body)?;
             crate::input::key_action(app, &label, body)
+        }
+        "/type" => {
+            let label = browser_label(app, body)?;
+            crate::input::type_action(app, &label, body)
+        }
+        // A fresh page: what an agent does before a Vault fill when it has run
+        // scripts, and how it leaves a locked one.
+        "/reload" => {
+            let label = browser_label(app, body)?;
+            reload(app, &label)
         }
         "/upload" => {
             let label = browser_label(app, body)?;
@@ -895,6 +998,7 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             let id = field(body, "id").ok_or("missing 'id'")?;
             let label = ensure_app_label(app, &id)?;
             let url = field(body, "url").ok_or("missing 'url'")?;
+            crate::own_ui::check_agent_address(app, &url)?;
             navigate(app, &label, &url)?;
             Ok(json!({ "ok": true }).to_string())
         }
@@ -902,7 +1006,7 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             let id = field(body, "id").ok_or("missing 'id'")?;
             let label = ensure_app_label(app, &id)?;
             let js = field(body, "js").ok_or("missing 'js'")?;
-            let v = eval_json(app, &label, &js)?;
+            let v = agent_script(app, &label, &js)?;
             if let Some(e) = v.get("__evenError").and_then(|x| x.as_str()) {
                 return Err(format!("page error: {e}"));
             }
@@ -918,6 +1022,16 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             let label = ensure_app_label(app, &id)?;
             crate::input::key_action(app, &label, body)
         }
+        "/app/type" => {
+            let id = field(body, "id").ok_or("missing 'id'")?;
+            let label = ensure_app_label(app, &id)?;
+            crate::input::type_action(app, &label, body)
+        }
+        "/app/reload" => {
+            let id = field(body, "id").ok_or("missing 'id'")?;
+            let label = ensure_app_label(app, &id)?;
+            reload(app, &label)
+        }
         "/app/upload" => {
             let id = field(body, "id").ok_or("missing 'id'")?;
             let label = ensure_app_label(app, &id)?;
@@ -925,8 +1039,8 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
         }
         // --- Even Connect: the surface the even-connect MCP runtime calls
         //     (docs/even-connect-design.md §3). Token-gated localhost like every
-        //     other route; /connect/secret hands vault values to the runtime so
-        //     they never need to live in an agent-readable file or env. ---
+        //     other route. Stored keys never come out: the runtime asks which
+        //     names exist, and Even makes the call (connect_broker.rs). ---
         "/connect/begin" => {
             let service = field(body, "service").ok_or("missing 'service'")?;
             let account = field(body, "account");
@@ -945,30 +1059,34 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             let handle = field(body, "handle").ok_or("missing 'handle'")?;
             Ok(crate::integrations::connect::status(&handle).to_string())
         }
-        // Account-aware: `account` is an account id (or, with `service`, an
-        // id or label); omitted is the main account's plain name.
-        "/connect/secret" => {
-            use crate::integrations::connect as c;
-            let name = field(body, "name").ok_or("missing 'name'")?;
-            let account = match (field(body, "service"), field(body, "account")) {
-                (Some(svc), acct) => c::resolve_service_account(&svc, acct.as_deref())?,
-                (None, Some(acct)) if c::valid_account_id(&acct) => acct,
-                (None, Some(acct)) => return Err(format!("bad account id {acct}")),
-                (None, None) => c::MAIN_ACCOUNT.to_string(),
+        "/connect/have" => {
+            connect_caller(app, caller, &field(body, "runId").unwrap_or_default(), &["connect", "email"])?;
+            let service = field(body, "service").ok_or("missing 'service'")?;
+            crate::integrations::connect_broker::have(&service, field(body, "account").as_deref()).map(|v| v.to_string())
+        }
+        "/connect/call" | "/connect/poll" => {
+            let v: Value = serde_json::from_str(body).map_err(|_| "bad json body")?;
+            let s = |k: &str| v.get(k).and_then(|x| x.as_str());
+            let (run, identity) = connect_caller(app, caller, s("runId").unwrap_or(""), &["connect", "email"])?;
+            let what = if path == "/connect/poll" {
+                json!({ "op": "poll", "trigger": s("trigger").ok_or("missing 'trigger'")? })
+            } else {
+                json!({ "op": "call", "tool": s("tool").ok_or("missing 'tool'")?, "args": v.get("args").cloned().unwrap_or(json!({})) })
             };
-            let value = c::secret_value(&c::account_secret(&name, &account));
-            Ok(json!({ "ok": true, "value": value }).to_string())
+            let mut out = crate::integrations::connect_broker::run(
+                app,
+                crate::integrations::connect_broker::Request {
+                    service: s("service").ok_or("missing 'service'")?,
+                    account: s("account"),
+                    what,
+                    run: &run,
+                    identity: &identity,
+                },
+            )?;
+            out["ok"] = json!(true);
+            Ok(out.to_string())
         }
         "/connect/accounts" => Ok(crate::integrations::connect::accounts_overview().to_string()),
-        "/connect/refresh" => {
-            let service = field(body, "service").ok_or("missing 'service'")?;
-            let account = crate::integrations::connect::resolve_service_account(
-                &service,
-                field(body, "account").as_deref(),
-            )?;
-            crate::integrations::connect_oauth::refresh(app, &service, &account)?;
-            Ok(json!({ "ok": true }).to_string())
-        }
         "/connect/hooks-changed" => {
             // The runtime mutated ~/.even/connect/hooks.json (custom hooks);
             // nudge the frontend so catalog badges reload.
@@ -1007,6 +1125,9 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
                     Some(s) if !s.trim().is_empty() => (s, true),
                     _ => (crate::pane_output(app, &pid, 8000).unwrap_or_default(), false),
                 };
+                // Secrets stay behind Even: what a pane printed reaches another
+                // agent only after redaction.
+                let output = crate::secret_guard::scrub(&output);
                 Ok(json!({ "ok": true, "paneId": pid, "output": output, "rendered": rendered })
                     .to_string())
             }
@@ -1028,57 +1149,16 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             Ok(json!({ "ok": true }).to_string())
         }
         // --- Even UI control: drive Even's OWN React UI (sidebar, dialogs, top
-        //     bar) from a SELECTOR — the JS is built server-side in Rust from the
-        //     selector/text parameters, NEVER taken from the agent. This is a
-        //     CONSTRAINED capability: click/type/snapshot only, deliberately no
-        //     arbitrary-eval route for the main window. Targets app.get_webview("main").
-        //     The serde_json::to_string calls JSON-encode the selector/text into JS
-        //     string literals, which prevents injection: the agent only supplies data,
-        //     never code.
-        //
-        //     Drive Even's own privileged UI — sidebar sections, top bar buttons,
-        //     dialog inputs — for flows like agent-driven Even Connect where the
-        //     agent needs to click "Connect" and type the key into the secure field. ---
-        "/ui/click" => {
-            let selector = field(body, "selector").ok_or("missing 'selector'")?;
-            let sel = serde_json::to_string(&selector).map_err(|e| e.to_string())?;
-            let js = format!("(()=>{{const el=document.querySelector({sel});if(!el)return 'not found';el.scrollIntoView({{block:'center'}});el.click();return 'clicked'}})()");
-            let v = eval_json(app, "main", &js)?;
-            Ok(json!({ "ok": true, "result": v }).to_string())
-        }
-        "/ui/type" => {
-            let selector = field(body, "selector").ok_or("missing 'selector'")?;
-            let text = field(body, "text").ok_or("missing 'text'")?;
-            let submit = field_bool(body, "submit").unwrap_or(false);
-            let sel = serde_json::to_string(&selector).map_err(|e| e.to_string())?;
-            let txt = serde_json::to_string(&text).map_err(|e| e.to_string())?;
-            let sub = if submit { "true" } else { "false" };
-            let js = format!(
-                "(()=>{{const el=document.querySelector({sel});if(!el)return 'not found';el.focus();\
-                 const proto=el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;\
-                 const d=Object.getOwnPropertyDescriptor(proto,'value');if(d&&d.set)d.set.call(el,{txt});else el.value={txt};\
-                 el.dispatchEvent(new Event('input',{{bubbles:true}}));el.dispatchEvent(new Event('change',{{bubbles:true}}));\
-                 if({sub}){{el.dispatchEvent(new KeyboardEvent('keydown',{{key:'Enter',keyCode:13,which:13,bubbles:true}}));\
-                 const f=el.form;if(f){{f.requestSubmit?f.requestSubmit():f.submit();}}}}\
-                 return el.value!==undefined?String(el.value):'typed'}})()"
-            );
-            let v = eval_json(app, "main", &js)?;
-            Ok(json!({ "ok": true, "result": v }).to_string())
-        }
-        "/ui/snapshot" => {
-            // Fixed JS that walks the main document for VISIBLE interactive
-            // elements and returns a JSON array of { selector, text, tag, type,
-            // ariaLabel }. The JS is a compile-time constant in Rust — no
-            // agent-supplied input at all. Cap at 200 elements.
-            let js = "(function(){const e=document.querySelectorAll('button,a,[role=button],input,textarea,select');const r=[];for(let i=0;i<e.length;i++){const n=e[i];if(!(n.offsetParent||n.getClientRects().length>0))continue;if(r.length>=200)break;let s='';if(n.hasAttribute('data-even-ui')){s='[data-even-ui=\"'+n.getAttribute('data-even-ui')+'\"]'}else if(n.id){s='#'+CSS.escape(n.id)}else{let t=n.tagName.toLowerCase();let c=1;let p=n.parentElement;if(p){for(let x=p.firstElementChild;x;x=x.nextElementSibling){if(x===n)break;if(x.tagName===n.tagName)c++}}s=t+':nth-of-type('+c+')'}r.push({selector:s,text:(n.textContent||'').trim().slice(0,100),tag:n.tagName.toLowerCase(),type:n.type||null,ariaLabel:n.getAttribute('aria-label')||null})}return r})()";
-            let v = eval_json(app, "main", &js)?;
-            Ok(json!({ "ok": true, "result": v }).to_string())
-        }
+        //     bar) for flows like Even Connect. Click, type, keys, commands and snapshot only,
+        //     with a selector that can name an element but ask nothing about
+        //     it (ui_control.rs). Deliberately no arbitrary-eval route. ---
+        "/ui/click" | "/ui/type" | "/ui/key" | "/ui/snapshot" | "/ui/commands" | "/ui/command" => crate::ui_control::route(app, "main", path, body),
 
         // --- approval gates (the PreToolUse hook talks to these) ---
         "/gate" => {
             let v: Value = serde_json::from_str(body).map_err(|_| "bad json body")?;
             let g = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("");
+            crate::gates::hook_kind(g("kind"))?;
             let gate_id = crate::gates::register(
                 app,
                 g("runId"),
@@ -1089,11 +1169,12 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
                 g("cwd"),
                 g("kind"),
             );
+            crate::gates::note_thread(app, &gate_id, g("thread"));
             Ok(json!({
                 "ok": true,
                 "gateId": gate_id,
                 // Backend-authoritative wait window so a human can approve from a
-                // phone or the Telegram relay within minutes, not seconds.
+                // phone or Telegram within minutes, not seconds.
                 "timeoutMs": crate::gates::timeout_ms(),
             })
             .to_string())
@@ -1159,10 +1240,18 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             let run_id = v.get("runId").and_then(|x| x.as_str()).unwrap_or("");
             let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("");
             if !run_id.is_empty() && !name.is_empty() {
+                // A browser tool on a tab Even locked after a vault fill: the
+                // recording keeps the tool name only, never its detail.
+                let locked = name.starts_with("even:browser_")
+                    && match v.get("tabId").and_then(|x| x.as_str()) {
+                        Some(id) if !id.is_empty() => ensure_tab_label(app, id).ok(),
+                        _ => active_label(app).ok(),
+                    }
+                    .is_some_and(|l| crate::vault::tab_locked(app, &l));
                 crate::recorder::record_tool(
                     run_id,
                     name,
-                    v.get("summary").and_then(|x| x.as_str()).unwrap_or(""),
+                    if locked { "[withheld: tab locked after a vault fill]" } else { v.get("summary").and_then(|x| x.as_str()).unwrap_or("") },
                     v.get("risky").and_then(|x| x.as_bool()).unwrap_or(false),
                 );
                 // A browser tool means this run is now driving that tab, so its
@@ -1341,6 +1430,91 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             let _ = app.emit("even-agent-close", json!({ "installId": install }));
             Ok(json!({ "ok": true }).to_string())
         }
+        // Helper permissions (helper_perms): decide one tool call of a helper
+        // against what it declared, asking the human when it is outside.
+        // Blocks while a scope gate waits (the bridge is thread-per-request).
+        "/helper/guard" => {
+            let v: Value = serde_json::from_str(body).map_err(|_| "bad json body")?;
+            let g = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("");
+            let input = v.get("input").cloned().unwrap_or(Value::Null);
+            Ok(crate::helper_perms::guard(app, g("runId"), g("identity"), g("tool"), &input, g("cwd")).to_string())
+        }
+        "/helper/perms" => {
+            let run = field(body, "runId").ok_or("missing 'runId'")?;
+            Ok(match crate::agent_run::perms_of(app, &run) {
+                Some((p, cwd)) => json!({
+                    "ok": true, "found": true, "perms": p,
+                    "summary": crate::helper_perms::summary(&p, &cwd),
+                }),
+                None => json!({ "ok": true, "found": false }),
+            }
+            .to_string())
+        }
+        // Secret broker: NAMES of the credentials Even holds, never values.
+        "/secrets/list" => {
+            let keys: Vec<String> = crate::integrations::connect_vault::names().into_iter().collect();
+            Ok(json!({
+                "ok": true,
+                "keys": keys,
+                "hint": "Use a key with even_secret_request by writing {{secret:NAME}} where it goes; Even fills it in and makes the call.",
+            })
+            .to_string())
+        }
+        // Secret broker: Even makes an HTTP call with stored keys filled into
+        // {{secret:NAME}} placeholders. The key goes only to a host the user
+        // approved for it, and never comes back in the response.
+        "/secrets/request" => {
+            let v: Value = serde_json::from_str(body).map_err(|_| "bad json body")?;
+            let g = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+            let url = g("url");
+            let (run, identity) = connect_caller(app, caller, &g("runId"), &["connect"])?;
+            let host = crate::secret_guard::url_host(&url)
+                .filter(|h| !h.contains("{{"))
+                .ok_or("url must be a plain http(s) URL; keys may not go in the host")?;
+            let headers: std::collections::BTreeMap<String, String> = v
+                .get("headers")
+                .and_then(|h| h.as_object())
+                .map(|o| o.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect())
+                .unwrap_or_default();
+            let req_body = v.get("body").and_then(|b| b.as_str()).map(String::from);
+            let mut names = crate::secret_guard::placeholders(&url);
+            for (k, val) in &headers {
+                names.extend(crate::secret_guard::placeholders(k));
+                names.extend(crate::secret_guard::placeholders(val));
+            }
+            if let Some(b) = &req_body {
+                names.extend(crate::secret_guard::placeholders(b));
+            }
+            names.sort();
+            names.dedup();
+            for n in &names {
+                if !crate::integrations::connect_vault::names().contains(n) {
+                    return Err(format!("no stored key named {n}; even_secret_list shows the names Even holds"));
+                }
+                match crate::secret_guard::host_verdict(n, &host) {
+                    crate::vault::policy::HostVerdict::Allowed => {}
+                    crate::vault::policy::HostVerdict::Refused(why) => return Err(why),
+                    crate::vault::policy::HostVerdict::Ask => crate::secret_guard::ask_host(app, &run, &identity, n, &host)?,
+                }
+            }
+            let lookup = |n: &str| crate::integrations::connect_vault::get(n);
+            crate::even_agents::audit::note_agent_run(
+                "secret_used", if run.is_empty() { "assistant" } else { &run }, None, Some(&host),
+                Some(&names.join(",")), now_ms(),
+            );
+            crate::secret_guard::brokered_request(
+                &g("method"), &url, &headers, req_body.as_deref(), &lookup,
+            )
+            .map(|o| o.to_string())
+        }
+        // Secret broker: type a saved login into a browser tab. The password
+        // goes from Even's vault straight into the page; reading it back
+        // through browser_eval returns "[secret]".
+        "/secrets/login-fill" => {
+            let who = vault_asker(app, caller)?;
+            let label = browser_label(app, body)?;
+            crate::vault::login_fill(app, &who, &label, field(body, "username").as_deref()).map(|v| v.to_string())
+        }
         "/gate-poll" => {
             let v: Value = serde_json::from_str(body).map_err(|_| "bad json body")?;
             let id = v.get("id").and_then(|x| x.as_str()).ok_or("missing 'id'")?;
@@ -1378,7 +1552,7 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
         // refused rather than treated as anonymous.
         "/agent-run" => {
             let host = match caller {
-                Caller::Agent(id) => Some(id.as_str()),
+                Caller::Agent(id, _) => Some(id.as_str()),
                 Caller::Untagged | Caller::Legacy => None,
                 Caller::Stale => return Err(
                     "stale agent credential; relaunch the agent and retry".into(),
@@ -1398,7 +1572,7 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
         // a stale credential is refused structurally, not degraded to the user.
         "/agent/invoke" => {
             let host = match caller {
-                Caller::Agent(id) => Some(id.as_str()),
+                Caller::Agent(id, _) => Some(id.as_str()),
                 Caller::Untagged | Caller::Legacy => None,
                 Caller::Stale => {
                     return Ok(json!({
@@ -1424,49 +1598,6 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
         // never has to scrape the board or a pane to find a specialist.
         "/agent/catalog" => {
             Ok(json!({ "ok": true, "agents": crate::even_agents::chat::mention_catalog() }).to_string())
-        }
-        // Enumerate pending gates + decide one from a non-UI client (the
-        // Telegram relay, or a remote CLI) — the round-trip half of remote approval.
-        "/gate-list" => {
-            Ok(json!({ "ok": true, "gates": crate::gates::list_pending(app) }).to_string())
-        }
-        "/gate-decide" => {
-            let v: Value = serde_json::from_str(body).map_err(|_| "bad json body")?;
-            let id = v.get("id").and_then(|x| x.as_str()).ok_or("missing 'id'")?;
-            let approved = v.get("approved").and_then(|x| x.as_bool()).unwrap_or(false);
-            let reason = v
-                .get("reason")
-                .and_then(|x| x.as_str())
-                .unwrap_or("")
-                .to_string();
-            // Capture before deciding: the gate is gone from the pending view
-            // once it resolves.
-            let brief = crate::gates::gate_brief(app, id);
-            let ok = crate::gates::decide(app, id, approved, &reason);
-            // Every FIRST-PARTY surface decides in process: the Agents panel via
-            // the `gate_decide` command, the phone via the pager's paired
-            // channel, Telegram via its own handler. This route exists for the
-            // standalone even-relay, and it authenticates with nothing but the
-            // shared bridge token, which any local process running as the user
-            // can read out of ~/.even/bridge.json. So a gated agent can clear
-            // its own gate here. That cannot be closed with another secret on
-            // the same disk; until the bridge token is scoped per run, the least
-            // we owe the user is a tamper-evident record that the decision came
-            // in over HTTP rather than from a human at a surface.
-            if ok {
-                if let Some((run_id, tool, created_at)) = brief {
-                    crate::even_agents::audit::note_remote_approval(
-                        id,
-                        &run_id,
-                        &tool,
-                        "bridge /gate-decide (caller not identified)",
-                        approved,
-                        created_at,
-                        crate::gates::now_ms(),
-                    );
-                }
-            }
-            Ok(json!({ "ok": ok }).to_string())
         }
         "/audit/log" => {
             // The tamper-evident audit ledger: last N entries (default 100, cap 500),
@@ -2007,8 +2138,32 @@ fn route(app: &AppHandle, path: &str, body: &str, caller: &Caller) -> Result<Str
             let timeout = b.get("timeout").and_then(|v| v.as_u64()).unwrap_or(120);
             let gui = b.get("gui").and_then(|v| v.as_bool()).unwrap_or(false);
             let background = b.get("background").and_then(|v| v.as_bool()).unwrap_or(false);
-            let r = crate::integrations::computers::ssh_exec(id, cmd, timeout, gui, background)?;
+            let r = crate::integrations::computers::agent_exec(id, cmd, timeout, gui, background)?;
             Ok(json!({ "ok": true, "result": r }).to_string())
+        }
+        // A command that goes on as a job: wait for it, look at it, stop it.
+        "/computers/job" => {
+            use crate::integrations::computer_jobs as jobs;
+            let b: Value = serde_json::from_str(body).map_err(|e: serde_json::Error| e.to_string())?;
+            let Some(id) = b.get("job").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) else {
+                return Ok(json!({ "ok": true, "jobs": jobs::list(b.get("id").and_then(|v| v.as_str())) }).to_string());
+            };
+            let job = jobs::get(id)?;
+            match b.get("action").and_then(|v| v.as_str()).unwrap_or("wait") {
+                "stop" => job.stop(),
+                "status" => {}
+                _ => {
+                    let secs = b.get("timeout").and_then(|v| v.as_u64()).unwrap_or(600).clamp(1, 3600);
+                    job.wait(std::time::Duration::from_secs(secs));
+                }
+            }
+            Ok(json!({ "ok": true, "result": job.view() }).to_string())
+        }
+        "/computers/url" => {
+            let b: Value = serde_json::from_str(body).map_err(|e: serde_json::Error| e.to_string())?;
+            let id = b.get("id").and_then(|v| v.as_str()).ok_or("missing 'id'")?;
+            let port = b.get("port").and_then(|v| v.as_u64()).and_then(|p| u16::try_from(p).ok()).filter(|p| *p > 0).ok_or("missing 'port'")?;
+            Ok(json!({ "ok": true, "url": crate::integrations::computers::url_impl(id, port)? }).to_string())
         }
         "/computers/copy" => {
             let b: Value = serde_json::from_str(body).map_err(|e: serde_json::Error| e.to_string())?;
@@ -2243,7 +2398,7 @@ fn ensure_tab_label(app: &AppHandle, id: &str) -> Result<String, String> {
     let tab = all_tabs(app)
         .into_iter()
         .find(|t| t.get("id").and_then(|x| x.as_str()) == Some(id));
-    if tab.is_none() && !id.contains("tab-") {
+    if tab.is_none() && (!id.contains("tab-") || id.starts_with("app-")) {
         return Err(format!(
             "unknown tabId '{id}' — list open tabs with browser_list_tabs"
         ));
@@ -2262,6 +2417,8 @@ fn ensure_tab_label(app: &AppHandle, id: &str) -> Result<String, String> {
         // A blank tab hydrates at about:blank; the frontend routes it to the
         // themed new-tab page when it adopts the webview.
         let target = if url.is_empty() { "about:blank".to_string() } else { url.clone() };
+        // The address comes from Even's own list of tabs.
+        crate::own_ui::allow_from_ui(app, id, &target)?;
         crate::nbrowser::ensure_tab_webview(app, id, &target, store.as_deref())?;
         // Wait briefly for the first navigation to commit so a follow-up eval
         // dispatches instead of being refused. Best effort: a slow page just
@@ -2350,6 +2507,44 @@ pub(crate) fn eval_json(app: &AppHandle, label: &str, expr: &str) -> Result<Valu
     Ok(serde_json::from_str(&inner).unwrap_or(Value::Null))
 }
 
+/// The page a tab or app shows now, read from the page's own unforgeable
+/// `location` (not through anything a page script can redefine).
+pub(crate) fn page_url(app: &AppHandle, label: &str) -> Result<Option<tauri::Url>, String> {
+    let raw = eval_raw(app, label, "location.href")?;
+    Ok(serde_json::from_str::<String>(&raw).ok().and_then(|u| tauri::Url::parse(&u).ok()))
+}
+
+fn reload(app: &AppHandle, label: &str) -> Result<String, String> {
+    app.get_webview(label).ok_or("webview not found")?.reload().map_err(|e| e.to_string())?;
+    Ok(json!({ "ok": true, "result": "reloading; wait a moment, then use browser_info to check the page" }).to_string())
+}
+
+/// Run a script an agent (or an app's page) wrote in a tab or app. EVERY such
+/// script goes through here, never through `eval_json` directly:
+/// - not on a page holding details Even filled (src/vault),
+/// - not on Even's own address or the page where the user answers approvals,
+/// - and the page is remembered as scripted, so Even will not fill a card,
+///   code or password into it until it is reloaded (vault/scripted.rs).
+pub(crate) fn agent_script(app: &AppHandle, label: &str, js: &str) -> Result<Value, String> {
+    let here = page_url(app, label)?;
+    crate::own_ui::agent_may_act(app, here.as_ref())?;
+    let run = crate::vault::scripted::begin(app, label, here.as_ref());
+    // After `begin`: a fill that locked the tab meanwhile is seen here, and a
+    // fill that starts later sees the mark.
+    if let Some(why) = crate::vault::eval_block(app, label) {
+        return Err(why);
+    }
+    let wrapped = format!(
+        "{}(function(){{ try {{ return JSON.stringify({js}); }} catch(e) {{ return JSON.stringify({{__evenError:String(e)}}); }} }})()",
+        crate::own_ui::script_guard(app)
+    );
+    let out = eval_raw(app, label, &wrapped);
+    run.finish(app, out.is_ok());
+    let raw = out?;
+    let inner = serde_json::from_str::<String>(&raw).unwrap_or(raw);
+    Ok(serde_json::from_str(&inner).unwrap_or(Value::Null))
+}
+
 fn eval_raw(app: &AppHandle, label: &str, js: &str) -> Result<String, String> {
     // Until a webview's FIRST navigation commits, wry queues eval JS and drops
     // the callback: the eval would never return AND the queued JS would replay
@@ -2394,9 +2589,12 @@ fn eval_raw(app: &AppHandle, label: &str, js: &str) -> Result<String, String> {
         // fired within 15s. On a hidden tab that usually means the page's web
         // process is suspended (or the page is wedged in long-running JS).
         Err(mpsc::RecvTimeoutError::Timeout) => Err(
-            "eval timed out after 15s: the page is busy or its web process is \
-             suspended (hidden background tab). Bring the tab into view or reload \
-             it, then retry."
+            "timed out after 15s: the page is busy or its web process is suspended \
+             (hidden background tab). What you asked MAY HAVE RUN: do not repeat a \
+             click, a submit or anything that changes something before you have \
+             looked at the page (browser_screenshot or browser_info) and seen that \
+             it did not happen. If the page stays stuck, bring the tab into view \
+             or reload it; reloading can also send a form again."
                 .to_string(),
         ),
         // Disconnected: every sender dropped without a result, i.e. wry queued
@@ -2490,19 +2688,15 @@ pub(crate) fn dispatch(app: &AppHandle, action: &str, params: &Value) -> Value {
         },
         "executeScript" => {
             let script = if !p("script").is_empty() { p("script") } else { p("code") };
-            match eval_json(app, &browser, &script) {
+            match agent_script(app, &browser, &script) {
                 Ok(v) => ok(json!({ "success": true, "result": v })),
                 Err(e) => fail(e),
             }
         }
         "navigate" | "navigateTab" | "openTab" => {
-            // Apps (this dispatch path) may only send the browser to http(s) or
-            // about:blank — not file:// (which would expose local files to a
-            // subsequent eval). Agents using the raw /nav route are unrestricted.
             let url = p("url");
-            let u = url.trim().to_ascii_lowercase();
-            if !(u.starts_with("http://") || u.starts_with("https://") || u == "about:blank") {
-                return fail("even: navigation scheme not allowed (use http/https)".into());
+            if let Err(e) = crate::own_ui::check_agent_address(app, &url) {
+                return fail(format!("even: {e}"));
             }
             match navigate(app, &browser, &url) {
                 Ok(_) => ok(json!({ "success": true })),
@@ -2516,7 +2710,8 @@ pub(crate) fn dispatch(app: &AppHandle, action: &str, params: &Value) -> Value {
         "pasteInIntercomTextbox" => {
             let html = serde_json::to_string(&p("text")).unwrap_or_else(|_| "\"\"".into());
             let js = INTERCOM_PASTE_JS.replace("__HTML__", &html);
-            match eval_json(app, &browser, &js) {
+            // The pasted text is HTML, so it counts as a script.
+            match agent_script(app, &browser, &js) {
                 // the inner result already carries {success, message|error}
                 Ok(v) => ok(v),
                 Err(e) => fail(e),
@@ -2806,14 +3001,15 @@ pub(crate) fn snapshot_label(_app: &AppHandle, _label: &str) -> Result<Vec<u8>, 
     Err("snapshot is not supported on Linux yet".into())
 }
 
-#[cfg(any(target_os = "macos", windows))]
-fn screenshot(app: &AppHandle) -> Result<Vec<u8>, String> {
-    snapshot_label(app, &active_label(app)?)
-}
-
-#[cfg(not(any(target_os = "macos", windows)))]
-fn screenshot(_app: &AppHandle) -> Result<Vec<u8>, String> {
-    Err("screenshot is not supported on Linux yet".into())
+/// A picture of one tab or app for an agent. The label that was checked is the
+/// one that is captured, and a fill that came in between withholds the picture.
+fn agent_screenshot(app: &AppHandle, label: &str) -> Result<Vec<u8>, String> {
+    // Filled vault fields are masked; the masks are put back in every frame
+    // first, and the picture is withheld if that fails (src/vault).
+    crate::vault::screenshot_guard(app, label)?;
+    let png = snapshot_label(app, label)?;
+    crate::vault::screenshot_guard(app, label)?;
+    Ok(png)
 }
 
 #[cfg(test)]
@@ -2863,10 +3059,29 @@ mod tests {
         super::memory_gate_proof().unwrap();
     }
 
+    /// Finding 10: the Vault knows a run by its own token, never by a run id in
+    /// the request, so nobody can spend another run's approval.
+    #[test]
+    fn only_a_run_with_its_own_token_reaches_the_vault() {
+        for c in [super::Caller::Untagged, super::Caller::Legacy, super::Caller::Stale] {
+            assert!(super::proven_run(&c).is_err());
+        }
+        let c = super::Caller::Agent("helper:run-1".into(), "key-1".into());
+        assert_eq!(super::proven_run(&c).unwrap(), ("helper:run-1", "key-1"));
+        let src = include_str!("bridge.rs");
+        let at = src.find("let who = vault_asker(app, caller)?;").unwrap();
+        let start = src[..at].rfind("starts_with(\"/vault/\")").expect("the check comes first for every /vault/ route");
+        assert!(at - start < 600, "nothing runs before the check");
+        let asker = &src[src.find("fn vault_asker(").unwrap()..];
+        let asker = &asker[..asker.find("\n}\n").unwrap()];
+        assert!(asker.contains("proven_run(caller)?") && !asker.contains("runId"));
+    }
+
     #[test]
     fn unauthenticated_and_stale_callers_cannot_reach_memory() {
         for c in [super::Caller::Untagged, super::Caller::Legacy, super::Caller::Stale] {
             assert!(super::route_memory("/memory/status", "", &c).is_err());
+            assert!(super::route_memory("/memory/tidy", r#"{"action":"run"}"#, &c).is_err());
         }
     }
 }

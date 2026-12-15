@@ -222,3 +222,30 @@ export function renderWorkspace(raw, opts = {}) {
   floor.tabs = [];
   return JSON.stringify(floor);
 }
+
+const has = (words, ...texts) => {
+  const text = texts.join(" ").toLowerCase();
+  return words.every((w) => text.includes(w));
+};
+const wordsOf = (search) => String(search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Service templates for an agent: one in full by `id`, otherwise a short line
+ *  each. There are hundreds, and in full they are near a megabyte. */
+export function templateList(templates, { id, search } = {}, max = 60) {
+  if (id) return templates.find((t) => t.id === id) ?? { error: `no template '${id}'` };
+  const words = wordsOf(search);
+  const found = templates.filter((t) => has(words, t.id, t.name, t.category, t.blurb));
+  const out = { total: found.length, templates: found.slice(0, max).map(({ id, name, category, blurb }) => ({ id, name, category, blurb })) };
+  if (found.length > max) out.note = `Only the first ${max} are listed. Narrow it with search.`;
+  return out;
+}
+
+/** To-dos for an agent. A long list keeps every item and shortens the notes,
+ *  saying so on each: `id` reads one in full. */
+export function todoList(todos, { id, search, open } = {}, maxChars = 20000) {
+  if (id) return todos.filter((t) => t.id === id);
+  const words = wordsOf(search);
+  const found = todos.filter((t) => !(open && t.done) && has(words, t.title, t.notes));
+  if (JSON.stringify(found).length <= maxChars) return found;
+  return found.map((t) => ((t.notes ?? "").length > 160 ? { ...t, notes: t.notes.slice(0, 160), notesCut: true } : t));
+}

@@ -89,7 +89,7 @@ function DetailRow({ label, value, mono }: { label: string; value: string; mono?
   };
   return (
     <div className="flex items-baseline gap-2">
-      <span className="w-24 shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground/70">
+      <span className="w-24 shrink-0 text-[11px] text-muted-foreground/70">
         {label}
       </span>
       <span
@@ -314,7 +314,7 @@ function AuditBody({ installId, scopeLabel }: { installId?: string; scopeLabel?:
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search entries, actors, hashes…"
-            className="w-full rounded-md border-[length:var(--border-width)] border-border bg-background py-1.5 pr-3 pl-8 text-[12px] outline-none focus:border-primary/50"
+            className="w-full rounded-md border-[length:var(--border-width)] border-border bg-background py-1.5 pr-3 pl-8 text-[12px] outline-none"
           />
         </div>
         <button

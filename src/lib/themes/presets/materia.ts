@@ -13,6 +13,29 @@ export const materia: Theme = {
   fonts: { sans: '"Roboto", "Roboto Flex", system-ui, sans-serif', mono: '"Roboto Mono", ui-monospace, monospace' },
   fontImport: "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap",
   icons: { set: "material-symbols" },
+  // Material 3: tonal surface tint, full-pill buttons and nav indicators,
+  // underline tabs, borderless filled cards.
+  surfaces: {
+    light: {
+      app: { type: "radial", position: "top right", stops: [{ color: "#eaddff", at: 0, alpha: 0.5 }, { color: "background", at: 65, alpha: 0 }] },
+      sidebar: { type: "linear", angle: 180, stops: [{ color: "#efe7f7", alpha: 0.6 }, { color: "sidebar", alpha: 0 }] },
+      composer: { type: "linear", angle: 180, stops: [{ color: "#f3edf7", alpha: 0.6 }, { color: "card", alpha: 0.2 }] },
+    },
+    dark: {
+      app: { type: "radial", position: "top right", stops: [{ color: "#4f378b", at: 0, alpha: 0.3 }, { color: "background", at: 65, alpha: 0 }] },
+      sidebar: { type: "linear", angle: 180, stops: [{ color: "#2b2930", alpha: 0.6 }, { color: "sidebar", alpha: 0 }] },
+      composer: { type: "linear", angle: 180, stops: [{ color: "#2b2930", alpha: 0.6 }, { color: "card", alpha: 0.2 }] },
+    },
+  },
+  components: {
+    buttons: { shape: "pill", border: "none", density: "roomy", motion: "none" },
+    inputs: { shape: "rounded", border: "solid" },
+    tabs: { selection: "underline" },
+    badges: { shape: "pill", style: "soft" },
+    cards: { border: "none", header: "plain" },
+    selection: { style: "pill" },
+    scrollbars: { style: "thin" },
+  },
   light: {
     background: "#fef7ff", foreground: "#1d1b20",
     card: "#ffffff", "card-foreground": "#1d1b20",

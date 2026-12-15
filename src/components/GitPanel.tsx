@@ -18,6 +18,8 @@ import {
 } from "@/lib/git";
 import { useIntegrations } from "@/lib/integrations";
 import { surfacesFor } from "@/integrations/surfaces";
+import { plainError } from "@/lib/plainError";
+import { GithubOffer } from "@/components/GithubOffer";
 
 // Source-control panel for the selected folder: branch + unpushed/behind, staged
 // vs unstaged changes (stage/unstage), commit, push, and the unpushed commits.
@@ -79,7 +81,7 @@ export function GitPanel({ cwd, onOpenFile }: { cwd?: string; onOpenFile: (path:
       await p;
       refresh();
     } catch (e) {
-      setErr(String(e));
+      setErr(plainError(e));
     } finally {
       setBusy(false);
     }
@@ -166,6 +168,7 @@ export function GitPanel({ cwd, onOpenFile }: { cwd?: string; onOpenFile: (path:
   return (
     <CollapsibleSection
       icon={Icons.fileCode}
+      tint="changes"
       label="Changes"
       count={status.files.length}
     >
@@ -176,6 +179,7 @@ export function GitPanel({ cwd, onOpenFile }: { cwd?: string; onOpenFile: (path:
           ))}
         </div>
       )}
+      {integrations.length > 0 && !enabledIds.has("github") && <GithubOffer root={root} />}
       <div className="flex items-center gap-2 px-3 py-1 text-[10px] text-muted-foreground">
         <div ref={branchRef} className="relative shrink-0">
           <button
@@ -256,7 +260,7 @@ export function GitPanel({ cwd, onOpenFile }: { cwd?: string; onOpenFile: (path:
 
       {history && (
         <div className="border-t border-border/50 px-3 py-1">
-          <div className="pb-0.5 text-[9px] uppercase tracking-wide text-muted-foreground">Recent commits</div>
+          <div className="pb-0.5 text-[11px] text-muted-foreground">Recent commits</div>
           {history.length === 0 ? (
             <p className="text-[10px] text-muted-foreground">No commits.</p>
           ) : (
@@ -272,20 +276,20 @@ export function GitPanel({ cwd, onOpenFile }: { cwd?: string; onOpenFile: (path:
       {status.files.length === 0 && (
         <p className="px-3 py-1 text-[11px] text-muted-foreground">
           {status.ahead > 0
-            ? `Working tree clean — ${status.ahead} unpushed commit${status.ahead > 1 ? "s" : ""}.`
-            : "Working tree clean — no uncommitted changes."}
+            ? `Working tree clean, ${status.ahead} unpushed commit${status.ahead > 1 ? "s" : ""}.`
+            : "Working tree clean, no uncommitted changes."}
         </p>
       )}
 
       {staged.length > 0 && (
-        <div className="px-3 pt-1 text-[9px] uppercase tracking-wide text-muted-foreground">
+        <div className="px-3 pt-1 text-[11px] text-muted-foreground">
           Staged ({staged.length})
         </div>
       )}
       {staged.map(row)}
 
       {unstaged.length > 0 && (
-        <div className="px-3 pt-1 text-[9px] uppercase tracking-wide text-muted-foreground">
+        <div className="px-3 pt-1 text-[11px] text-muted-foreground">
           Changes ({unstaged.length})
         </div>
       )}
@@ -300,7 +304,7 @@ export function GitPanel({ cwd, onOpenFile }: { cwd?: string; onOpenFile: (path:
               if (e.key === "Enter") void commit();
             }}
             placeholder="Commit message"
-            className="h-6 rounded border border-border bg-background px-2 text-[11px] text-foreground/90 outline-none focus:border-primary"
+            className="h-6 rounded border border-border bg-background px-2 text-[11px] text-foreground/90 outline-none"
           />
           <button
             onClick={() => void commit()}

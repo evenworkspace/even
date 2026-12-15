@@ -108,7 +108,7 @@ export type ToolInputProps = ComponentProps<"div"> & {
 
 export const ToolInput = ({ className, input, ...props }: ToolInputProps) => (
   <div className={cn("space-y-1.5 overflow-hidden px-2.5 pb-2.5 pt-1", className)} {...props}>
-    <h4 className="font-medium text-muted-foreground text-[10px] uppercase tracking-wide">
+    <h4 className="font-medium text-muted-foreground text-[11px]">
       Parameters
     </h4>
     <div className="rounded bg-muted/50 text-[11px]">
@@ -144,7 +144,7 @@ export const ToolOutput = ({
 
   return (
     <div className={cn("space-y-1.5 px-2.5 pb-2.5 pt-1", className)} {...props}>
-      <h4 className="font-medium text-muted-foreground text-[10px] uppercase tracking-wide">
+      <h4 className="font-medium text-muted-foreground text-[11px]">
         {errorText ? "Error" : "Result"}
       </h4>
       <div

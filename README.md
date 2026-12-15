@@ -10,8 +10,10 @@ Even is a desktop app where you and your AI agents work side by side. Agents get
 
 ## What ships in the box
 
-- **A native terminal, shared with agents.** Claude Code, Codex, and opencode run in real panes next to yours. Watch them work, take over, or launch more agents into isolated folders.
+- **A native terminal, shared with agents.** Claude Code, Codex, OpenCode, Grok, Gemini CLI, Antigravity, GitHub Copilot CLI, Kilo and Qwen Code run in real panes next to yours. Watch them work, take over, or launch more agents into isolated folders.
 - **A real browser agents can drive.** A full tabbed browser (WKWebView/WebView2) with workspaces, downloads, ad blocking, and camera/mic support. Agents navigate, click, fill forms, and take screenshots through MCP tools.
+- **An assistant.** One conversation on your desktop, phone and Telegram. It remembers what you tell it, runs routines on a schedule, starts other agents, and asks before it sends, pays or deletes.
+- **The Vault.** Cards, two-step codes and personal details, encrypted on your computer. Even fills them into the page, so agents can use them without seeing them. Read [what is not protected](docs/assistant-vault.md#what-is-not-protected) first.
 - **Even Connect.** 1000+ SaaS services exposed to every agent. Keys stay in an on-device vault, and calls go straight from your machine to each API. No cloud proxy, no per-action billing.
 - **Even Stacks.** One-click self-hosted services on Docker: n8n, Postgres, Grafana, Ollama, Qdrant and more.
 - **Local AI models.** Models built on llama.cpp for fully offline agent work, with recommendations based on your machine.
@@ -52,7 +54,6 @@ src-tauri/       Rust backend (terminal, native browser, bridge, agents, vault, 
 even-connect/    connector manifests, shared runtime, tests, schema
 even-browser/    the MCP server agents use to drive Even
 even-memory/     the read-only memory MCP server
-even-relay/      on-device Telegram relay for approvals
 themes/          the theme corpus and build scripts
 docs/            design and security docs
 ```

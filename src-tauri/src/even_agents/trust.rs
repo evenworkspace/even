@@ -359,7 +359,7 @@ pub fn even_agent_publish_auth(body: String, now_unix: i64) -> Result<PublishAut
 
 /// Report Even's publishing trust hierarchy (PUBLIC key material only), creating it on
 /// first call. `embedded_in_build` says whether this build actually trusts the root.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_trust_info() -> Result<TrustInfo, String> {
     TrustKeys::load_or_create(&crate::even_agents::secrets::OsKeychain)?.info()
 }

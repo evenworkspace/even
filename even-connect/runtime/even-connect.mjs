@@ -29,9 +29,13 @@
 //   2. ~/.even/connect/secrets.json, only while it exists: tests and dev
 //      (EVEN_CONNECT_HOME), the window before Even migrates it into the OS
 //      keychain, or values a machine's keychain refused
-//   3. the Even bridge (POST /connect/secret {name, account}), which reads the
-//      OS keychain. Without Even running there is no keychain access, and a
-//      call that needs it fails with "open Even".
+//   3. the OS keychain, which only Even reads. This runtime never sees those
+//      values: it asks Even which names exist (POST /connect/have) and asks Even
+//      to make the call (POST /connect/call). Even checks where the key may go
+//      and makes the request itself (src-tauri/src/integrations/connect_call.rs),
+//      so no Node.js process ever holds it. The request rules below are kept the
+//      same there: a Rust test compares the two for every built-in tool. Without
+//      Even running a call that needs the keychain fails with "open Even".
 //
 // Accounts (~/.even/connect/accounts.json, written by Even): a service can hold
 // several connected accounts. The first ("main") keeps the plain secret names;
@@ -53,7 +57,9 @@ import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+// Set only by this folder's tests, where this file stands in for Even's side.
+const ENGINE = globalThis.__evenEngine || null;
+const HERE = ENGINE ? "" : dirname(fileURLToPath(import.meta.url));
 
 import * as signers from "./signers.mjs";
 const MAX_RESPONSE_BYTES = Number(process.env.EVEN_CONNECT_MAX_BYTES || 40_000);
@@ -79,6 +85,38 @@ function bridgeEndpoint() {
   return url && token ? { url, token } : null;
 }
 
+// Helper permissions (helper_perms.rs): a helper started in a pane ("run-N")
+// declared which Even tools it may use. Ask Even before running one; outside
+// that set Even shows the user an approval card and this waits for it. This
+// is the check for every engine, Codex included (it runs no hooks). Bypass
+// mode never widens a helper: Even answers "deny". Fails closed: a helper's
+// Even tools need the bridge anyway.
+const GUARD_RUN = process.env.EVEN_AGENT_RUN || "";
+async function helperGuard(server, name, args) {
+  if (!/^run-\d+$/.test(GUARD_RUN)) return null;
+  const ep = bridgeEndpoint();
+  const url = ep && ep.url, token = ep && ep.token;
+  if (!url || !token) return "Even is not reachable, so this helper's permissions cannot be checked.";
+  try {
+    const res = await fetch(url + "/helper/guard", {
+      method: "POST",
+      headers: { "X-Even-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        runId: GUARD_RUN,
+        identity: process.env.EVEN_AGENT_IDENTITY || "",
+        tool: `mcp__${server}__${name}`,
+        input: args || {},
+        cwd: process.cwd(),
+      }),
+    });
+    const g = await res.json();
+    if (g && g.decision === "deny") return g.reason || "Outside this helper's permissions.";
+    return null;
+  } catch (e) {
+    return `Even could not check this helper's permissions: ${(e && e.message) || e}`;
+  }
+}
+
 // Errors meaning "Even is not there" (no bridge file, nothing listening), as
 // opposed to the bridge answering with an error.
 function unreachable(message) {
@@ -94,7 +132,12 @@ async function bridge(path, method = "GET", body) {
   try {
     res = await fetch(ep.url + path, {
       method,
-      headers: { "X-Even-Token": ep.token, "Content-Type": "application/json" },
+      headers: {
+        "X-Even-Token": ep.token,
+        "Content-Type": "application/json",
+        // Proves which run is asking (run_tokens.rs); absent in a plain terminal.
+        ...(process.env.EVEN_AGENT_TOKEN ? { "X-Even-Agent-Token": process.env.EVEN_AGENT_TOKEN } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch (e) {
@@ -378,29 +421,10 @@ function secretsFile() {
   }
 }
 
-const secretCache = new Map(); // account \0 name -> { value, at }
-const cacheKey = (name, account) => `${account || MAIN_ACCOUNT}\u0000${name}`;
-
-// `state.bridgeDown` is set when the bridge could not be reached, so callers
-// can tell "not connected" from "Even is not running".
-async function resolveSecret(name, account = MAIN_ACCOUNT, state = null) {
-  const env = process.env[envSecretName(name, account)];
-  if (env) return env;
-  const file = secretsFile()[accountSecretName(name, account)];
-  if (file) return file;
-  const key = cacheKey(name, account);
-  const cached = secretCache.get(key);
-  if (cached && Date.now() - cached.at < 60_000) return cached.value;
-  try {
-    const r = await bridge("/connect/secret", "POST", { name, account: account || MAIN_ACCOUNT });
-    if (r.value) {
-      secretCache.set(key, { value: r.value, at: Date.now() });
-      return r.value;
-    }
-  } catch (e) {
-    if (state && e.unreachable) state.bridgeDown = true;
-  }
-  return null;
+// A value this process can reach by itself: its own environment or the file.
+// Anything else is in the keychain and stays with Even.
+function localSecret(name, account = MAIN_ACCOUNT) {
+  return process.env[envSecretName(name, account)] || secretsFile()[accountSecretName(name, account)] || null;
 }
 
 // ---------------- accounts ----------------
@@ -444,11 +468,22 @@ function resolveAccount(manifest, requested) {
 
 // Every account of a service with its connection state. Null when nothing
 // is connected and no account is registered.
+/** accountsReport for many services, a few at a time (each asks Even). */
+async function accountsReports(manifests) {
+  const out = new Map();
+  const todo = [...manifests];
+  const worker = async () => {
+    for (let m = todo.shift(); m; m = todo.shift()) out.set(m.id, await accountsReport(m));
+  };
+  await Promise.all(Array.from({ length: 16 }, worker));
+  return out;
+}
+
 async function accountsReport(manifest) {
   const sa = serviceAccounts(manifest);
   const accounts = [];
   for (const a of sa.accounts) {
-    const connected = (await resolveParts(manifest, a.id)).connected;
+    const connected = (await accountState(manifest, a.id)).connected;
     accounts.push({ id: a.id, label: a.label, connected, default: a.id === sa.default });
   }
   if (sa.implied && !accounts[0].connected) return null;
@@ -489,41 +524,56 @@ function authCredentials(manifest) {
   ];
 }
 
-// Every vault value a manifest needs, resolved together: each credential, the
-// basic-auth username under <SECRET>_USER, the per-instance base URL under
-// base_url_secret, and every connect_param, all for ONE account. Connected
-// only when ALL parts (secrets + required connect_params) are present.
-async function resolveParts(manifest, account = MAIN_ACCOUNT) {
+// The names of every value a manifest needs: each credential, the basic-auth
+// username under <SECRET>_USER, the per-instance base URL under
+// base_url_secret, and the connect_params. `optional` ones may be absent.
+function neededNames(manifest) {
+  const a = manifest.auth || {};
+  const out = authCredentials(manifest).map((c) => ({ name: c.secret }));
+  if (a.kind === "basic") out.push({ name: `${a.secret}_USER` });
+  if (manifest.base_url_secret) out.push({ name: manifest.base_url_secret });
+  for (const cp of manifest.connect_params || [])
+    out.push({ name: connectParamSecretName(manifest.id, cp.name), optional: cp.required === false });
+  return out;
+}
+
+// The parts of a request that come from stored values. `get(name)` gives one.
+function partsFrom(manifest, account, get) {
   const a = manifest.auth || {};
   const values = {};
-  const state = { bridgeDown: false };
-  const get = (name) => resolveSecret(name, account, state);
-  let allPresent = true;
   for (const c of authCredentials(manifest)) {
-    const v = await get(c.secret);
+    const v = get(c.secret);
     if (v) values[c.secret] = v;
-    else allPresent = false;
   }
-  const user = a.kind === "basic" ? await get(`${a.secret}_USER`) : null;
-  if (a.kind === "basic" && !user) allPresent = false;
-  let base = manifest.base_url;
-  if (manifest.base_url_secret) base = (await get(manifest.base_url_secret)) || null;
-
-  // Resolve connect_params (non-secret tenant fields collected at connect time).
   const connectParams = {};
-  if (Array.isArray(manifest.connect_params)) {
-    for (const cp of manifest.connect_params) {
-      const secretName = connectParamSecretName(manifest.id, cp.name);
-      const v = await get(secretName);
-      if (v !== null && v !== undefined) connectParams[cp.name] = v;
-      else if (cp.required !== false) allPresent = false;
-    }
+  for (const cp of manifest.connect_params || []) {
+    const v = get(connectParamSecretName(manifest.id, cp.name));
+    if (v) connectParams[cp.name] = v;
   }
+  return {
+    values,
+    user: a.kind === "basic" ? get(`${a.secret}_USER`) : null,
+    base: manifest.base_url_secret ? get(manifest.base_url_secret) : manifest.base_url,
+    // The main secret (basic password, oauth token, single key).
+    primary: values[a.secret],
+    connectParams,
+    account,
+  };
+}
 
-  const connected = allPresent && Boolean(base);
-  // `primary` is the main secret (basic password, oauth token, single key) for
-  // redaction and the basic-auth combination.
-  return { values, user, base, connected, primary: values[a.secret], connectParams, account, bridgeDown: state.bridgeDown };
+// Is one account connected, and who makes its calls? Connected only when ALL
+// required values exist. `local`: this process holds them all itself.
+async function accountState(manifest, account = MAIN_ACCOUNT) {
+  const needed = neededNames(manifest);
+  const missing = needed.filter((n) => !localSecret(n.name, account));
+  if (!missing.some((n) => !n.optional)) return { connected: true, local: true, bridgeDown: false };
+  try {
+    const r = await bridge("/connect/have", "POST", { runId: process.env.EVEN_AGENT_RUN || "", service: manifest.id, account });
+    const have = new Set(r.have || []);
+    return { connected: needed.every((n) => n.optional || have.has(n.name)), local: false, bridgeDown: false };
+  } catch (e) {
+    return { connected: false, local: false, bridgeDown: Boolean(e.unreachable) };
+  }
 }
 
 function baseAllowed(base) {
@@ -720,38 +770,62 @@ async function buildRequest(manifest, tool, args, parts) {
   return { url, headers, body };
 }
 
-async function callTool(manifest, tool, args, { retried = false, account = MAIN_ACCOUNT } = {}) {
-  const parts = await resolveParts(manifest, account);
-  if (!parts.connected) throw new Error(parts.bridgeDown ? bridgeDownHint(manifest) : connectHint(manifest, account));
+// fetch, but a credential never follows a redirect to another host: there the
+// request goes on as a plain GET with nothing of ours in it.
+async function fetchSafely(url, init) {
+  let u = new URL(url);
+  let opts = { ...init, redirect: "manual" };
+  for (let hop = 0; hop < 6; hop++) {
+    const res = await fetch(u, opts);
+    const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!loc) return res;
+    const next = new URL(loc, u);
+    if (next.protocol !== "https:" && next.host !== u.host) throw new Error(`refused a redirect to ${next.protocol}//${next.host}`);
+    if (next.host !== u.host || next.protocol !== u.protocol) opts = { method: "GET", redirect: "manual" };
+    else if (res.status === 303 || ((res.status === 301 || res.status === 302) && opts.method === "POST")) {
+      opts = { ...opts, method: "GET", body: undefined };
+    }
+    u = next;
+  }
+  throw new Error("too many redirects");
+}
+
+// Build, send and read one tool call. Returns { status, text }, redacted.
+// `hosts`: the hosts Even cleared for these values (engine only).
+async function performCall(manifest, tool, args, parts, hosts = null) {
   if (!baseAllowed(parts.base))
     throw new Error(`${manifest.name} instance URL must be https (got ${parts.base})`);
   const { url, headers, body } = await buildRequest(manifest, tool, args, parts);
-  let res;
+  if (hosts && !hosts.includes(url.host)) throw new Error(`refused: this call would go to ${url.host}, not ${hosts.join(" or ")}`);
+  let res, text;
   try {
-    res = await fetch(url, { method: tool.method, headers, body });
+    res = await fetchSafely(url, { method: tool.method, headers, body, signal: AbortSignal.timeout(110_000) });
+    text = await res.text();
   } catch (e) {
     throw new Error(redactAll(`request to ${manifest.name} failed: ${e.message}`, parts));
   }
-  // Expired OAuth token: ask the bridge to refresh this account's token once,
-  // then retry. Without a bridge the actionable path is reconnecting.
-  if (res.status === 401 && manifest.auth.kind === "oauth2" && !retried) {
-    secretCache.delete(cacheKey(manifest.auth.secret, account));
-    try {
-      await bridge("/connect/refresh", "POST", { service: manifest.id, account });
-      return callTool(manifest, tool, args, { retried: true, account });
-    } catch {
-      const which = account === MAIN_ACCOUNT ? `"${manifest.id}"` : `{service: "${manifest.id}", account: "${account}"}`;
-      throw new Error(
-        `${manifest.name} token expired and refresh is unavailable. Run connect_begin(${which}) to reconnect.`,
-      );
-    }
-  }
-  let text = await res.text();
   if (text.length > MAX_RESPONSE_BYTES)
     text = text.slice(0, MAX_RESPONSE_BYTES) + `\n... [truncated ${text.length} bytes total]`;
-  text = redactAll(text, parts);
-  if (!res.ok) throw new Error(`${manifest.name} returned HTTP ${res.status}: ${text}`);
-  return text || `(HTTP ${res.status}, empty body)`;
+  return { status: res.status, text: redactAll(text, parts) };
+}
+
+async function callTool(manifest, tool, args, { account = MAIN_ACCOUNT } = {}) {
+  const state = await accountState(manifest, account);
+  if (!state.connected) throw new Error(state.bridgeDown ? bridgeDownHint(manifest) : connectHint(manifest, account));
+  // A bad call is refused here, before Even is asked for anything.
+  for (const key of tool.required || []) {
+    const covered = (manifest.connect_params || []).some((cp) => cp.name === key);
+    if (!covered && (args?.[key] === undefined || args?.[key] === null)) throw new Error(`missing required param ${key}`);
+  }
+  const r = state.local
+    ? await performCall(manifest, tool, args, partsFrom(manifest, account, (n) => localSecret(n, account)))
+    : await bridge("/connect/call", "POST", { runId: process.env.EVEN_AGENT_RUN || "", service: manifest.id, tool: tool.name, args: args || {}, account });
+  if (r.status === 401 && manifest.auth.kind === "oauth2") {
+    const which = account === MAIN_ACCOUNT ? `"${manifest.id}"` : `{service: "${manifest.id}", account: "${account}"}`;
+    throw new Error(`${manifest.name} token expired and refresh is unavailable. Run connect_begin(${which}) to reconnect.`);
+  }
+  if (r.status < 200 || r.status >= 300) throw new Error(`${manifest.name} returned HTTP ${r.status}: ${r.text}`);
+  return r.text || `(HTTP ${r.status}, empty body)`;
 }
 
 // ---------------- registry + search index ----------------
@@ -772,7 +846,7 @@ function rebuildRegistry() {
     for (const t of m.tools) REGISTRY.set(`${m.id}_${t.name}`, { manifest: m, tool: t });
   INDEX = buildIndex();
 }
-rebuildRegistry();
+if (!ENGINE) rebuildRegistry();
 
 // ---------------- Even Agents grant scoping (dispatcher enforcement) ----------------
 //
@@ -825,8 +899,8 @@ function scopeDeny(target, reason) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Pause a tainted crossing on a human decision, using the SAME gate surface the
-// PreToolUse hook uses for ungranted tools (/gate -> /gate-poll -> /gate-decide),
-// so a crossing can be approved from Even's card, the Telegram relay, or the
+// PreToolUse hook uses for ungranted tools (/gate -> /gate-poll),
+// so a crossing can be approved from Even's card, Telegram, or the
 // Agent Pager phone. Returns on approval; throws on deny, timeout, or any
 // failure of the approval channel itself.
 //
@@ -1226,7 +1300,7 @@ function afterHooksChanged() {
 // Connected = the default account is connected (what a call without
 // `account` would use).
 async function connectedStatus(manifest) {
-  return (await resolveParts(manifest, serviceAccounts(manifest).default)).connected;
+  return (await accountState(manifest, serviceAccounts(manifest).default)).connected;
 }
 
 function describeTool(name) {
@@ -1239,6 +1313,9 @@ function describeTool(name) {
     ...(tool._custom ? { custom: true } : {}),
   };
 }
+
+// Services per connect_services answer.
+const SERVICES_PAGE = 40;
 
 const META_TOOLS = [
   {
@@ -1297,13 +1374,36 @@ const META_TOOLS = [
   {
     name: "connect_services",
     description:
-      "List every Even Connect service with connection status, category, and its tools. Connected services also list their accounts (id, label, connected) and which one is the default. Use to see what is available or what still needs connecting.",
-    inputSchema: { type: "object", properties: {} },
-    run: async () => {
+      "List every Even Connect service with connection status, category, and its tools. Connected services also list their accounts (id, label, connected) and which one is the default. Use to see what is available or what still needs connecting. There are many services: narrow with query or connected, or page with offset. When there is more, the last row says how to get it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Only services whose id, name or category contains this." },
+        connected: { type: "boolean", description: "true: only the connected ones." },
+        offset: { type: "number", description: "Skip this many (default 0)." },
+        limit: { type: "number", description: `How many to return (default ${SERVICES_PAGE}, at most 200).` },
+      },
+    },
+    run: async (a) => {
+      const q = String(a.query || "").trim().toLowerCase();
+      const offset = Math.max(0, Math.floor(Number(a.offset) || 0));
+      const limit = Math.min(200, Math.max(1, Math.floor(Number(a.limit) || SERVICES_PAGE)));
+      let list = MANIFESTS.filter((m) => !q || `${m.id} ${m.name} ${m.category || ""}`.toLowerCase().includes(q));
+      let reports = null;
+      if (a.connected) {
+        // Even knows at once which services have an account; only those (and
+        // any with a key in this environment) are worth asking about.
+        const known = await bridge("/connect/accounts").then((r) => r.services, () => null);
+        if (known) list = list.filter((m) => known[m.id] || neededNames(m).some((n) => localSecret(n.name, MAIN_ACCOUNT)));
+        reports = await accountsReports(list);
+        list = list.filter((m) => reports.get(m.id)?.accounts.some((x) => x.connected));
+      }
+      const page = list.slice(offset, offset + limit);
+      reports ||= await accountsReports(page);
       const out = [];
-      for (const m of MANIFESTS) {
+      for (const m of page) {
         const hs = HOOK_STATUS.get(m.id);
-        const acc = await accountsReport(m);
+        const acc = reports.get(m.id);
         out.push({
           service: m.id,
           name: m.name,
@@ -1320,9 +1420,11 @@ const META_TOOLS = [
       // Hooks whose connector is gone entirely still deserve a row, so the
       // user can find and clean them up.
       for (const [svc, hs] of HOOK_STATUS) {
-        if (hs.orphaned)
+        if (hs.orphaned && !offset && !a.connected && (!q || svc.toLowerCase().includes(q)))
           out.push({ service: svc, name: svc, category: "custom-hooks", connected: false, orphaned_hooks: hs.stored });
       }
+      const left = list.length - offset - limit;
+      if (left > 0) out.push({ more: left, total: list.length, next: { offset: offset + limit } });
       return JSON.stringify(out, null, 2);
     },
   },
@@ -1385,7 +1487,7 @@ const META_TOOLS = [
   {
     name: "connect_status",
     description:
-      "With a handle: check a pending connect_begin (pending, verifying, verified, saved = key stored but no verification endpoint, or failed with the reason). Without a handle: list the connected accounts of every service (or of `service`), with ids, labels, and which account is the default.",
+      "With a handle: check a pending connect_begin (pending, verifying, verified, saved = key stored but not checked, failed with the reason, cancelled = the user closed it, do not start it again unless they ask, or expired). Without a handle: list the connected accounts of every service (or of `service`), with ids, labels, and which account is the default.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1668,10 +1770,9 @@ function appendEvent(event) {
   }
 }
 
-async function pollTrigger(manifest, trigger, state) {
-  const parts = await resolveParts(manifest, serviceAccounts(manifest).default);
-  if (!parts.connected || !baseAllowed(parts.base)) return; // not connected: no polling, no cost
-  const key = `${manifest.id}_${trigger.name}`;
+// Where a trigger's cursor stands now, or undefined.
+async function readCursor(manifest, trigger, parts, hosts = null) {
+  if (!baseAllowed(parts.base)) return undefined;
   let triggerPath = trigger.path;
   for (const c of authCredentials(manifest)) {
     if ((c.in || "header") === "path" && c.path_token) {
@@ -1681,14 +1782,25 @@ async function pollTrigger(manifest, trigger, state) {
     }
   }
   const url = new URL(parts.base.replace(/\/$/, "") + triggerPath);
+  if (hosts && !hosts.includes(url.host)) return undefined;
   for (const [k, v] of Object.entries(trigger.params || {})) url.searchParams.set(k, String(v));
   const headers = { ...(manifest.headers || {}) };
   applyAuth(headers, url, manifest, parts);
+  const res = await fetchSafely(url, { headers, signal: AbortSignal.timeout(60_000) });
+  if (!res.ok) return undefined; // transient upstream trouble: try next tick
+  return dotPath(await res.json(), trigger.cursor.path);
+}
+
+async function pollTrigger(manifest, trigger, state) {
+  const account = serviceAccounts(manifest).default;
+  const at = await accountState(manifest, account);
+  if (!at.connected) return; // not connected: no polling, no cost
+  const key = `${manifest.id}_${trigger.name}`;
   let cursor;
   try {
-    const res = await fetch(url, { headers });
-    if (!res.ok) return; // transient upstream trouble: try next tick
-    cursor = dotPath(await res.json(), trigger.cursor.path);
+    cursor = at.local
+      ? await readCursor(manifest, trigger, partsFrom(manifest, account, (n) => localSecret(n, account)))
+      : (await bridge("/connect/poll", "POST", { runId: process.env.EVEN_AGENT_RUN || "", service: manifest.id, trigger: trigger.name, account })).cursor;
   } catch {
     return;
   }
@@ -1719,7 +1831,7 @@ function startTriggerPollers() {
     }
   }
 }
-startTriggerPollers();
+if (!ENGINE) startTriggerPollers();
 
 // ---------------- exposed tool list ----------------
 
@@ -1791,6 +1903,12 @@ async function handle(msg) {
   } else if (method === "tools/call") {
     const t = exposedTools().find((x) => x.name === params?.name);
     if (!t) return replyErr(id, -32602, `unknown tool ${params?.name}`);
+    // connect_execute is a dispatcher: check the service tool it runs, so
+    // "send email" is told apart from "read invoices".
+    const a0 = params.arguments || {};
+    const guardName = t.name === "connect_execute" && typeof a0.tool === "string" ? a0.tool : t.name;
+    const refused = await helperGuard("even-connect", guardName, a0);
+    if (refused) return reply(id, { content: [{ type: "text", text: `error: ${refused}` }], isError: true });
     try {
       const text = await t.run(params.arguments || {});
       reply(id, { content: [{ type: "text", text }] });
@@ -1802,22 +1920,79 @@ async function handle(msg) {
   }
 }
 
-let buf = "";
-process.stdin.setEncoding("utf8");
-process.stdin.on("data", (chunk) => {
-  buf += chunk;
-  let i;
-  while ((i = buf.indexOf("\n")) >= 0) {
-    const line = buf.slice(0, i).trim();
-    buf = buf.slice(i + 1);
-    if (!line) continue;
-    let msg;
-    try {
-      msg = JSON.parse(line);
-    } catch {
-      continue;
+// ---------------- engine (tests only) ----------------
+
+// `ENGINE`: { op: "call" | "poll", manifest, tool | trigger, args, account,
+// values: { name: value }, hosts }, or { op: "plan", now, said, jobs } for the
+// requests this file would send, none of which are sent. Even does not use this:
+// it makes these calls itself (connect_call.rs).
+async function planned({ now, said, jobs }) {
+  Date.now = () => now;
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => said });
+  const plans = [];
+  for (const { manifest, values, calls } of jobs) {
+    const parts = partsFrom(manifest, "main", (n) => values[n] || null);
+    for (const c of calls) {
+      const tool = manifest.tools.find((t) => t.name === c.tool);
+      try {
+        const { url, headers, body } = await buildRequest(manifest, tool, c.args, parts);
+        plans.push({ method: tool.method, url: url.href, headers: Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v)])), body });
+      } catch (e) {
+        plans.push({ error: e.message });
+      }
     }
-    handle(msg);
   }
-});
-process.stdin.on("end", () => process.exit(0));
+  return { plans };
+}
+
+async function runEngine(req) {
+  if (req.op === "plan") return planned(req);
+  const problem = validateManifest(req.manifest);
+  if (problem) throw new Error(`bad connector: ${problem}`);
+  const manifest = req.manifest;
+  mergeHooks([manifest]);
+  const parts = partsFrom(manifest, req.account, (n) => req.values[n] || null);
+  if (req.op === "poll") {
+    const trigger = (manifest.triggers || []).find((t) => t.name === req.trigger);
+    if (!trigger) throw new Error(`unknown trigger ${req.trigger}`);
+    const cursor = await readCursor(manifest, trigger, parts, req.hosts);
+    return { cursor: cursor === undefined || cursor === null ? null : redactAll(String(cursor).slice(0, 200), parts) };
+  }
+  const tool = (manifest.tools || []).find((t) => t.name === req.tool);
+  if (!tool) throw new Error(`unknown tool ${req.tool}`);
+  return performCall(manifest, tool, req.args || {}, parts, req.hosts);
+}
+
+if (ENGINE) {
+  let out;
+  try {
+    out = { ok: true, ...(await runEngine(ENGINE)) };
+  } catch (e) {
+    out = { ok: false, error: redactAll(e.message, { values: ENGINE.values }) };
+  }
+  // Even reads the last line; wait for it to be written before ending.
+  process.stdout.write("\n" + JSON.stringify(out) + "\n", () => process.exit(0));
+}
+
+function listen() {
+  let buf = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk) => {
+    buf += chunk;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line) continue;
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      handle(msg);
+    }
+  });
+  process.stdin.on("end", () => process.exit(0));
+}
+if (!ENGINE) listen();

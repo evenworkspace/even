@@ -1,0 +1,2 @@
+<form><label>Card number <input id=n></label><div id=x style="display:none"><label>Expiry <input id=e placeholder="MM/YY"></label><label>CVV <input id=c maxlength=4></label></div></form>
+<script>n.addEventListener('input',()=>{if(n.value.replace(/\D/g,'').length===16)setTimeout(()=>{x.style.display=''},400)})</script>

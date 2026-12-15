@@ -111,8 +111,8 @@ const mockBridge = createServer((req, res) => {
       scopeAudits.push(fields);
       return res.end(JSON.stringify({ ok: true }));
     }
-    if (url.pathname === "/connect/secret")
-      return res.end(JSON.stringify({ ok: true, value: null }));
+    if (url.pathname === "/connect/have")
+      return res.end(JSON.stringify({ ok: true, have: [] }));
     // Human-approval surface for tainted capability crossings. `gateMode`
     // drives the outcome; "absent" leaves these routes 404 so the runtime sees
     // an unavailable approval channel and must fail closed.

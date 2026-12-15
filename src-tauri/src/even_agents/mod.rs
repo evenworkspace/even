@@ -9,19 +9,24 @@
 //! - `trust`     — Even's own signing hierarchy: mints the certs `verify` checks.
 #![allow(dead_code)]
 
+pub mod acp_agents;
 pub mod audit;
 pub mod builtin;
 pub mod canonical;
 pub mod chat;
 pub mod host_proofs;
 pub mod identity;
+pub mod inflight;
 pub mod installer;
 pub mod launch_ipc;
 pub mod launcher;
+pub mod live_replay;
+pub mod live_session;
 pub mod manifest;
 pub mod mcp;
 pub mod org;
 pub mod policy;
+pub mod procguard;
 pub mod procmon;
 pub mod run_tokens;
 pub mod sandbox;
@@ -31,4 +36,5 @@ mod reference;
 pub mod secrets;
 pub mod signing;
 pub mod trust;
+pub mod turn_gate;
 pub mod verify;

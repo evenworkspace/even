@@ -16,6 +16,7 @@ import {
   type StorageLike,
   type SyncKeyring,
 } from "@/lib/syncCore";
+import { reloadShortcuts } from "@/lib/shortcuts";
 import { applyMode, loadMode } from "@/lib/theme";
 import { applyActiveTheme } from "@/lib/themes/engine";
 import { track } from "@/lib/telemetry";
@@ -208,6 +209,7 @@ function reapplyLive(changedKeys: string[]): void {
     applyMode(loadMode());
     applyActiveTheme();
   }
+  if (changedKeys.includes("shortcut-remaps")) reloadShortcuts();
   // Layouts and sidebar sections read localStorage on mount; they pick the
   // new values up on next render without a live re-apply hook.
 }

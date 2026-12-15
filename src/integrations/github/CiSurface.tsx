@@ -176,7 +176,7 @@ export function GithubCiSurface({ repoCwd }: { repoCwd?: string }) {
         <div className={cn((ci || hasGit) && "mt-1 border-t border-border/50 pt-1")}>
           <button
             onClick={() => setRunsOpen((v) => !v)}
-            className="flex w-full items-center gap-1.5 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground hover:text-foreground"
+            className="flex w-full items-center gap-1.5 text-left text-[11px] font-medium text-muted-foreground hover:text-foreground"
           >
             <Icon
               icon={Icons.chevron}

@@ -6,7 +6,7 @@
   "base_url": "https://ob.nordigen.com",
   "docs": "https://ob.nordigen.com/api",
   "use_case": "Work with Nordigen Account Information Services through its API.",
-  "domain": "nordigen.com",
+  "domain": "gocardless.com",
   "aliases": [
     "financial",
     "nordigen",

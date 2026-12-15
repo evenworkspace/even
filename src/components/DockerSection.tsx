@@ -8,7 +8,8 @@ import { IntegrationLogo } from "@/integrations/logos";
 import { cn } from "@/lib/utils";
 import { openInEvenBrowser } from "@/lib/openInBrowser";
 import { runInNewTerminal } from "@/lib/terminal";
-import { useIntegrations } from "@/lib/integrations";
+import { EngineSetup } from "@/components/EngineSetup";
+import { installCmdForOs, useIntegrations } from "@/lib/integrations";
 import {
   useDocker,
   dockerStart,
@@ -59,6 +60,7 @@ const ACT = "rounded p-1 text-muted-foreground hover:bg-accent hover:text-foregr
 export function DockerSection() {
   const { items } = useIntegrations();
   const enabled = items.some((i) => i.id === "docker" && i.enabled);
+  const cli = items.find((i) => i.id === "docker")?.auth.cli;
   const [showStopped, setShowStopped] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [launchOpen, setLaunchOpen] = useState(false);
@@ -153,7 +155,7 @@ export function DockerSection() {
     }
   };
 
-  const dockerLogo = <IntegrationLogo id="stacks" size={14} className="shrink-0" />;
+  const dockerLogo = <IntegrationLogo id="stacks" size={15} className="shrink-0" />;
   const running = status?.containers_running ?? 0;
   const live = !!status?.running;
 
@@ -282,7 +284,7 @@ export function DockerSection() {
             the container chevrons/dots so "Running…" lines up with the list */}
         <div className="flex items-center gap-1.5 px-1 py-1">
           <span className="flex w-[11px] shrink-0 items-center justify-center">
-            <span className={cn("h-2 w-2 rounded-full", live ? "bg-success" : "bg-destructive")} />
+            <span className={cn("h-2 w-2 rounded-full", live ? "bg-success" : "bg-muted-foreground/40")} />
           </span>
           <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
             {live
@@ -300,6 +302,15 @@ export function DockerSection() {
             </button>
           )}
         </div>
+
+        {status && !status.installed && (
+          <EngineSetup
+            about="Stacks runs apps like databases and websites on this computer, each in its own box. It needs Docker."
+            ask="Please install Docker on this computer so I can use Stacks in Even, and tell me if you need anything from me."
+            command={cli ? installCmdForOs(cli) : undefined}
+            hint={cli?.installHint}
+          />
+        )}
 
         {/* HTTPS: load services over trusted https://<service>.localhost so secure
             cookies, Safari/WebViews, and modern apps work. When it's on and the
@@ -362,7 +373,7 @@ export function DockerSection() {
             {/* containers subheader, "Containers" aligns with the names below */}
             <div className="mt-1 flex items-center gap-1.5 px-1 pt-0.5">
               <span className="w-[11px] shrink-0" />
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <span className="text-[11px] font-semibold text-muted-foreground/70">
                 Containers
               </span>
               <span className="text-[9px] text-muted-foreground/60">{containers.length}</span>
@@ -444,7 +455,7 @@ export function DockerSection() {
             <div className="mt-1.5 border-t border-border/40 pt-1.5">
               <button
                 onClick={toggleImages}
-                className="flex w-full items-center gap-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70 hover:text-foreground"
+                className="flex w-full items-center gap-1.5 text-left text-[11px] font-semibold text-muted-foreground/70 hover:text-foreground"
               >
                 <Icon
                   icon={Icons.chevron}

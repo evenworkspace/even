@@ -1,3 +1,7 @@
+import { ModelList } from "@/components/ModelList";
+import { HeldMessages } from "@/components/HeldMessages";
+import { AgentLogo } from "@/components/AgentLogo";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -23,12 +27,16 @@ import {
   type PromptInputMessage,
 } from "@/components/ai-elements/prompt-input";
 import { cn } from "@/lib/utils";
+import { BackgroundTasksIndicator, TaskNoticeLine } from "@/components/BackgroundTasks";
+import { useViewMode } from "@/lib/ea";
 import {
   partsText,
   type ChatToolCall,
 } from "@/lib/agentChat";
 import {
   clearChat as storeClearChat,
+  compactChat,
+  getSnapshot,
   deleteChatThread,
   isStreaming as storeIsStreaming,
   queuedCount,
@@ -37,6 +45,11 @@ import {
   startThread,
   useActiveThread,
   useAgentChat,
+  useWatchThread,
+  threadBgTasks,
+  threadUnread,
+  agentBgTaskCount,
+  agentUnread,
   useChatMeta,
   useThreadList,
 } from "@/lib/agentChatStore";
@@ -76,13 +89,9 @@ import { AuditDialog } from "@/components/AuditDialog";
 import {
   ModelSelector,
   ModelSelectorContent,
-  ModelSelectorEmpty,
-  ModelSelectorGroup,
-  ModelSelectorInput,
-  ModelSelectorItem,
-  ModelSelectorList,
   ModelSelectorTrigger,
 } from "@/components/ai-elements/model-selector";
+import { plainError } from "@/lib/plainError";
 
 // Per-agent panel. An Even Agent is a normal coding agent (Claude Code / Codex /
 // OpenCode) configured by its package: it runs WITH the package's bundled
@@ -121,8 +130,6 @@ type TabId = (typeof TABS)[number]["id"];
 
 // Display names for the coding-agent runtimes (the ids stay lowercase for the
 // backend; only what the user reads is cased).
-const AGENT_LABELS: Record<string, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode", grok: "Grok" };
-const agentLabel = (a: string) => AGENT_LABELS[a] ?? a;
 
 function kindLabel(kind: InstalledComponentRecord["kind"]): string {
   return kind === "mcp" ? "MCP" : kind === "stack" ? "Stack" : "Skill";
@@ -179,6 +186,23 @@ function timeAgo(ms: number): string {
   return `${Math.floor(s / 86400)}d`;
 }
 
+/** A thread's state as a dot: replying (solid), background task running
+ *  (pulsing), unread (ring), or nothing. */
+function ThreadDot({ threadKey }: { threadKey: string }) {
+  const streaming = storeIsStreaming(threadKey);
+  const bg = threadBgTasks(threadKey).length > 0;
+  const unread = threadUnread(threadKey);
+  return (
+    <span
+      title={streaming ? "Replying" : bg ? "Background task running" : unread ? "New since you looked" : undefined}
+      className={cn(
+        "size-1.5 shrink-0 rounded-full",
+        streaming ? "bg-primary" : bg ? "bg-primary animate-pulse" : unread ? "ring-1 ring-primary bg-primary/30" : "bg-transparent"
+      )}
+    />
+  );
+}
+
 /** The agent's threads: switch between them (a thread left mid-reply keeps
  *  running), start a new one, delete an idle one. */
 function ThreadBar({ installId, threadKey }: { installId: string; threadKey: string }) {
@@ -197,6 +221,7 @@ function ThreadBar({ installId, threadKey }: { installId: string; threadKey: str
   const current = threads.find((t) => t.key === threadKey);
   const label = (t?: ThreadInfo) => t?.title || "New thread";
   const busyElsewhere = threads.some((t) => t.key !== threadKey && storeIsStreaming(t.key));
+  const unreadElsewhere = threads.some((t) => t.key !== threadKey && threadUnread(t.key));
   return (
     <div ref={boxRef} className="relative flex h-8 shrink-0 items-center gap-1 border-b border-border px-2">
       <button
@@ -206,11 +231,11 @@ function ThreadBar({ installId, threadKey }: { installId: string; threadKey: str
         className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1.5 py-1 text-left text-xs text-foreground/80 hover:bg-accent"
         title="Switch thread"
       >
-        {storeIsStreaming(threadKey) && <span className="size-1.5 shrink-0 rounded-full bg-primary" />}
+        <ThreadDot threadKey={threadKey} />
         <span className="truncate">{label(current)}</span>
         <span className="shrink-0 text-muted-foreground/60">
           {threads.length > 1 ? `· ${threads.length} threads` : ""}
-          {busyElsewhere ? " · another is working" : ""}
+          {busyElsewhere ? " · another is working" : unreadElsewhere ? " · new in another" : ""}
         </span>
         <Icon icon={Icons.chevronDown} size={11} className="shrink-0 text-muted-foreground/60" />
       </button>
@@ -231,6 +256,8 @@ function ThreadBar({ installId, threadKey }: { installId: string; threadKey: str
         <div className="absolute left-2 right-2 top-full z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover py-1 shadow-lg">
           {threads.map((t) => {
             const streaming = storeIsStreaming(t.key);
+            const bg = threadBgTasks(t.key).length;
+            const unread = threadUnread(t.key);
             return (
               <div
                 key={t.key}
@@ -248,10 +275,18 @@ function ThreadBar({ installId, threadKey }: { installId: string; threadKey: str
                   }}
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
-                  <span className={cn("size-1.5 shrink-0 rounded-full", streaming ? "bg-primary" : "bg-transparent")} />
-                  <span className="min-w-0 flex-1 truncate">{label(t)}</span>
+                  <ThreadDot threadKey={t.key} />
+                  <span className={cn("min-w-0 flex-1 truncate", unread && "font-medium text-foreground")}>{label(t)}</span>
                   <span className="shrink-0 text-muted-foreground/60">
-                    {streaming ? "working" : t.messages ? timeAgo(t.updated_ms) : ""}
+                    {streaming
+                      ? "working"
+                      : bg
+                        ? `${bg} in background`
+                        : unread
+                          ? "new"
+                          : t.messages
+                            ? timeAgo(t.updated_ms)
+                            : ""}
                   </span>
                 </button>
                 {!streaming && t.messages > 0 && (
@@ -275,6 +310,9 @@ function ThreadBar({ installId, threadKey }: { installId: string; threadKey: str
 
 function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: string; threadKey: string }) {
   const storeState = useAgentChat(threadKey);
+  // On screen: a background task ending here is not "unread". The Assistant
+  // view covers the panel, so it only counts in the Workspace.
+  useWatchThread(threadKey, useViewMode() === "workspace");
   const [input, setInput] = useState("");
   const [catalog, setCatalog] = useState<AgentModels[]>([]);
   const [agent, setAgent] = useState<string>("");
@@ -340,12 +378,14 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
   }, [agent, model, modelLabel, record.install_id]);
 
   // Attachments: picked via the paperclip, dropped onto the panel, or pasted
-  // as an image. Paths ride along in the message text; the agent reads them
-  // with its own file tools.
+  // as an image. Paths are listed under the message for the agent to read;
+  // Claude also gets images inline.
   const [attachments, setAttachments] = useState<string[]>([]);
   useEffect(() => {
     const onFiles = (e: Event) => {
-      const paths = (e as CustomEvent<{ paths: string[] }>).detail?.paths ?? [];
+      const d = (e as CustomEvent<{ paths: string[]; target?: string }>).detail;
+      if (d?.target === "assistant") return; // dropped on the Assistant, not this panel
+      const paths = d?.paths ?? [];
       if (paths.length) setAttachments((a) => [...new Set([...a, ...paths])]);
     };
     window.addEventListener("even-chat-files", onFiles);
@@ -500,11 +540,9 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
   const stick = useChatScroll();
 
   const handleSubmit = (msg: PromptInputMessage) => {
-    const text0 = (msg.text ?? "").trim();
-    if ((!text0 && attachments.length === 0) || !ready) return;
-    const text = attachments.length
-      ? `${text0}\n\n[Attached files]\n${attachments.map((p) => `- ${p}`).join("\n")}`.trim()
-      : text0;
+    const text = (msg.text ?? "").trim();
+    if ((!text && attachments.length === 0) || !ready) return;
+    const sent = attachments;
     setInput("");
     setAttachments([]);
     setMention(null);
@@ -513,6 +551,9 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
       cwd: workspace?.path ?? cwd,
       agent: agent || undefined,
       model: model || undefined,
+      // Listed under the message for the agent to read; Claude also gets
+      // images inline.
+      attachments: sent.length ? sent : undefined,
       // The session to resume is resolved in the store, per agent: it knows which
       // CLI ran last and which of them this thread has a live session with.
     });
@@ -526,7 +567,8 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
     <div className="flex min-h-0 flex-1 flex-col">
       <ThreadBar installId={record.install_id} threadKey={threadKey} />
       <Conversation className="min-h-0 flex-1" instance={stick}>
-        <ConversationContent className="gap-4 p-3">
+        {/* As wide as the box below. */}
+        <ConversationContent className="gap-4 px-2 py-3">
           {hiddenCount > 0 && (
             <button
               type="button"
@@ -537,6 +579,7 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
             </button>
           )}
           {visibleMessages.map((m) => {
+            if (m.notice) return <TaskNoticeLine key={m.id} m={m} />;
             if (m.role === "user") {
               return (
                 <Message key={m.id} from="user" style={m.pending ? undefined : OFFSCREEN_SKIP}>
@@ -592,7 +635,7 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
         {!ready ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
             <Icon icon={Icons.folder} size={22} className="text-muted-foreground/50" />
-            <p className="text-sm font-medium text-foreground/80">{record.display_name || record.package_id}</p>
+            <p data-even-heading className="text-sm font-medium text-foreground/80">{record.display_name || record.package_id}</p>
             <p className="max-w-[280px] text-xs leading-relaxed text-muted-foreground/70">
               This agent runs in its own working folder. Create it to start chatting:
             </p>
@@ -618,7 +661,7 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
         )}
         <ConversationScrollButton />
       </Conversation>
-      <div ref={composerRef} onKeyDownCapture={onComposerKeyDownCapture} className="relative shrink-0 px-2 pb-2">
+      <div ref={composerRef} onKeyDownCapture={onComposerKeyDownCapture} data-fx-surface="composer" className="relative shrink-0 px-2 pb-2">
         {mention && mentionMatches.length > 0 && (
           <div
             ref={mentionListRef}
@@ -627,7 +670,7 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
             }}
             className="absolute bottom-full left-2 right-2 z-20 mb-1 max-h-56 overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover py-1 shadow-lg"
           >
-            <div className="px-2.5 pb-1 pt-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground/70">
+            <div className="px-2.5 pb-1 pt-0.5 text-[11px] font-medium text-muted-foreground/70">
               Tag an Even Agent
             </div>
             {mentionMatches.map((m, i) => (
@@ -683,6 +726,8 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
             ))}
           </div>
         )}
+        <BackgroundTasksIndicator tasks={storeState.bgTasks} streaming={sending} className="mb-1" />
+        <HeldMessages thread={threadKey} held={getSnapshot(threadKey).held} className="mb-1.5" />
         <PromptInput onSubmit={handleSubmit}>
           <PromptInputBody>
             <PromptInputTextarea
@@ -716,34 +761,35 @@ function ChatTab({ record, cwd, threadKey }: { record: InstallRecord; cwd?: stri
                     className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-xs text-foreground/80 outline-none hover:border-primary/50 disabled:opacity-40"
                     title="Choose the agent + model"
                   >
-                    <Icon icon={Icons.chevron} size={11} className="text-muted-foreground" />
+                    <AgentLogo id={agent} size={12} />
                     <span className="max-w-[160px] truncate">{modelLabel}</span>
+                    <Icon icon={Icons.chevronDown} size={11} className="text-muted-foreground" />
                   </ModelSelectorTrigger>
                   <ModelSelectorContent title="Choose a model">
-                    <ModelSelectorInput placeholder="Search models…" />
-                    <ModelSelectorList>
-                      <ModelSelectorEmpty>No models found.</ModelSelectorEmpty>
-                      {catalog.map((ag) => (
-                        <ModelSelectorGroup key={ag.agent} heading={agentLabel(ag.agent)}>
-                          {ag.models.map((m) => (
-                            <ModelSelectorItem
-                              key={`${ag.agent}:${m.id || "auto"}`}
-                              value={`${ag.agent} ${m.label}`}
-                              onSelect={() => {
-                                setAgent(ag.agent);
-                                setModel(m.id);
-                                setModelLabel(m.label);
-                                setModelOpen(false);
-                              }}
-                            >
-                              {m.label}
-                            </ModelSelectorItem>
-                          ))}
-                        </ModelSelectorGroup>
-                      ))}
-                    </ModelSelectorList>
+                    <ModelList
+                      catalog={catalog}
+                      agent={agent}
+                      model={model}
+                      onPick={(a, m) => {
+                        setAgent(a);
+                        setModel(m.id);
+                        setModelLabel(m.label);
+                        setModelOpen(false);
+                      }}
+                    />
                   </ModelSelectorContent>
                 </ModelSelector>
+              )}
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => compactChat(threadKey)}
+                  disabled={sending}
+                  className="rounded px-1 text-xs text-muted-foreground/60 hover:text-foreground disabled:opacity-40"
+                  title="Keep only the end of this chat in the agent's context. The chat itself stays."
+                >
+                  Compact
+                </button>
               )}
               {messages.length > 0 && (
                 <button
@@ -874,7 +920,7 @@ function MetaRow({ label, value, mono }: { label: string; value: string; mono?: 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-1.5">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{title}</h4>
+      <h4 className="text-xs font-semibold text-muted-foreground/70">{title}</h4>
       {children}
     </section>
   );
@@ -902,7 +948,7 @@ function SecretRow({
         setValue("");
         onChanged();
       })
-      .catch((e) => setErr(String(e)))
+      .catch((e) => setErr(plainError(e)))
       .finally(() => setBusy(false));
   };
   // Custom secrets also drop their key from the install record on remove.
@@ -912,7 +958,7 @@ function SecretRow({
     setErr(null);
     void (secret.custom ? agentSecretRemove(installId, secret.name) : secretDelete(secret.secret_ref))
       .then(() => onChanged())
-      .catch((e) => setErr(String(e)))
+      .catch((e) => setErr(plainError(e)))
       .finally(() => setBusy(false));
   };
 
@@ -939,7 +985,7 @@ function SecretRow({
             if (e.key === "Enter") save();
           }}
           placeholder={secret.present ? "Replace value…" : "Paste value…"}
-          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs outline-none focus:border-primary/50"
+          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs outline-none"
         />
         <Button size="sm" variant="outline" onClick={save} disabled={busy || !value.trim()}>
           Save
@@ -978,7 +1024,7 @@ function AddSecretRow({ installId, onAdded }: { installId: string; onAdded: () =
         setValue("");
         onAdded();
       })
-      .catch((e) => setErr(String(e)))
+      .catch((e) => setErr(plainError(e)))
       .finally(() => setBusy(false));
   };
 
@@ -990,7 +1036,7 @@ function AddSecretRow({ installId, onAdded }: { installId: string; onAdded: () =
           onChange={(e) => setKey(e.target.value)}
           placeholder="KEY"
           spellCheck={false}
-          className="w-28 min-w-0 shrink-0 rounded-md border border-border bg-background px-2 py-1 font-mono text-xs uppercase outline-none focus:border-primary/50"
+          className="w-28 min-w-0 shrink-0 rounded-md border border-border bg-background px-2 py-1 font-mono text-xs uppercase outline-none"
         />
         <input
           type="password"
@@ -1000,7 +1046,7 @@ function AddSecretRow({ installId, onAdded }: { installId: string; onAdded: () =
             if (e.key === "Enter") add();
           }}
           placeholder="Value…"
-          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs outline-none focus:border-primary/50"
+          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs outline-none"
         />
         <Button size="sm" variant="outline" onClick={add} disabled={busy || !valid || !value.trim()}>
           Add
@@ -1066,7 +1112,7 @@ function AutonomySection({ record, onChanged }: { record: InstallRecord; onChang
     setError(null);
     void setAutoMode(record.install_id, !on)
       .then(() => onChanged())
-      .catch((e) => setError(String(e)))
+      .catch((e) => setError(plainError(e)))
       .finally(() => setBusy(false));
   };
 
@@ -1141,7 +1187,7 @@ function ProcessesSection({ installId }: { installId: string }) {
     setError(null);
     void killAgentProcess(installId, pid)
       .then(() => listAgentProcesses(installId).then(setProcs))
-      .catch((e) => setError(String(e)))
+      .catch((e) => setError(plainError(e)))
       .finally(() => setKilling(null));
   };
 
@@ -1218,7 +1264,7 @@ function SettingsTab({
     void removePackage({ installId: record.install_id })
       .then(() => onRemoved())
       .catch((e) => {
-        setError(String(e));
+        setError(plainError(e));
         setRemoving(false);
       });
   };
@@ -1371,7 +1417,7 @@ function HistoryTab({ installId }: { installId: string }) {
     setError(null);
     void chatHistory(installId)
       .then(setTurns)
-      .catch((e) => setError(String(e)));
+      .catch((e) => setError(plainError(e)));
   }, [installId]);
 
   if (error) {
@@ -1424,7 +1470,7 @@ function HistoryTab({ installId }: { installId: string }) {
                   <div key={i} className="leading-snug">
                     <div
                       className={cn(
-                        "text-[10px] font-medium uppercase tracking-wide",
+                        "text-[11px] font-medium",
                         t.role === "user" ? "text-muted-foreground/55" : "text-primary/70"
                       )}
                     >
@@ -1569,12 +1615,14 @@ export function AgentChatPanel({
   };
 
   return (
-    <div className="flex h-full min-w-0 flex-col overflow-hidden bg-card" data-chat-drop>
+    <div className="flex h-full min-w-0 flex-col overflow-hidden bg-card" data-chat-drop data-fx-surface="panel">
       {/* Multi-agent tab strip (above the header) */}
       {isMulti && openIds.length > 0 && (
         <div className="flex h-7 shrink-0 items-stretch overflow-x-auto border-b border-border overflow-y-hidden">
           {openIds.map((id) => {
             const streaming = tabStreaming(id);
+            const bg = !remoteChats?.[id] && agentBgTaskCount(id) > 0;
+            const unread = !remoteChats?.[id] && agentUnread(id);
             const active = id === effectiveActiveId;
             return (
               <div
@@ -1590,9 +1638,11 @@ export function AgentChatPanel({
                 <span
                   className={cn(
                     "h-1.5 w-1.5 shrink-0 rounded-full",
-                    streaming ? "bg-primary animate-pulse" : "bg-muted-foreground/30"
+                    streaming || bg ? "bg-primary animate-pulse" : unread ? "bg-primary" : "bg-muted-foreground/30"
                   )}
+                  title={streaming ? "Replying" : bg ? "Background task running" : unread ? "New since you looked" : undefined}
                 />
+                <AgentLogo id={id} size={12} />
                 <span className="truncate">{agentLabel(id)}</span>
                 <span
                   onClick={(e) => {
@@ -1648,7 +1698,7 @@ export function AgentChatPanel({
         <EmptyTab
           icon="agents"
           title="No agent selected"
-          body="Pick an installed agent from the Even Agents section to open its panel."
+          body="Pick an installed agent from Even agents in the sidebar to open its panel."
         />
       ) : (
         <>

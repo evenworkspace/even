@@ -111,6 +111,7 @@ export function useLlms(enabled: boolean) {
     }
     let cancelled = false;
     const tick = () => {
+      if (document.hidden) return;
       llmsStatus()
         .then((s) => !cancelled && setStatus(s))
         .catch(() => {});

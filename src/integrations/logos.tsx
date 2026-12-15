@@ -1,4 +1,5 @@
 import { Icon, Icons } from "@/components/icons";
+import { navColor } from "@/lib/themes/navColors";
 
 // Real brand marks for integrations, keyed by integration id. GitHub and Even
 // LLMs are monochrome (take the current text color); Docker keeps its brand blue.
@@ -17,13 +18,14 @@ const LOGOS: Record<string, Logo> = {
   github: { viewBox: "0 0 24 24", node: <path d={GITHUB} /> },
   docker: { viewBox: "0 0 24 24", colored: true, node: <path fill="#2496ED" d={DOCKER} /> },
   // Even LLMs: the Even mark (three skewed rounded bars) in the brand green,
-  // with a bold "AI" subscript in our orange accent in the lower-right.
+  // with a bold "AI" subscript in the lower-right. Each Even mark's subscript has
+  // its own colour (navColors.ts), fitted to the theme like the sidebar icons.
   llms: {
     viewBox: "0 0 24 24",
     colored: true,
     node: (
       <>
-        <g transform="translate(0,8.8) skewX(-13) translate(0,-8.8)" fill="#47ff9c">
+        <g transform="translate(0,8.8) skewX(-13) translate(0,-8.8)" fill={navColor("mark")}>
           <rect x="2" y="2.1" width="12" height="3.2" rx="1.6" />
           <rect x="2" y="7.2" width="12" height="3.2" rx="1.6" />
           <rect x="2" y="12.3" width="12" height="3.2" rx="1.6" />
@@ -36,7 +38,7 @@ const LOGOS: Record<string, Logo> = {
           fontWeight={800}
           letterSpacing="-0.4"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fill="#f59e0b"
+          fill={navColor("llms")}
         >
           AI
         </text>
@@ -44,14 +46,14 @@ const LOGOS: Record<string, Logo> = {
     ),
   },
   // Even Stacks: the Even mark (three skewed green bars, which already read as a
-  // stack) with a bold "Stacks" subscript in our orange accent. Owns the
+  // stack) with a bold "Stacks" subscript. Owns the
   // one-click self-hosted services + stacks experience.
   stacks: {
     viewBox: "0 0 24 24",
     colored: true,
     node: (
       <>
-        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill="#47ff9c">
+        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill={navColor("mark")}>
           <rect x="2" y="1.6" width="12" height="3" rx="1.5" />
           <rect x="2" y="6.4" width="12" height="3" rx="1.5" />
           <rect x="2" y="11.2" width="12" height="3" rx="1.5" />
@@ -64,21 +66,20 @@ const LOGOS: Record<string, Logo> = {
           fontWeight={800}
           letterSpacing="-0.3"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fill="#f59e0b"
+          fill={navColor("stacks")}
         >
           Stacks
         </text>
       </>
     ),
   },
-  // Even Computer: the Even mark with a bold "Computer" subscript in our
-  // orange accent, the matching member of the Stacks / LLMs / Connect family.
+  // Even Computer: the Even mark with a bold "Computer" subscript, the matching member of the Stacks / LLMs / Connect family.
   computers: {
     viewBox: "0 0 24 24",
     colored: true,
     node: (
       <>
-        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill="#47ff9c">
+        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill={navColor("mark")}>
           <rect x="2" y="1.6" width="12" height="3" rx="1.5" />
           <rect x="2" y="6.4" width="12" height="3" rx="1.5" />
           <rect x="2" y="11.2" width="12" height="3" rx="1.5" />
@@ -91,7 +92,7 @@ const LOGOS: Record<string, Logo> = {
           fontWeight={800}
           letterSpacing="-0.3"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fill="#f59e0b"
+          fill={navColor("computers")}
         >
           Computer
         </text>
@@ -99,14 +100,14 @@ const LOGOS: Record<string, Logo> = {
     ),
   },
   // Even Connect: the same Even mark (three skewed green bars) with a bold
-  // "Connect" subscript in our orange accent — the matching member of the
+  // "Connect" subscript — the matching member of the
   // Stacks / LLMs / Agents family for the one-key SaaS connector experience.
   connect: {
     viewBox: "0 0 24 24",
     colored: true,
     node: (
       <>
-        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill="#47ff9c">
+        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill={navColor("mark")}>
           <rect x="2" y="1.6" width="12" height="3" rx="1.5" />
           <rect x="2" y="6.4" width="12" height="3" rx="1.5" />
           <rect x="2" y="11.2" width="12" height="3" rx="1.5" />
@@ -119,7 +120,7 @@ const LOGOS: Record<string, Logo> = {
           fontWeight={800}
           letterSpacing="-0.3"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fill="#f59e0b"
+          fill={navColor("connect")}
         >
           Connect
         </text>
@@ -127,13 +128,13 @@ const LOGOS: Record<string, Logo> = {
     ),
   },
   // Even Bot: the user's executive assistant. The Even mark with a bold "Bot"
-  // subscript in our orange accent, the matching member of the family.
+  // subscript, the matching member of the family.
   bot: {
     viewBox: "0 0 24 24",
     colored: true,
     node: (
       <>
-        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill="#47ff9c">
+        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill={navColor("mark")}>
           <rect x="2" y="1.6" width="12" height="3" rx="1.5" />
           <rect x="2" y="6.4" width="12" height="3" rx="1.5" />
           <rect x="2" y="11.2" width="12" height="3" rx="1.5" />
@@ -146,7 +147,7 @@ const LOGOS: Record<string, Logo> = {
           fontWeight={800}
           letterSpacing="-0.3"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fill="#f59e0b"
+          fill={navColor("bot")}
         >
           Bot
         </text>
@@ -154,14 +155,14 @@ const LOGOS: Record<string, Logo> = {
     ),
   },
   // Even Agents: the same Even mark (three skewed green bars) with a bold
-  // "Agents" subscript in our orange accent — the matching member of the
+  // "Agents" subscript — the matching member of the
   // Stacks / LLMs family for the curated agent-package experience.
   agents: {
     viewBox: "0 0 24 24",
     colored: true,
     node: (
       <>
-        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill="#47ff9c">
+        <g transform="translate(0,8) skewX(-13) translate(0,-8)" fill={navColor("mark")}>
           <rect x="2" y="1.6" width="12" height="3" rx="1.5" />
           <rect x="2" y="6.4" width="12" height="3" rx="1.5" />
           <rect x="2" y="11.2" width="12" height="3" rx="1.5" />
@@ -174,7 +175,7 @@ const LOGOS: Record<string, Logo> = {
           fontWeight={800}
           letterSpacing="-0.3"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fill="#f59e0b"
+          fill={navColor("agents")}
         >
           Agents
         </text>

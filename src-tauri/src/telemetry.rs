@@ -14,6 +14,7 @@
 //!   values, or secrets. Callers pass only structured, content-free props.
 
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
@@ -139,6 +140,48 @@ pub fn track(event: &str, props: Value) {
     }
 }
 
+/// How often each part of Even was used since the last `app.usage` event. A
+/// number per name and nothing else: no times, no order, no contents.
+static USAGE: Mutex<BTreeMap<String, u64>> = Mutex::new(BTreeMap::new());
+const MAX_USAGE_NAMES: usize = 600;
+
+/// A name from Even's own code: short, lower case, no spaces. What a user types
+/// or names a thing is not one, whoever calls.
+fn usage_name(name: &str) -> bool {
+    (1..=64).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._:/-".contains(&b))
+}
+
+/// Count one use of a part of Even. A lock and an addition.
+pub fn count(name: &str, times: u64) {
+    if !usage_name(name) || !is_enabled() {
+        return;
+    }
+    let mut all = USAGE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(n) = all.get_mut(name) {
+        *n = n.saturating_add(times);
+    } else if all.len() < MAX_USAGE_NAMES {
+        all.insert(name.to_string(), times);
+    }
+}
+
+/// Turn the counts into one event.
+fn report_usage() {
+    let counts = std::mem::take(&mut *USAGE.lock().unwrap_or_else(|e| e.into_inner()));
+    if !counts.is_empty() {
+        track("app.usage", json!({ "counts": counts }));
+    }
+}
+
+/// Even is quitting: what was not sent yet waits on disk for the next launch.
+/// No network here, so quitting is not held up.
+pub fn shutdown() {
+    report_usage();
+    let left = std::mem::take(&mut *buffer().lock().unwrap_or_else(|e| e.into_inner()));
+    if !left.is_empty() {
+        spill_to_overflow(&left);
+    }
+}
+
 /// Current consent + the (non-identifying) state the settings UI shows.
 pub fn status() -> Value {
     let s = state().lock().map(|s| s.clone());
@@ -156,6 +199,11 @@ pub fn set_consent(enabled: bool) {
     }
     if enabled {
         track("telemetry.opted_in", Value::Null);
+    } else {
+        // Nothing collected before the choice goes out after it.
+        USAGE.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        buffer().lock().unwrap_or_else(|e| e.into_inner()).clear();
+        let _ = std::fs::remove_file(overflow_path());
     }
 }
 
@@ -189,6 +237,7 @@ pub fn init() {
             // active and PostHog's live view shows concurrent users.
             if ticks % 20 == 0 {
                 track("app.heartbeat", Value::Null);
+                report_usage();
             }
         }
     });
@@ -212,6 +261,14 @@ pub fn telemetry_set_consent(enabled: bool) {
 #[tauri::command]
 pub fn telemetry_track(event: String, props: Option<Value>) {
     track(&event, props.unwrap_or(Value::Null));
+}
+
+/// What the window counted (src/lib/usage.ts).
+#[tauri::command]
+pub fn telemetry_usage(counts: BTreeMap<String, u64>) {
+    for (name, n) in counts {
+        count(&name, n);
+    }
 }
 
 /// In-app feedback / bug report. Unlike `track()` (anonymous, content-free usage
@@ -405,4 +462,19 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
     let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
     (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_names_from_the_code_are_counted() {
+        for ok in ["ui.start-menu", "command.section:to-do", "tool./ui/click", "agent_ui.bar-panels"] {
+            assert!(usage_name(ok), "{ok}");
+        }
+        for no in ["", "My Shop", "ui.Claude, no questions", "ui./Users/me/shop x", "ui.caf\u{e9}", &"a".repeat(65)] {
+            assert!(!usage_name(no), "{no}");
+        }
+    }
 }

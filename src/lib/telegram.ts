@@ -36,6 +36,10 @@ export const telegramSetFolder = (folder: string, enabled: boolean) =>
   invoke<string[]>("telegram_set_folder", { folder, enabled });
 export const telegramTest = () => invoke<void>("telegram_test");
 
+/** May this chat answer payments, saved details, keys and helper access? */
+export const telegramCanApprove = () => invoke<boolean>("telegram_can_approve");
+export const telegramAllowPayments = () => invoke<void>("telegram_allow_payments");
+
 /** Human label for the settings row. */
 export function telegramRowLabel(status: TelegramStatus | null): string {
   if (!status || !status.has_token) return "Off";

@@ -34,6 +34,7 @@ const FLAG_CONTROL: u64 = 1 << 18;
 const FLAG_OPTION: u64 = 1 << 19;
 const FLAG_COMMAND: u64 = 1 << 20;
 
+#[cfg(not(target_os = "macos"))]
 const NATIVE_UNSUPPORTED: &str =
     "trusted input synthesis is not supported on this platform yet (macOS only)";
 
@@ -70,7 +71,7 @@ fn rc_result(rc: Result<i32, mpsc::RecvTimeoutError>) -> Result<(), String> {
 /// Deliver one pointer transition. Blocks the calling (bridge) thread while the
 /// event is handed over on the main thread — never call from the main thread.
 #[cfg(target_os = "macos")]
-fn synth_pointer(
+pub(crate) fn synth_pointer(
     app: &AppHandle,
     label: &str,
     phase: i32,
@@ -151,6 +152,123 @@ fn synth_key(
 /// Same fast-fail guards as eval_raw: a page that never committed would swallow
 /// coordinate events silently, and a reclaimed hidden tab needs its revival
 /// kicked before anything can land.
+///
+/// Also refuses Even's own pages and the page where the user answers approvals
+/// (own_ui.rs). Returns whether the tab is locked after a Vault fill.
+fn ready(app: &AppHandle, label: &str) -> Result<bool, String> {
+    ensure_page_live(app, label)?;
+    let here = crate::bridge::page_url(app, label)?;
+    crate::own_ui::agent_may_act(app, here.as_ref())?;
+    if crate::vault::guided::busy(label) {
+        return Err(crate::vault::guided::BUSY_MSG.into());
+    }
+    Ok(crate::vault::tab_locked(app, label))
+}
+
+/// Why an agent may not touch the tab now (the Vault's end-to-end test).
+#[cfg(feature = "vault-e2e")]
+pub(crate) fn blocked_for_test(app: &AppHandle, label: &str) -> Option<String> {
+    ready(app, label).err()
+}
+
+/// Selectors that cannot ask what a field holds. On a locked tab "did it
+/// match?" is an answer an agent can read a card number out of, one character
+/// at a time (`input[value^="4"]`), so only names are allowed there: tags,
+/// #id, .class, and [attribute=value] for a few attributes that name a field,
+/// joined by spaces or `>`. No pseudo-classes, escapes, partial matches or
+/// lists.
+fn plain_selector(sel: &str) -> bool {
+    static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let re = RE.get_or_init(|| {
+        let ident = r"-?[A-Za-z_][A-Za-z0-9_-]*";
+        let attr = format!(r#"\[(?:type|name|id|data-testid|role)=(?:{ident}|"[A-Za-z0-9 _.-]*"|'[A-Za-z0-9 _.-]*')\]"#);
+        let part = format!(r"(?:{ident}|[#.]{ident}|{attr})(?:[#.]{ident}|{attr})*");
+        regex::Regex::new(&format!(r"^{part}(?:\s*[ >]\s*{part})*$")).unwrap()
+    });
+    let s = sel.trim();
+    // A page may mirror a value into an id, so even a name must not be a
+    // number to guess at.
+    s.len() <= 200 && re.is_match(s) && !has_digit_run(s, 3)
+}
+
+fn has_digit_run(s: &str, n: usize) -> bool {
+    s.split(|c: char| !c.is_ascii_digit()).any(|r| r.len() >= n)
+}
+
+/// What a pointer or type request may do on a locked tab.
+fn locked_ok(v: &Value) -> Result<(), String> {
+    let refuse = |why: &str| Err(crate::vault::locked_refusal(why));
+    if v.get("action").and_then(|a| a.as_str()) == Some("drag") {
+        return refuse("dragging is blocked");
+    }
+    if v.get("button").and_then(|b| b.as_str()) == Some("right") {
+        return refuse("right-click is blocked");
+    }
+    if parse_modifiers(v.get("modifiers"))? & (FLAG_COMMAND | FLAG_CONTROL | FLAG_OPTION) != 0 {
+        return refuse("shortcuts are blocked");
+    }
+    match v.get("selector") {
+        None | Some(Value::Null) => Ok(()),
+        Some(Value::String(s)) if plain_selector(s) => Ok(()),
+        _ => refuse("that selector is not a simple one"),
+    }
+}
+
+/// POST /type and /app/type: {selector, text, submit}. Types in Even's own
+/// isolated world, so it does not count as an agent script on the page, and
+/// never says what the field holds. Where this OS has no such world the same
+/// fixed steps run in the page.
+pub(crate) fn type_action(app: &AppHandle, label: &str, body: &str) -> Result<String, String> {
+    let locked = ready(app, label)?;
+    let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+    let selector = v.get("selector").and_then(|x| x.as_str()).ok_or("missing 'selector'")?;
+    let text = v.get("text").and_then(|x| x.as_str()).ok_or("missing 'text'")?;
+    let submit = v.get("submit").and_then(|x| x.as_bool()).unwrap_or(false);
+    if locked {
+        locked_ok(&v)?;
+    }
+    let out = match crate::vault::fill::type_text(app, label, selector, text, submit) {
+        Some(r) => r?,
+        None => {
+            let js = format!("({TYPE_JS})({},{},{submit})", json!(selector), json!(text));
+            crate::bridge::eval_json(app, label, &js)?.as_str().unwrap_or("the page did not answer").to_string()
+        }
+    };
+    match out.as_str() {
+        "typed" => ok_result("typed".into()),
+        "not found" => Err(format!("no element matches selector {selector:?}")),
+        other => Err(format!("could not type there: {other}")),
+    }
+}
+
+const TYPE_JS: &str = r#"function(sel,text,submit){
+  var el;try{el=document.querySelector(sel)}catch(e){return 'bad selector'}
+  if(!el)return 'not found';
+  try{el.scrollIntoView({block:'center'});el.focus()}catch(e){}
+  var P=el.tagName==='INPUT'?HTMLInputElement:el.tagName==='TEXTAREA'?HTMLTextAreaElement:null;
+  if(P&&el.type!=='file'){Object.getOwnPropertyDescriptor(P.prototype,'value').set.call(el,text);
+    el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
+  else if(el.isContentEditable){document.execCommand('selectAll');document.execCommand('insertText',false,text);}
+  else return 'not a text field';
+  if(submit){el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',keyCode:13,which:13,bubbles:true}));
+    if(el.form)el.form.requestSubmit();}
+  return 'typed'}"#;
+
+/// A plain DOM click, for systems without native events. Even's own fixed
+/// script, so it does not count as an agent's.
+#[cfg(not(target_os = "macos"))]
+fn dom_click(app: &AppHandle, label: &str, v: &Value) -> Result<String, String> {
+    let sel = v.get("selector").and_then(|s| s.as_str()).ok_or(NATIVE_UNSUPPORTED)?;
+    let js = format!(
+        "(function(){{var el=document.querySelector({});if(!el)return null;el.scrollIntoView({{block:'center'}});el.click();return true}})()",
+        json!(sel)
+    );
+    match crate::bridge::eval_json(app, label, &js)? {
+        Value::Bool(true) => ok_result("clicked (plain page click; native events are not available on this system)".into()),
+        _ => Err(format!("no element matches selector {sel:?}")),
+    }
+}
+
 fn ensure_page_live(app: &AppHandle, label: &str) -> Result<(), String> {
     if crate::nbrowser::is_uncommitted(label) {
         return Err(format!(
@@ -245,8 +363,11 @@ fn drag_steps(from: (f64, f64), to: (f64, f64), steps: i64) -> Vec<(f64, f64)> {
 /// POST /pointer and /app/pointer: {action: click|hover|drag, selector|x/y,
 /// toSelector|toX/toY, button, clickCount, steps, modifiers}.
 pub(crate) fn pointer_action(app: &AppHandle, label: &str, body: &str) -> Result<String, String> {
-    ensure_page_live(app, label)?;
+    let locked = ready(app, label)?;
     let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+    if locked {
+        locked_ok(&v)?;
+    }
     let action = v.get("action").and_then(|x| x.as_str()).unwrap_or("click");
     let mods = parse_modifiers(v.get("modifiers"))?;
     let button = match v.get("button").and_then(|x| x.as_str()) {
@@ -254,10 +375,17 @@ pub(crate) fn pointer_action(app: &AppHandle, label: &str, body: &str) -> Result
         Some("right") => 1,
         Some(other) => return Err(format!("unknown button '{other}' (use left or right)")),
     };
+    #[cfg(not(target_os = "macos"))]
+    if action == "click" {
+        return dom_click(app, label, &v);
+    }
     let from = resolve_point(app, label, &v, "selector", "x", "y")?;
     match action {
         "hover" => {
             synth_pointer(app, label, PHASE_MOVE, from.0, from.1, 0, 0, mods)?;
+            if locked {
+                return ok_result("hovering".into());
+            }
             ok_result(format!("hovering at ({:.0}, {:.0})", from.0, from.1))
         }
         "click" => {
@@ -276,6 +404,9 @@ pub(crate) fn pointer_action(app: &AppHandle, label: &str, body: &str) -> Result
                 if i < count {
                     std::thread::sleep(Duration::from_millis(60));
                 }
+            }
+            if locked {
+                return ok_result("clicked".into());
             }
             ok_result(format!(
                 "clicked at ({:.0}, {:.0}) with trusted native events",
@@ -399,9 +530,12 @@ fn key_spec(key: &str) -> Result<KeySpec, String> {
 /// (keyDown + keyUp) into the page, e.g. Escape, ArrowLeft, Delete, or a
 /// shortcut like {key: "a", modifiers: ["Meta"]}.
 pub(crate) fn key_action(app: &AppHandle, label: &str, body: &str) -> Result<String, String> {
-    ensure_page_live(app, label)?;
+    let locked = ready(app, label)?;
     let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
     let key = v.get("key").and_then(|x| x.as_str()).ok_or("missing 'key'")?;
+    if locked {
+        locked_ok(&v)?;
+    }
     let mods = parse_modifiers(v.get("modifiers"))?;
     let spec = key_spec(key)?;
     let flags = mods | spec.implied;
@@ -446,10 +580,17 @@ fn mime_for(path: &Path) -> &'static str {
 /// assignment, so this is pure JS and works on every platform.
 pub(crate) fn upload_action(app: &AppHandle, label: &str, body: &str) -> Result<String, String> {
     use base64::Engine as _;
+    if ready(app, label)? {
+        return Err(crate::vault::locked_refusal("uploading is blocked"));
+    }
     let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
     let selector = v.get("selector").and_then(|x| x.as_str()).ok_or("missing 'selector'")?;
     let path_str = v.get("path").and_then(|x| x.as_str()).ok_or("missing 'path'")?;
     let path = Path::new(path_str);
+    // Even's own folder is not the agent's: the tool makes the path absolute.
+    if !path.is_absolute() {
+        return Err(format!("'path' must be absolute, got {path_str}"));
+    }
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {path_str}: {e}"))?;
     if bytes.len() > UPLOAD_MAX_BYTES {
         return Err(format!(
@@ -535,5 +676,59 @@ mod tests {
     fn mime_guess_falls_back() {
         assert_eq!(mime_for(Path::new("a.png")), "image/png");
         assert_eq!(mime_for(Path::new("a.unknown")), "application/octet-stream");
+    }
+
+    /// Finding 5: the selector oracle. Each of these could read a field.
+    #[test]
+    fn a_locked_tab_takes_only_names_as_selectors() {
+        for ok in [
+            "#pay", ".btn-primary", "button", "form button.primary", "form > button", "input[name=cardnumber]",
+            "input[name=\"email\"]", "button[type='submit']", "#checkout .row > button.pay",
+        ] {
+            assert!(plain_selector(ok), "{ok}");
+        }
+        for bad in [
+            "input[value^=\"4\"]", "input[name=cardnumber][value^=\"42\"]", "[value=\"4242\"]", "input[value]", "input:valid",
+            "input:placeholder-shown", "form:has(input[value^='4'])", "input[name^=c]", "input[aria-label='4']",
+            "#\\34 242", "a, input", "input + span", "input ~ b", "*", "", "[style*=a]", "#v4242", "input[name='4242']",
+            "input[name=a i]", "a/**/b", "input[data-value=x]",
+        ] {
+            assert!(!plain_selector(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_locked_tab_refuses_drags_shortcuts_and_right_clicks() {
+        for bad in [
+            json!({"action":"drag","selector":"#a","toSelector":"#b"}),
+            json!({"action":"click","x":1,"y":1,"button":"right"}),
+            json!({"key":"c","modifiers":["Meta"]}),
+            json!({"key":"a","modifiers":["Control"]}),
+            json!({"selector":"input[value^='4']","text":"x"}),
+            json!({"selector":["#a"]}),
+        ] {
+            assert!(locked_ok(&bad).is_err(), "{bad}");
+        }
+        for ok in [
+            json!({"action":"click","x":1,"y":1}),
+            json!({"action":"click","selector":"#pay"}),
+            json!({"key":"Enter"}),
+            json!({"key":"A","modifiers":["Shift"]}),
+        ] {
+            assert!(locked_ok(&ok).is_ok(), "{ok}");
+        }
+    }
+
+    /// Every input route asks both questions first: is this Even's own page,
+    /// and is the tab locked?
+    #[test]
+    fn every_input_route_checks_the_page_first() {
+        let src = include_str!("input.rs");
+        for f in ["type_action", "pointer_action", "key_action", "upload_action"] {
+            let at = src.find(&format!("pub(crate) fn {f}(")).unwrap();
+            let body = &src[at..at + src[at..].find("\n}\n").unwrap()];
+            assert!(body.contains("ready(app, label)?"), "{f}");
+            assert!(body.contains("locked_ok(&v)?") || body.contains("uploading is blocked"), "{f}");
+        }
     }
 }

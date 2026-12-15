@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { agentLabel } from "@/lib/codingAgents";
 import { Button } from "@/components/ui/button";
 import { Icon, Icons } from "@/components/icons";
-import { useOverlay } from "@/lib/overlay";
+import { useEscape, useOverlay } from "@/lib/overlay";
 import { listAgents, installUrl, type MarketAgent } from "@/lib/agentMarket";
+import { plainError } from "@/lib/plainError";
 
 // The in-app agent directory. Unlike the skills marketplace, there is no safety-review
 // step here and no "trust me" checkbox: every package is signed by Even, and the
@@ -17,11 +19,6 @@ const RISK_STYLES: Record<string, string> = {
   high: "border-orange-500/40 text-orange-400",
 };
 
-const RUNTIME_LABELS: Record<string, string> = {
-  claude_code: "Claude Code",
-  codex: "Codex",
-  opencode: "OpenCode",
-};
 
 export function AgentMarketplace({
   onClose,
@@ -32,6 +29,7 @@ export function AgentMarketplace({
   onInstall: (source: string) => void;
 }) {
   useOverlay(true);
+  useEscape(onClose);
   const [list, setList] = useState<MarketAgent[] | null>(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
@@ -40,7 +38,7 @@ export function AgentMarketplace({
   useEffect(() => {
     listAgents()
       .then(setList)
-      .catch((e) => setErr(String(e)));
+      .catch((e) => setErr(plainError(e)));
   }, []);
 
   const shown = useMemo(() => {
@@ -90,7 +88,7 @@ export function AgentMarketplace({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search agents, capabilities, tools…"
-              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[12px] text-foreground outline-none focus:border-primary"
+              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-[12px] text-foreground outline-none"
             />
           </div>
         )}
@@ -211,14 +209,14 @@ function AgentDetail({ agent }: { agent: MarketAgent }) {
   const untrusted = Array.isArray(agent.untrusted_inputs) ? agent.untrusted_inputs : [];
   const runtimes = Object.entries(agent.compatibility ?? {})
     .filter(([, on]) => on)
-    .map(([k]) => RUNTIME_LABELS[k] ?? k);
+    .map(([k]) => agentLabel(k));
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[12.5px] leading-relaxed text-foreground/85">{agent.description}</p>
 
       <div>
-        <div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-primary">
+        <div className="mb-1 font-mono text-[11px] text-primary">
           Package
         </div>
         <Row k="Package id">
@@ -234,14 +232,14 @@ function AgentDetail({ agent }: { agent: MarketAgent }) {
       </div>
 
       <div>
-        <div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-primary">
+        <div className="mb-1 font-mono text-[11px] text-primary">
           Tools it calls
         </div>
         <Tags items={agent.mcp_tools} />
       </div>
 
       <div>
-        <div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-primary">
+        <div className="mb-1 font-mono text-[11px] text-primary">
           Capabilities it declares
         </div>
         {caps.shell && <Row k="Shell">{caps.shell.level ?? "none"}</Row>}
@@ -278,7 +276,7 @@ function AgentDetail({ agent }: { agent: MarketAgent }) {
           so is more useful than a badge implying it cannot happen. */}
       {untrusted.length > 0 && (
         <div>
-          <div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-amber-400">
+          <div className="mb-1 font-mono text-[11px] text-amber-400">
             Handles untrusted input
           </div>
           {untrusted.map((u: any, i: number) => (

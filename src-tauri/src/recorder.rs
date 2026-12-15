@@ -69,6 +69,12 @@ fn file_len(p: &PathBuf) -> u64 {
 
 /// Append one event line, honoring the size cap. Best-effort.
 fn append(run_id: &str, event: &Value) {
+    // Secrets stay behind Even: the one choke point every recording write
+    // passes, so no known secret value or credential-shaped string lands in a
+    // helper's transcript on disk, whichever path produced the event.
+    let mut event = event.clone();
+    crate::secret_guard::scrub_json(&mut event);
+    let event = &event;
     let Some(p) = recording_path(run_id) else { return };
     if let Some(dir) = p.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -96,7 +102,7 @@ fn append(run_id: &str, event: &Value) {
 }
 
 fn git_out(cwd: &str, args: &[&str]) -> Option<String> {
-    let out = crate::proc::command("git").arg("-C").arg(cwd).args(args).output().ok()?;
+    let out = crate::proc::git().arg("-C").arg(cwd).args(args).output().ok()?;
     if out.status.success() {
         Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
     } else {
@@ -329,7 +335,7 @@ pub fn recording_append(run_id: String, events: Vec<Value>) {
 }
 
 /// The raw JSONL for a run's recording ("" if none exists).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn recording_read(run_id: String) -> String {
     recording_path(&run_id)
         .and_then(|p| std::fs::read_to_string(p).ok())
@@ -348,7 +354,7 @@ pub fn recording_exists(run_ids: Vec<String>) -> Vec<String> {
 /// Write a fully-built export (self-contained HTML from the frontend) into the
 /// user's download folder and return the absolute path. File name is sanitized
 /// here; the frontend then reveals it via the existing download_reveal command.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn recording_export(app: AppHandle, file_name: String, html: String) -> Result<String, String> {
     let safe: String = file_name
         .chars()
@@ -381,6 +387,8 @@ mod tests {
 
     #[test]
     fn recording_path_normalizes_without_escaping_the_dir() {
+        // Another test swaps HOME; read it under the same lock.
+        let _env = crate::test_env_lock();
         let dir = recordings_dir().expect("recordings dir");
         // Ordinary ids are untouched.
         assert_eq!(recording_path("run-12").unwrap(), dir.join("run-12.jsonl"));

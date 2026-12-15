@@ -6,7 +6,6 @@
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use tauri::Manager;
 
 /// A Chromium browser and its user-data subdir under the platform's base dir.
 /// `kc` is the macOS keychain product name ("<kc> Safe Storage" / account `kc`).
@@ -399,28 +398,8 @@ pub(crate) fn url_host(u: &str) -> String {
 
 // Registrable domain ("mail.google.com" / "accounts.google.com" -> "google.com")
 // so a saved login matches the site across its subdomains, like a password
-// manager. Uses a small table for common two-level public suffixes (co.uk, …).
-pub(crate) fn reg_domain(host: &str) -> String {
-    // An IP address is its own site (127.0.0.1 and 10.0.0.1 must not match).
-    if host.parse::<std::net::IpAddr>().is_ok() || host.starts_with('[') {
-        return host.to_string();
-    }
-    let labels: Vec<&str> = host.split('.').filter(|s| !s.is_empty()).collect();
-    let n = labels.len();
-    if n <= 2 {
-        return host.to_string();
-    }
-    const TWO_LEVEL: &[&str] = &[
-        "co.uk", "org.uk", "gov.uk", "ac.uk", "me.uk", "co.jp", "com.au", "net.au", "org.au",
-        "co.nz", "co.in", "co.za", "com.br", "com.mx", "co.kr", "com.sg", "com.tr",
-    ];
-    let last2 = format!("{}.{}", labels[n - 2], labels[n - 1]);
-    if TWO_LEVEL.contains(&last2.as_str()) {
-        format!("{}.{}", labels[n - 3], last2)
-    } else {
-        last2
-    }
-}
+// manager. By the Public Suffix List, see sites.rs.
+pub(crate) use crate::sites::reg_domain;
 
 /// Imported saved logins, keyed by the workspace's data-store id. Persisted
 /// across restarts encrypted at rest (AES-256-GCM under a per-install key in the
@@ -501,11 +480,10 @@ pub(crate) mod passwords {
     // Usernames for a site — read from the plaintext index, NO keychain. Matched
     // by registrable domain across all imports, so autofill works from any Space.
     pub fn accounts(host: &str) -> Vec<String> {
-        let want = super::reg_domain(host);
         let m = meta().lock().unwrap();
         let mut seen = std::collections::HashSet::new();
         let mut out = Vec::new();
-        for e in m.iter().filter(|e| super::reg_domain(&e.host) == want) {
+        for e in m.iter().filter(|e| crate::sites::same_owner(&e.host, host)) {
             if seen.insert(e.username.clone()) {
                 out.push(e.username.clone());
             }
@@ -513,14 +491,33 @@ pub(crate) mod passwords {
         out
     }
 
+    // Every saved login (host, username), from the plaintext index: no
+    // keychain. The Vault screen lists these.
+    pub fn all() -> Vec<(String, String)> {
+        let m = meta().lock().unwrap();
+        let mut out: Vec<(String, String)> = m.iter().map(|e| (e.host.clone(), e.username.clone())).collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    // Remove one saved login (exact host + username) from the index and the
+    // encrypted vault.
+    pub fn remove(host: &str, username: &str) {
+        ensure_vault_loaded();
+        vault().lock().unwrap().creds.retain(|c| !(c.host == host && c.username == username));
+        meta().lock().unwrap().retain(|e| !(e.host == host && e.username == username));
+        save_index();
+        save_vault();
+    }
+
     // The password to fill — decrypts the vault on first use (keychain prompt).
     pub fn secret(host: &str, username: &str) -> Option<String> {
         ensure_vault_loaded();
-        let want = super::reg_domain(host);
         let v = vault().lock().unwrap();
         v.creds
             .iter()
-            .find(|c| super::reg_domain(&c.host) == want && c.username == username)
+            .find(|c| crate::sites::same_owner(&c.host, host) && c.username == username)
             .map(|c| c.password.clone())
     }
 
@@ -577,7 +574,7 @@ pub(crate) mod passwords {
         const ACC: &str = "Even";
         // Dev sandbox (EVEN_MEMORY_NO_KEYCHAIN, as Memory and Passkeys use): a
         // 0600 key file beside the vault instead of the login keychain.
-        if std::env::var_os("EVEN_MEMORY_NO_KEYCHAIN").is_some() {
+        if crate::dev_switch::get("EVEN_MEMORY_NO_KEYCHAIN").is_some() {
             let f = dir()?.join("passwords.key");
             if let Ok(k) = std::fs::read(&f) {
                 if k.len() == 32 {
@@ -743,61 +740,13 @@ pub fn password_accounts(store_id: String, url: String) -> Vec<String> {
     passwords::accounts(&url_host(&url))
 }
 
-/// Type a saved login into the given tab's focused login form. The password is
-/// looked up in the backend and injected straight into the page; it is never
-/// returned to the caller or stored in the frontend.
+/// The key button in the toolbar: put a saved login into the given tab's login
+/// form (vault/mod.rs). The password never goes to the frontend.
 #[tauri::command]
-pub async fn password_fill(
-    app: tauri::AppHandle,
-    label: String,
-    store_id: String,
-    url: String,
-    username: String,
-) -> Result<bool, String> {
-    // First call unlocks the vault (keychain + AES decrypt) — keep that off the
-    // main thread. The eval at the end dispatches, so it's thread-safe here.
-    crate::offmain::run(move || password_fill_blocking(app, label, store_id, url, username))
-        .await?
-}
-
-fn password_fill_blocking(
-    app: tauri::AppHandle,
-    label: String,
-    store_id: String,
-    url: String,
-    username: String,
-) -> Result<bool, String> {
-    let _ = store_id; // lookup is global across stores; store_id kept for the API
-    let host = url_host(&url);
-    let secret =
-        passwords::secret(&host, &username).ok_or("no saved password for that account")?;
-    let u = serde_json::to_string(&username).map_err(|e| e.to_string())?;
-    let p = serde_json::to_string(&secret).map_err(|e| e.to_string())?;
-    // Fill the password field + the nearest preceding username field. If the page
-    // has no password field yet (email-first flows like Google), fill the visible
-    // username field so the next step can be reached.
-    let js = format!(
-        r#"(function(u,p){{
-  function set(el,v){{var d=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value');if(d&&d.set){{d.set.call(el,v);}}else{{el.value=v;}}el.dispatchEvent(new Event('input',{{bubbles:true}}));el.dispatchEvent(new Event('change',{{bubbles:true}}));}}
-  var pw=document.querySelector('input[type="password"]:not([disabled])');
-  if(pw){{
-    var ins=Array.prototype.slice.call(document.querySelectorAll('input'));
-    var pi=ins.indexOf(pw),user=null;
-    for(var i=pi-1;i>=0;i--){{var t=(ins[i].type||'').toLowerCase();if(t==='text'||t==='email'||t==='tel'||ins[i].autocomplete==='username'){{user=ins[i];break;}}}}
-    if(user) set(user,u);
-    set(pw,p);
-    return true;
-  }}
-  var uf=document.querySelector('input[autocomplete="username"]:not([disabled]),input[type="email"]:not([disabled]),input[type="text"]:not([disabled])');
-  if(uf){{ set(uf,u); return true; }}
-  return false;
-}})({u},{p})"#
-    );
-    let wv = app
-        .get_webview(&label)
-        .ok_or_else(|| format!("no webview {label}"))?;
-    wv.eval(&js).map_err(|e| e.to_string())?;
-    Ok(true)
+pub async fn password_fill(app: tauri::AppHandle, label: String, username: String) -> Result<bool, String> {
+    // The first call unlocks the password vault (keychain), and filling waits
+    // for the page: both belong off the main thread.
+    crate::offmain::run(move || crate::vault::user_login_fill(&app, &label, &username)).await?
 }
 
 fn read_bookmarks(dir: &Path) -> Vec<ImportItem> {

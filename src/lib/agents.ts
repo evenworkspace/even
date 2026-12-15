@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { AgentCaps } from "@/lib/codingAgents";
 
 // The coding agents even can wire MCPs/skills into. `present` = detected on this
-// machine (CLI on PATH or a config dir). Backed by the Rust `agents` module.
-export type AgentInfo = { id: string; label: string; present: boolean };
+// machine (CLI on PATH or an install marker). Backed by the Rust `agents` module,
+// which reads the shared registry (codingAgents.json): the extra fields mirror it.
+export type AgentInfo = {
+  id: string;
+  label: string;
+  present: boolean;
+  shortLabel?: string;
+  chip?: string;
+  installHint?: string;
+  docsUrl?: string;
+  capabilities?: AgentCaps;
+};
 
 export type Connected = Record<string, boolean>;
 
@@ -40,18 +51,20 @@ export type Bootstrap = {
   first_run: boolean;
   upgraded: boolean; // built-ins were reconciled because the app version changed
   connected: string[];
-  termem_present: boolean;
 };
 
 export const evenBootstrap = () => invoke<Bootstrap>("even_bootstrap");
-// Install @termem/cli (npm) if missing, then connect it to detected agents.
-export const termemInstall = () => invoke<void>("termem_install");
 // Forget cached PATH/CLI lookups so the next detect re-reads the environment —
 // used after installing Claude Code / Node so even sees it without a restart.
 export const agentsRescan = () => invoke<void>("agents_rescan");
 
 // An item is "active" when it's wired into at least one agent.
 export const isActive = (c: Connected) => Object.values(c).some(Boolean);
+
+// Everyone showing the lists (the sidebar, Settings), so a change made in one
+// shows in the other.
+const shown = new Set<() => Promise<void>>();
+export const refreshAgentItems = () => Promise.all([...shown].map((f) => f().catch(() => {}))).then(() => {});
 
 export function useAgentItems() {
   const [agents, setAgents] = useState<AgentInfo[]>([]);
@@ -70,7 +83,9 @@ export function useAgentItems() {
   }, []);
 
   useEffect(() => {
+    shown.add(refresh);
     void refresh().catch(() => {});
+    return () => void shown.delete(refresh);
   }, [refresh]);
 
   // An agent can author/install skills + MCP servers through the even control
@@ -86,17 +101,13 @@ export function useAgentItems() {
   // launch is detected without restarting the app.
   const rescan = useCallback(async () => {
     await agentsRescan().catch(() => {});
-    await refresh().catch(() => {});
-  }, [refresh]);
+    await refreshAgentItems();
+  }, []);
 
   // Every mutation refreshes the live view afterward. Errors propagate so the UI
   // can surface them (a CLI may be missing, a name reserved, etc.).
   const after = <T,>(p: Promise<T>) => p.finally(() => void refresh().catch(() => {}));
 
-  const mcpConnect = (name: string, agent: string) =>
-    after(invoke<void>("mcp_connect", { name, agent }));
-  const mcpDisconnect = (name: string, agent: string) =>
-    after(invoke<void>("mcp_disconnect", { name, agent }));
   const mcpAdd = (
     name: string,
     command: string,
@@ -122,12 +133,11 @@ export function useAgentItems() {
         agents: agentIds,
       })
     );
+  /** One switch, without reading everything again (several are made in a row). */
+  const toggle = (t: { name: string; kind: "mcp" | "skill"; agent: string; on: boolean }) =>
+    invoke<void>(`${t.kind}_${t.on ? "connect" : "disconnect"}`, { name: t.name, agent: t.agent });
   const mcpRemove = (name: string) => after(invoke<void>("mcp_remove", { name }));
 
-  const skillConnect = (name: string, agent: string) =>
-    after(invoke<void>("skill_connect", { name, agent }));
-  const skillDisconnect = (name: string, agent: string) =>
-    after(invoke<void>("skill_disconnect", { name, agent }));
   const skillCreate = (name: string, agentIds: string[]) =>
     after(invoke<string>("skill_create", { name, agents: agentIds }));
   const skillImport = (dir: string, agentIds: string[]) =>
@@ -140,13 +150,10 @@ export function useAgentItems() {
     skills,
     refresh,
     rescan,
-    mcpConnect,
-    mcpDisconnect,
+    toggle,
     mcpAdd,
     mcpAddHttp,
     mcpRemove,
-    skillConnect,
-    skillDisconnect,
     skillCreate,
     skillImport,
     skillRemove,

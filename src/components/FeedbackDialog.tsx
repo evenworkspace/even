@@ -14,6 +14,7 @@ import { Icon, Icons } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useOverlay } from "@/lib/overlay";
 import { sendFeedback, type FeedbackCategory } from "@/lib/feedback";
+import { lastRawError, plainError } from "@/lib/plainError";
 
 const CATEGORIES: { id: FeedbackCategory; label: string }[] = [
   { id: "bug", label: "Bug" },
@@ -36,6 +37,9 @@ export function FeedbackDialog({
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  // The newest error Even showed in plain words: its technical text, if they agree.
+  const [details, setDetails] = useState("");
+  const [attach, setAttach] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Native browser / app webviews paint over the DOM; register a full-screen
@@ -50,6 +54,8 @@ export function FeedbackDialog({
       setCategory("bug");
       setBusy(false);
       setDone(false);
+      setDetails(lastRawError()?.text ?? "");
+      setAttach(false);
       setError(null);
     }
   }, [open]);
@@ -59,10 +65,10 @@ export function FeedbackDialog({
     setBusy(true);
     setError(null);
     try {
-      await sendFeedback({ message, email, category });
+      await sendFeedback({ message: attach && details ? `${message}\n\nLast error: ${details}` : message, email, category });
       setDone(true);
     } catch (e) {
-      setError(typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
+      setError(plainError(e));
     } finally {
       setBusy(false);
     }
@@ -133,6 +139,16 @@ export function FeedbackDialog({
                 placeholder="Email (optional, so we can reply)"
                 className="text-sm"
               />
+
+              {details && (
+                <label className="flex items-start gap-2 text-[12px] text-muted-foreground">
+                  <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} className="mt-0.5 accent-[var(--primary)]" />
+                  <span className="min-w-0">
+                    Include the details of the last error
+                    <span className="mt-0.5 line-clamp-3 block break-all font-mono text-[10.5px]">{details}</span>
+                  </span>
+                </label>
+              )}
 
               {error && <p className="text-[12px] leading-relaxed text-destructive">{error}</p>}
             </div>

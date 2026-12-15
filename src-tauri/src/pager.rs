@@ -143,6 +143,12 @@ pub(crate) struct Pairing {
     pub desktop_secret: String,
 }
 
+impl Pairing {
+    fn approver_id(&self) -> String {
+        crate::vault::approvers::phone(&self.meta.pairing_id, &self.key, &self.desktop_secret)
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct StoredSecrets {
     key: String,
@@ -252,6 +258,33 @@ fn load_pairings() -> Vec<Pairing> {
             Some(Pairing { meta, key, desktop_secret })
         })
         .collect()
+}
+
+type SeenUp = HashMap<String, std::collections::VecDeque<String>>;
+
+fn seen_path() -> Option<std::path::PathBuf> {
+    crate::home_var().ok().map(|h| std::path::Path::new(&h).join(".even/pager-seen.json"))
+}
+
+/// Ids of phone messages already handled, kept across restarts: one that was
+/// handled but not yet acknowledged when Even closed comes back from the relay.
+fn load_seen(path: Option<std::path::PathBuf>) -> SeenUp {
+    path.and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+/// True if this id is new (and records it).
+fn mark_seen(map: &mut SeenUp, pairing_id: &str, msg_id: &str) -> bool {
+    let seen = map.entry(pairing_id.to_string()).or_default();
+    if seen.iter().any(|m| m == msg_id) {
+        return false;
+    }
+    seen.push_back(msg_id.to_string());
+    while seen.len() > SEEN_CAP {
+        seen.pop_front();
+    }
+    true
 }
 
 fn appearance_path() -> Option<String> {
@@ -538,7 +571,7 @@ pub struct PagerState {
     /// tracks the desktop theme without re-pairing. None until the UI sets it.
     appearance: Mutex<Option<serde_json::Value>>,
     /// pairing_id -> recently consumed up msg_ids (replay rejection).
-    seen_up: Mutex<HashMap<String, std::collections::VecDeque<String>>>,
+    seen_up: Mutex<SeenUp>,
     /// "{pairing_id}|{run_id}" -> live tail session.
     tails: Mutex<HashMap<String, TailSession>>,
     /// chat_id -> the relay that streams a phone-driven chat's message
@@ -565,7 +598,7 @@ impl PagerState {
             pending: Mutex::new(HashMap::new()),
             active: Mutex::new(HashMap::new()),
             appearance: Mutex::new(load_appearance()),
-            seen_up: Mutex::new(HashMap::new()),
+            seen_up: Mutex::new(load_seen(seen_path())),
             tails: Mutex::new(HashMap::new()),
             chats: Mutex::new(HashMap::new()),
         }
@@ -593,6 +626,11 @@ fn gate_payload(
     theme: Option<&serde_json::Value>,
     capability: &str,
 ) -> Vec<u8> {
+    // A Vault request: `command` holds the facts (site, amount, card, where it
+    // goes). `note` is the explanation on its own. Phones that do not know
+    // `note` lead with `description`, so for them it starts with the facts.
+    let vault = crate::gates::always_asks(gate_kind);
+    let lead = if vault { format!("{command}\n\n{description}") } else { description.to_string() };
     let mut obj = json!({
         "v": 1,
         "kind": "gate",
@@ -602,7 +640,7 @@ fn gate_payload(
         "identity": identity,
         "tool": tool,
         "command": command,
-        "description": description,
+        "description": lead,
         "cwd": cwd,
         // "risky" (one-time command approval; scope button = allow-for-session)
         // or "ungranted" (MCP tool outside a packaged agent's grants; scope
@@ -617,12 +655,57 @@ fn gate_payload(
         // tab without a separate handshake.
         "capability": if capability == "full" { "full" } else { "approvals" },
     });
+    if vault {
+        obj["note"] = json!(description);
+    }
     // Carry the desktop's current theme so the phone tracks it without a
     // re-pair. Rides inside the same encrypted blob, so the relay never sees it.
     if let Some(t) = theme {
-        obj["theme"] = t.clone();
+        obj["theme"] = gate_theme(t);
     }
     obj.to_string().into_bytes()
+}
+
+/// The theme as a gate carries it: the palette only. Theme effects (`fx`:
+/// surfaces, motion, effect, component styles) ride on the separate
+/// `theme` stream frame, so a gate stays well under the relay's 16 KB push cap.
+fn gate_theme(theme: &serde_json::Value) -> serde_json::Value {
+    let mut t = theme.clone();
+    if let Some(m) = t.as_object_mut() {
+        m.remove("fx");
+    }
+    t
+}
+
+/// Largest theme (palette + fx) a `theme` frame carries. Past it the effects
+/// are dropped and the plain palette still goes, so a runaway theme never
+/// stops the phone from following colors.
+const THEME_FRAME_MAX: usize = 24 * 1024;
+
+/// The fields of a `theme` stream frame: the desktop's current palette and,
+/// when it fits, its effects. `null` theme tells the phone to go back to its
+/// defaults.
+fn theme_frame_fields(appearance: Option<&serde_json::Value>) -> serde_json::Value {
+    let theme = match appearance {
+        Some(t) if t.to_string().len() <= THEME_FRAME_MAX => t.clone(),
+        Some(t) => gate_theme(t),
+        None => serde_json::Value::Null,
+    };
+    json!({ "theme": theme })
+}
+
+/// Push the current theme to one paired phone (fresh one-shot stream).
+fn send_theme(pairing: &Pairing, appearance: Option<&serde_json::Value>) {
+    stream_send_oneshot(pairing, "theme", theme_frame_fields(appearance));
+}
+
+/// A stage item id or message id the phone names: short, no control chars.
+fn clean_ref(v: Option<&str>, max: usize) -> Option<String> {
+    let s = v?.trim();
+    if s.is_empty() || s.chars().count() > max || s.chars().any(|c| c.is_control()) {
+        return None;
+    }
+    Some(s.to_string())
 }
 
 #[derive(Deserialize)]
@@ -669,6 +752,28 @@ struct UpMsg {
     /// absent the chat is a generic coding agent (agent_id) in a folder.
     #[serde(default)]
     install_id: Option<String>,
+    /// file_get: which attachment, which chunks (a window), or its preview.
+    #[serde(default)]
+    file_id: Option<String>,
+    #[serde(default)]
+    chunks: Option<Vec<u32>>,
+    #[serde(default)]
+    thumb: Option<bool>,
+    /// stage_save / stage_remove: which stage item (its block id) and, for a
+    /// save, which assistant message carries it. The phone never sends the
+    /// item itself (the up cap is 8 KB); the desktop reads it from its own copy
+    /// of the conversation.
+    #[serde(default)]
+    stage_id: Option<String>,
+    #[serde(default)]
+    message_id: Option<String>,
+    /// The assistant only: which of its chats (the main one or a side chat)
+    /// the phone opens, types in or deletes. The frontend checks the key.
+    #[serde(default)]
+    thread: Option<String>,
+    /// usage_get: the period, in days (0 for everything).
+    #[serde(default)]
+    days: Option<u32>,
 }
 
 /// What a prompt/tail/kill/summarize targets: an agent run (has bookkeeping) or
@@ -1022,6 +1127,17 @@ fn apply_remote_answer(app: &AppHandle, request_id: &str, ciphertext: &str) -> R
     let decided_at = if answer.decided_at > 0 { answer.decided_at } else { now_ms() };
     let label = &pairing.meta.label;
     let session_scope = answer.scope.as_deref() == Some("session");
+    // Payments, saved details, keys and helper access: only a phone the user
+    // allowed inside Even, never one that merely appears in pager.json.
+    if let Some(kind) = crate::gates::kind_of(app, &req.gate_id) {
+        if crate::gates::human_only(&kind) {
+            let trusted = crate::vault::approvers::trusted(&pairing.approver_id());
+            if let Err(why) = crate::gates::may_answer(&kind, answer.approved, crate::gates::Via::Remote { trusted }) {
+                let _ = app.emit("pager-needs-trust", json!({ "pairing_id": req.pairing_id }));
+                return Err(why);
+            }
+        }
+    }
     let edited = answer.edited_command.as_deref().map(str::trim).filter(|c| !c.is_empty());
     let mut reason = if answer.approved {
         format!("Approved on {label}")
@@ -1174,15 +1290,42 @@ fn find_pairing(state: &PagerState, pairing_id: &str) -> Option<Pairing> {
 /// Replay rejection: true if this msg_id is fresh (and records it).
 fn note_msg_id(state: &PagerState, pairing_id: &str, msg_id: &str) -> bool {
     let mut map = lock(&state.seen_up);
-    let seen = map.entry(pairing_id.to_string()).or_default();
-    if seen.iter().any(|m| m == msg_id) {
+    if !mark_seen(&mut map, pairing_id, msg_id) {
         return false;
     }
-    seen.push_back(msg_id.to_string());
-    while seen.len() > SEEN_CAP {
-        seen.pop_front();
+    // Saved before it is acted on: doing it twice is worse than once too few.
+    let known: std::collections::HashSet<String> =
+        lock(&state.pairings).iter().map(|p| p.meta.pairing_id.clone()).collect();
+    map.retain(|id, _| known.contains(id));
+    if let (Some(p), Ok(s)) = (seen_path(), serde_json::to_string(&*map)) {
+        if let Err(e) = crate::agent_threads::write_atomic(&p, &s) {
+            eprintln!("[pager] handled ids not saved: {e}");
+        }
     }
     true
+}
+
+/// Tell the relay a phone message is done with, so it is not handed out again.
+fn ack_up(pairing: &Pairing, msg_id: &str) {
+    let (pid, secret, mid) =
+        (pairing.meta.pairing_id.clone(), pairing.desktop_secret.clone(), msg_id.to_string());
+    std::thread::spawn(move || {
+        let _ = transport().ack_up(&pid, &secret, &[mid]);
+    });
+}
+
+/// Decrypt and check one phone message. Nothing is recorded yet, so a message
+/// that fails here is still refused (and cleared) when it comes again.
+fn read_up(key: &[u8; 32], pairing_id: &str, msg_id: &str, ciphertext: &str, now: i64) -> Result<UpMsg, String> {
+    let plain = open(key, &aad(pairing_id, msg_id, "up"), ciphertext)?;
+    let msg: UpMsg = serde_json::from_slice(&plain).map_err(|e| format!("bad up json: {e}"))?;
+    if msg.msg_id != msg_id {
+        return Err("up msg_id mismatch".into());
+    }
+    if !(-UP_MAX_SKEW_MS..=UP_MAX_AGE_MS).contains(&(now - msg.sent_at)) {
+        return Err("up message is stale".into());
+    }
+    Ok(msg)
 }
 
 /// The fleet snapshot payload: every non-ended agent run (flagged when a gate
@@ -1258,6 +1401,7 @@ pub fn pager_push_chat(
     title: Option<String>,
     status: Option<String>,
     gates_json: Option<String>,
+    extras_json: Option<String>,
 ) {
     // The Telegram surface mirrors the same snapshot (messages only — Telegram
     // has its own gate cards). It parks the frame and flushes on its own (much
@@ -1269,10 +1413,11 @@ pub fn pager_push_chat(
     // frame that flips the phone from "thinking" back to idle — and a gate
     // appearing or resolving must push even when no message changed.
     let dedup_key = format!(
-        "{}\u{1}{}\u{1}{}\u{1}{}",
+        "{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}",
         status.as_deref().unwrap_or(""),
         title.as_deref().unwrap_or(""),
         gates_json.as_deref().unwrap_or(""),
+        extras_json.as_deref().unwrap_or(""),
         messages_json
     );
     let (pairing_id, stream_id, seq) = {
@@ -1291,22 +1436,194 @@ pub fn pager_push_chat(
         return;
     };
     let mut messages: serde_json::Value = serde_json::from_str(&messages_json).unwrap_or_else(|_| json!([]));
-    fit_chat_snapshot(&mut messages, CHAT_FRAME_BUDGET);
+    // The extras share the frame, so the messages get what they leave.
+    let extras = chat_extras(extras_json.as_deref());
+    let extras_len = if extras.is_null() { 0 } else { extras.to_string().len() };
+    fit_chat_snapshot(&mut messages, CHAT_FRAME_BUDGET.saturating_sub(extras_len));
     // This chat's pending approval gates, rendered inline in the phone's chat
     // stream. Old phones ignore the field (their approvals tab still works).
     let gates: serde_json::Value = gates_json
         .as_deref()
         .and_then(|g| serde_json::from_str(g).ok())
         .unwrap_or_else(|| json!([]));
-    stream_send(
-        &pairing,
-        &stream_id,
-        &json!({
+    // Off the main thread: this is a sync command (Tauri runs those on the UI
+    // thread) and the relay POST takes a few hundred ms, ~7 times a second
+    // while a reply streams. Blocking here froze the desktop whenever a phone
+    // was attached. The phone replaces its view with each chat frame, so only
+    // the newest frame per stream needs to go out.
+    chat_sender().submit(
+        pairing,
+        stream_id,
+        json!({
             "v": 2, "kind": "chat", "chat_id": chat_id, "seq": seq,
             "messages": messages, "title": title, "status": status, "gates": gates,
-            "sent_at": now_ms(),
+            "extras": extras, "sent_at": now_ms(),
         }),
     );
+}
+
+/// The Usage screen's numbers for one phone, asked for with usage_get.
+#[tauri::command]
+pub async fn pager_send_usage(app: AppHandle, pairing_id: String, mut usage: serde_json::Value) -> Result<(), String> {
+    let pairing = find_pairing(&app.state::<PagerState>(), &pairing_id).ok_or("this phone is not paired anymore")?;
+    if crate::policy::get().pager_disabled || !pairing.meta.full_control() {
+        return Err("this phone may not see usage".into());
+    }
+    crate::secret_guard::scrub_json(&mut usage);
+    if !usage.is_object() || usage.to_string().len() > SIDE_FRAME_MAX {
+        return Err("that does not fit a phone".into());
+    }
+    // One worker thread, so the second answer cannot overtake the first.
+    tauri::async_runtime::spawn_blocking(move || stream_send_oneshot(&pairing, "usage", json!({ "usage": usage })))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Sends chat snapshots on one background thread. Each stream keeps only its
+/// newest pending frame (a snapshot supersedes the ones before it), so a slow
+/// relay never builds a backlog and never blocks the caller.
+struct ChatSender {
+    pending: Mutex<(Vec<String>, HashMap<String, (Pairing, serde_json::Value)>)>,
+    wake: std::sync::Condvar,
+}
+
+impl ChatSender {
+    fn submit(&self, pairing: Pairing, stream_id: String, frame: serde_json::Value) {
+        let mut g = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        if !g.1.contains_key(&stream_id) {
+            g.0.push(stream_id.clone());
+        }
+        g.1.insert(stream_id, (pairing, frame));
+        self.wake.notify_one();
+    }
+
+    /// The next stream to send, oldest first, with its newest frame.
+    fn take(&self) -> (String, Pairing, serde_json::Value) {
+        let mut g = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if !g.0.is_empty() {
+                let id = g.0.remove(0);
+                if let Some((p, f)) = g.1.remove(&id) {
+                    return (id, p, f);
+                }
+                continue;
+            }
+            g = self.wake.wait(g).unwrap_or_else(|e| e.into_inner());
+        }
+    }
+}
+
+fn chat_sender() -> &'static ChatSender {
+    static SENDER: std::sync::OnceLock<&'static ChatSender> = std::sync::OnceLock::new();
+    SENDER.get_or_init(|| {
+        let s: &'static ChatSender = Box::leak(Box::new(ChatSender {
+            pending: Mutex::new((Vec::new(), HashMap::new())),
+            wake: std::sync::Condvar::new(),
+        }));
+        let _ = std::thread::Builder::new().name("pager-chat-send".into()).spawn(move || loop {
+            let (stream_id, pairing, frame) = s.take();
+            stream_send(&pairing, &stream_id, &frame);
+        });
+        s
+    })
+}
+
+/// The assistant's agents and their models, as the desktop picker lists them
+/// (even_agent_models for the assistant), with display labels. An error
+/// string when listing failed.
+fn ea_model_catalog() -> (Vec<serde_json::Value>, Option<String>) {
+    match tauri::async_runtime::block_on(crate::even_agents::chat::even_agent_models("ea".into())) {
+        Ok(list) => (
+            list.into_iter()
+                .filter(|a| !a.models.is_empty())
+                .map(|a| {
+                    let label = crate::agents::agent_label(&a.agent);
+                    json!({ "agent": a.agent, "label": label, "models": a.models })
+                })
+                .collect(),
+            None,
+        ),
+        Err(e) => (Vec::new(), Some(e)),
+    }
+}
+
+/// What a chat shows around its messages (the assistant's bottom cards:
+/// background tasks, delegated tasks, routines, the composer note). The
+/// frontend redacts it like the messages. Only a JSON object under
+/// `CHAT_EXTRAS_MAX` bytes goes out, so it can never crowd the messages out of
+/// a frame; anything else is dropped. Old phones ignore the field.
+const CHAT_EXTRAS_MAX: usize = 32 * 1024;
+
+fn chat_extras(extras_json: Option<&str>) -> serde_json::Value {
+    let Some(raw) = extras_json else { return serde_json::Value::Null };
+    if raw.len() > CHAT_EXTRAS_MAX {
+        return serde_json::Value::Null;
+    }
+    match serde_json::from_str::<serde_json::Value>(raw) {
+        Ok(v @ serde_json::Value::Object(_)) => v,
+        _ => serde_json::Value::Null,
+    }
+}
+
+/// The phone's Memory tab: newest facts (pinned first) and the ones waiting
+/// for the user to confirm. Search and edits stay on the desktop.
+const SIDE_FACTS_MAX: usize = 150;
+const SIDE_PENDING_MAX: usize = 40;
+const SIDE_COMPANIES_MAX: usize = 50;
+/// Plaintext cap for the whole `ea_side` frame (the relay takes 200 KB of
+/// ciphertext); the oldest facts give way first.
+const SIDE_FRAME_MAX: usize = 120 * 1024;
+
+fn clip(s: &str, max: usize) -> String {
+    match s.char_indices().nth(max) {
+        Some((i, _)) => format!("{}…", &s[..i]),
+        None => s.to_string(),
+    }
+}
+
+/// What the phone's More sheet shows of the assistant's companies and memory
+/// (the desktop side bar's Companies and Memory tabs): short fields, capped
+/// lists, credentials scrubbed. A memory that can't open sends its error.
+fn ea_side_payload(
+    mut companies: Vec<crate::ea::companies::Company>,
+    memory: Result<(Vec<crate::memory::Fact>, Vec<crate::memory::Fact>, crate::memory::Stats), String>,
+) -> serde_json::Value {
+    companies.sort_by_key(|c| c.name.to_lowercase());
+    let companies: Vec<serde_json::Value> = companies
+        .iter()
+        .take(SIDE_COMPANIES_MAX)
+        .map(|c| {
+            json!({
+                "id": c.id, "name": clip(&c.name, 80), "description": clip(&c.description, 240),
+                "mail": c.emails.iter().cloned().chain(c.domains.iter().map(|d| format!("@{d}"))).take(8).collect::<Vec<_>>(),
+                "space": clip(&c.space, 80), "folder": clip(&c.folder, 160),
+            })
+        })
+        .collect();
+    let fact = |f: &crate::memory::Fact| {
+        json!({
+            "id": f.id, "text": clip(&f.text, 280), "kind": f.kind, "source": f.source,
+            "pinned": f.pinned, "dueMs": f.due_ms, "updatedMs": f.updated_ms,
+        })
+    };
+    let mut out = match memory {
+        Ok((facts, pending, stats)) => json!({
+            "companies": companies,
+            "memory": {
+                "facts": facts.iter().take(SIDE_FACTS_MAX).map(fact).collect::<Vec<_>>(),
+                "pending": pending.iter().take(SIDE_PENDING_MAX).map(fact).collect::<Vec<_>>(),
+                "active": stats.active, "pendingTotal": stats.pending,
+            },
+        }),
+        Err(e) => json!({ "companies": companies, "memory": { "error": clip(&e, 200) } }),
+    };
+    crate::secret_guard::scrub_json(&mut out);
+    while out.to_string().len() > SIDE_FRAME_MAX {
+        let Some(facts) = out["memory"]["facts"].as_array_mut().filter(|a| !a.is_empty()) else { break };
+        let keep = facts.len() * 3 / 4;
+        facts.truncate(keep);
+    }
+    out
 }
 
 /// Plaintext budget for one chat frame's `messages`. Every frame carries the
@@ -1463,17 +1780,12 @@ fn apply_remote_up(
     let Some(pairing) = find_pairing(&state, pairing_id) else {
         return Err("pairing no longer exists".into());
     };
+    let msg = read_up(&pairing.key, pairing_id, msg_id, ciphertext, now_ms())?;
     if !note_msg_id(&state, pairing_id, msg_id) {
-        return Ok(()); // replay or already handled via the other path
-    }
-    let plain = open(&pairing.key, &aad(pairing_id, msg_id, "up"), ciphertext)?;
-    let msg: UpMsg = serde_json::from_slice(&plain).map_err(|e| format!("bad up json: {e}"))?;
-    if msg.msg_id != msg_id {
-        return Err("up msg_id mismatch".into());
-    }
-    let age = now_ms() - msg.sent_at;
-    if !(-UP_MAX_SKEW_MS..=UP_MAX_AGE_MS).contains(&age) {
-        return Err("up message is stale".into());
+        // Handled already (the other path, or before a restart). It is here
+        // again because the relay never heard so.
+        ack_up(&pairing, msg_id);
+        return Ok(());
     }
 
     let full = pairing.meta.full_control();
@@ -1551,6 +1863,10 @@ fn apply_remote_up(
                 json!({ "msg_id": msg_id, "stopped": stopped }),
             );
         }
+        "file_get" => {
+            crate::telemetry::track("pager.file_get", json!({ "thumb": msg.thumb.unwrap_or(false) }));
+            handle_file_get(&pairing, full, &msg);
+        }
         "fleet_get" => {
             if full {
                 stream_send_oneshot(&pairing, "fleet", fleet_payload(app));
@@ -1615,6 +1931,8 @@ fn apply_remote_up(
                     json!({
                         "folders": folders, "agents": agents,
                         "specialists": specialists, "selected": selected_folder(app),
+                        // The phone shows a Usage tab only when this desktop can fill it.
+                        "features": ["usage"],
                     }),
                 );
             } else {
@@ -1651,6 +1969,7 @@ fn apply_remote_up(
                     json!({
                         "action": "open", "chatId": chat_id,
                         "installId": msg.install_id, "agent": msg.agent_id, "folder": msg.folder,
+                        "thread": clean_ref(msg.thread.as_deref(), 60),
                     }),
                 );
             }
@@ -1677,8 +1996,130 @@ fn apply_remote_up(
                 crate::telemetry::track("pager.chat_send", json!({}));
                 let _ = app.emit(
                     "pager-chat",
-                    json!({ "action": "send", "chatId": chat_id, "text": text }),
+                    json!({
+                        "action": "send", "chatId": chat_id, "text": text,
+                        "thread": clean_ref(msg.thread.as_deref(), 60),
+                    }),
                 );
+            }
+        }
+        "ea_chat_delete" => {
+            // Delete one of the assistant's side chats (never the main one:
+            // src/lib/useEaRemote.ts owns the threads and refuses it).
+            if !full {
+                stream_send_oneshot(&pairing, "capability", json!({ "level": "approvals", "msg_id": msg_id }));
+            } else if let (Some(chat_id), Some(thread)) =
+                (clean_ref(msg.chat_id.as_deref(), 200), clean_ref(msg.thread.as_deref(), 60))
+            {
+                let _ = app.emit(
+                    "pager-chat",
+                    json!({ "action": "chat_delete", "chatId": chat_id, "thread": thread }),
+                );
+                crate::telemetry::track("pager.ea_chat_delete", json!({}));
+            } else {
+                return Err("ea_chat_delete without a valid chat_id/thread".into());
+            }
+        }
+        "ea_models_get" => {
+            // The assistant's model picker: every agent it can run on and its
+            // models (the same list the desktop picker shows), plus the
+            // current choice. Listing can shell out to the agent CLIs, so it
+            // runs off this thread.
+            if !full {
+                stream_send_oneshot(&pairing, "capability", json!({ "level": "approvals", "msg_id": msg_id }));
+            } else {
+                let pairing = pairing.clone();
+                std::thread::spawn(move || {
+                    let (agents, error) = ea_model_catalog();
+                    let cfg = crate::ea::config();
+                    stream_send_oneshot(
+                        &pairing,
+                        "ea_models",
+                        json!({
+                            "agents": agents, "error": error,
+                            "current": { "agent": cfg.agent, "model": cfg.model },
+                            "used": crate::ea::model_use::top(),
+                        }),
+                    );
+                });
+            }
+        }
+        "usage_get" => {
+            // What the coding agents used. The frontend has the sums of the
+            // Usage screen (src/lib/pagerUsage.ts) and answers through
+            // pager_send_usage.
+            if !full {
+                stream_send_oneshot(&pairing, "capability", json!({ "level": "approvals", "msg_id": msg_id }));
+            } else {
+                crate::telemetry::track("pager.usage", json!({}));
+                let _ = app.emit("pager-usage", json!({ "pairingId": pairing_id, "days": msg.days.unwrap_or(30) }));
+            }
+        }
+        "ea_side_get" => {
+            // The phone's More sheet: the assistant's companies and memory
+            // (the desktop side bar's Companies and Memory tabs), read-only.
+            // Asked for when the sheet opens, so they never ride on the chat
+            // frames that stream several times a second.
+            if !full {
+                stream_send_oneshot(&pairing, "capability", json!({ "level": "approvals", "msg_id": msg_id }));
+            } else {
+                let pairing = pairing.clone();
+                std::thread::spawn(move || {
+                    let memory = crate::memory::open().and_then(|c| {
+                        let q = |status: &str, limit: usize| crate::memory::ListQuery {
+                            status: Some(status.into()),
+                            limit: Some(limit),
+                            ..Default::default()
+                        };
+                        Ok((
+                            crate::memory::list(&c, &q("active", SIDE_FACTS_MAX))?,
+                            crate::memory::list(&c, &q("pending", SIDE_PENDING_MAX))?,
+                            crate::memory::stats(&c)?,
+                        ))
+                    });
+                    stream_send_oneshot(&pairing, "ea_side", ea_side_payload(crate::ea::companies::list(), memory));
+                });
+            }
+        }
+        "ea_model_set" => {
+            // Pick the assistant's agent + model directly (desktop parity with
+            // eaConfigSet({ agent, model })). Only a pair that is in the
+            // catalog is saved; the chat's next frame carries the new title.
+            if !full {
+                stream_send_oneshot(&pairing, "capability", json!({ "level": "approvals", "msg_id": msg_id }));
+            } else {
+                let agent = msg.agent_id.clone().unwrap_or_default();
+                let model = msg.text.clone().unwrap_or_default();
+                let (pairing, app) = (pairing.clone(), app.clone());
+                std::thread::spawn(move || {
+                    let (catalog, _) = ea_model_catalog();
+                    let known = catalog.iter().any(|a| {
+                        a["agent"] == json!(agent)
+                            && a["models"].as_array().is_some_and(|ms| ms.iter().any(|m| m["id"] == json!(model)))
+                    });
+                    let result = if !known {
+                        Err("That model is not available on this computer anymore.".to_string())
+                    } else {
+                        crate::ea::ea_config_set(
+                            app,
+                            crate::ea::EaConfigPatch {
+                                agent: Some(agent.clone()),
+                                model: Some(model.clone()),
+                                ..Default::default()
+                            },
+                        )
+                        .map(|_| ())
+                    };
+                    crate::telemetry::track("pager.ea_model_set", json!({ "ok": result.is_ok() }));
+                    stream_send_oneshot(
+                        &pairing,
+                        "ea_model_set",
+                        json!({
+                            "ok": result.is_ok(), "error": result.err(),
+                            "agent": agent, "model": model,
+                        }),
+                    );
+                });
             }
         }
         "chat_close" => {
@@ -1702,19 +2143,47 @@ fn apply_remote_up(
                 }
                 let _ = app.emit("pager-chat", json!({ "action": "sync" }));
             }
+            // Theme frames sent while the phone was away are gone too.
+            let appearance = lock(&state.appearance).clone();
+            send_theme(&pairing, appearance.as_ref());
+        }
+        "stage_save" | "stage_remove" => {
+            // Bookmark or un-bookmark an assistant stage item from the phone.
+            // The frontend owns both the conversation and the bookmarks
+            // (src/lib/useEaRemote.ts), so this only validates and forwards.
+            // The saved state comes back to the phone in the chat's extras.
+            let stage_id = clean_ref(msg.stage_id.as_deref(), 80);
+            let chat_id = clean_ref(msg.chat_id.as_deref(), 200);
+            if !full {
+                stream_send_oneshot(&pairing, "capability", json!({ "level": "approvals", "msg_id": msg_id }));
+            } else if let (Some(stage_id), Some(chat_id)) = (stage_id, chat_id) {
+                if msg.kind == "stage_save" {
+                    let Some(message_id) = clean_ref(msg.message_id.as_deref(), 200) else {
+                        return Err("stage_save without message_id".into());
+                    };
+                    let _ = app.emit(
+                        "pager-chat",
+                        json!({
+                            "action": "stage_save", "chatId": chat_id,
+                            "messageId": message_id, "stageId": stage_id,
+                        }),
+                    );
+                } else {
+                    let _ = app.emit(
+                        "pager-chat",
+                        json!({ "action": "stage_remove", "chatId": chat_id, "stageId": stage_id }),
+                    );
+                }
+                crate::telemetry::track("pager.stage_bookmark", json!({ "kind": msg.kind }));
+            } else {
+                return Err("stage bookmark without a valid stage_id/chat_id".into());
+            }
         }
         other => return Err(format!("unknown up kind: {other}")),
     }
 
     // Consume server-side regardless of outcome.
-    let (pid, secret, mid) = (
-        pairing.meta.pairing_id.clone(),
-        pairing.desktop_secret.clone(),
-        msg_id.to_string(),
-    );
-    std::thread::spawn(move || {
-        let _ = transport().ack_up(&pid, &secret, &[mid]);
-    });
+    ack_up(&pairing, msg_id);
     Ok(())
 }
 
@@ -1924,6 +2393,10 @@ pub fn pager_pair_poll(
         Some(label) => {
             pairing.meta.label = label.clone();
             store_secrets(&pairing_id, &pairing.key, &pairing.desktop_secret);
+            // Paired just now, by the user, on a screen agents cannot use.
+            if let Err(e) = crate::vault::approvers::trust(&pairing.approver_id()) {
+                eprintln!("[pager] could not allow payment approvals for this phone: {e}");
+            }
             {
                 let mut pairings = lock(&state.pairings);
                 pairings.retain(|p| p.meta.pairing_id != pairing_id);
@@ -1937,6 +2410,32 @@ pub fn pager_pair_poll(
         }
         None => Ok(PairPollDto { redeemed: false, label: None }),
     }
+}
+
+/// Pairing ids allowed to approve payments, saved details, keys and helper
+/// access. Asked for only when the dialog is open (it opens the vault).
+#[tauri::command]
+pub async fn pager_approvers(app: AppHandle) -> Result<Vec<String>, String> {
+    let pairings = lock(&app.state::<PagerState>().pairings).clone();
+    crate::offmain::run(move || {
+        pairings
+            .iter()
+            .filter(|p| crate::vault::approvers::trusted(&p.approver_id()))
+            .map(|p| p.meta.pairing_id.clone())
+            .collect()
+    })
+    .await
+}
+
+/// Let a phone paired before the approver list existed answer those too.
+#[tauri::command]
+pub async fn pager_allow_payments(app: AppHandle, pairing_id: String) -> Result<(), String> {
+    let pairing = lock(&app.state::<PagerState>().pairings)
+        .iter()
+        .find(|p| p.meta.pairing_id == pairing_id)
+        .cloned()
+        .ok_or("that phone is not paired any more")?;
+    crate::offmain::run(move || crate::vault::approvers::trust(&pairing.approver_id())).await?
 }
 
 #[tauri::command]
@@ -1963,6 +2462,7 @@ pub fn pager_unpair(
     if let Some(p) = pairing {
         // Best-effort server-side teardown; local removal already happened.
         std::thread::spawn(move || {
+            crate::vault::approvers::forget(&p.approver_id());
             let _ = transport().unpair(&p.meta.pairing_id, &p.desktop_secret);
         });
     }
@@ -1978,34 +2478,95 @@ pub fn pager_set_appearance(state: State<PagerState>, appearance: Option<serde_j
         Some(serde_json::Value::Object(ref m)) if !m.is_empty() => appearance,
         _ => None,
     };
-    let mut slot = lock(&state.appearance);
-    if *slot == normalized {
+    {
+        let mut slot = lock(&state.appearance);
+        if *slot == normalized {
+            return;
+        }
+        *slot = normalized.clone();
+        persist_appearance(slot.as_ref());
+    }
+    // Paired phones follow the change now, not at the next gate: one sealed
+    // `theme` frame per pairing (each has its own key). Off the UI thread,
+    // since each frame is an HTTPS call to the relay.
+    if crate::policy::get().pager_disabled {
         return;
     }
-    *slot = normalized;
-    persist_appearance(slot.as_ref());
+    let pairings = lock(&state.pairings).clone();
+    if pairings.is_empty() {
+        return;
+    }
+    std::thread::spawn(move || {
+        for p in &pairings {
+            send_theme(p, normalized.as_ref());
+        }
+    });
 }
 
 /// Push a message from the user's assistant to every paired phone (no gate).
 /// Returns how many phones it reached; 0 when none is paired or policy forbids.
+#[allow(dead_code)]
 pub(crate) fn notify(app: &AppHandle, title: &str, text: &str) -> Result<usize, String> {
+    notify_files(app, title, text, &[]).map(|p| p.len())
+}
+
+/// Plaintext cap for a notify request: it rides inside a Web Push message
+/// (about 4 KB on the wire after sealing, base64 and the push envelope).
+const NOTIFY_PLAIN_MAX: usize = 2400;
+
+/// The sealed notify payload. Files travel as metadata only (id, name, type,
+/// size); the phone fetches the bytes on demand with `file_get`. The body is
+/// trimmed so the whole thing fits one push.
+fn notify_payload(
+    request_id: &str,
+    title: &str,
+    text: &str,
+    files: &[crate::ea::attachments::Attachment],
+) -> serde_json::Value {
+    let list: Vec<serde_json::Value> = files
+        .iter()
+        .take(crate::ea::attachments::MAX_FILES)
+        .map(|a| {
+            json!({
+                "id": a.id, "name": a.name.chars().take(80).collect::<String>(),
+                "mime": a.mime, "kind": a.kind, "size": a.size,
+            })
+        })
+        .collect();
+    let title: String = title.chars().take(120).collect();
+    let mut body: String = text.chars().take(1500).collect();
+    loop {
+        let mut p = json!({
+            "v": 1, "kind": "notify", "request_id": request_id, "sent_at": now_ms(),
+            "title": title, "body": body,
+        });
+        if !list.is_empty() {
+            p["files"] = json!(list);
+        }
+        if p.to_string().len() <= NOTIFY_PLAIN_MAX || body.is_empty() {
+            return p;
+        }
+        let keep = body.chars().count().saturating_sub(100);
+        body = body.chars().take(keep).collect();
+    }
+}
+
+/// Notify every paired phone, with files. Returns the pairings reached.
+pub(crate) fn notify_files(
+    app: &AppHandle,
+    title: &str,
+    text: &str,
+    files: &[crate::ea::attachments::Attachment],
+) -> Result<Vec<String>, String> {
     if crate::policy::get().pager_disabled {
-        return Ok(0);
+        return Ok(vec![]);
     }
     let state = app.state::<PagerState>();
     let pairings = lock(&state.pairings).clone();
-    let mut delivered = 0;
+    let mut delivered = Vec::new();
     for p in &pairings {
         let request_id = rand_id()?;
-        let payload = json!({
-            "v": 1,
-            "kind": "notify",
-            "request_id": request_id,
-            "sent_at": now_ms(),
-            "title": title,
-            "body": text,
-        })
-        .to_string();
+        let payload = notify_payload(&request_id, title, text, files).to_string();
         let sealed = seal(
             &p.key,
             &aad(&p.meta.pairing_id, &request_id, "request"),
@@ -2015,10 +2576,127 @@ pub(crate) fn notify(app: &AppHandle, title: &str, text: &str) -> Result<usize, 
             .send_request(&p.meta.pairing_id, &p.desktop_secret, &request_id, &sealed)
             .is_ok()
         {
-            delivered += 1;
+            delivered.push(p.meta.pairing_id.clone());
         }
     }
     Ok(delivered)
+}
+
+// ---------- files: on demand, chunked, sealed ----------
+//
+// The phone asks for a file (`file_get`) a window of chunks at a time. Each
+// chunk goes back as its own sealed stream frame carrying the file id, index,
+// total and the whole file's SHA-256, so the relay sees only ciphertext, a
+// replayed or reordered frame cannot pass as another chunk, and the phone
+// verifies the assembled file end to end. Nothing is stored on the relay: a
+// chunk lost on a flaky network is simply asked for again, and the phone keeps
+// what it has, so a transfer resumes where it stopped.
+
+/// Most chunks one request may ask for (1 MB). The phone asks for the next
+/// window as chunks land.
+const FILE_WINDOW_MAX: usize = 16;
+/// Parallel relay posts per request.
+const FILE_SEND_THREADS: usize = 3;
+/// File requests in flight across all phones; beyond this the phone is told
+/// to retry shortly.
+const FILE_SENDS_MAX: usize = 4;
+static FILE_SENDS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// May this phone fetch this file? It was sent to the pairing, or it is on a
+/// chat reply and the phone has full control (it sees the assistant chat).
+fn may_fetch(a: &crate::ea::attachments::Attachment, pairing_id: &str, full: bool) -> bool {
+    a.shared.iter().any(|p| p == pairing_id) || (a.reply && full)
+}
+
+/// The requested window, deduped, in range, capped. Empty asks for the first
+/// window.
+fn file_window(req: Option<&[u32]>, total: u32) -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::new();
+    match req {
+        Some(list) if !list.is_empty() => {
+            for &i in list {
+                if i < total && !out.contains(&i) {
+                    out.push(i);
+                }
+                if out.len() >= FILE_WINDOW_MAX {
+                    break;
+                }
+            }
+        }
+        _ => out.extend((0..total).take(FILE_WINDOW_MAX)),
+    }
+    out
+}
+
+/// One chunk frame's fields (the stream envelope adds v/kind/seq/sent_at).
+fn file_chunk_fields(a: &crate::ea::attachments::Attachment, index: u32, bytes: &[u8]) -> serde_json::Value {
+    json!({
+        "file_id": a.id, "index": index, "total": a.chunks(), "size": a.size,
+        "sha256": a.sha256, "data": b64(bytes),
+    })
+}
+
+fn handle_file_get(pairing: &Pairing, full: bool, msg: &UpMsg) {
+    use std::sync::atomic::Ordering;
+    let fid = msg.file_id.clone().unwrap_or_default();
+    let fail = |error: &str, retry: bool| {
+        stream_send_oneshot(pairing, "file_error", json!({ "file_id": fid, "error": error, "retry": retry }));
+    };
+    let Some(a) = crate::ea::attachments::get(&fid) else {
+        return fail("That file is no longer kept on the desktop.", false);
+    };
+    if !may_fetch(&a, &pairing.meta.pairing_id, full) {
+        return fail("This phone cannot open that file.", false);
+    }
+    if FILE_SENDS.fetch_add(1, Ordering::SeqCst) >= FILE_SENDS_MAX {
+        FILE_SENDS.fetch_sub(1, Ordering::SeqCst);
+        return fail("busy", true);
+    }
+    let pairing = pairing.clone();
+    let want_thumb = msg.thumb.unwrap_or(false);
+    let window = file_window(msg.chunks.as_deref(), a.chunks());
+    std::thread::spawn(move || {
+        struct Done;
+        impl Drop for Done {
+            fn drop(&mut self) {
+                FILE_SENDS.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+        let _done = Done;
+        if want_thumb {
+            let thumb = crate::ea::attachments::store().thumbnail(&a);
+            match thumb {
+                Some((bytes, mime)) => stream_send_oneshot(
+                    &pairing,
+                    "file_thumb",
+                    json!({ "file_id": a.id, "mime": mime, "data": b64(&bytes) }),
+                ),
+                None => stream_send_oneshot(&pairing, "file_thumb", json!({ "file_id": a.id, "none": true })),
+            }
+            return;
+        }
+        let per = window.len().div_ceil(FILE_SEND_THREADS).max(1);
+        std::thread::scope(|sc| {
+            for part in window.chunks(per) {
+                let (pairing, a) = (&pairing, &a);
+                sc.spawn(move || {
+                    for &i in part {
+                        match crate::ea::attachments::read_chunk(a, i) {
+                            Ok(bytes) => stream_send_oneshot(pairing, "file_chunk", file_chunk_fields(a, i, &bytes)),
+                            Err(e) => {
+                                stream_send_oneshot(
+                                    pairing,
+                                    "file_error",
+                                    json!({ "file_id": a.id, "error": e, "retry": false }),
+                                );
+                                return;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    });
 }
 
 /// Send a test notification to every paired phone (no gate involved).
@@ -2056,7 +2734,14 @@ pub fn pager_remote_response(
     request_id: String,
     ciphertext: String,
 ) -> Result<(), String> {
-    apply_remote_answer(&app, &request_id, &ciphertext)
+    // Off the UI thread (sync commands run there): applying can reply to the
+    // phone over HTTPS. The caller ignores the result; failures are logged.
+    std::thread::spawn(move || {
+        if let Err(e) = apply_remote_answer(&app, &request_id, &ciphertext) {
+            eprintln!("[pager] remote answer: {e}");
+        }
+    });
+    Ok(())
 }
 
 /// The realtime forward for phone-initiated messages (prompts, kill, fleet,
@@ -2068,7 +2753,14 @@ pub fn pager_remote_up(
     msg_id: String,
     ciphertext: String,
 ) -> Result<(), String> {
-    apply_remote_up(&app, &pairing_id, &msg_id, &ciphertext)
+    // Off the UI thread: phone messages (models, the More sheet, files) answer
+    // over HTTPS and some read memory first.
+    std::thread::spawn(move || {
+        if let Err(e) = apply_remote_up(&app, &pairing_id, &msg_id, &ciphertext) {
+            eprintln!("[pager] remote up: {e}");
+        }
+    });
+    Ok(())
 }
 
 /// Set what a paired phone may do: "approvals" (gates + kill) or "full"
@@ -2112,6 +2804,127 @@ pub fn pager_set_capability(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Without the flags in `.cargo/config.toml` everything sent to the phone
+    /// is encrypted in software, nine times slower. Nothing else would notice.
+    #[test]
+    #[allow(unexpected_cfgs)]
+    fn arm_builds_encrypt_on_the_chip() {
+        if cfg!(target_arch = "aarch64") {
+            assert!(cfg!(aes_armv8) && cfg!(polyval_armv8), "the aes flags are missing from RUSTFLAGS");
+        }
+        let key = [7u8; 32];
+        let text = "x".repeat(70_000);
+        let sealed = seal(&key, b"aad", text.as_bytes()).unwrap();
+        assert_eq!(open(&key, b"aad", &sealed).unwrap(), text.as_bytes());
+    }
+
+    fn chat_sender_pairing() -> Pairing {
+        Pairing {
+            meta: PairingMeta { pairing_id: "p".into(), label: String::new(), created_at: 0, capability: String::new() },
+            key: [0; 32],
+            desktop_secret: String::new(),
+        }
+    }
+
+    #[test]
+    fn chat_sender_keeps_only_the_newest_frame_per_stream_in_order() {
+        let s = ChatSender { pending: Mutex::new((Vec::new(), HashMap::new())), wake: std::sync::Condvar::new() };
+        s.submit(chat_sender_pairing(), "a".into(), json!({ "seq": 1 }));
+        s.submit(chat_sender_pairing(), "b".into(), json!({ "seq": 1 }));
+        s.submit(chat_sender_pairing(), "a".into(), json!({ "seq": 2 }));
+        s.submit(chat_sender_pairing(), "a".into(), json!({ "seq": 3 }));
+        let (id, _, f) = s.take();
+        assert_eq!((id.as_str(), f["seq"].as_i64()), ("a", Some(3)));
+        let (id, _, f) = s.take();
+        assert_eq!((id.as_str(), f["seq"].as_i64()), ("b", Some(1)));
+        assert!(s.pending.lock().unwrap().0.is_empty());
+    }
+
+    fn att(size: u64) -> crate::ea::attachments::Attachment {
+        crate::ea::attachments::Attachment {
+            id: "0123456789abcdef0123456789abcdef".into(),
+            name: "cut.mp4".into(),
+            mime: "video/mp4".into(),
+            kind: "video".into(),
+            size,
+            sha256: "ab".repeat(32),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_full_chunk_frame_fits_the_relay_cap() {
+        let key = [9u8; 32];
+        let a = att(10 * 1024 * 1024);
+        let bytes = vec![0xAB; crate::ea::attachments::CHUNK_BYTES];
+        let mut f = file_chunk_fields(&a, 3, &bytes);
+        f["v"] = json!(2);
+        f["kind"] = json!("file_chunk");
+        f["seq"] = json!(0);
+        f["sent_at"] = json!(now_ms());
+        let stream_id = "f".repeat(32);
+        let sealed = seal(&key, &aad("p", &stream_id, "stream"), f.to_string().as_bytes()).unwrap();
+        // supabase/functions/pager `stream` accepts at most 200_000 chars.
+        assert!(sealed.len() < 200_000, "{}", sealed.len());
+        // Round trip: the phone gets the exact bytes back, bound to the stream.
+        let plain = open(&key, &aad("p", &stream_id, "stream"), &sealed).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&plain).unwrap();
+        assert_eq!(v["index"], 3);
+        assert_eq!(v["total"], 160);
+        assert_eq!(b64_decode(v["data"].as_str().unwrap()).unwrap(), bytes);
+        // The relay cannot move a frame to another stream.
+        assert!(open(&key, &aad("p", &"e".repeat(32), "stream"), &sealed).is_err());
+        assert!(open(&[1u8; 32], &aad("p", &stream_id, "stream"), &sealed).is_err());
+    }
+
+    #[test]
+    fn file_windows_are_bounded() {
+        assert_eq!(file_window(None, 3), vec![0, 1, 2]);
+        assert_eq!(file_window(Some(&[]), 40).len(), FILE_WINDOW_MAX);
+        assert_eq!(file_window(Some(&[5, 5, 99, 2]), 10), vec![5, 2]);
+        let many: Vec<u32> = (0..100).collect();
+        assert_eq!(file_window(Some(&many), 100).len(), FILE_WINDOW_MAX);
+    }
+
+    #[test]
+    fn only_shared_or_reply_files_are_fetchable() {
+        let mut a = att(10);
+        assert!(!may_fetch(&a, "p1", true));
+        a.shared = vec!["p1".into()];
+        assert!(may_fetch(&a, "p1", false));
+        assert!(!may_fetch(&a, "p2", true));
+        a.reply = true;
+        assert!(may_fetch(&a, "p2", true));
+        assert!(!may_fetch(&a, "p2", false));
+    }
+
+    #[test]
+    fn notify_payload_fits_one_push() {
+        let files: Vec<_> = (0..crate::ea::attachments::MAX_FILES).map(|_| att(5)).collect();
+        let long = "word ".repeat(2000);
+        let p = notify_payload(&"a".repeat(32), "Your brief", &long, &files);
+        assert!(p.to_string().len() <= NOTIFY_PLAIN_MAX, "{}", p.to_string().len());
+        assert_eq!(p["files"].as_array().unwrap().len(), crate::ea::attachments::MAX_FILES);
+        assert_eq!(p["files"][0]["kind"], "video");
+        assert!(p["files"][0].get("stored").is_none());
+        let plain = notify_payload("r", "t", "short", &[]);
+        assert!(plain.get("files").is_none());
+        assert_eq!(plain["body"], "short");
+    }
+
+    #[test]
+    fn chat_extras_only_passes_small_objects() {
+        assert!(chat_extras(None).is_null());
+        assert!(chat_extras(Some("not json")).is_null());
+        assert!(chat_extras(Some("[1,2]")).is_null());
+        assert!(chat_extras(Some("\"x\"")).is_null());
+        let v = chat_extras(Some(r#"{"bgTasks":[{"id":"t1","description":"Nightly build"}],"note":"hi"}"#));
+        assert_eq!(v["bgTasks"][0]["description"], "Nightly build");
+        assert_eq!(v["note"], "hi");
+        let big = format!(r#"{{"note":"{}"}}"#, "a".repeat(CHAT_EXTRAS_MAX));
+        assert!(chat_extras(Some(&big)).is_null());
+    }
 
     #[test]
     fn seal_open_roundtrip_with_aad_binding() {
@@ -2215,6 +3028,22 @@ mod tests {
     }
 
     #[test]
+    fn a_vault_request_leads_with_the_facts() {
+        let facts = "Fill a card\nSite: https://shop.example.com\nAmount: 49.99 USD\nMerchant, the agent says: Shop";
+        let note = "long ".repeat(500);
+        for kind in ["card", "vault"] {
+            let p = gate_payload("r", "g", "run", "Nova", "even_card_fill", facts, &note, "", kind, 1, None, "approvals");
+            let v: serde_json::Value = serde_json::from_slice(&p).unwrap();
+            assert_eq!(v["command"], facts);
+            assert_eq!(v["note"], note.as_str());
+            assert!(v["description"].as_str().unwrap().starts_with(&format!("{facts}\n\nlong ")));
+        }
+        let p = gate_payload("r", "g", "run", "a", "Bash", "ls", "list", "", "risky", 1, None, "");
+        let v: serde_json::Value = serde_json::from_slice(&p).unwrap();
+        assert!(v["description"] == "list" && v.get("note").is_none());
+    }
+
+    #[test]
     fn gate_payload_defaults_empty_kind_to_risky() {
         let p = gate_payload("r1", "g1", "run", "a", "Bash", "ls", "", "/", "", 1, None, "");
         let v: serde_json::Value = serde_json::from_slice(&p).unwrap();
@@ -2234,6 +3063,57 @@ mod tests {
         );
         let v: serde_json::Value = serde_json::from_slice(&p).unwrap();
         assert_eq!(v["theme"]["background"], "#011423");
+    }
+
+    #[test]
+    fn gate_payload_leaves_theme_effects_to_the_theme_frame() {
+        let theme = serde_json::json!({
+            "background": "#011423",
+            "fx": { "v": 2, "mode": "dark", "enabled": true, "effect": { "name": "snow" }, "surfaces": { "app": "linear-gradient(#000,#111)" } }
+        });
+        let p = gate_payload("r1", "g1", "run-9", "a", "Bash", "ls", "list", "/repo", "risky", 1, Some(&theme), "full");
+        let v: serde_json::Value = serde_json::from_slice(&p).unwrap();
+        assert_eq!(v["theme"]["background"], "#011423");
+        assert!(v["theme"].get("fx").is_none());
+    }
+
+    #[test]
+    fn theme_frame_carries_effects_and_drops_them_when_huge() {
+        let small = serde_json::json!({ "background": "#fff", "fx": { "v": 2, "motion": { "style": "drift" } } });
+        let f = theme_frame_fields(Some(&small));
+        assert_eq!(f["theme"]["fx"]["motion"]["style"], "drift");
+        let huge = serde_json::json!({ "background": "#fff", "fx": { "blob": "x".repeat(THEME_FRAME_MAX) } });
+        let f = theme_frame_fields(Some(&huge));
+        assert_eq!(f["theme"]["background"], "#fff");
+        assert!(f["theme"].get("fx").is_none());
+        assert!(theme_frame_fields(None)["theme"].is_null());
+    }
+
+    #[test]
+    fn stage_refs_are_short_and_plain() {
+        assert_eq!(clean_ref(Some(" signup-chart "), 80).as_deref(), Some("signup-chart"));
+        assert!(clean_ref(Some(""), 80).is_none());
+        assert!(clean_ref(None, 80).is_none());
+        assert!(clean_ref(Some("a\nb"), 80).is_none());
+        assert!(clean_ref(Some(&"x".repeat(81)), 80).is_none());
+        let m: UpMsg = serde_json::from_str(
+            r#"{"kind":"stage_save","msg_id":"m","sent_at":1,"chat_id":"c","stage_id":"s","message_id":"mid"}"#,
+        )
+        .unwrap();
+        assert_eq!(m.stage_id.as_deref(), Some("s"));
+        assert_eq!(m.message_id.as_deref(), Some("mid"));
+        assert!(m.thread.is_none());
+    }
+
+    #[test]
+    fn a_phone_names_the_assistant_chat_it_means() {
+        for kind in ["chat_open", "chat_send", "ea_chat_delete"] {
+            let m: UpMsg = serde_json::from_str(&format!(
+                r#"{{"kind":"{kind}","msg_id":"m","sent_at":1,"chat_id":"c","thread":"ea--tabc123"}}"#
+            ))
+            .unwrap();
+            assert_eq!(clean_ref(m.thread.as_deref(), 60).as_deref(), Some("ea--tabc123"));
+        }
     }
 
     #[test]
@@ -2290,6 +3170,42 @@ mod tests {
         let b: RemoteAnswer =
             serde_json::from_str(r#"{"request_id":"r2","approved":false}"#).unwrap();
         assert!(b.edited_command.is_none() && b.scope.is_none());
+    }
+
+    #[test]
+    fn a_handled_message_stays_handled_after_a_restart() {
+        let dir = std::env::temp_dir().join(format!("even-seen-{}", rand_id().unwrap()));
+        let file = dir.join("seen.json");
+        let mut map = SeenUp::new();
+        assert!(mark_seen(&mut map, "p", "m1"));
+        assert!(!mark_seen(&mut map, "p", "m1"));
+        assert!(mark_seen(&mut map, "other", "m1"));
+        crate::agent_threads::write_atomic(&file, &serde_json::to_string(&map).unwrap()).unwrap();
+        let mut again = load_seen(Some(file));
+        assert!(!mark_seen(&mut again, "p", "m1"));
+        assert!(mark_seen(&mut again, "p", "m2"));
+        for i in 0..SEEN_CAP + 10 {
+            mark_seen(&mut again, "p", &format!("n{i}"));
+        }
+        assert_eq!(again["p"].len(), SEEN_CAP);
+        assert!(load_seen(Some(dir.join("none.json"))).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_bad_or_old_phone_message_is_refused_every_time() {
+        let key = [7u8; 32];
+        let body = r#"{"kind":"prompt","msg_id":"m","sent_at":1000000,"text":"hi"}"#;
+        let sealed = seal(&key, &aad("p", "m", "up"), body.as_bytes()).unwrap();
+        assert!(read_up(&key, "p", "m", &sealed, 1_000_500).is_ok());
+        for _ in 0..2 {
+            assert!(read_up(&[8u8; 32], "p", "m", &sealed, 1_000_500).is_err());
+            assert!(read_up(&key, "p", "m", &sealed, 1_000_000 + UP_MAX_AGE_MS + 1).is_err());
+        }
+        // Recorded as handled only after it passed these checks.
+        let src = include_str!("pager.rs");
+        let f = &src[src.find("fn apply_remote_up(").unwrap()..];
+        assert!(f.find("read_up(").unwrap() < f.find("note_msg_id(").unwrap());
     }
 
     #[test]
@@ -2371,6 +3287,107 @@ mod tests {
         assert!(frag.contains("c=ABCD1234"));
         let k = frag.split("k=").nth(1).unwrap();
         assert_eq!(b64_decode(k).unwrap().len(), 32);
+    }
+
+    fn side_fact(id: &str, text: &str) -> crate::memory::Fact {
+        crate::memory::Fact {
+            id: id.into(),
+            text: text.into(),
+            kind: "preference".into(),
+            subject: String::new(),
+            scope: String::new(),
+            source: "user".into(),
+            status: "active".into(),
+            quote: "the exact words".into(),
+            created_ms: 1,
+            updated_ms: 2,
+            last_used_ms: 0,
+            uses: 0,
+            pinned: true,
+            due_ms: 0,
+            followed_up: false,
+        }
+    }
+
+    fn side_stats(active: i64, pending: i64) -> crate::memory::Stats {
+        crate::memory::Stats {
+            active,
+            pending,
+            retired: 0,
+            past: 0,
+            episodes: 0,
+            journal_chars: 0,
+            path: "/Users/someone/.even/memory.db".into(),
+            encrypted: true,
+        }
+    }
+
+    #[test]
+    fn ea_side_lists_companies_and_memory_for_the_more_sheet() {
+        let companies = vec![
+            crate::ea::companies::Company {
+                id: "c2".into(),
+                name: "zeta".into(),
+                domains: vec!["zeta.io".into()],
+                emails: vec!["me@zeta.io".into()],
+                ..Default::default()
+            },
+            crate::ea::companies::Company { id: "c1".into(), name: "Acme".into(), ..Default::default() },
+        ];
+        let v = ea_side_payload(
+            companies,
+            Ok((vec![side_fact("f1", "Prefers short replies")], vec![side_fact("p1", "Maybe likes tea")], side_stats(412, 3))),
+        );
+        // Sorted by name, case-insensitive; mail joins addresses and @domains.
+        assert_eq!(v["companies"][0]["name"], "Acme");
+        assert_eq!(v["companies"][1]["mail"], json!(["me@zeta.io", "@zeta.io"]));
+        let m = &v["memory"];
+        assert_eq!(m["active"], 412);
+        assert_eq!(m["pendingTotal"], 3);
+        assert_eq!(m["facts"][0]["text"], "Prefers short replies");
+        assert_eq!(m["facts"][0]["kind"], "preference");
+        assert_eq!(m["facts"][0]["pinned"], true);
+        assert_eq!(m["pending"][0]["id"], "p1");
+        // Only what the sheet draws: no quotes, no file paths.
+        assert!(m["facts"][0].get("quote").is_none());
+        assert!(!v.to_string().contains("memory.db"));
+    }
+
+    #[test]
+    fn ea_side_scrubs_secrets_clips_text_and_fits_the_relay() {
+        let key = "sk-ant-api03-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef0123456789";
+        let long = "x".repeat(5000);
+        let facts: Vec<_> = (0..SIDE_FACTS_MAX + 20).map(|i| side_fact(&format!("f{i}"), &long)).collect();
+        let v = ea_side_payload(
+            vec![crate::ea::companies::Company { id: "c".into(), name: "Acme".into(), description: format!("key {key}"), ..Default::default() }],
+            Ok((facts, vec![], side_stats(170, 0))),
+        );
+        assert!(!v.to_string().contains(key), "secret leaked");
+        let list = v["memory"]["facts"].as_array().unwrap();
+        assert!(list.len() <= SIDE_FACTS_MAX);
+        assert!(list[0]["text"].as_str().unwrap().chars().count() <= 281);
+        assert!(v.to_string().len() <= SIDE_FRAME_MAX);
+    }
+
+    #[test]
+    fn ea_side_sends_the_memory_error_and_still_the_companies() {
+        let v = ea_side_payload(
+            vec![crate::ea::companies::Company { id: "c".into(), name: "Acme".into(), ..Default::default() }],
+            Err("memory is locked".into()),
+        );
+        assert_eq!(v["memory"]["error"], "memory is locked");
+        assert_eq!(v["companies"][0]["name"], "Acme");
+    }
+
+    #[test]
+    fn a_phone_asks_for_a_period_of_usage() {
+        let m: UpMsg = serde_json::from_str(r#"{"v":2,"kind":"usage_get","msg_id":"m","sent_at":1,"days":0}"#).unwrap();
+        assert_eq!(m.days, Some(0));
+        // Needs Full control, and the phone only asks a desktop that says it can.
+        let src = include_str!("pager.rs");
+        let arm = &src[src.find("\"usage_get\" => {").unwrap()..];
+        assert!(arm[..500].contains("if !full {"));
+        assert!(src.contains("\"features\": [\"usage\"]"));
     }
 
     #[test]

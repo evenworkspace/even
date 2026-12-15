@@ -35,6 +35,9 @@ function load(): AppItem[] {
   }
 }
 
+/** The user's apps, outside React. */
+export const listApps = (): AppItem[] => load();
+
 export function useApps() {
   const [apps, setApps] = useState<AppItem[]>(load);
 

@@ -47,3 +47,16 @@ describe("compactForStorage", () => {
     expect(compactForStorage([text("solo", "z".repeat(PERSIST_MAX_CHARS * 2))])).toHaveLength(1);
   });
 });
+
+describe("attachments in a user message", () => {
+  it("round-trip through the text the thread stores", async () => {
+    const { splitAttachments, withAttachments } = await import("./agentChat");
+    const text = withAttachments("see these", ["/a/b.png", "/c d/e.pdf"]);
+    expect(text).toBe("see these\n\n[Attached files]\n- /a/b.png\n- /c d/e.pdf");
+    expect(splitAttachments(text)).toEqual({ text: "see these", paths: ["/a/b.png", "/c d/e.pdf"] });
+    expect(withAttachments("plain", [])).toBe("plain");
+    expect(splitAttachments("plain")).toEqual({ text: "plain", paths: [] });
+    // Files alone, no text.
+    expect(splitAttachments(withAttachments("", ["/x.txt"]))).toEqual({ text: "", paths: ["/x.txt"] });
+  });
+});

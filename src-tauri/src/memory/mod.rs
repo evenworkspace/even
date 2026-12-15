@@ -26,6 +26,7 @@ use zeroize::Zeroizing;
 
 #[cfg(test)]
 mod eval;
+pub mod tidy;
 
 pub const KINDS: &[&str] = &[
     "profile",
@@ -206,7 +207,7 @@ fn data_key() -> Result<Zeroizing<Vec<u8>>, String> {
         *g = Some(k.clone());
         return Ok(k);
     }
-    let from_chain = if std::env::var_os("EVEN_MEMORY_NO_KEYCHAIN").is_some() {
+    let from_chain = if crate::dev_switch::get("EVEN_MEMORY_NO_KEYCHAIN").is_some() {
         Err(SecretError::Backend("keychain disabled".into()))
     } else {
         OsKeychain.get(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT)
@@ -289,6 +290,8 @@ fn migrate(conn: &Connection) -> Result<(), String> {
         )
         .map_err(|e| e.to_string())?;
     }
+    // v3: the nightly tidy (journal summary + archive, pass backups, flags).
+    tidy::migrate(conn)?;
     Ok(())
 }
 
@@ -1234,37 +1237,37 @@ fn civil(z: i64) -> (i64, u32, u32) {
 // Tauri commands (the Memory view; the user is the caller)
 // ---------------------------------------------------------------------------
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_list(query: Option<ListQuery>) -> Result<Vec<Fact>, String> {
     list(&open()?, &query.unwrap_or_default())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_add(fact: NewFact) -> Result<Remembered, String> {
     remember(&open()?, &fact, true)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_update(id: String, patch: FactPatch) -> Result<Fact, String> {
     update(&open()?, &id, &patch)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_confirm(id: String, accept: bool) -> Result<(), String> {
     confirm(&open()?, &id, accept)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_forget(id: String) -> Result<bool, String> {
     forget(&open()?, &id)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_recall(query: String, scope: Option<String>) -> Result<Recall, String> {
     recall(&open()?, &query, 10, scope.as_deref())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_journal_get() -> Result<String, String> {
     journal_get(&open()?)
 }
@@ -1274,12 +1277,12 @@ pub fn memory_journal_set(text: String) -> Result<(), String> {
     journal_set(&open()?, &text)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_episodes(limit: Option<usize>) -> Result<Vec<Episode>, String> {
     episodes_recent(&open()?, limit.unwrap_or(100).min(2000))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn memory_stats() -> Result<Stats, String> {
     stats(&open()?)
 }
@@ -1288,6 +1291,7 @@ pub fn memory_stats() -> Result<Stats, String> {
 #[tauri::command]
 pub fn memory_wipe() -> Result<(), String> {
     let c = open()?;
+    tidy::wipe(&c)?;
     c.execute_batch("DELETE FROM facts; DELETE FROM episodes; DELETE FROM journal; VACUUM;")
         .map_err(|e| e.to_string())
 }

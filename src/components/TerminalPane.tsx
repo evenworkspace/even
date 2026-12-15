@@ -117,6 +117,9 @@ type LiveTerm = {
   connected: boolean;
   resizing: boolean;
   resizeAgain: boolean;
+  // A narrowing in progress: the PTY already has the new width, the xterm
+  // waits for the program's redraw before it narrows (see shrinkShellFirst).
+  shrinking: boolean;
   // Last real keypress. Unlike onData, which also carries the terminal's own
   // replies to shell queries, this only moves when the user types.
   userKeyAt: number;
@@ -216,17 +219,84 @@ function syncSize(id: string, t: LiveTerm) {
   } catch {
     /* not laid out yet */
   }
+  if (t.shrinking) return; // it re-syncs when the narrowing lands
   if (want && !sameSize(want, { cols: t.term.cols, rows: t.term.rows })) {
-    t.term.resize(want.cols, want.rows);
-    // xterm reflows the buffer on resize, but the renderer can hold stale rows
-    // until the next write. Repaint so a running TUI rewraps immediately.
-    try {
-      t.term.refresh(0, t.term.rows - 1);
-    } catch {
-      /* ignore */
+    if (t.connected && want.cols < t.term.cols) {
+      shrinkShellFirst(id, t, want);
+      return;
     }
+    resizeXterm(t, want);
   }
   pushPtySize(id, t);
+}
+
+function resizeXterm(t: LiveTerm, want: Size) {
+  t.term.resize(want.cols, want.rows);
+  // xterm reflows the buffer on resize, but the renderer can hold stale rows
+  // until the next write. Repaint so a running TUI rewraps immediately.
+  try {
+    t.term.refresh(0, t.term.rows - 1);
+  } catch {
+    /* ignore */
+  }
+}
+
+// Narrowing a pane: tell the program FIRST, let it redraw, THEN narrow the
+// xterm. In the other order xterm reflows the shell's prompt before the shell
+// redraws it: a full-width line (a two-line p10k prompt's top row, padded
+// with a gap char up to the right prompt) wraps onto two rows, the shell moves
+// up the one row it knows about, clears and reprints, and the first half of
+// the old line stays behind. Every shrink left one such stray line, which
+// looked like the terminal typing newlines whenever panes changed or shrank.
+// Drawn first, the redraw fits the new width, so the reflow has nothing to
+// wrap. Widening keeps the old order: xterm grows, then the program redraws.
+const SHRINK_SETTLE_MS = 40; // quiet after the redraw's first bytes
+const SHRINK_MAX_WAIT_MS = 250; // programs that don't redraw at all
+
+function shrinkShellFirst(id: string, t: LiveTerm, want: Size) {
+  t.shrinking = true;
+  const finish = () => {
+    t.shrinking = false;
+    t.resizing = false;
+    if (TERMS.get(id) !== t) return;
+    // Flush queued output into the buffer at the OLD width, then narrow.
+    t.term.write("", () => {
+      if (TERMS.get(id) !== t) return;
+      if (!sameSize(want, { cols: t.term.cols, rows: t.term.rows })) resizeXterm(t, want);
+      // Reconcile: the host may have changed again while this was in flight.
+      t.resizeAgain = false;
+      syncSize(id, t);
+    });
+  };
+  const waitForRedraw = (start: number) => {
+    const tick = () => {
+      if (TERMS.get(id) !== t) return finish();
+      const now = Date.now();
+      const last = statusRec(id).lastOutput;
+      const redrew = last >= start && now - last >= SHRINK_SETTLE_MS;
+      if (redrew || now - start >= SHRINK_MAX_WAIT_MS) finish();
+      else window.setTimeout(tick, 15);
+    };
+    window.setTimeout(tick, 15);
+  };
+  const send = () => {
+    t.resizing = true;
+    // Before the call: the shell can redraw before the invoke resolves.
+    const start = Date.now();
+    invoke<number[]>("pty_resize", { id, ...want })
+      .then(([cols, rows]) => {
+        if (cols) t.pty = { cols, rows };
+        // Refused (too small) or unchanged: no SIGWINCH, no redraw to wait for.
+        if (!cols || cols !== want.cols || rows !== want.rows) return finish();
+        waitForRedraw(start);
+      })
+      .catch(() => finish());
+  };
+  // Let a resize already in flight land first, so they can't cross.
+  if (t.resizing) {
+    const wait = () => (t.resizing ? window.setTimeout(wait, 15) : send());
+    wait();
+  } else send();
 }
 
 // One pty_resize in flight per pane, always for the latest size. Before the
@@ -234,7 +304,7 @@ function syncSize(id: string, t: LiveTerm) {
 // a resize racing ahead of the spawn used to be dropped by the backend while
 // the frontend believed it applied.
 function pushPtySize(id: string, t: LiveTerm) {
-  if (!t.connected || TERMS.get(id) !== t) return;
+  if (!t.connected || TERMS.get(id) !== t || t.shrinking) return;
   const want = { cols: t.term.cols, rows: t.term.rows };
   if (sameSize(want, t.pty)) return;
   if (t.resizing) {
@@ -368,6 +438,7 @@ function createLive(host: HTMLElement, id: string, cwd?: string, command?: strin
     connected: false,
     resizing: false,
     resizeAgain: false,
+    shrinking: false,
     userKeyAt: 0,
   };
   TERMS.set(id, live);

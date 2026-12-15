@@ -32,6 +32,8 @@
  * white + navy text with a deeper green (#10b277) so the green stays legible on
  * white. `:root` = LIGHT (default); `.dark` (set on <html> by the theme manager)
  * overrides to DARK. The brand green stays #47ff9c on dark; #10b277 on light.
+ * Filled controls use #10a86d on light, a shade deeper, so their white labels
+ * clear 3:1 (WCAG AA for UI components); the logo keeps #10b277.
  */
 :root {
   --radius: 0.625rem;
@@ -62,7 +64,7 @@
   --popover: #ffffff;
   --popover-foreground: #0b2435;
 
-  --primary: #10b277;
+  --primary: #10a86d;
   --primary-foreground: #ffffff;
 
   --secondary: #e8eef3;
@@ -79,7 +81,7 @@
 
   --border: #d7e2ec;
   --input: #dde7ef;
-  --ring: #10b277;
+  --ring: #10a86d;
 
   --success: #16a34a;
   --success-foreground: #ffffff;
@@ -90,12 +92,12 @@
 
   --sidebar: #eef2f6;
   --sidebar-foreground: #0b2435;
-  --sidebar-primary: #10b277;
+  --sidebar-primary: #10a86d;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #e4edf4;
   --sidebar-accent-foreground: #0b2435;
-  --sidebar-border: #d7e2ec;
-  --sidebar-ring: #10b277;
+  --sidebar-border: #d1dfe9;
+  --sidebar-ring: #10a86d;
 }
 
 .dark {
@@ -209,6 +211,34 @@
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
   }
+  /* A text field shows where you are with its cursor. No outline or glow. */
+  :is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])):focus {
+    outline: none;
+  }
+  /* Headings use the theme's display font. --ui-font-display falls back to the
+     sans stack, so themes without a display font look exactly as before. */
+  h1,
+  h2,
+  h3,
+  [data-slot="dialog-title"],
+  [data-even-heading] {
+    font-family: var(--ui-font-display);
+  }
+  /* Segmented controls (the Assistant / Workspace switch) own their shape:
+     the group sets one radius and one inset, and every item, however many,
+     takes the concentric radius (group radius minus the inset), so both ends
+     stay round and the active fill never pokes past the group's curve. A theme
+     reshapes the whole control through --seg-radius, never the items. */
+  [data-slot="segmented"] {
+    --seg-pad: 2px;
+    --seg-radius: var(--radius-lg);
+    gap: var(--seg-pad);
+    padding: var(--seg-pad);
+    border-radius: var(--seg-radius);
+  }
+  [data-slot="segmented"] > * {
+    border-radius: max(0px, calc(var(--seg-radius) - var(--seg-pad)));
+  }
   /* A tiny, unobtrusive scrollbar: an 8px hit area, but a 3px transparent
      border clipped to the padding box leaves only a 2px line of thumb showing.
      Thickens a touch on hover so it's still easy to grab. */
@@ -228,6 +258,13 @@
   ::-webkit-scrollbar-track {
     background: transparent;
   }
+  /* A chat shows no scrollbar: the arrow above the box says there is more. */
+  [data-chat-scroll] {
+    scrollbar-width: none;
+  }
+  [data-chat-scroll]::-webkit-scrollbar {
+    display: none;
+  }
   /* The terminal's own scrollbar must not reserve/release width, or xterm's fit
      re-measures and resizes by a column repeatedly (which redraws the prompt). */
   .xterm-viewport {
@@ -245,6 +282,21 @@
      Centering the screen splits the leftover across both sides, so the left
      and right gutters match. Mouse/selection coords are measured relative to
      the screen element itself, so centering does not skew clicks. */
+  /* The cursor blinks through lib/termCursor.ts, two light repaints a second.
+     xterm's own endless animation kept the whole page rendering every frame. */
+  .xterm .xterm-cursor.xterm-cursor-blink {
+    animation: none !important;
+  }
+  .xterm[data-cursor-off] .xterm-focus .xterm-cursor-blink.xterm-cursor-block {
+    background-color: transparent !important;
+    color: inherit !important;
+  }
+  .xterm[data-cursor-off] .xterm-focus .xterm-cursor-blink.xterm-cursor-bar {
+    box-shadow: none !important;
+  }
+  .xterm[data-cursor-off] .xterm-focus .xterm-cursor-blink.xterm-cursor-underline {
+    border-bottom-style: hidden !important;
+  }
   .xterm .xterm-screen {
     margin: 0 auto;
   }
@@ -276,4 +328,26 @@
 @keyframes even-indeterminate {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
+}
+
+/* Bypass mode on: the title-bar lightning breathes, slow and soft, so the
+   mode is never forgotten but never shouts. Off is static. */
+@keyframes even-bypass-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--warning) 55%, transparent));
+  }
+  50% {
+    opacity: 0.55;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+.even-bypass-pulse {
+  animation: even-bypass-pulse 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .even-bypass-pulse {
+    animation: none;
+  }
 }

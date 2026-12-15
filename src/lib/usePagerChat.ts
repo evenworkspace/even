@@ -1,3 +1,4 @@
+import { agentShortLabel } from "@/lib/codingAgents";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,6 +9,7 @@ import {
 } from "@/lib/agentChat";
 import { redactMessages } from "@/lib/redact";
 import type { Gate } from "@/lib/gates";
+import { chatGate, type ChatGate } from "@/lib/pagerGate";
 import {
   agentModels,
   agentWorkspace,
@@ -15,6 +17,7 @@ import {
   listPackages,
   type ChatStreamMsg,
 } from "@/lib/agentPackages";
+import { plainError } from "@/lib/plainError";
 
 // Runs chats that a paired phone started (the Agent Pager). The FRONTEND owns the
 // conversation — it drives the SAME `chatStart` + `even-agent-chat` reducers the
@@ -25,8 +28,7 @@ import {
 // A chat is either a SPECIALIST (real install id) or a GENERIC coding agent
 // (synthetic install id `pager:<chatId>`, an agent type, a folder as cwd).
 
-const AGENT_LABELS: Record<string, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode" };
-const agentLabel = (a?: string) => (a ? AGENT_LABELS[a] ?? a : "Agent");
+const agentLabel = (a?: string) => (a ? agentShortLabel(a) : "Agent");
 const baseName = (p?: string) => (p ? p.split(/[/\\]/).filter(Boolean).pop() ?? p : "");
 
 // A chat's title names the agent running it, so the phone (which only gets the
@@ -67,14 +69,6 @@ type PagerChatEvent = OpenEvent | SendEvent | CloseEvent | SyncEvent;
 // A pending approval gate belonging to one pager chat, relayed inline in the
 // chat's snapshot so the phone renders it inside the stream. The phone answers
 // through the regular encrypted approval request (matched by gate_id).
-type ChatGate = {
-  gate_id: string;
-  tool: string;
-  command: string;
-  description?: string;
-  cwd?: string;
-  kind?: string;
-};
 
 // Pager chat sessions: { [chatId]: { [agent]: sessionId } }.
 const PAGER_SESSION_KEY = "even.pagerchat.sessions.v1";
@@ -193,14 +187,7 @@ export function usePagerChat() {
       const g = e.payload;
       gatesRef.current[chatId] = [
         ...(gatesRef.current[chatId] ?? []).filter((x) => x.gate_id !== g.gateId),
-        {
-          gate_id: g.gateId,
-          tool: g.tool,
-          command: g.command,
-          description: g.description,
-          cwd: g.cwd,
-          kind: g.kind,
-        },
+        chatGate(g),
       ];
       pushNow(chatId);
     }).then((f) => (alive ? (unGate = f) : f()));
@@ -509,7 +496,7 @@ export function usePagerChat() {
           ...x,
           messages: x.messages.map((m) =>
             m.id === assistantId
-              ? { ...m, pending: false, error: true, errorText: `Couldn't start the agent: ${String(err)}` }
+              ? { ...m, pending: false, error: true, errorText: `Couldn't start the agent: ${plainError(err)}` }
               : m
           ),
         }));

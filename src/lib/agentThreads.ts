@@ -8,6 +8,14 @@ export type StoredThread = {
   v: 1;
   messages: unknown[];
   sessions: Record<string, string>;
+  /** Turns waiting to be sent when the thread was saved (absent = none). */
+  queue?: { text: string; opts?: Record<string, unknown> }[];
+  /** Messages put on hold by a stop: sent only when the user says so. */
+  held?: { text: string; opts?: Record<string, unknown> }[];
+  /** The thread's name (absent: its first message), and how many messages the
+   *  user had sent when it was written; -1 when the user typed it. */
+  title?: string;
+  titleAt?: number;
 };
 
 export async function loadThread(installId: string): Promise<StoredThread | null> {
@@ -18,6 +26,13 @@ export async function loadThread(installId: string): Promise<StoredThread | null
     v: 1,
     messages: Array.isArray(o.messages) ? o.messages : [],
     sessions: o.sessions && typeof o.sessions === "object" ? o.sessions : {},
+    ...(Array.isArray(o.queue) && o.queue.length
+      ? { queue: o.queue.filter((q) => q && typeof q.text === "string" && q.text) }
+      : {}),
+    ...(Array.isArray(o.held) && o.held.length
+      ? { held: o.held.filter((q) => q && typeof q.text === "string" && q.text) }
+      : {}),
+    ...(typeof o.title === "string" && o.title ? { title: o.title, titleAt: typeof o.titleAt === "number" ? o.titleAt : -1 } : {}),
   };
 }
 

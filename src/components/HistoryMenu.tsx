@@ -1,3 +1,4 @@
+import { withCombo } from "@/lib/shortcuts";
 import { useMemo, useRef, useState } from "react";
 import { Icon, Icons } from "@/components/icons";
 import { Favicon } from "@/components/Favicon";
@@ -53,7 +54,8 @@ export function HistoryMenu({ wsId, onOpen }: { wsId: string; onOpen: (url: stri
   return (
     <div className="relative">
       <button
-        title="History"
+        title={withCombo("History", "browser-history")}
+        data-even-ui="browser-history"
         onClick={() => setOpen((v) => !v)}
         className={
           "rounded p-1 hover:bg-accent " +

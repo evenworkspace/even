@@ -77,7 +77,7 @@ export function GithubTopBarCi({ repoCwd }: { repoCwd?: string }) {
             </button>
           </TooltipTrigger>
           <TooltipContent>
-            CI · {st.branch || "branch"} — {d.label}
+            CI · {st.branch || "branch"}: {d.label}
             {running && total > 0 ? ` (${done}/${total} steps)` : ""}
           </TooltipContent>
         </Tooltip>

@@ -112,9 +112,8 @@ export function bestAgent(stats: AgentStats[], minRuns = 3): AgentStats | null {
   return best;
 }
 
-/** Friendly agent names for the UI (falls back to the raw id). */
-export const agentLabel = (id: string): string =>
-  ({ claude: "Claude Code", codex: "Codex", opencode: "OpenCode" })[id] ?? id;
+/** Friendly agent names for the UI (falls back to the raw id). From the registry. */
+export { agentLabel } from "@/lib/codingAgents";
 
 export const fmtRate = (rate: number | null): string =>
   rate == null ? "n/a" : `${Math.round(rate * 100)}%`;

@@ -721,7 +721,7 @@ pub struct GrantSummary {
 // ---------------- Tauri commands (S6-c) ----------------
 
 /// Summary of the loaded org policy (no keys leaked). Err if a policy is present but invalid.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_org_policy_summary(now_unix: i64) -> Result<Option<OrgPolicySummary>, String> {
     match load_verified_policy(now_unix) {
         Ok(Some(v)) => Ok(Some(OrgPolicySummary::of(&v.policy))),
@@ -731,7 +731,7 @@ pub fn even_agent_org_policy_summary(now_unix: i64) -> Result<Option<OrgPolicySu
 }
 
 /// The local operator's key id + the roles the verified policy grants it.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_org_whoami(now_unix: i64) -> Result<WhoAmI, String> {
     let approver = LocalApprover::load_or_create(&crate::even_agents::secrets::OsKeychain)?;
     let key_id = approver.key_id();
@@ -742,7 +742,7 @@ pub fn even_agent_org_whoami(now_unix: i64) -> Result<WhoAmI, String> {
 }
 
 /// Pending install approval requests recorded when an enterprise install was gated.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_approvals_pending() -> Result<Vec<ApprovalRequest>, String> {
     Ok(list_requests())
 }
@@ -806,7 +806,7 @@ pub fn even_agent_approval_import(path: String, now_unix: i64) -> Result<String,
 }
 
 /// All grants on disk with a validity flag (verified against the current policy).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn even_agent_grants_list(now_unix: i64) -> Result<Vec<GrantSummary>, String> {
     let policy = load_verified_policy(now_unix).ok().flatten();
     let dir = org_dir()?.join("grants");

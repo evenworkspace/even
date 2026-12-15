@@ -51,7 +51,7 @@ export function ConnectSection() {
   return (
     <>
       <CollapsibleSection
-        iconNode={<IntegrationLogo id="connect" size={14} className="shrink-0" />}
+        iconNode={<IntegrationLogo id="connect" size={15} className="shrink-0" />}
         icon={Icons.key}
         label="Connect"
         count={connected.length || undefined}
@@ -79,7 +79,7 @@ export function ConnectSection() {
           </p>
         ) : (
           connected.map((s) => (
-            <div key={s.id} className="group/svc flex items-start gap-1.5 px-2.5 py-1.5 hover:bg-accent/40">
+            <div key={s.id} className="group/svc flex rounded-md items-start gap-1.5 px-2.5 py-1.5 hover:bg-accent/40">
               <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center overflow-hidden rounded">
                 <ConnectLogo domain={s.domain} logo={s.logo} id={s.id} name={s.name} size={16} />
               </span>

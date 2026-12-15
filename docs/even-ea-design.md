@@ -27,7 +27,7 @@ Non-goals for this branch: multi-user shared assistants, meeting bots, voice cal
                        \                    |               /
                         +----- EA thread (install id "ea") -+
                                          |
-                   even_agent_chat_start("ea")   <- routines fire turns here
+                   even_agent_chat_start("ea")   <- routine runs: own thread ea--rt_* each
                                          |
          identity briefing + per-turn context (memory recall, journal, time)
                                          |
@@ -117,10 +117,23 @@ A fixture of realistic facts and questions phrased differently from the stored t
 
 * Stored in `~/.even/ea/routines.json`. Each: `{ id, name, task, schedule, enabled, notify, last_run_ms, next_run_ms }`.
 * Schedules: `daily` (time and optional weekdays), `interval` (every N minutes, minimum 5), `once` (a timestamp). A watcher ("tell me when this pricing page changes") is an interval routine whose task says what to check; the EA keeps the baseline in its journal.
-* A Rust scheduler thread ticks every 20 seconds and emits `ea-routine` to the frontend, which sends the task into the EA thread as a turn tagged `[Routine: name]`. Turns queue behind any running turn.
+* A Rust scheduler thread ticks every 20 seconds and emits `ea-routine` (with a fresh thread id `rt_…` and the run's `runId`) to the frontend. Only one Even on the machine runs the scheduler (`scheduler.lock`).
+* **Runs work in the background.** Each run works in its own thread of the assistant (`ea--rt_…`): its own agent process, started exactly like the main conversation (same install `ea`, so the same briefing, tools, MCP servers, run token, approval gates and policy), with the routine's prompt as its first turn. It never queues behind the main conversation and the main conversation never waits for it. At most two run at once; more wait for a slot behind other routines (never in front of the chat). Logic: `src/lib/eaRoutineRuns.ts`; runtime: `src/lib/eaRuntime.ts`.
+* **Attributed by run, never by position.** The main thread holds one marker message per run (`routineRun: { runId, routineId, name, thread, state, … }`), drawn as one collapsed row (name, start time, live state, summary, needs-you dot, stop button) that opens to the run's live transcript. Replies the main conversation writes meanwhile stay normal messages. When the run's thread goes idle the transcript is copied into the marker, the run record and the routine get the result (`ea_routine_result`), and the thread is closed. The phone gets the same rows (`phoneView`: the run's replies follow its row, tagged `inRoutine`). Turns stored before this (`[Routine: …]` with no marker data) still fold by position.
+* **The main conversation stays informed, not disrupted.** Routine transcripts never enter its context (its thread's history excludes other threads). On its next turn the context carries one line per run that ended since its last turn (`runs::notes_since`); details stay in `ea_run_get`. A run never starts a main-turn reply on its own; it reaches the user through `ea_notify`, and a run that ends on a question or notified marks the Assistant unread.
+* **Stopping.** The Assistant's stop ends only the main conversation's turn (`even_agent_chat_stop` for the main thread); each routine row has its own stop. A run working when Even quits is picked up after a restart like any thread (or closed as cancelled); a run still waiting for a slot is closed as cancelled.
 * Missed runs: a daily routine missed while Even was closed runs once on start if it is still the same day.
 * Built in on first run: the **morning brief** (off until the user enables it in onboarding or by asking).
 * The EA manages routines with `ea_routine_add`, `ea_routine_list`, `ea_routine_update`, `ea_routine_remove`, `ea_routine_run`. The user sees and toggles them in the Assistant view.
+* **Checklist.** A routine can carry an ordered `checklist: [{ id, text, done, note, done_ms }]`. Every run resets the ticks, and the run prompt (built by `routines::run_prompt`, sent in the `ea-routine` event as `prompt`) lists the items with their ids. The EA ticks them with `ea_routine_check` and edits the list with `ea_routine_checklist` (replace, add, remove, reword, move); the user edits it in the routine form. The `task` text still works on its own.
+
+## 5c. The run record
+
+* `~/.even/ea/runs.db` (SQLite, mode 0600, schema versioned by `user_version`). One row per run: `{ id, kind (routine|mission|helper|task), name, ref_id, mission, trigger (schedule|manual|user|assistant), started_ms, ended_ms, status (running|ok|failed|skipped|cancelled), engine, model, summary, error, thread, message_ids[], checklist[], detail }`.
+* Writers: the routine scheduler and `fire_now` start a run and pass its `runId` in `ea-routine`; the frontend closes it through `ea_routine_result`. Daily and once routines that were due while Even was closed are recorded as `skipped`. `even_agent_invoke` and @-mention delegations started by the EA, pane agents it watches, and background tasks of its own chat are recorded as `helper` and `task` runs.
+* API for other code: `runs::start_run(NewRun) -> id`, `runs::finish_run(id, Finish)`, plus `record_skipped`, `start_once` and `finish_by_ref` for events that repeat.
+* Retention: 90 days and at most 50,000 rows, pruned at start and hourly. Routine runs left `running` by a previous process are closed as `cancelled`; any run with no result after 6 h (routines) or 24 h (helpers, tasks) too. On first creation the record imports each routine's last run and the recently finished delegated tasks.
+* The EA reads it with `ea_runs_search` (text, kind, status, day = today|yesterday|YYYY-MM-DD, ...) and `ea_run_get`. The user sees it under Routines > History, per routine, and per mission ("Recent check-ins").
 
 ## 5a. Companies
 
@@ -144,6 +157,7 @@ Founders run more than one thing. The EA keeps them apart.
   2. On approval it creates the mission's heartbeat: an interval routine ("advance mission X") that runs the next unblocked step, delegates to team members (`even_agent_invoke`, or `even_launch_agent` for work that needs a worktree or pane), records results in the mission log, and reports only progress worth reporting or a decision the user must make.
   3. Deliverables land in the company's folder; anything that speaks for the user goes through approval.
 * `ea_mission_create / list / get / update / log`. The Assistant view shows missions with their plan and status.
+* **Targets.** A mission can have measurable targets: `targets: [{ id, metric, target, unit, deadline (YYYY-MM-DD), start, current, updated_ms, history: [{ ts, value, note }] }]`. Progress runs from `start` (else 0, or the first reading for a number to bring down) to `target`. The EA sets them in `ea_mission_create/update` and records readings with `ea_mission_measure` (or `measurements` on update); each reading is logged on the mission. Every heartbeat prompt carries the targets with their latest values and days left, and the per-turn context lists them next to the mission. The Missions tab shows progress per target, and the user can record a reading or add and remove targets there.
 
 ## 6. Reaching the user (notify)
 
@@ -192,3 +206,19 @@ Incoming: Telegram plain text with no open agent chat goes to the EA (and `/ea` 
 7. `even serve`.
 8. Gate gaps.
 9. Live test in Even Dev.
+
+## The assistant's own window, and side chats (0.0.39)
+
+- The assistant can leave the main window (`assistant_window.rs`, webview
+  label `assistant`). The main window stays the owner of every chat: it starts
+  turns, reads streams and saves threads. The other one is a live copy
+  (`src/lib/chatMirror.ts`), and sends what the user does back.
+- `ea` is the main chat: Telegram, the phone, routines and other agents land
+  there. Side chats are threads `ea--t…`, listed by day in the side bar's first
+  tab (`AssistantChats.tsx`, `src/lib/eaChats.ts`). Each has its own CLI
+  process, channel, draft and stage; memory and journal are shared. An agent
+  launched from a side chat reports back to it.
+- Names come from a one-shot, tools-off CLI call (`ea_thread_title`) after the
+  first reply and again at the fourth message. A name the user typed is kept.
+- Nothing that prunes threads may touch `ea` or `ea--…`: the assistant is not
+  an installed package, so no list of those names it.

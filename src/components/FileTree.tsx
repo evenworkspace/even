@@ -74,6 +74,7 @@ function Entry({
       style={{ paddingLeft: pad + 16 }}
       onClick={() => onOpenFile(entry.path)}
       onContextMenu={ctx}
+      data-even-selected={active ? "" : undefined}
       className={cn(
         "flex w-full items-center gap-1.5 py-0.5 pr-2 text-left text-xs hover:bg-accent/40",
         active ? "bg-accent text-accent-foreground" : "text-foreground/70"

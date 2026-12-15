@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { MessageResponse, type MessageResponseProps } from "@/components/ai-elements/message";
 
 // Streaming text that reads like typing. Agents deliver text in uneven bursts
@@ -6,6 +6,21 @@ import { MessageResponse, type MessageResponseProps } from "@/components/ai-elem
 // those bursts into a smooth flow. The pace speeds up with the backlog so the
 // display never falls far behind, and text that was already complete when the
 // message mounted (history) shows at once.
+//
+// Each reveal re-renders the reply's markdown, which costs milliseconds per
+// kilobyte (about 36 ms for a 9 KB reply). Revealing on every animation frame
+// kept the main thread busy for the whole answer and the composer lagged
+// behind every keystroke. So the reveal paints at most every PAINT_MS, as a
+// transition that typing interrupts.
+
+/** Minimum time between two reveal paints. */
+export const PAINT_MS = 50;
+
+/** Whether the reveal loop paints this frame: enough time since the last
+ *  paint, or the text is fully shown (the last paint is never skipped). */
+export function shouldPaint(now: number, lastPaint: number, shown: number, target: number): boolean {
+  return shown >= target || now - lastPaint >= PAINT_MS;
+}
 
 function useSmoothReveal(text: string, live: boolean): string {
   const [shown, setShown] = useState(() => (live ? 0 : text.length));
@@ -25,6 +40,7 @@ function useSmoothReveal(text: string, live: boolean): string {
     if (shownRef.current >= text.length || raf.current) return;
     // Run the reveal loop only while there is text left to show.
     let last = performance.now();
+    let lastPaint = 0;
     let carry = 0;
     const step = (now: number) => {
       const target = textRef.current.length;
@@ -43,7 +59,11 @@ function useSmoothReveal(text: string, live: boolean): string {
       if (n > 0) {
         carry -= n;
         shownRef.current = Math.min(target, shownRef.current + n);
-        setShown(shownRef.current);
+        if (shouldPaint(now, lastPaint, shownRef.current, target)) {
+          lastPaint = now;
+          const v = shownRef.current;
+          startTransition(() => setShown(v));
+        }
       }
       raf.current = requestAnimationFrame(step);
     };
@@ -55,7 +75,9 @@ function useSmoothReveal(text: string, live: boolean): string {
   return text.slice(0, shown);
 }
 
-/** Markdown that types itself in while `live`; static otherwise.
+/** Markdown that types itself in. `live` is read when this mounts: true starts
+ *  from nothing, false shows the text there is (what is appended later types in
+ *  either way). Pass false for a running reply that is only back on screen.
  *  `onRevealing` reports whether text is still typing in, so the caller can
  *  keep its "not done yet" indicator up until the reply is fully shown. */
 export function SmoothResponse({

@@ -14,15 +14,22 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 let focused = true;
 const subs = new Set<() => void>();
 
-void getCurrentWindow()
-  .onFocusChanged(({ payload }) => {
-    const was = focused;
-    focused = payload;
-    if (payload && !was) for (const cb of subs) cb();
-  })
-  .catch(() => {
-    /* not running under Tauri (tests): stay always-focused */
-  });
+const changeSubs = new Set<(focused: boolean) => void>();
+
+try {
+  void getCurrentWindow()
+    .onFocusChanged(({ payload }) => {
+      const was = focused;
+      focused = payload;
+      if (payload && !was) for (const cb of subs) cb();
+      if (payload !== was) for (const cb of changeSubs) cb(payload);
+    })
+    .catch(() => {
+      /* not running under Tauri (tests): stay always-focused */
+    });
+} catch {
+  /* no Tauri internals at all (plain browser preview): stay always-focused */
+}
 
 /** True while the Even window is focused (key). */
 export const windowFocused = () => focused;
@@ -31,4 +38,10 @@ export const windowFocused = () => focused;
 export function onWindowFocus(cb: () => void): () => void {
   subs.add(cb);
   return () => subs.delete(cb);
+}
+
+/** Subscribe to every focus change (gained and lost); returns an unsubscribe. */
+export function onWindowFocusChange(cb: (focused: boolean) => void): () => void {
+  changeSubs.add(cb);
+  return () => changeSubs.delete(cb);
 }

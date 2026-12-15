@@ -30,6 +30,37 @@ function endpoint() {
   return { url, token };
 }
 
+// Helper permissions (helper_perms.rs): a helper started in a pane ("run-N")
+// declared which Even tools it may use. Ask Even before running one; outside
+// that set Even shows the user an approval card and this waits for it. This
+// is the check for every engine, Codex included (it runs no hooks). Bypass
+// mode never widens a helper: Even answers "deny". Fails closed: a helper's
+// Even tools need the bridge anyway.
+const GUARD_RUN = process.env.EVEN_AGENT_RUN || "";
+async function helperGuard(server, name, args) {
+  if (!/^run-\d+$/.test(GUARD_RUN)) return null;
+  const { url, token } = endpoint();
+  if (!url || !token) return "Even is not reachable, so this helper's permissions cannot be checked.";
+  try {
+    const res = await fetch(url + "/helper/guard", {
+      method: "POST",
+      headers: { "X-Even-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        runId: GUARD_RUN,
+        identity: process.env.EVEN_AGENT_IDENTITY || "",
+        tool: `mcp__${server}__${name}`,
+        input: args || {},
+        cwd: process.cwd(),
+      }),
+    });
+    const g = await res.json();
+    if (g && g.decision === "deny") return g.reason || "Outside this helper's permissions.";
+    return null;
+  } catch (e) {
+    return `Even could not check this helper's permissions: ${(e && e.message) || e}`;
+  }
+}
+
 // Every bridge call gets a client-side timeout so a wedged app can never hang
 // a tool call indefinitely. Memory reads are fast local queries.
 function bridgeTimeoutMs() {
@@ -50,10 +81,10 @@ function bridgeTimeoutMs() {
 // restarted to reach memory.
 const AGENT_TOKEN = process.env.EVEN_AGENT_TOKEN || "";
 
-async function bridge(path, method, body) {
+async function bridge(path, method, body, timeoutOverrideMs) {
   const { url, token } = endpoint();
   if (!url || !token) throw new Error("even bridge not found (is the even app running?)");
-  const timeoutMs = bridgeTimeoutMs();
+  const timeoutMs = timeoutOverrideMs || bridgeTimeoutMs();
   const headers = { "X-Even-Token": token, "Content-Type": "application/json" };
   if (AGENT_TOKEN) headers["X-Even-Agent-Token"] = AGENT_TOKEN;
   let res;
@@ -206,6 +237,36 @@ const TOOLS = [
     },
   },
   {
+    name: "memory_tidy",
+    description:
+      "ASSISTANT ONLY. Tidy your memory now (it also runs each night): older journal entries are condensed into a short summary (the raw entries stay on disk), lessons noted on several days become facts for the user to confirm, finished and stale items are closed, possible conflicts between facts are flagged for the user. Nothing is deleted and the user can undo it in Memory. action=status shows the last passes, open flags and the schedule.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["run", "status"], description: "run (default) or status" },
+      },
+    },
+    run: async (a) => {
+      const action = a.action || "run";
+      if (action === "status") {
+        const d = await bridge("/memory/tidy", "POST", { action }, 30_000);
+        const st = d.status || {};
+        const last = (st.passes || [])[0];
+        const out = [
+          `Nightly tidy: ${st.config?.enabled ? `on, at ${st.config.time}` : "off"}.`,
+          last ? `Last pass ${new Date(last.tsMs).toString().slice(0, 21)}: ${last.note}${last.undone ? " (undone)" : ""}` : "No pass yet.",
+        ];
+        if (st.flags?.length)
+          out.push("Open flags:", ...st.flags.map((f) => `- ${f.note} ${f.facts.map((x) => `[${x.id}] ${x.text}`).join(" | ")}`));
+        return out.join("\n");
+      }
+      // Summarizing runs your engine once; allow it time.
+      const d = await bridge("/memory/tidy", "POST", { action: "run" }, 240_000);
+      const r = d.report || {};
+      return [r.note, ...(r.items || []).map((i) => `- ${i}`)].filter(Boolean).join("\n");
+    },
+  },
+  {
     name: "memory_status",
     description: "How much Even Memory holds: active and pending facts, conversation log size.",
     inputSchema: { type: "object", properties: {} },
@@ -253,6 +314,8 @@ async function handle(msg) {
   } else if (method === "tools/call") {
     const t = byName[params?.name];
     if (!t) return replyErr(id, -32602, `unknown tool ${params?.name}`);
+    const refused = await helperGuard("even-memory", t.name, params.arguments);
+    if (refused) return reply(id, { content: [{ type: "text", text: `error: ${refused}` }], isError: true });
     try {
       const r = await t.run(params.arguments || {});
       // run() returns a string (→ text content) or a rich { content: [...] }.

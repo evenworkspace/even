@@ -92,6 +92,17 @@ async function call(path, body, timeoutMs) {
   return res.json();
 }
 
+// An MCP call's arguments, short. For Even Connect the tool and the account go
+// first and the JSON stays whole, so Even can say which account will act.
+function mcpDetail(tool, args) {
+  if (!tool.startsWith("mcp__even-connect__")) return JSON.stringify(args).slice(0, 600);
+  const { tool: called, account, ...rest } = args;
+  const head = { ...(called ? { tool: called } : {}), ...(account ? { account } : {}) };
+  const whole = JSON.stringify({ ...head, ...rest });
+  if (whole.length <= 600) return whole;
+  return JSON.stringify({ ...head, more: JSON.stringify(rest).slice(0, 480) });
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // PreToolUse decision: "allow" pre-approves (keeps the agent autonomous), "deny"
@@ -139,14 +150,37 @@ async function main() {
   const isMcp = tool.startsWith("mcp__");
   const risky = tool === "Bash" ? isRisky(command) : isMcp && RISKY_MCP.test(tool);
 
-  // Flight recorder: log NATIVE tool calls (Bash, Read, Write, ...) before any
+  // Helper permissions: a helper (pane run "run-N") declared up front which
+  // folders, shell, web and Even tools it may use. Even decides the call and,
+  // when it is outside that set, asks the human (this call blocks while the
+  // card waits). Bypass mode never widens the set: Even answers "deny". Even's
+  // own MCP tools are checked by the Even MCP servers themselves (that covers
+  // engines with no hook), so they are skipped here to avoid asking twice.
+  const READ_TOOLS = new Set(["Read", "Glob", "Grep", "LS", "NotebookRead"]);
+  let guard = null;
+  if (run.startsWith("run-") && !/^mcp__(?:even|even-memory|even-connect)__/.test(tool)) {
+    try {
+      guard = await call("/helper/guard", {
+        runId: run,
+        identity: process.env.EVEN_AGENT_IDENTITY || "",
+        tool,
+        input: input.tool_input || {},
+        cwd: input.cwd || "",
+      });
+    } catch {
+      guard = null; // bridge down: the posture below still applies
+    }
+  }
+
+  // Flight recorder: log NATIVE tool calls (Bash, Write, ...) before any
   // decision path, since decide() exits the process immediately and pending I/O
   // would be lost. MCP calls are deliberately skipped: Even's own MCP servers
   // record those at the boundary, which covers every provider including ones
-  // with no hook, so recording them here too would double every entry.
+  // with no hook, so recording them here too would double every entry. Reads
+  // (which only reach this hook for scoped helpers) are not recorded either.
   // Awaited but bounded: to a live bridge it is a ~1ms localhost POST, and with
   // no bridge the connection is refused instantly. Never fatal.
-  if (!isMcp) try {
+  if (!isMcp && !READ_TOOLS.has(tool)) try {
     await call("/recording/tool", {
       runId: run,
       name: tool,
@@ -156,6 +190,14 @@ async function main() {
   } catch {
     // recording is best-effort; a tool call must never fail because of it
   }
+
+  if (guard && guard.decision === "deny") {
+    decide("deny", guard.reason || "Outside this helper's permissions.");
+  }
+  // The human already approved this exact call on a scope card: don't ask again.
+  if (guard && guard.decision === "allow" && guard.asked) decide("allow");
+  // Reads never prompt in Claude Code; once in scope, hand back to it.
+  if (READ_TOOLS.has(tool)) process.exit(0);
 
   // Packaged-agent chats (run id "chat:<install_id>") are governed by the
   // install's capability grants. Ask Even for them; on any failure fall back to
@@ -214,13 +256,15 @@ async function main() {
   // carries `description` — the agent's own plain-English summary of what the
   // command does — which makes the card readable, so forward it (plus cwd).
   const detail =
-    command || (isMcp ? JSON.stringify(input.tool_input || {}).slice(0, 600) : "");
+    command || (isMcp ? mcpDetail(tool, input.tool_input || {}) : "");
   const description = String((input.tool_input && input.tool_input.description) || "").slice(0, 300);
 
   // Even agent + risky action → pause for a human decision in Even.
   try {
     const reg = await call("/gate", {
       runId: process.env.EVEN_AGENT_RUN,
+      // Which of its chats (or routine runs) is waiting for the answer.
+      thread: process.env.EVEN_AGENT_THREAD || "",
       identity: process.env.EVEN_AGENT_IDENTITY || "",
       tool,
       command: detail,

@@ -24,4 +24,9 @@ regexes = [
   # Even Connect connector manifests name the env var that holds the key
   # (e.g. ROAD511_API_KEY), never the key itself
   '''^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*_(API_KEY|KEY|SECRET|CLIENT_SECRET|TOKEN|ACCESS_TOKEN|PASSWORD)$''',
+  # Exact made-up values in Vault and secret-guard tests (reviewed 2026-12-15):
+  # the RFC 6238 sample secret, and two strings that say "fixture"
+  '''^GEZDGNBVGY3TQOJQ$''',
+  '''^fixture-Broker-Key-55aa77$''',
+  '''^sk_live_fixture0000000000000000$''',
 ]

@@ -8,15 +8,20 @@
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::State;
 
-/// Cached (built_at, dir paths). Rebuilt when older than the TTL.
+/// Cached (built_at, dir paths). One older than the TTL is still served while a
+/// fresh one is built behind it, so only the very first search ever waits.
 #[derive(Default)]
-pub(crate) struct DirIndex(Mutex<Option<(Instant, Vec<String>)>>);
+pub(crate) struct DirIndex {
+    ready: Mutex<Option<(Instant, Arc<Vec<String>>)>>,
+    /// Held for the length of a scan (up to BUILD_BUDGET), never while reading.
+    building: Mutex<()>,
+}
 
 #[derive(Serialize)]
 pub struct DirHit {
@@ -87,13 +92,28 @@ fn build_index(root: &str) -> Vec<String> {
     out
 }
 
-fn ensure_index(state: &DirIndex) -> Vec<String> {
-    let mut g = state.0.lock().unwrap_or_else(|e| e.into_inner());
-    let stale = g.as_ref().map(|(t, _)| t.elapsed() > TTL).unwrap_or(true);
-    if stale {
-        *g = Some((Instant::now(), build_index(&home())));
+impl DirIndex {
+    fn cached(&self) -> Option<(Instant, Arc<Vec<String>>)> {
+        self.ready.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
-    g.as_ref().map(|(_, d)| d.clone()).unwrap_or_default()
+
+    /// Rescan unless a fresh index is there already (or appears while waiting).
+    fn refresh(&self, scan: impl FnOnce() -> Vec<String>) {
+        let _one = self.building.lock().unwrap_or_else(|e| e.into_inner());
+        if self.cached().is_some_and(|(t, _)| t.elapsed() <= TTL) {
+            return;
+        }
+        let built = Arc::new(scan());
+        *self.ready.lock().unwrap_or_else(|e| e.into_inner()) = Some((Instant::now(), built));
+    }
+
+    /// The folders to search now. Waits for a scan only when there is none yet.
+    fn dirs(&self, scan: impl FnOnce() -> Vec<String>) -> Arc<Vec<String>> {
+        if self.cached().is_none() {
+            self.refresh(scan);
+        }
+        self.cached().map(|(_, d)| d).unwrap_or_default()
+    }
 }
 
 /// fzf-style subsequence score: every query char must appear in order; reward
@@ -184,14 +204,16 @@ fn hit(path: &str, home: &str) -> DirHit {
 }
 
 /// Warm the index (called when the finder opens) so the first keystroke is instant.
-#[tauri::command]
+/// `async`: a plain command runs on the window's own thread, and this scan froze
+/// the whole app for as long as it took.
+#[tauri::command(async)]
 pub fn dir_index_warm(state: State<DirIndex>) {
-    let _ = ensure_index(&state);
+    state.refresh(|| build_index(&home()));
 }
 
 /// Rank folders against `query`. `extra` = known folders (pins + recent projects)
 /// that are always considered. Empty query → just the known folders.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn dir_search(state: State<DirIndex>, query: String, extra: Vec<String>) -> Vec<DirHit> {
     let home = home();
     let q = query.trim().to_lowercase();
@@ -206,14 +228,33 @@ pub fn dir_search(state: State<DirIndex>, query: String, extra: Vec<String>) -> 
             .collect();
     }
 
-    let index = ensure_index(&state);
+    let index = state.dirs(|| build_index(&home));
     let mut seen = HashSet::new();
     let mut scored: Vec<(i32, String)> = extra
         .into_iter()
-        .chain(index)
+        .chain(index.iter().cloned())
         .filter(|p| seen.insert(p.clone()))
         .filter_map(|p| score_candidate(&q, &p, &home).map(|s| (s, p)))
         .collect();
     scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.len().cmp(&b.1.len())));
     scored.into_iter().take(60).map(|(_, p)| hit(&p, &home)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_search_never_waits_for_a_rescan() {
+        let ix = DirIndex::default();
+        assert_eq!(*ix.dirs(|| vec!["/a".into()]), ["/a"]);
+        // Old enough to rescan: still answered from what is there.
+        ix.ready.lock().unwrap().as_mut().unwrap().0 = Instant::now() - TTL * 2;
+        let scanning = ix.building.lock().unwrap();
+        assert_eq!(*ix.dirs(|| panic!("must not scan")), ["/a"]);
+        drop(scanning);
+        ix.refresh(|| vec!["/a".into(), "/b".into()]);
+        assert_eq!(ix.dirs(|| panic!("must not scan")).len(), 2);
+        ix.refresh(|| panic!("fresh: nothing to do"));
+    }
 }
