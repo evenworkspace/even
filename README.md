@@ -4,6 +4,10 @@
 
 Even is a desktop app where you and your AI agents work side by side. Agents get the same tools you use, not a chat box bolted onto an editor. They run commands in real terminal panes, navigate and fill in a real browser, launch services, and call 1000+ SaaS APIs as tools. All of it runs under a deny-by-default policy with a tamper-evident audit trail.
 
+[![Claude Code, Codex, OpenCode and Grok working side by side in four Even terminal panes](docs/media/even-launch.webp)](https://even.dev/media/even-launch-720.mp4)
+
+[Watch the one minute demo](https://even.dev/media/even-launch-720.mp4)
+
 - Website: [even.dev](https://even.dev)
 - Download: [even.dev/download](https://even.dev/download) (macOS, Windows, Linux)
 - X: [@evenworkspace](https://x.com/evenworkspace)
